@@ -444,6 +444,22 @@ export function characterRarity(
 export function normalizeCatalogCard(card: Card, overrides = getUserRarityOverrides()): Card {
   if (isTranscendanceCatalogCard(card)) return card;
   const baseRarity = card.serverRarity ?? card.rarity;
+
+// Preserve original uncommon cards and their explicit overrides.
+if (baseRarity === "non_commune") {
+  const rarity = characterRarity(
+    card.name,
+    baseRarity,
+    card.id,
+    overrides,
+  );
+
+  return {
+    ...card,
+    serverRarity: baseRarity,
+    rarity: isCatalogRarity(rarity) ? rarity : baseRarity,
+  };
+}
   if (card.name.trim().toLowerCase() === "goku black") {
     const rarity = characterRarity(card.name, "mythique", card.id, overrides);
     return { ...card, serverRarity: baseRarity, rarity: rarity === "transcendance" ? "mythique" : rarity, category: "shonen", role: "antagoniste" };

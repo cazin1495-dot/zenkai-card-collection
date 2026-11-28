@@ -253,3 +253,54 @@ describe("packs", () => {
     expect(inPack(villain, "seinen")).toBe(false);
   });
 });
+
+describe("Uncommon rarity restoration", () => {
+  const card: Card = {
+    id: "pc50-nojiko",
+    name: "Nojiko",
+    title: "One Piece",
+    rarity: "non_commune",
+    description: "",
+    sort_order: 20813,
+    popularity: 8600,
+    category: "shonen",
+  };
+
+  it("preserves original uncommon rarity", () => {
+    expect(normalizeCatalogCard(card, {}).rarity)
+      .toBe("non_commune");
+  });
+
+  it("preserves uncommon cards regardless of popularity", () => {
+    for (const popularity of [0, 100, 800, 8600, 50000]) {
+      expect(
+        normalizeCatalogCard({ ...card, popularity }, {}).rarity
+      ).toBe("non_commune");
+    }
+  });
+
+  it("restores uncommon rarity from serverRarity", () => {
+    expect(
+      normalizeCatalogCard({
+        ...card,
+        rarity: "legendaire",
+        serverRarity: "non_commune",
+      }, {}).rarity
+    ).toBe("non_commune");
+  });
+
+  it("respects manual rarity overrides", () => {
+    expect(
+      normalizeCatalogCard(card, {
+        [card.id]: "mythique",
+      }).rarity
+    ).toBe("mythique");
+  });
+
+  it("does not mutate the original card", () => {
+    normalizeCatalogCard(card, {
+      [card.id]: "mythique",
+    });
+    expect(card.rarity).toBe("non_commune");
+  });
+});
