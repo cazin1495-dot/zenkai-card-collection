@@ -428,10 +428,10 @@ export function characterRarity(
   if (cardId && Object.hasOwn(activeOverrides, cardId)) return activeOverrides[cardId] ?? rarity;
   if (Object.hasOwn(activeOverrides, "name:" + normKey)) return activeOverrides["name:" + normKey] ?? rarity;
   if (Object.hasOwn(activeOverrides, normKey)) return activeOverrides[normKey] ?? rarity;
-  const words = lowercaseName.split(/[\s\-·()]+/);
+  
   for (const [key, customR] of Object.entries(CUSTOM_RARITY)) {
     const cleanKey = key.normalize("NFD").replace(/\p{M}/gu, "");
-    if (cleanKey.includes(" ") ? lowercaseName.includes(cleanKey) : words.includes(cleanKey)) {
+    if (lowercaseName === cleanKey) {
       return customR;
     }
   }
