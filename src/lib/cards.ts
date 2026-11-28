@@ -469,9 +469,22 @@ if (baseRarity === "non_commune") {
   const isNarutoDowngrade = /naruto/i.test(`${card.series ?? ""} ${card.title ?? ""}`) && /\b(haku|kimimaro(?: kaguya)?)\b/i.test(card.name);
   const isExtraDowngrade = card.id === "dn-rem" || (/death note/i.test(`${card.series ?? ""} ${card.title ?? ""}`) && /^rem$/i.test(card.name.trim())) || /\b(nico robin|touka yada|kagura mikazuchi|ban yozakura)\b/i.test(card.name);
     const popTier: CatalogRarity = (isNarutoDowngrade || isExtraDowngrade) ? "epique" : isIconicMythic || isFf7Mythic ? "mythique" : pop >= 2500 ? "legendaire" : pop >= 800 ? "epique" : pop >= 200 ? "rare" : "commune"; const rarity = card.name.toLowerCase().includes("tobitaka") || card.name.toLowerCase().includes("hajime taki") ? "rare" : card.id === "tr-hinata" ? "legendaire" : popTier;
-  return rarity === baseRarity || rarity === "transcendance"
-    ? { ...card, rarity: baseRarity }
-    : { ...card, serverRarity: baseRarity, rarity };
+  
+  const resolvedRarity = characterRarity(
+    card.name,
+    rarity,
+    card.id,
+    overrides,
+  );
+
+  return {
+    ...card,
+    serverRarity: baseRarity,
+    rarity: isCatalogRarity(resolvedRarity)
+      ? resolvedRarity
+      : baseRarity,
+  };
+
 }
 
 /** Booster rules — mirror public.open_boosters(). */
