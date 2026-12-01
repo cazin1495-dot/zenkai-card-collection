@@ -17,7 +17,7 @@ vi.mock("@/hooks/use-auth", () => ({
 vi.mock("@tanstack/react-router", async (importOriginal) => ({
   ...await importOriginal<typeof import("@tanstack/react-router")>(),
   useNavigate: () => vi.fn(),
-  Link: ({ children, to }: { children: React.ReactNode; to: string }) => <a href={to}>{children}</a>,
+  Link: ({ to, activeOptions: _activeOptions, activeProps: _activeProps, ...props }: React.ComponentPropsWithoutRef<"a"> & { to: string; activeOptions?: unknown; activeProps?: unknown }) => <a {...props} href={to} />,
 }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: identity.username }) }) }) } }));
 vi.mock("@/lib/queries", () => ({
@@ -42,7 +42,9 @@ describe("Zenkai+ in the header", () => {
     identity.username.mockResolvedValue({ data: { username: "Pseudo choisi" }, error: null });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(<QueryClientProvider client={client}><SiteHeader /></QueryClientProvider>);
+    fireEvent.click(screen.getByLabelText("Espace joueur"));
     const panel = screen.getByLabelText("Profil joueur");
+    expect(panel).toBeVisible();
     expect(await within(panel).findByText("Pseudo choisi")).toBeTruthy();
     expect(panel).not.toHaveTextContent("Nom Google");
     expect(panel).not.toHaveTextContent("Prénom Google");
@@ -53,7 +55,9 @@ describe("Zenkai+ in the header", () => {
     identity.session = { user: { id: "alice", user_metadata: { full_name: "Nom Google", name: "Prénom Google" }, email: "gmail@example.com" } };
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(<QueryClientProvider client={client}><SiteHeader /></QueryClientProvider>);
+    fireEvent.click(screen.getByLabelText("Espace joueur"));
     const panel = screen.getByLabelText("Profil joueur");
+    expect(panel).toBeVisible();
     expect(within(panel).getByText("Choisir un pseudo")).toBeTruthy();
     expect(panel).not.toHaveTextContent("Nom Google");
     expect(panel).not.toHaveTextContent("gmail");
@@ -64,16 +68,24 @@ describe("Zenkai+ in the header", () => {
     render(<QueryClientProvider client={client}><SiteHeader /></QueryClientProvider>);
     const nav = screen.getByRole("navigation", { name: "Navigation principale" });
     const boutique = within(nav).getByText("Boutique").closest("a");
+    const trigger = within(nav).getByText("Plus", { selector: "summary" });
+    expect(boutique).not.toBeVisible();
+    fireEvent.click(trigger);
+    expect(trigger.closest("details")).toHaveAttribute("open");
     expect(boutique).toBeVisible();
     expect(boutique).toHaveAttribute("href", "/boutique");
     expect(within(boutique!).getByText("Bientôt")).toBeVisible();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(boutique).not.toBeVisible();
   });
 
   it("reactively displays the local welcome bonus, badge and selected avatar", async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(<QueryClientProvider client={client}><SiteHeader /></QueryClientProvider>);
     expect(screen.getByText("500 Zen (local)")).toBeTruthy();
-    fireEvent.click(screen.getAllByRole("button", { name: "Zenkai+" })[0]!);
+    const nav = screen.getByRole("navigation", { name: "Navigation principale" });
+    fireEvent.click(within(nav).getByText("Plus", { selector: "summary" }));
+    fireEvent.click(within(nav).getByRole("button", { name: "Zenkai+" }));
     fireEvent.click(await screen.findByRole("button", { name: "Activer Zenkai+ (Mode Test)" }));
     expect(screen.getByText("800 Zen (local)")).toBeTruthy();
     expect(screen.getByText("ZENKAI+")).toBeTruthy();
@@ -97,13 +109,16 @@ describe("Zenkai+ in the header", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const { unmount } = render(<QueryClientProvider client={client}><SiteHeader /></QueryClientProvider>);
     const mobile = screen.getByRole("navigation", { name: "Navigation mobile" });
-    const desktop = screen.getByRole("navigation", { name: "Navigation principale" });
+    const desktop = within(screen.getByRole("banner")).getByRole("link", { name: "Missions" });
+    expect(desktop).toHaveAttribute("href", "/eveil");
+    expect(desktop).toBeVisible();
     expect(within(mobile).getByText("Missions")).toBeTruthy();
-    expect(within(desktop).getByText("Missions")).toBeTruthy();
+    expect(desktop).toHaveAccessibleName("Missions");
     expect(within(mobile).getByLabelText("1 récompense disponible")).toHaveTextContent("1");
     act(() => recordQuestActivity(null, "boosters", 24));
     expect(within(mobile).getByLabelText("3 récompenses disponibles")).toHaveTextContent("3");
     expect(within(desktop).getByLabelText("3 récompenses disponibles")).toHaveTextContent("3");
+    fireEvent.click(screen.getByLabelText("Espace joueur"));
     expect(screen.getAllByText(/Niveau 2/).length).toBeGreaterThan(0);
     for (const progress of screen.getAllByRole("progressbar", { name: "Progression XP locale" })) {
       expect(progress).toHaveAttribute("aria-valuenow", "0");
@@ -137,9 +152,9 @@ describe("Zenkai+ in the header", () => {
     const mobile = screen.getByRole("navigation", {
       name: "Navigation mobile",
     });
-    const desktop = screen.getByRole("navigation", {
-      name: "Navigation principale",
-    });
+    const desktop = within(screen.getByRole("banner")).getByRole("link", { name: "Missions" });
+    expect(desktop).toHaveAttribute("href", "/eveil");
+    expect(desktop).toBeVisible();
 
     expect(within(mobile).getByLabelText("1 récompense disponible")).toBeTruthy();
 
@@ -163,6 +178,17 @@ describe("Zenkai+ in the header", () => {
     expect(within(mobile).getByLabelText("1 récompense disponible")).toHaveTextContent("1");
     act(() => unlockSecret("word"));
     expect(within(mobile).getByLabelText("1 récompense disponible")).toHaveTextContent("1");
+  });
+
+  it("ouvre le profil depuis le nouvel espace joueur", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={client}><SiteHeader /></QueryClientProvider>);
+    const trigger = screen.getByLabelText("Espace joueur");
+    fireEvent.click(trigger);
+    const menu = trigger.closest("details")!;
+    expect(menu).toHaveAttribute("open");
+    fireEvent.click(within(menu).getByRole("button", { name: "Profil" }));
+    expect(await screen.findByRole("dialog")).toHaveTextContent("Profil du joueur");
   });
 
   it("provides mobile navigation and opens the local profile", async () => {
