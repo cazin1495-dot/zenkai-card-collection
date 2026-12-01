@@ -27,6 +27,7 @@ vi.mock("@/lib/queries", () => ({
 }));
 vi.mock("@/lib/game", () => ({
   gameQuery: () => ({ queryKey: ["game"], queryFn: async () => null }),
+  recordDailyRecycle: vi.fn(),
 }));
 
 describe("Zenkai+ in the header", () => {
@@ -106,7 +107,7 @@ describe("Zenkai+ in the header", () => {
     expect(screen.getAllByText(/Niveau 2/).length).toBeGreaterThan(0);
     for (const progress of screen.getAllByRole("progressbar", { name: "Progression XP locale" })) {
       expect(progress).toHaveAttribute("aria-valuenow", "0");
-      expect(progress).toHaveAttribute("aria-valuemax", "600");
+      expect(progress).toHaveAttribute("aria-valuemax", "850");
     }
     expect(success).toHaveBeenCalledWith("Niveau 2 atteint ! +100 Zen offerts ★");
     act(() => { claimDailyLogin(); });
@@ -114,6 +115,45 @@ describe("Zenkai+ in the header", () => {
     unmount();
     success.mockRestore();
   });
+  it("shows local mission notifications for signed-in accounts", () => {
+    identity.session = {
+      user: {
+        id: "alice",
+        user_metadata: { full_name: "Alice", name: "Alice" },
+        email: "alice@example.com",
+      },
+    };
+
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={client}>
+        <SiteHeader />
+      </QueryClientProvider>
+    );
+
+    const mobile = screen.getByRole("navigation", {
+      name: "Navigation mobile",
+    });
+    const desktop = screen.getByRole("navigation", {
+      name: "Navigation principale",
+    });
+
+    expect(within(mobile).getByLabelText("1 récompense disponible")).toBeTruthy();
+
+    act(() => recordQuestActivity(null, "boosters", 10));
+
+    expect(within(mobile).getByLabelText("3 récompenses disponibles")).toBeTruthy();
+    expect(within(desktop).getByLabelText("3 récompenses disponibles")).toBeTruthy();
+
+    act(() => { claimDailyLogin(); });
+
+    expect(within(mobile).getByLabelText("2 récompenses disponibles")).toBeTruthy();
+    expect(within(desktop).getByLabelText("2 récompenses disponibles")).toBeTruthy();
+  });
+
 
   it("exclut les secrets du compteur, même pour les anciens cadeaux non réclamés", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

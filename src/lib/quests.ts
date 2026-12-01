@@ -18,7 +18,7 @@ type QuestState = {
 type Copy = { card_id: string; transcended: boolean; customTranscendance?: boolean | undefined };
 
 
-const DAILY_DAY_SEED = Number(new Date().toISOString().slice(0, 10).replace(/-/g, "")) || 1;
+
 const DAILY_OPEN1_VARIANTS = [
   { label: "Ouvrir 2 boosters aujourd'hui", target: 2, reward: 100, xp: 40 },
   { label: "Ouvrir 3 boosters aujourd'hui", target: 3, reward: 120, xp: 50 },
@@ -34,18 +34,23 @@ const DAILY_RECYCLE_VARIANTS = [
   { label: "Recycler 3 doublons aujourd'hui", target: 3, reward: 125, xp: 60 },
   { label: "Recycler 5 doublons aujourd'hui", target: 5, reward: 150, xp: 75 },
 ];
-const TODAY_OPEN1 = DAILY_OPEN1_VARIANTS[DAILY_DAY_SEED % DAILY_OPEN1_VARIANTS.length]!;
-const TODAY_OPEN2 = DAILY_OPEN2_VARIANTS[(DAILY_DAY_SEED * 2 + 1) % DAILY_OPEN2_VARIANTS.length]!;
-const TODAY_RECYCLE = DAILY_RECYCLE_VARIANTS[(DAILY_DAY_SEED * 3 + 2) % DAILY_RECYCLE_VARIANTS.length]!;
+export function getQuests(): { id: QuestId; label: string; target: number; reward: number; xp: number; daily: boolean }[] {
+  const seed = Number(today().replace(/-/g, "")) || 1;
 
-export const QUESTS: { id: QuestId; label: string; target: number; reward: number; xp: number; daily: boolean }[] = [
-  { id: "open3", ...TODAY_OPEN1, daily: true },
-  { id: "open10", ...TODAY_OPEN2, daily: true },
-  { id: "recycle5", ...TODAY_RECYCLE, daily: true },
-  { id: "unique25", label: "Posséder 25 cartes uniques", target: 25, reward: 250, xp: 100, daily: false },
-  { id: "mythic", label: "Obtenir une carte Mythique", target: 1, reward: 400, xp: 150, daily: false },
-  { id: "transcendance", label: "Obtenir une carte Transcendance", target: 1, reward: 1000, xp: 300, daily: false },
-];
+  const open1 = DAILY_OPEN1_VARIANTS[seed % DAILY_OPEN1_VARIANTS.length]!;
+  const open2 = DAILY_OPEN2_VARIANTS[(seed * 2 + 1) % DAILY_OPEN2_VARIANTS.length]!;
+  const recycle = DAILY_RECYCLE_VARIANTS[(seed + 2) % DAILY_RECYCLE_VARIANTS.length]!;
+
+  return [
+    { id: "open3", ...open1, daily: true },
+    { id: "open10", ...open2, daily: true },
+    { id: "recycle5", ...recycle, daily: true },
+    { id: "unique25", label: "Posséder 25 cartes uniques", target: 25, reward: 250, xp: 100, daily: false },
+    { id: "mythic", label: "Obtenir une carte Mythique", target: 1, reward: 400, xp: 150, daily: false },
+    { id: "transcendance", label: "Obtenir une carte Transcendance", target: 1, reward: 1000, xp: 300, daily: false },
+  ];
+}
+
 
 export const SECRET_QUESTS = [
   { id: "night", name: "Collectionneur Nocturne", action: "Ouvrir un booster entre 00h00 et 04h59.", zen: 500, xp: 250, title: "Oiseau de Nuit" },
@@ -116,12 +121,36 @@ export function unlockSecret(id: SecretQuestId) {
   updateGuestState((state) => ({ state: withUnlockedSecrets(state, [id]), result: undefined }));
 }
 
-export function recordSecretDraw(count: number, pulled: readonly PulledCard[]) {
-  if (count === 10 && pulled.filter((item) => item.transcended || item.customTranscendance ||
-    isTranscendanceCatalogCard(item.card) || item.card.rarity === "mythique").length >= 2) {
-    unlockSecret("miracle");
+export function withSecretDraw(
+  state: GuestState,
+  count: number,
+  pulled: readonly PulledCard[],
+): GuestState {
+  if (
+    count === 10 &&
+    pulled.filter((item) =>
+      item.transcended ||
+      item.customTranscendance ||
+      isTranscendanceCatalogCard(item.card) ||
+      item.card.rarity === "mythique"
+    ).length >= 2
+  ) {
+    return withUnlockedSecrets(state, ["miracle"]);
   }
+
+  return state;
 }
+
+export function recordSecretDraw(
+  count: number,
+  pulled: readonly PulledCard[],
+) {
+  updateGuestState((state) => ({
+    state: withSecretDraw(state, count, pulled),
+    result: undefined,
+  }));
+}
+
 
 export const DAILY_LOGIN_KEY = "zenkai_daily_login";
 export const DAILY_LOGIN_REWARDS = [
@@ -205,42 +234,149 @@ export function getQuestState(userId: string | null) {
   return read(getGuestState().quests, userId);
 }
 
-export function recordQuestActivity(userId: string | null, activity: "boosters" | "recycled", count: number) {
-  if (!Number.isSafeInteger(count) || count <= 0) throw new Error("Progression invalide.");
-  updateGuestState((guest) => {
-    const state = read(guest.quests, userId);
-    const value = state[activity] + count;
-    if (!Number.isSafeInteger(value)) throw new Error("Progression invalide.");
-    let withXp = addXp(guest, count * (activity === "boosters" ? 25 : 5));
-    if (activity === "recycled") {
-      const secrets = readSecretQuests(guest.secrets);
-      const recycled = secrets.recycled + count;
-      if (!Number.isSafeInteger(recycled)) throw new Error("Progression invalide.");
-      withXp = { ...withXp, secrets: { ...secrets, recycled } };
-      if (recycled >= 50) withXp = withUnlockedSecrets(withXp, ["recycle"]);
+export function withQuestActivity(
+  guest: GuestState,
+  userId: string | null,
+  activity: "boosters" | "recycled",
+  count: number,
+): GuestState {
+  if (!Number.isSafeInteger(count) || count <= 0) {
+    throw new Error("Progression invalide.");
+  }
+
+  const state = read(guest.quests, userId);
+  const value = state[activity] + count;
+
+  if (!Number.isSafeInteger(value)) {
+    throw new Error("Progression invalide.");
+  }
+
+  let withXp = addXp(
+    guest,
+    count * (activity === "boosters" ? 25 : 5)
+  );
+
+  if (activity === "recycled") {
+    const secrets = readSecretQuests(guest.secrets);
+    const recycled = secrets.recycled + count;
+
+    if (!Number.isSafeInteger(recycled)) {
+      throw new Error("Progression invalide.");
     }
-    return { state: { ...withXp, quests: { ...(guest.quests as Record<string, unknown> | undefined), [key(userId)]: { ...state, [activity]: value } } }, result: undefined };
-  });
+
+    withXp = {
+      ...withXp,
+      secrets: { ...secrets, recycled },
+    };
+
+    if (recycled >= 50) {
+      withXp = withUnlockedSecrets(withXp, ["recycle"]);
+    }
+  }
+
+  return {
+    ...withXp,
+    quests: {
+      ...(guest.quests as Record<string, unknown> | undefined),
+      [key(userId)]: {
+        ...state,
+        [activity]: value,
+      },
+    },
+  };
 }
 
-export function recordBoosterOpen(userId: string | null, count: number, previouslyOwned: Iterable<string>, drawn: Iterable<string>, openedAt = new Date()) {
-  if (!Number.isSafeInteger(count) || count <= 0) throw new Error("Progression invalide.");
-  updateGuestState((guest) => {
-    const state = read(guest.quests, userId);
-    const known = new Set([...(state.discovered ?? []), ...previouslyOwned]);
-    let newCards = 0;
-    for (const id of drawn) {
-      if (!known.has(id)) { known.add(id); newCards++; }
-    }
-    const boosters = state.boosters + count;
-    if (!Number.isSafeInteger(boosters)) throw new Error("Progression invalide.");
-    const ids: SecretQuestId[] = [];
-    if (openedAt.getHours() < 5) ids.push("night");
-    if (openedAt.getHours() === openedAt.getMinutes()) ids.push("mirror");
-    const withXp = withUnlockedSecrets(addXp(guest, count * 25 + newCards * 40), ids);
-    return { state: { ...withXp, quests: { ...(guest.quests as Record<string, unknown> | undefined), [key(userId)]: { ...state, boosters, discovered: [...known] } } }, result: undefined };
-  });
+export function recordQuestActivity(
+  userId: string | null,
+  activity: "boosters" | "recycled",
+  count: number,
+) {
+  updateGuestState((guest) => ({
+    state: withQuestActivity(guest, userId, activity, count),
+    result: undefined,
+  }));
 }
+
+
+export function withBoosterOpen(
+  guest: GuestState,
+  userId: string | null,
+  count: number,
+  previouslyOwned: Iterable<string>,
+  drawn: Iterable<string>,
+  openedAt = new Date(),
+): GuestState {
+  if (!Number.isSafeInteger(count) || count <= 0) {
+    throw new Error("Progression invalide.");
+  }
+
+  const state = read(guest.quests, userId);
+  const known = new Set([
+    ...(state.discovered ?? []),
+    ...previouslyOwned,
+  ]);
+
+  let newCards = 0;
+
+  for (const id of drawn) {
+    if (!known.has(id)) {
+      known.add(id);
+      newCards++;
+    }
+  }
+
+  const boosters = state.boosters + count;
+
+  if (!Number.isSafeInteger(boosters)) {
+    throw new Error("Progression invalide.");
+  }
+
+  const ids: SecretQuestId[] = [];
+
+  if (openedAt.getHours() < 5) ids.push("night");
+
+  if (openedAt.getHours() === openedAt.getMinutes()) {
+    ids.push("mirror");
+  }
+
+  const withXp = withUnlockedSecrets(
+    addXp(guest, count * 25 + newCards * 40),
+    ids
+  );
+
+  return {
+    ...withXp,
+    quests: {
+      ...(guest.quests as Record<string, unknown> | undefined),
+      [key(userId)]: {
+        ...state,
+        boosters,
+        discovered: [...known],
+      },
+    },
+  };
+}
+
+export function recordBoosterOpen(
+  userId: string | null,
+  count: number,
+  previouslyOwned: Iterable<string>,
+  drawn: Iterable<string>,
+  openedAt = new Date(),
+) {
+  updateGuestState((guest) => ({
+    state: withBoosterOpen(
+      guest,
+      userId,
+      count,
+      previouslyOwned,
+      drawn,
+      openedAt
+    ),
+    result: undefined,
+  }));
+}
+
 
 export function observeQuestCollection(userId: string | null, cards: Card[], copies: readonly Copy[]) {
   const byId = new Map(cards.map((card) => [card.id, card]));
@@ -300,7 +436,7 @@ export function availableQuestCount(state: QuestState) {
 }
 
 function availableQuests(state: QuestState) {
-  return QUESTS.filter((quest) => questProgress(state, quest.id) >= quest.target &&
+return getQuests().filter((quest) => questProgress(state, quest.id) >= quest.target &&
     !(quest.daily ? state.dailyClaimed : state.achievementClaimed).includes(quest.id));
 }
 
@@ -333,7 +469,7 @@ export function claimAllQuests(userIds: readonly (string | null)[]) {
 }
 
 export function claimQuest(userId: string | null, id: QuestId) {
-  const quest = QUESTS.find((item) => item.id === id);
+  const quest = getQuests().find((item) => item.id === id);
   if (!quest) throw new Error("Quête inconnue.");
   return updateGuestState((guest) => {
     const state = read(guest.quests, userId);

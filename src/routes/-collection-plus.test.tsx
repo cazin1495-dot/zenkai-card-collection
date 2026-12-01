@@ -80,6 +80,7 @@ describe("guest Zenkai+ recycling", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(<QueryClientProvider client={client}><CollectionPage /></QueryClientProvider>);
     fireEvent.click(await screen.findByRole("button", { name: "Album par Anime" }));
+       fireEvent.click(await screen.findByRole("button", { name: /^My Hero Academia/ }));
     const album = screen.getByRole("heading", { name: "My Hero Academia" }).closest("section");
     if (!album) throw new Error("Album My Hero Academia absent.");
     expect(within(album).getByText("Izuku Midoriya · Vigilante")).toBeTruthy();
@@ -94,6 +95,7 @@ describe("guest Zenkai+ recycling", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(<QueryClientProvider client={client}><CollectionPage /></QueryClientProvider>);
     fireEvent.click(await screen.findByRole("button", { name: "Album par Anime" }));
+       fireEvent.click(await screen.findByRole("button", { name: /^Demon Slayer/ }));
     const album = screen.getByRole("heading", { name: "Demon Slayer" }).closest("section");
     if (!album) throw new Error("Album Demon Slayer absent.");
     expect(within(album).getByText("0 / 13 cartes débloquées")).toBeTruthy();
@@ -138,10 +140,10 @@ describe("guest Zenkai+ recycling", () => {
     expect(commonTile).toHaveAttribute("aria-pressed", "true");
     expect(rareTile).toHaveAttribute("aria-pressed", "true");
     expect(commonTile).toHaveTextContent("+8 Zen");
-    expect(rareTile).toHaveTextContent("+44 Zen");
+    expect(rareTile).toHaveTextContent("+53 Zen");
     expect(legendaryTile).toHaveAttribute("aria-pressed", "false");
     expect(within(dialog).getByRole("button", { name: /Mythique aucun/ })).toBeDisabled();
-    expect(within(dialog).getByRole("button", { name: "Recycler 2 doublons · +52 Zen" })).toBeEnabled();
+        expect(within(dialog).getByRole("button", { name: "Recycler 2 doublons · +61 Zen" })).toBeEnabled();
     fireEvent.click(rareTile);
     expect(within(dialog).getByRole("button", { name: "Recycler 1 doublons · +8 Zen" })).toBeEnabled();
     fireEvent.click(legendaryTile);
@@ -163,28 +165,27 @@ describe("guest Zenkai+ recycling", () => {
     fireEvent.click(open);
     const dialog = screen.getByRole("dialog", { name: "Recycler les doublons" });
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("storage full"); });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Recycler 1 doublons · +36 Zen" }));
+        fireEvent.click(within(dialog).getByRole("button", { name: "Recycler 1 doublons · +44 Zen" }));
     expect(getGuestCollection().map((row) => row.id)).toEqual(["first", "second"]);
     expect(getGuestBalance()).toBe(500);
     expect(mocks.error).toHaveBeenCalledWith("Recyclage impossible : storage full");
     expect(screen.getByRole("dialog", { name: "Recycler les doublons" })).toBeTruthy();
   });
 
-  it("uses the connected player's local VIP status for the separate local collection", async () => {
+    it("uses the connected player's local VIP status for the separate local collection", async () => {
     mocks.session = { user: { id: "alice" } };
     mocks.guest = false;
     setPlus("alice", false, { active: true });
     addGuestCollectionCards([{ userCardId: "first", card }, { userCardId: "second", card }]);
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(<QueryClientProvider client={client}><CollectionPage /></QueryClientProvider>);
-    fireEvent.click(screen.getByRole("button", { name: "Voir ma collection locale" }));
     const open = screen.getByRole("button", { name: "Recycler" });
     await waitFor(() => expect(open).toBeEnabled());
     fireEvent.click(open);
     const dialog = screen.getByRole("dialog", { name: "Recycler les doublons" });
     expect(within(dialog).getByText("+20 % Bonus Zenkai+")).toBeTruthy();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Recycler 1 doublons · +44 Zen" }));
-    expect(getGuestBalance()).toBe(544);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Recycler 1 doublons · +53 Zen" }));
+    expect(getGuestBalance()).toBe(553);
     expect(getGuestCollection().map((row) => row.id)).toEqual(["first"]);
   });
 
@@ -195,7 +196,7 @@ describe("guest Zenkai+ recycling", () => {
     const open = screen.getByRole("button", { name: "Recycler" });
     await waitFor(() => expect(open).toHaveTextContent("99+"));
     fireEvent.click(open);
-    expect(screen.getByRole("button", { name: "Recycler 101 doublons · +3 636 Zen" })).toBeEnabled();
+       expect(screen.getByRole("button", { name: "Recycler 101 doublons · +4\u202f444 Zen" })).toBeEnabled();
   });
 
   it("shows empty rarity choices without permitting an empty transaction", async () => {
@@ -228,8 +229,8 @@ describe("guest Zenkai+ recycling", () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(<QueryClientProvider client={client}><CollectionPage /></QueryClientProvider>);
-    fireEvent.click(await screen.findByRole("button", { name: /Recycler · \+44 Zen locaux/ }));
-    await waitFor(() => expect(getGuestBalance()).toBe(844));
+        fireEvent.click(await screen.findByRole("button", { name: /Recycler · \+53 Zen locaux/ }));
+        await waitFor(() => expect(getGuestBalance()).toBe(853));
     expect(getGuestCollection().map((row) => row.id)).toEqual(["first"]);
     await waitFor(() => expect(screen.queryByRole("button", { name: /Recycler ·/ })).toBeNull());
   });

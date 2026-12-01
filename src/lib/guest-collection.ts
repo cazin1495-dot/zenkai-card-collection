@@ -1,6 +1,7 @@
-import { recordDailyRecycle } from "@/lib/game";
+
 import {
-  getCardRecycleValue,
+   getCardRecycleValue,
+  PITY_LIMIT,
   isLegacyDemonSlayerTranscendanceCardId,
   isTranscendanceCatalogCard,
   type Card,
@@ -9,7 +10,12 @@ import {
 } from "./cards";
 import { GUEST_ZEN_KEY, INITIAL_ZEN } from "./shards";
 import { levelProgress } from "./level";
-import { readSecretQuests } from "./quests";
+import {
+  readSecretQuests,
+  withBoosterOpen,
+  withSecretDraw,
+  withQuestActivity,
+} from "./quests";
 
 export type GuestOwnedRow = {
   id: string;
@@ -24,8 +30,69 @@ export const GUEST_COLLECTION_KEY = "zenkai_guest_collection";
 export const PLAYER_XP_KEY = "zenkai_player_xp";
 export const MARKET_AUCTIONS_KEY = "zenkai_market_auctions";
 export type GuestPlus = { active: boolean; avatar: string | null; welcomeClaimed: boolean };
-export type GuestState = { rows: GuestOwnedRow[]; zen: number; xp: number; plus: GuestPlus; market?: unknown; quests?: unknown; secrets?: unknown; betaWelcomeClaimed?: boolean };
+export type GuestBoosterStock = {
+  count: number;
+  updatedAt: number;
+};
+
+export type GuestState = {
+  rows: GuestOwnedRow[];
+  zen: number;
+  xp: number;
+  plus: GuestPlus;
+  market?: unknown;
+  quests?: unknown;
+  secrets?: unknown;
+  betaWelcomeClaimed?: boolean;
+    boosterStock?: GuestBoosterStock;
+  pityByAccount?: Record<string, number>;
+};
 const DEFAULT_PLUS: GuestPlus = { active: false, avatar: null, welcomeClaimed: false };
+
+function isValidPity(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 0 &&
+    value <= PITY_LIMIT
+  );
+}
+
+
+function isPityByAccount(
+  value: unknown
+): value is Record<string, number> {
+  if (
+    !value ||
+    typeof value !== "object" ||
+    Array.isArray(value)
+  ) {
+    return false;
+  }
+
+  return Object.entries(value).every(
+    ([account, counter]) =>
+      account.trim().length > 0 &&
+      isValidPity(counter)
+  );
+}
+
+function isBoosterStock(value: unknown): value is GuestBoosterStock {
+  if (!value || typeof value !== "object") return false;
+
+  const stock = value as Record<string, unknown>;
+
+  return (
+    typeof stock["count"] === "number" &&
+    Number.isInteger(stock["count"]) &&
+    stock["count"] >= 0 &&
+    stock["count"] <= 15 &&
+    typeof stock["updatedAt"] === "number" &&
+    Number.isSafeInteger(stock["updatedAt"]) &&
+    stock["updatedAt"] > 0
+  );
+}
+
 
 function isRow(value: unknown): value is GuestOwnedRow {
   if (!value || typeof value !== "object") return false;
@@ -41,6 +108,28 @@ function isRow(value: unknown): value is GuestOwnedRow {
   );
 }
 
+function readLegacyBoosterStock(): GuestBoosterStock {
+  const raw = window.localStorage.getItem(
+    "zenkai_beta_boosters_v1"
+  );
+
+  if (raw === null) {
+    return {
+      count: 15,
+      updatedAt: Date.now(),
+    };
+  }
+
+  const parsed: unknown = JSON.parse(raw);
+
+  if (!isBoosterStock(parsed)) {
+    throw new Error("Ancien stock de boosters invalide.");
+  }
+
+  return parsed;
+}
+
+
 function readState(): GuestState {
   if (typeof window === "undefined") return { rows: [], zen: INITIAL_ZEN, xp: 0, plus: DEFAULT_PLUS };
   const raw = window.localStorage.getItem(GUEST_COLLECTION_KEY);
@@ -55,7 +144,19 @@ function readState(): GuestState {
   const zen = candidate["zen"];
   const legacyXp = window.localStorage.getItem(PLAYER_XP_KEY);
   const xp = candidate["xp"] ?? (legacyXp === null ? 0 : Number(legacyXp));
-  const plus = candidate["plus"] ?? DEFAULT_PLUS;
+    const plus = candidate["plus"] ?? DEFAULT_PLUS;
+
+    const pityByAccount = candidate["pityByAccount"];
+
+  if (pityByAccount !== undefined && !isPityByAccount(pityByAccount)) {
+    throw new Error("Compteurs Mythiques locaux invalides.");
+  }
+
+  const boosterStock = candidate["boosterStock"];
+
+  if (boosterStock !== undefined && !isBoosterStock(boosterStock)) {
+    throw new Error("Stock de boosters local invalide.");
+  }
   if (
     !Array.isArray(rows) ||
     !rows.every(isRow) ||
@@ -77,7 +178,7 @@ function readState(): GuestState {
   ) {
     throw new Error("État Zenkai+ invité invalide.");
   }
-  return {
+    return {
     rows: rows.map((row) => isLegacyDemonSlayerTranscendanceCardId(row.card_id) && row.customTranscendance
       ? { ...row, customTranscendance: false }
       : row),
@@ -86,6 +187,9 @@ function readState(): GuestState {
     market: candidate["market"],
     quests: candidate["quests"],
     secrets: candidate["secrets"],
+    ...(pityByAccount !== undefined ? { pityByAccount: pityByAccount as Record<string, number> } : {}),
+    boosterStock: (boosterStock as GuestBoosterStock | undefined)
+      ?? readLegacyBoosterStock(),
     ...(candidate["betaWelcomeClaimed"] === true ? { betaWelcomeClaimed: true } : {}),
     plus: {
       active: data["active"],
@@ -149,6 +253,74 @@ function writeState(state: GuestState) {
   if (to > from) window.dispatchEvent(new CustomEvent("zenkai:level-up", { detail: { from, to } }));
 }
 
+export function refreshGuestBoosterStock(
+  stock: GuestBoosterStock,
+  now = Date.now(),
+): GuestBoosterStock {
+  if (!isBoosterStock(stock)) {
+    throw new Error("Stock de boosters invalide.");
+  }
+
+  if (stock.count >= 15) {
+    return stock;
+  }
+
+  const elapsed = Math.max(0, now - stock.updatedAt);
+  const gained = Math.floor(elapsed / 600000);
+
+  if (gained === 0) {
+    return stock;
+  }
+
+  const count = Math.min(15, stock.count + gained);
+
+  return {
+    count,
+    updatedAt: count === 15
+      ? now
+      : stock.updatedAt + gained * 600000,
+  };
+}
+
+
+export function getGuestBoosterStock(): GuestBoosterStock {
+  const state = readState();
+
+  const stock = state.boosterStock
+    ?? readLegacyBoosterStock();
+
+  return refreshGuestBoosterStock(stock);
+}
+
+
+export function getGuestPity(account: string): number | undefined {
+  const state = readState();
+
+  if (
+    state.pityByAccount &&
+    Object.hasOwn(state.pityByAccount, account)
+  ) {
+    return state.pityByAccount[account];
+  }
+
+  const raw = window.localStorage.getItem(
+    `zenkai_pity_v1:${account}`
+  );
+
+  if (raw === null) {
+    return undefined;
+  }
+
+  const value = Number(raw);
+
+  if (raw.trim() === "" || !isValidPity(value)) {
+    throw new Error("Ancien compteur Mythique invalide.");
+  }
+
+  return value;
+}
+
+
 export function getGuestState(): GuestState {
   return readState();
 }
@@ -196,24 +368,113 @@ export function plusRecycleBonus(base: number, active: boolean) {
   return active ? Math.ceil(base / 5) : 0;
 }
 
-export function addGuestCollectionCards(cards: PulledCard[]) {
-  const state = readState();
-  const ids = new Set(state.rows.map((row) => row.id));
-  const now = Date.now();
-  const added = cards.map((item, index) => {
-    if (ids.has(item.userCardId)) throw new Error("Identifiant de copie invité déjà utilisé.");
-    ids.add(item.userCardId);
+export function addGuestCollectionCards(
+  cards: PulledCard[],
+  zenCost = 0,
+  boosterCost = 0,
+    pityUpdate?: { account: string; counter: number },
+  openedBoosters = 0,
+) {
+   if (!Number.isSafeInteger(zenCost) || zenCost < 0) {
+    throw new Error("Coût Zen invalide.");
+  }
+
+  if (
+    pityUpdate &&
+    (
+      !pityUpdate.account.trim() ||
+      !isValidPity(pityUpdate.counter)
+    )
+  ) {
+    throw new Error("Compteur Mythique invalide.");
+  }
+
+
+  updateGuestState((state) => {
+       if (state.zen < zenCost) {
+      throw new Error("Solde Zen insuffisant.");
+    }
+
+    if (!Number.isSafeInteger(boosterCost) || boosterCost < 0) {
+      throw new Error("Coût en boosters invalide.");
+    }
+
+    const stock = refreshGuestBoosterStock(
+      state.boosterStock ?? readLegacyBoosterStock()
+    );
+
+    if (stock.count < boosterCost) {
+      throw new Error("Stock de boosters insuffisant.");
+    }
+
+    const nextStock = {
+      count: stock.count - boosterCost,
+      updatedAt: boosterCost > 0 && stock.count === 15
+        ? Date.now()
+        : stock.updatedAt,
+    };
+
+
+    const ids = new Set(state.rows.map((row) => row.id));
+    const now = Date.now();
+
+    const added = cards.map((item, index) => {
+      if (ids.has(item.userCardId)) {
+        throw new Error("Identifiant de copie invité déjà utilisé.");
+      }
+
+      ids.add(item.userCardId);
+
+      return {
+        id: item.userCardId,
+        card_id: item.card.id,
+        obtained_at: new Date(now + index).toISOString(),
+        transcended: item.transcended === true,
+        awaken_attempted: false,
+        customTranscendance: item.customTranscendance === true,
+      };
+    });
+
+       if (!Number.isSafeInteger(openedBoosters) || openedBoosters < 0) {
+      throw new Error("Nombre de boosters invalide.");
+    }
+
+       let nextState: GuestState = {
+      ...state,
+      rows: [...state.rows, ...added],
+      zen: state.zen - zenCost,
+      boosterStock: nextStock,
+      ...(pityUpdate ? {
+        pityByAccount: {
+          ...state.pityByAccount,
+          [pityUpdate.account]: pityUpdate.counter,
+        },
+      } : {}),
+    };
+
+    if (openedBoosters > 0) {
+      nextState = withBoosterOpen(
+        nextState,
+        null,
+        openedBoosters,
+        state.rows.map((row) => row.card_id),
+        cards.map((item) => item.card.id)
+      );
+
+      nextState = withSecretDraw(
+        nextState,
+        openedBoosters,
+        cards
+      );
+    }
+
     return {
-      id: item.userCardId,
-      card_id: item.card.id,
-      obtained_at: new Date(now + index).toISOString(),
-      transcended: item.transcended === true,
-      awaken_attempted: false,
-      customTranscendance: item.customTranscendance === true,
+      state: nextState,
+      result: undefined,
     };
   });
-  writeState({ ...state, rows: [...state.rows, ...added] });
 }
+
 
 export function guestDuplicates(rows: GuestOwnedRow[], cards: Card[]) {
   const cardsById = new Map(cards.map((card) => [card.id, card]));
@@ -257,7 +518,7 @@ export function recycleGuestCollection(
   expected?: { rarities?: readonly CatalogRarity[]; total: number },
   bonusActive?: boolean,
 ) {
-  recordDailyRecycle(Array.isArray(copyIds) ? copyIds.length : 1);
+
   const state = readState();
   const active = bonusActive ?? state.plus.active;
   const eligible = new Map(guestDuplicates(state.rows, cards).map((row) => [row.id, row]));
@@ -278,6 +539,17 @@ export function recycleGuestCollection(
     throw new Error("Le gain a changé. Vérifie la sélection et ton statut Zenkai+.");
   const zen = state.zen + total;
   if (!Number.isSafeInteger(zen)) throw new Error("Solde invité invalide.");
-  writeState({ ...state, rows: state.rows.filter((row) => !ids.has(row.id)), zen });
+    const nextState = withQuestActivity(
+    {
+      ...state,
+      rows: state.rows.filter((row) => !ids.has(row.id)),
+      zen,
+    },
+    null,
+    "recycled",
+    ids.size
+  );
+
+  writeState(nextState);
   return total;
 }

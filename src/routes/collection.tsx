@@ -18,7 +18,7 @@ import { MarketSaleDialog } from "@/components/MarketSaleDialog";
 import { CUSTOM_TRANSCENDANCE_CARDS, customTranscendanceAsCard } from "@/lib/transcendance-cards";
 import { useFavoriteCards } from "@/lib/favorites";
 import { AnimeAlbum } from "@/components/AnimeAlbum";
-import { recordQuestActivity } from "@/lib/quests";
+import { isTranscendanceCatalogCard } from "@/lib/cards";
 
 export const Route = createFileRoute("/collection")({
   head: () => ({
@@ -93,8 +93,7 @@ export function CollectionPage() {
       try {
         const gained = recycleGuestCollection([copy.id], cards.data, { total: value }, session ? getPlus(session.user.id, false).active : undefined);
         toast.success(`Doublon recyclé · +${gained} Zen locaux`);
-        try { if (session?.user?.id) recordQuestActivity(session.user.id, "recycled", 1); recordQuestActivity(null, "recycled", 1); }
-        catch { toast.error("Recyclage effectué, mais progression des quêtes locales indisponible."); }
+
       } catch (error) {
         toast.error(error instanceof Error ? `Recyclage impossible : ${error.message}` : "Recyclage impossible.");
       } finally {
@@ -157,15 +156,27 @@ export function CollectionPage() {
   );
   const recycleAvailable = localCollection && !!cards.data && !!guestOwned.data && !!plus.data &&
     !cards.isError && !guestOwned.isError && !plus.isError && (!session || (!!accountPlus.state && !accountPlus.error)) && !missingMetadata;
-  function sellCopy(card: Card, transcended: boolean) {
+    function sellCopy(card: Card, transcended: boolean) {
+    if (transcended || isTranscendanceCatalogCard(card)) {
+      toast.error("Les cartes Transcendance ne sont pas vendables.");
+      return;
+    }
+
     const copy = guestOwned.data?.filter((row) =>
-      row.card_id === card.id && (row.transcended || row.customTranscendance === true) === transcended,
-    ).sort((a, b) => b.obtained_at.localeCompare(a.obtained_at) || b.id.localeCompare(a.id))[0];
+      row.card_id === card.id &&
+      !row.transcended &&
+      !row.customTranscendance
+    ).sort((a, b) =>
+      Date.parse(b.obtained_at) - Date.parse(a.obtained_at) ||
+      b.id.localeCompare(a.id)
+    )[0];
+
     if (!copy) {
       toast.error("Cette copie n'est plus disponible. Actualise la collection.");
       void queryClient.invalidateQueries({ queryKey: ["guest-collection"] });
       return;
     }
+
     setSaleCopyId(copy.id);
   }
   const ownedInView = list.filter((entry) => entry.count > 0).length;
@@ -289,7 +300,7 @@ export function CollectionPage() {
             </div>
             <CardValues entry={entry} bonus={localCollection && localBonus} />
             {!!count && <Button variant="glass" size="sm" aria-label={`Détails ${card.name}${evolved ? " transcendée" : ""}`} onClick={() => setDetail(entry)} className="w-full">Détails</Button>}
-            {localCollection && !!count && <Button variant="hero" size="sm" aria-label={`Vendre ${card.name}${evolved ? " transcendée" : ""}`} onClick={() => sellCopy(card, evolved)} className="w-full">Vendre</Button>}
+{localCollection && !!count && !evolved && !isTranscendanceCatalogCard(card) && <Button variant="hero" size="sm" aria-label={`Vendre ${card.name}`} onClick={() => sellCopy(card, false)} className="w-full">Vendre</Button>}
             {count > 1 && !evolved && <Button variant="glass" size="sm" disabled={!!recycling || !plus.data || plus.isError || (!!session && (!accountPlus.state || accountPlus.error))} onClick={() => recycle(card)} className="h-auto w-full whitespace-normal text-[10px]"><Recycle className="size-3" /> Recycler · +{getCardRecycleValue(card) + plusRecycleBonus(getCardRecycleValue(card), localBonus)} Zen locaux</Button>}
           </div>;
         })}
@@ -303,7 +314,7 @@ export function CollectionPage() {
           </DialogHeader>
           <div className="mx-auto w-36"><InspectableCard card={detail.card} transcended={detail.transcended} customTranscendance={detail.customTranscendance} count={detail.count} /></div>
           <CardValues entry={detail} bonus={localCollection && localBonus} />
-          {localCollection && <Button variant="hero" onClick={() => { setDetail(null); sellCopy(detail.card, detail.rarity === "transcendance"); }}>Vendre</Button>}
+          {localCollection && detail.count > 0 && detail.rarity !== "transcendance" && !isTranscendanceCatalogCard(detail.card) && <Button variant="hero" onClick={() => { setDetail(null); sellCopy(detail.card, false); }}>Vendre</Button>}
         </DialogContent>
       </Dialog>}
       {recycleOpen && recycleAvailable && cards.data && guestOwned.data && plus.data && <RecycleDialog
@@ -345,8 +356,7 @@ function RecycleDialog({ cards, copies, active, userId, onClose }: {
   function submit() {
     try {
       const gain = recycleGuestCollection(selectedCopies.map((copy) => copy.id), cards, { rarities, total }, userId ? getPlus(userId, false).active : undefined);
-      try { if (userId) recordQuestActivity(userId, "recycled", selectedCopies.length); recordQuestActivity(null, "recycled", selectedCopies.length); }
-      catch { toast.error("Recyclage effectué, mais progression des quêtes locales indisponible."); }
+
       void queryClient.invalidateQueries({ queryKey: ["guest-collection"] });
       onClose();
       toast.success(`${selectedCopies.length} doublons recyclés ! +${gain} Zen ajoutés`);

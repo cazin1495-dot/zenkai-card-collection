@@ -10,8 +10,8 @@ export function LocalLevel({ compact = false }: { compact?: boolean }) {
   if (xp === null || level === null || progress === null) return <p className="text-xs text-muted-foreground">Chargement XP…</p>;
   return <div className={compact ? "min-w-20" : "w-full"}>
     <p className={compact ? "text-[10px] font-bold text-amber-300" : "font-bold text-amber-300"}>Niveau {level} <span className="font-normal text-muted-foreground">· {progress} / {required ?? XP_PER_LEVEL} XP</span></p>
-    <div role="progressbar" aria-label="Progression XP locale" aria-valuemin={0} aria-valuemax={XP_PER_LEVEL} aria-valuenow={progress} className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10">
-      <div className="h-full bg-gradient-to-r from-violet-500 via-amber-400 to-yellow-200 shadow-[0_0_8px_#fbbf24]" style={{ width: `${progress / XP_PER_LEVEL * 100}%` }} />
+       <div role="progressbar" aria-label="Progression XP locale" aria-valuemin={0} aria-valuemax={required ?? XP_PER_LEVEL} aria-valuenow={progress} className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10">
+      <div className="h-full bg-gradient-to-r from-violet-500 via-amber-400 to-yellow-200 shadow-[0_0_8px_#fbbf24]" style={{ width: `${Math.min(100, progress / (required ?? XP_PER_LEVEL) * 100)}%` }} />
     </div>
     {!compact && <p className="mt-1 text-xs text-muted-foreground">{xp.toLocaleString("fr-FR")} XP au total · progression locale sur cet appareil</p>}
     {!compact && secrets.error && <p role="alert" className="mt-1 text-xs text-destructive">Titres locaux indisponibles</p>}

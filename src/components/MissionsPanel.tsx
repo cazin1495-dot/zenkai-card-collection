@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useQuests } from "@/hooks/use-quests";
 import { getGuestCollection } from "@/lib/guest-collection";
 import { cardsQuery, collectionQuery } from "@/lib/queries";
-import { availableQuestCount, claimDailyLogin, claimQuest, DAILY_LOGIN_REWARDS, observeQuestCollection, QUESTS, questProgress } from "@/lib/quests";
+import { availableQuestCount, claimDailyLogin, claimQuest, DAILY_LOGIN_REWARDS, observeQuestCollection, getQuests, questProgress } from "@/lib/quests";
 import { CUSTOM_TRANSCENDANCE_CARDS, customTranscendanceAsCard } from "@/lib/transcendance-cards";
 
 export function useMissionData(userId: string | null, enabled = true) {
@@ -70,7 +70,7 @@ export function MissionsPanel({ accountId, claimingAll = false }: { accountId: s
         {error && <p role="alert" className="text-sm text-destructive">Progression ou collection indisponible. Vérifie le stockage et la connexion.</p>}
         {([true, false] as const).map((daily) => <section key={String(daily)} className="space-y-2">
           <h3 className="font-bold text-amber-300">{daily ? "Missions du jour" : "Succès collection"}</h3>
-          {QUESTS.filter((quest) => quest.daily === daily).map((quest) => {
+          {getQuests().filter((quest) => quest.daily === daily).map((quest) => {
             const progress = state ? Math.min(questProgress(state, quest.id), quest.target) : 0;
             const claimed = state && (daily ? state.dailyClaimed : state.achievementClaimed).includes(quest.id);
             return <div key={quest.id} className="flex items-center justify-between gap-3 rounded-xl border border-violet-400/20 bg-violet-950/20 p-3">

@@ -8,7 +8,7 @@ import { MarketSaleDialog } from "@/components/MarketSaleDialog";
 import { AnimeCard } from "@/components/AnimeCard";
 import { cardsQuery } from "@/lib/queries";
 import { useRarityOverrides } from "@/hooks/use-rarity-overrides";
-import { DEMON_SLAYER_MYTHIC_CARDS, getCardMarketPrice, getCardPopularityFactor, normalizeCatalogCard, RARITY, subscribeUserRarityOverrides } from "@/lib/cards";
+import { DEMON_SLAYER_MYTHIC_CARDS, getCardMarketPrice, getCardPopularityFactor, normalizeCatalogCard, RARITY, subscribeUserRarityOverrides, type Card } from "@/lib/cards";
 import { getGuestCollection, getGuestState } from "@/lib/guest-collection";
 import { CUSTOM_TRANSCENDANCE_CARDS, customTranscendanceAsCard } from "@/lib/transcendance-cards";
 import {
@@ -41,11 +41,11 @@ export function LocalMarket() {
   );
   const [dialogOpen, setDialogOpen] = useState(false);
   const [bids, setBids] = useState<Record<string, string>>({});
-  const catalog = useMemo(
+   const catalog = useMemo<Card[]>(
     () => [...(cards.data ?? (cards.isError ? DEMON_SLAYER_MYTHIC_CARDS.map((card) => normalizeCatalogCard(card, overrides)) : [])), ...CUSTOM_TRANSCENDANCE_CARDS.map(customTranscendanceAsCard)],
     [cards.data, cards.isError, overrides],
   );
-  const byId = useMemo(() => new Map(catalog.map((card) => [card.id, card])), [catalog]);
+  const byId = useMemo(() => new Map<string, Card>(catalog.map((card) => [card.id, card])), [catalog]);
 
   const refresh = useCallback(() => {
     try {
@@ -385,11 +385,11 @@ export function LocalMarket() {
           })}
       </div>
 
-      {dialogOpen && (
+          {dialogOpen && (
         <MarketSaleDialog
           cards={catalog}
           copies={owned.data ?? []}
-          initialKind={tab}
+          initialKind={tab === "auction" || tab === "my-auctions" ? "auction" : "fixed"}
           onClose={() => setDialogOpen(false)}
           onPublished={(listing) => {
             setTab(listing.kind);

@@ -1,4 +1,5 @@
-import { recordDailyBoosterOpen, recordDailyZenkaiPackOpen } from "@/lib/game";
+import { getGuestBoosterStock, getGuestPity } from "@/lib/guest-collection";
+
 import { addGuestCollectionCards } from "@/lib/guest-collection";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -20,7 +21,7 @@ import { useRarityOverrides } from "@/hooks/use-rarity-overrides";
 import { cardsQuery, pityQuery, profileQuery } from "@/lib/queries";
 import { createLocalGuestDraw } from "@/lib/guest";
 import { getGuestState, updateGuestState } from "@/lib/guest-collection";
-import { availableQuestCount, getDailyLogin, getQuestState, recordBoosterOpen, recordSecretDraw } from "@/lib/quests";
+import { availableQuestCount, getDailyLogin, getQuestState } from "@/lib/quests";
 import { getGuestBalance, getGuestCollection } from "@/lib/guest-collection";
 import { markNewBoosterCards, sortBoosterCardsByRarity } from "@/lib/booster-order";
 import {
@@ -66,6 +67,9 @@ type PackFilter = "free" | "zen" | "all";
 
 export function BoostersPage() {
   const { data: cards = [] } = useQuery(cardsQuery);
+  if (import.meta.env.DEV && typeof window !== "undefined") {
+  Object.assign(window, { zenkaiCatalogue: cards });
+}
   const { session, ready, guest } = useAuth();
   const userId = session?.user.id;
   const navigate = useNavigate();
@@ -73,6 +77,47 @@ export function BoostersPage() {
   const profile = useQuery({ ...profileQuery(userId ?? ""), enabled: !!userId });
   const game = useQuery({ ...gameQuery(userId ?? ""), enabled: !!userId });
   const pity = useQuery({ ...pityQuery(userId ?? ""), enabled: !!userId });
+  const [localPity, setLocalPity] = useState(0);
+
+    useEffect(() => {
+    try {
+      const account = userId || "guest";
+      const saved = getGuestPity(account);
+
+      if (saved !== undefined) {
+        setLocalPity(saved);
+        return;
+      }
+
+      if (userId && pity.data === undefined) {
+        setLocalPity(0);
+        return;
+      }
+
+      const value = userId ? Number(pity.data ?? 0) : 0;
+
+      const initial = Number.isFinite(value)
+        ? Math.max(0, Math.min(PITY_LIMIT, Math.floor(value)))
+        : 0;
+
+      setLocalPity(initial);
+
+      if (!userId || !pity.isError) {
+        updateGuestState((state) => ({
+          state: {
+            ...state,
+            pityByAccount: {
+              ...state.pityByAccount,
+              [account]: initial,
+            },
+          },
+          result: undefined,
+        }));
+      }
+    } catch {
+      setLocalPity(0);
+    }
+    }, [userId, pity.data, pity.isError]);
 
   const [phase, setPhase] = useState<Phase>("idle");
   const [pack, setPack] = useState<PackId>("shonen");
@@ -198,70 +243,89 @@ export function BoostersPage() {
   }
 
   
-  const MAX_BETA_BOOSTERS = 15;
+   const MAX_BETA_BOOSTERS = 15;
   const REGEN_SECONDS = 600;
+
   const [betaBoosters, setBetaBoosters] = useState<number>(() => {
     try {
-      const raw = localStorage.getItem("zenkai_beta_boosters_v1");
-      if (!raw) return MAX_BETA_BOOSTERS;
-      const parsed = JSON.parse(raw);
-      let count = typeof parsed.count === "number" ? parsed.count : MAX_BETA_BOOSTERS;
-      let updatedAt = typeof parsed.updatedAt === "number" ? parsed.updatedAt : Date.now();
-      if (count < MAX_BETA_BOOSTERS) {
-        const elapsed = Math.floor((Date.now() - updatedAt) / 1000);
-        const gained = Math.floor(elapsed / REGEN_SECONDS);
-        if (gained > 0) {
-          count = Math.min(MAX_BETA_BOOSTERS, count + gained);
-          updatedAt = count >= MAX_BETA_BOOSTERS ? Date.now() : updatedAt + gained * REGEN_SECONDS * 1000;
-          localStorage.setItem("zenkai_beta_boosters_v1", JSON.stringify({ count, updatedAt }));
-        }
-      }
-      return count;
-    } catch { return MAX_BETA_BOOSTERS; }
+      return getGuestBoosterStock().count;
+    } catch {
+      return 0;
+    }
   });
+
   const [nextBoosterSec, setNextBoosterSec] = useState<number>(0);
 
   useEffect(() => {
     const syncTimer = () => {
       try {
-        const raw = localStorage.getItem("zenkai_beta_boosters_v1");
-        if (!raw) {
-          localStorage.setItem("zenkai_beta_boosters_v1", JSON.stringify({ count: MAX_BETA_BOOSTERS, updatedAt: Date.now() }));
-          setBetaBoosters(MAX_BETA_BOOSTERS);
-          setNextBoosterSec(0);
-          return;
-        }
-        const parsed = JSON.parse(raw);
-        let count = typeof parsed.count === "number" ? parsed.count : MAX_BETA_BOOSTERS;
-        let updatedAt = typeof parsed.updatedAt === "number" ? parsed.updatedAt : Date.now();
-        if (count >= MAX_BETA_BOOSTERS) {
-          setBetaBoosters(MAX_BETA_BOOSTERS);
-          setNextBoosterSec(0);
-          return;
-        }
-        const elapsed = Math.floor((Date.now() - updatedAt) / 1000);
-        const gained = Math.floor(elapsed / REGEN_SECONDS);
-        if (gained > 0) {
-          count = Math.min(MAX_BETA_BOOSTERS, count + gained);
-          updatedAt = count >= MAX_BETA_BOOSTERS ? Date.now() : updatedAt + gained * REGEN_SECONDS * 1000;
-          localStorage.setItem("zenkai_beta_boosters_v1", JSON.stringify({ count, updatedAt }));
-        }
-        setBetaBoosters(count);
-        if (count >= MAX_BETA_BOOSTERS) {
+        const stock = getGuestBoosterStock();
+
+        setBetaBoosters(stock.count);
+
+        if (stock.count >= MAX_BETA_BOOSTERS) {
           setNextBoosterSec(0);
         } else {
-          const rem = Math.max(1, REGEN_SECONDS - Math.floor((Date.now() - updatedAt) / 1000));
-          setNextBoosterSec(rem);
+          const elapsed = Math.max(
+            0,
+            Math.floor((Date.now() - stock.updatedAt) / 1000)
+          );
+
+          setNextBoosterSec(
+            Math.max(1, REGEN_SECONDS - elapsed)
+          );
         }
-      } catch {}
+      } catch {
+        setBetaBoosters(0);
+        setNextBoosterSec(0);
+      }
     };
+
     syncTimer();
+
     const id = window.setInterval(syncTimer, 1000);
-    return () => window.clearInterval(id);
+
+    window.addEventListener("zenkai:guest-updated", syncTimer);
+    window.addEventListener("storage", syncTimer);
+
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener("zenkai:guest-updated", syncTimer);
+      window.removeEventListener("storage", syncTimer);
+    };
   }, []);
 
   async function open(count: number, category: string = pack) {
     if (busy) return;
+        let currentPity: number;
+
+    try {
+      const saved = getGuestPity(userId || "guest");
+
+      if (userId && saved === undefined && pity.data === undefined) {
+        toast.error(
+          pity.isError
+            ? "Compteur Mythique serveur indisponible."
+            : "Chargement du compteur Mythique en cours."
+        );
+        return;
+      }
+
+      currentPity = saved ?? (userId ? Number(pity.data) : 0);
+
+      if (
+        !Number.isInteger(currentPity) ||
+        currentPity < 0 ||
+        currentPity > PITY_LIMIT
+      ) {
+        toast.error("Compteur Mythique invalide.");
+        return;
+      }
+    } catch {
+      toast.error("Impossible de lire le compteur Mythique local.");
+      return;
+    }
+
     const isZenkaiPack = category === "zenkai";
     const zenkaiCost = count * ZENKAI_BOOSTER_COST;
     if (isZenkaiPack) {
@@ -283,13 +347,17 @@ export function BoostersPage() {
       return;
     }
     let localDraw: PulledCard[];
+let rawDraw: PulledCard[];
     let ownedIdsBeforeOpen: string[];
     try {
       ownedIdsBeforeOpen = getGuestCollection().map((row) => row.card_id);
-      localDraw = sortBoosterCardsByRarity(markNewBoosterCards(
-        createLocalGuestDraw(cards, localPack.id, count),
-        ownedIdsBeforeOpen,
-      ));
+      rawDraw = createLocalGuestDraw(
+  cards, localPack.id, count, undefined, currentPity
+);
+
+localDraw = sortBoosterCardsByRarity(
+  markNewBoosterCards([...rawDraw], ownedIdsBeforeOpen)
+);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Tirage local impossible.");
       return;
@@ -298,43 +366,44 @@ export function BoostersPage() {
       toast.error("Aucune carte disponible dans ce pack pour le tirage local.");
       return;
     }
+   let nextPity = currentPity;
+
+    for (let b = 0; b < count; b++) {
+      const gotM = rawDraw
+        .slice(b * 5, (b + 1) * 5)
+        .some((it) =>
+          it.card.rarity === "mythique" &&
+          !it.customTranscendance &&
+          !it.card.transcendance_series_number
+        );
+
+      nextPity = gotM
+        ? 0
+        : Math.min(PITY_LIMIT, nextPity + 1);
+    }
+
     try {
-      addGuestCollectionCards(localDraw);
+           addGuestCollectionCards(
+        localDraw,
+        isZenkaiPack ? zenkaiCost : 0,
+        isZenkaiPack ? 0 : count,
+        {
+          account: userId || "guest",
+          counter: nextPity,
+        },
+        count
+      );
     } catch (error) {
       toast.error(error instanceof Error
         ? `Sauvegarde de la collection impossible : ${error.message}`
         : "Sauvegarde de la collection impossible.");
       return;
     }
-    try {
-      if (isZenkaiPack) {
-        updateGuestState((state) => {
-          if (state.zen < zenkaiCost) throw new Error("Solde Zen insuffisant.");
-          return { state: { ...state, zen: state.zen - zenkaiCost }, result: true };
-        });
-      } else {
-        const raw = localStorage.getItem("zenkai_beta_boosters_v1");
-      const parsed = raw ? JSON.parse(raw) : { count: MAX_BETA_BOOSTERS, updatedAt: Date.now() };
-      const nextCount = Math.max(0, betaBoosters - count);
-      const nextUpdatedAt = betaBoosters >= MAX_BETA_BOOSTERS ? Date.now() : (parsed.updatedAt || Date.now());
-      localStorage.setItem("zenkai_beta_boosters_v1", JSON.stringify({ count: nextCount, updatedAt: nextUpdatedAt }));
-      setBetaBoosters(nextCount);
-      if (betaBoosters >= MAX_BETA_BOOSTERS) setNextBoosterSec(REGEN_SECONDS);
-      }
-    } catch (error) {
-      toast.error(error instanceof Error
-        ? `Cartes sauvegardées, mais stock local indisponible : ${error.message}`
-        : "Cartes sauvegardées, mais stock local indisponible.");
-    }
-    try {
-      if (session?.user?.id) {
-        recordBoosterOpen(session.user.id, count, ownedIdsBeforeOpen, localDraw.map((item) => item.card.id));
-      }
-      recordBoosterOpen(null, count, ownedIdsBeforeOpen, localDraw.map((item) => item.card.id));
-      recordSecretDraw(count, localDraw);
-    } catch {
-      toast.error("Tirage sauvegardé, mais progression des missions et succès locaux indisponible.");
-    }
+
+    setLocalPity(nextPity);
+
+
+
 
     tearRequested.current = false;
     setPhase("opening");
@@ -359,13 +428,9 @@ export function BoostersPage() {
     setPulled(localDraw);
     void queryClient.invalidateQueries({ queryKey: ["guest-collection"] });
     setOpened(count);
-      let nextPity = pityCount ?? 0;
-      for (let b = 0; b < count; b++) { const gotM = localDraw.slice(b * 5, (b + 1) * 5).some((it) => it.card.rarity === "mythique" || it.card.rarity === "transcendance"); nextPity = gotM ? 0 : Math.min(PITY_LIMIT, nextPity + 1); }
-      localStorage.setItem(`zenkai_pity_v1:${userId || "guest"}`, String(nextPity));
-      setLocalPity(nextPity);
-      if (userId) { queryClient.setQueryData(["pity", userId], nextPity); void supabase.from("booster_pity").upsert({ user_id: userId, counter: nextPity }, { onConflict: "user_id" }); }
-    const prevXp = Number(localStorage.getItem("zenkai_beta_xp") || "0");
-    localStorage.setItem("zenkai_beta_xp", String(prevXp + count * 15));
+
+
+
     const prevOp = Number(localStorage.getItem("zenkai_beta_opened") || "0");
     localStorage.setItem("zenkai_beta_opened", String(prevOp + count));
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -405,9 +470,7 @@ export function BoostersPage() {
   }
 
   const onAwaken = (id: string, r: "transcended" | "failed") => setAwake((a) => ({ ...a, [id]: r }));
-  const pityCount = userId && !pity.isError && pity.data !== undefined
-    ? Math.max(0, Math.min(PITY_LIMIT, pity.data))
-    : null;
+ const pityCount = localPity;
 
   function selectFilter(filter: PackFilter) {
     setPackFilter(filter);
@@ -431,7 +494,7 @@ export function BoostersPage() {
               {packInfo.label}
             </h1>
             <p className="mt-3 max-w-xl text-sm text-muted-foreground sm:text-base">
-              {packInfo.tagline} — 5 cartes par ouverture, Épique garantie
+             {packInfo.hint} — 5 cartes par ouverture, Épique garantie
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <Button variant="hero" size="lg" className="w-full rounded-full px-7 font-bold shadow-lg sm:w-auto" onClick={() => void handleOpen(1)} disabled={phase !== "idle" || (pack !== "zenkai" && betaBoosters <= 0)}>
@@ -494,8 +557,8 @@ export function BoostersPage() {
           </span>
           <span className="inline-flex items-center gap-2 text-muted-foreground">
             <span className="inline-flex size-6 items-center justify-center rounded-lg bg-rose-500/20 text-rose-300"><Sparkles className="size-3.5" /></span>
-            <strong className="text-foreground">{Math.max(0, 250 - (pityCount ?? 0) * 5)}</strong> avant Mythique sûre
-          </span>
+           <strong className="text-foreground">{Math.max(0, PITY_LIMIT - (pityCount ?? 0))}</strong> boosters avant Mythique garantie
+</span>
         </div>
       </section>
 
@@ -540,10 +603,27 @@ export function BoostersPage() {
                   <div className="rounded-xl border border-white/5 bg-black/20 p-3"><strong>{CARDS_PER_BOOSTER}</strong><p className="text-[10px] text-muted-foreground">cartes par booster</p></div>
                   <div className="rounded-xl border border-white/5 bg-black/20 p-3"><strong>{pack === "zenkai" ? "Taux ×2" : "Taux standard"}</strong><p className="text-[10px] text-muted-foreground">{pack === "zenkai" ? "Chances doublées" : "par carte"}</p></div>
                   <div className="rounded-xl border border-white/5 bg-black/20 p-3">
-                    <strong>{Math.max(0, 250 - (pityCount ?? 0) * 5)} cartes</strong>
-                    <p className="text-[10px] text-muted-foreground">avant Mythique sûre (250 cartes)</p>
-                    <div role="progressbar" aria-label="Garantie Mythique" aria-valuemin={0} aria-valuemax={250} aria-valuenow={(pityCount ?? 0) * 5} className="mt-2 h-1 rounded-full bg-white/10"><div className="h-full rounded-full bg-amber-400" style={{ width: `${Math.min(100, ((pityCount ?? 0) * 5) / 250 * 100)}%` }} /></div>
-                  </div>
+
+                    <strong>
+  {Math.max(0, PITY_LIMIT - (pityCount ?? 0))} boosters
+</strong>
+<p className="text-[10px] text-muted-foreground">
+  avant Mythique garantie ({PITY_LIMIT} boosters)
+</p>
+<div
+  role="progressbar"
+  aria-label="Garantie Mythique"
+  aria-valuemin={0}
+  aria-valuemax={PITY_LIMIT}
+  aria-valuenow={pityCount ?? 0}
+  className="mt-2 h-1 rounded-full bg-white/10"
+>
+  <div
+    className="h-full rounded-full bg-amber-400"
+    style={{ width: `${Math.min(100, (pityCount ?? 0) / PITY_LIMIT * 100)}%` }}
+  />
+</div>
+</div>
                   <div className="rounded-xl border border-white/5 bg-black/20 p-3">
                     <strong>{betaBoosters}/{MAX_BETA_BOOSTERS}</strong>
                     <p className="text-[10px] text-muted-foreground">boosters en stock</p>

@@ -32,32 +32,78 @@ describe("guest market interface", () => {
     vi.restoreAllMocks();
   });
 
-  it("buys from a fictitious merchant and lists and cancels a specific copy", async () => {
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    it("buys from a fictitious merchant and lists and cancels a specific copy", async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
     render(
       <QueryClientProvider client={client}>
         <LocalMarket />
       </QueryClientProvider>,
     );
+
     const offer = (await screen.findByText("Alpha")).closest("article")!;
     fireEvent.click(within(offer).getByRole("button", { name: "Acheter" }));
+
     await waitFor(() => expect(getGuestBalance()).toBe(490));
+
     const copy = getGuestCollection()[0]!;
-    addGuestCollectionCards([{ userCardId: "another", card: cards[0]! }]);
-    fireEvent.click(screen.getByRole("button", { name: "Mettre une carte en vente" }));
-    const dialog = screen.getByRole("dialog");
-    await waitFor(() =>
-      expect(within(dialog).getByRole("option", { name: /Alpha.*another/ })).toBeTruthy(),
-    );
-    fireEvent.change(within(dialog).getByLabelText("Copie de ta collection"), {
-      target: { value: "another" },
+
+    act(() => {
+      addGuestCollectionCards([
+        { userCardId: "another", card: cards[0]! },
+      ]);
     });
-    fireEvent.change(within(dialog).getByLabelText("Prix en Zen"), { target: { value: "80" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Publier l’annonce fictive" }));
-    await waitFor(() => expect(getGuestCollection().map((row) => row.id)).toEqual([copy.id]));
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Mettre une carte en vente",
+    }));
+
+    const dialog = screen.getByRole("dialog");
+
+    fireEvent.click(within(dialog).getByRole("button", {
+      name: /Choisir un personnage/,
+    }));
+
+        await waitFor(() => {
+      expect(within(dialog).getAllByRole("button", {
+        name: /Alpha.*commune.*2 copies/,
+      })).toHaveLength(2);
+    });
+
+    const choices = within(dialog).getAllByRole("button", {
+      name: /Alpha.*commune.*2 copies/,
+    });
+
+    const index = getGuestCollection().findIndex(
+      (row) => row.id === "another",
+    );
+
+    expect(index).toBeGreaterThanOrEqual(0);
+    fireEvent.click(choices[index]!);
+
+    fireEvent.change(within(dialog).getByLabelText(/Prix de vente/), {
+      target: { value: "80" },
+    });
+
+    fireEvent.click(within(dialog).getByRole("button", {
+      name: "Mettre en vente",
+    }));
+
+    await waitFor(() =>
+      expect(getGuestCollection().map((row) => row.id)).toEqual([copy.id]),
+    );
+
     const ownOffer = screen.getByText("Toi").closest("article")!;
-    fireEvent.click(within(ownOffer).getByRole("button", { name: "Annuler l'annonce" }));
+    expect(within(ownOffer).getByText("80 Zen")).toBeTruthy();
+
+    fireEvent.click(within(ownOffer).getByRole("button", {
+      name: "Annuler l'annonce",
+    }));
+
     expect(getGuestCollection().map((row) => row.id)).toContain("another");
+    expect(getGuestBalance()).toBe(490);
   });
 
   it("places a bid using the displayed minimum and reserves the Zen", async () => {
@@ -120,31 +166,40 @@ describe("guest market interface", () => {
     expect(within(offer).getByText("10 Zen")).toBeTruthy();
   });
 
-  it("renders exclusive and evolved Transcendance listings with their correct art", async () => {
+    it("prevents selling exclusive and evolved Transcendance cards", () => {
     const gon = CUSTOM_TRANSCENDANCE_CARDS.find((entry) => entry.id === "trans-gon");
     if (!gon) throw new Error("Gon Transcendance absent.");
+
     const exclusive = customTranscendanceAsCard(gon);
-    const base = { ...cards[0]!, id: "al-30", name: "Gon Freecss", image_url: "/gon-base.jpg" };
+    const base = {
+      ...cards[0]!,
+      id: "al-30",
+      name: "Gon Freecss",
+      image_url: "/gon-base.jpg",
+    };
+
     initializeGuestMarket(cards);
+
     addGuestCollectionCards([
       { userCardId: "exclusive", card: exclusive, customTranscendance: true },
       { userCardId: "evolved", card: base, transcended: true },
     ]);
-    listGuestCopy("exclusive", exclusive, "fixed", 100, 2);
-    listGuestCopy("evolved", base, "fixed", 100, 2);
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
-    client.setQueryData(["cards-market-test"], [...cards, base]);
-    const { container } = render(<QueryClientProvider client={client}><LocalMarket /></QueryClientProvider>);
-    await waitFor(() => expect(container.querySelectorAll(".zenkai-transcendance-card")).toHaveLength(2));
-    for (const face of container.querySelectorAll(".zenkai-transcendance-card")) {
-      expect(face.querySelector("img")).toHaveAttribute("src", "/gon%20adulte.webp");
-      expect(face).toHaveTextContent("Transcendance");
-      expect(face.querySelector(".premium-energy-frame")).toBeTruthy();
-      expect(face.querySelector(".zenkai-transcendance-holo")).toBeNull();
-      expect(face.querySelectorAll(".transcendance-sparkles-overlay")).toHaveLength(1);
-      expect(face.querySelector(".relic-seal")).toBeTruthy();
-    }
-    expect(screen.getByText("Alpha").closest("article")?.querySelector(".zenkai-transcendance-card")).toBeNull();
+
+    const balanceBefore = getGuestBalance();
+    const collectionBefore = getGuestCollection();
+    const listingsBefore = getGuestMarket().listings;
+
+    expect(() =>
+      listGuestCopy("exclusive", exclusive, "fixed", 100, 2),
+    ).toThrow(/Transcendance/);
+
+    expect(() =>
+      listGuestCopy("evolved", base, "fixed", 100, 2),
+    ).toThrow(/Transcendance/);
+
+    expect(getGuestCollection()).toEqual(collectionBefore);
+    expect(getGuestBalance()).toBe(balanceBefore);
+    expect(getGuestMarket().listings).toEqual(listingsBefore);
   });
 
   it("opens the auction tab when arriving from an auction publication", async () => {
@@ -168,26 +223,79 @@ describe("guest market interface", () => {
     }
   });
 
-  it("crée une enchère de six heures et paie la vente à l'échéance", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
-    addGuestCollectionCards([{ userCardId: "copy", card: cards[0]! }]);
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(<QueryClientProvider client={client}><LocalMarket /></QueryClientProvider>);
+   it("crée une enchère de six heures et paie la vente à l'échéance", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+
+    addGuestCollectionCards([
+      { userCardId: "copy", card: cards[0]! },
+    ]);
+
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={client}>
+        <LocalMarket />
+      </QueryClientProvider>,
+    );
+
     await screen.findByText("Alpha");
+
     fireEvent.click(screen.getByRole("button", { name: "Enchères" }));
     fireEvent.click(screen.getByRole("button", { name: "Créer une enchère" }));
+
     const dialog = screen.getByRole("dialog");
-    await waitFor(() => expect(within(dialog).getByRole("option", { name: /Alpha.*copy/ })).toBeTruthy());
-    fireEvent.change(within(dialog).getByLabelText("Copie de ta collection"), { target: { value: "copy" } });
-    fireEvent.change(within(dialog).getByLabelText("Prix de départ en Zen"), { target: { value: "90" } });
-    fireEvent.change(within(dialog).getByLabelText("Prix d'achat immédiat (optionnel, en Zen)"), { target: { value: "" } });
-    fireEvent.change(within(dialog).getByLabelText("Durée"), { target: { value: "360" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Publier l’annonce fictive" }));
-    const listing = getGuestMarket().listings.find((item) => item.seller === "guest")!;
-    expect(listing.endAt! - listing.npcAt!).toBe(6 * 3_600_000 - 30_000);
+
+    fireEvent.click(within(dialog).getByRole("button", {
+      name: /Choisir un personnage/,
+    }));
+
+    const choice = await within(dialog).findByRole("button", {
+      name: /Alpha.*commune/,
+    });
+
+    fireEvent.click(choice);
+
+    fireEvent.change(within(dialog).getByLabelText(/Mise de départ/), {
+      target: { value: "90" },
+    });
+
+    fireEvent.change(within(dialog).getByLabelText(/Achat immédiat/), {
+      target: { value: "" },
+    });
+
+    fireEvent.click(within(dialog).getByRole("button", {
+      name: "6 h",
+    }));
+
+    fireEvent.click(within(dialog).getByRole("button", {
+      name: "Mettre en vente",
+    }));
+
+    const listing = getGuestMarket().listings.find(
+      (item) => item.seller === "guest",
+    )!;
+
+    expect(listing).toBeDefined();
+    expect(listing.kind).toBe("auction");
+    expect(listing.buyoutPrice).toBeNull();
+    expect(listing.endAt! - listing.npcAt!).toBe(
+      6 * 3_600_000 - 30_000,
+    );
+
+    expect(confirm).toHaveBeenCalledTimes(1);
     expect(getGuestCollection()).toEqual([]);
-    settleGuestMarket(listing.endAt!);
+    expect(getGuestBalance()).toBe(500);
+
+    act(() => {
+      settleGuestMarket(listing.endAt!);
+    });
+
     expect(getGuestBalance()).toBe(590);
+    expect(getGuestMarket().listings.some(
+      (item) => item.id === listing.id,
+    )).toBe(false);
   });
 
   it("affiche et réalise l'achat immédiat d'une enchère fictive", async () => {

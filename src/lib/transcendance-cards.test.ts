@@ -119,6 +119,20 @@ describe("dedicated Transcendance catalogue", () => {
         rarity: "Transcendance",
         series_number: "ZEN-011-TR",
       },
+      {
+  id: "trans-meliodas",
+  name: "Meliodas • Mode Assaut",
+  anime: "Seven Deadly Sins",
+  title: "Seven Deadly Sins • Roi des Démons",
+  description: "Libérant toute la noirceur de son pouvoir originel, le Capitaine des Seven Deadly Sins retrouve sa puissance terrifiante de chef des Dix Commandements.",
+  image_url: "/meliodas%20demon.jpg",
+  image_position: "center",
+  image_scale: 0.95,
+  pack_ids: ["shonen", "protagoniste"],
+  popularity: 99300,
+  rarity: "Transcendance",
+  series_number: "ZEN-012-TR",
+},
     ]);
   });
 

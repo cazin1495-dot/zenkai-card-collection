@@ -2,7 +2,7 @@ import { queryOptions, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { DEMON_SLAYER_MYTHIC_CARDS, inPack, isDemonSlayerMythicCardId, isTranscendanceCatalogCard, normalizeCatalogCard, type Card, type CatalogRarity, type PackId } from "./cards";
 import { getCards } from "./cards.functions";
-
+import { getUserRarityOverrides } from "./cards";
 export { CUSTOM_RARITY } from "./cards";
 
 const parseIds = (str: string) => str.split(",").map(Number);
@@ -223,7 +223,7 @@ async function fetchHsrFromBrowser(): Promise<Card[]> {
   }
 }
 
-const CARDS_LS_KEY = "zenkai_cards_cache_v165";
+const CARDS_LS_KEY = "zenkai_cards_cache_v167";
 export const cardsQuery = queryOptions({
   staleTime: Infinity,
   gcTime: 1000 * 60 * 60,
@@ -234,13 +234,17 @@ export const cardsQuery = queryOptions({
     } catch {}
     return undefined;
   },
-  queryKey: ["cards-v114"],
+queryKey: ["cards-v116"],
   queryFn: async () => {
     try {
       const r = localStorage.getItem(CARDS_LS_KEY);
       if (r) { const d = JSON.parse(r); if (Array.isArray(d) && d.length > 50) return d; }
     } catch {}
-    const base = await getCards();
+    const base = await getCards().catch((error) => {
+  if (!import.meta.env.DEV) throw error;
+  console.warn("Catalogue Supabase indisponible en local", error);
+  return [];
+});
     const jjk = await fetchAnimeCharacters(113415, "Jujutsu Kaisen", JJK_MYTHIC_IDS, new Array<number>(), JJK_ANTAGONIST_IDS, 900, "Fléau / Antagoniste", "Exorciste");
     const op = await fetchAnimeCharacters(21, "One Piece", OP_MYTHIC_IDS, OP_LEGENDARY_IDS, OP_ANTAGONIST_IDS, 1000, "Pirate / Antagoniste", "Pirate / Protagoniste");
     const [
@@ -282,7 +286,7 @@ export const cardsQuery = queryOptions({
     const cleaned = base.filter((card) => !isDemonSlayerMythicCardId(card.id));
     const existingIds = new Set(cleaned.map((card) => card.id));
 
-    return [
+    const allCatalogCards = [
     ...mewMew.filter((c) => !existingIds.has(c.id)),
       ...cleaned,
       ...DEMON_SLAYER_MYTHIC_CARDS,
@@ -299,11 +303,44 @@ export const cardsQuery = queryOptions({
       ...inazuma.filter((card) => !existingIds.has(card.id)),
       ...drStone.filter((card) => !existingIds.has(card.id)),
       ...STATIC_TR_MEWMEW_CARDS.filter((card) => !existingIds.has(card.id)),
-  ].map((card) => normalizeCatalogCard(card));
-        return resolveStaticCardImages(normalizedCards);
-  return resolveStaticCardImages(dedupedCards);
-  },
-  staleTime: Infinity,
+  ];
+
+const overrides = { ...getUserRarityOverrides() };
+
+const normalize = (value: string) =>
+  value.toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+const uniqueCards = allCatalogCards
+  .filter((card) => card.id !== "al-36309")
+  .filter((card, _, allCards) => {
+    if (!card.id.startsWith("al-")) return true;
+    if (card.transcendance_series_number || String(card.rarity) === "transcendance") return true;
+
+    const duplicate = allCards.find((other) =>
+      !other.id.startsWith("al-") &&
+      !other.transcendance_series_number && String(other.rarity) !== "transcendance" &&
+      normalize(other.name) === normalize(card.name) &&
+      normalize(other.series ?? "") === normalize(card.series ?? "")
+    );
+
+    if (!duplicate) return true;
+    const override = overrides[card.id];
+    if (override && !overrides[duplicate.id]) {
+      overrides[duplicate.id] = override;
+    }
+
+    return false;
+  });
+
+return uniqueCards.map((card) =>
+  normalizeCatalogCard(card, overrides)
+);
+
+    },
   refetchInterval: false,
   refetchOnWindowFocus: false,
 });
@@ -395,7 +432,10 @@ async function resolveStaticCardImages(cards: Card[]): Promise<Card[]> {
       }
     } catch {}
   }
-  return cards.map((c) => cachedMap[c.id] ? { ...c, image_url: cachedMap[c.id] } : c);
+  return cards.map((c) => {
+    const imageUrl = cachedMap[c.id];
+    return imageUrl ? { ...c, image_url: imageUrl } : c;
+  });
 }
 
 const STATIC_TR_MEWMEW_CARDS: Card[] = [
@@ -2192,20 +2232,20 @@ const STATIC_TR_MEWMEW_CARDS: Card[] = [
   { id: "csm-katana", name: "Katana Man", title: "Chainsaw Man • Katana Man", rarity: "legendaire", description: "Hybride redoutable maniant les lames de katana.", sort_order: 9207, category: "shonen", series: "Chainsaw Man", role: "antagoniste", pack_ids: ["shonen", "antagoniste"], image_url: "https://s4.anilist.co/file/anilistcdn/character/large/b157241-GkgQVzkFrmUD.jpg", popularity: 4200 },
   { id: "csm-himeno", name: "Himeno", title: "Chainsaw Man • Himeno", rarity: "epique", description: "Partenaire expérimentée d’Aki liée au démon Fantôme.", sort_order: 9208, category: "shonen", series: "Chainsaw Man", role: "protagoniste", pack_ids: ["shonen", "protagoniste"], image_url: "https://s4.anilist.co/file/anilistcdn/character/large/b144596-kvL6SD2litJu.png", popularity: 2200 },
   { id: "csm-kobeni", name: "Kobeni Higashiyama", title: "Chainsaw Man • Kobeni Higashiyama", rarity: "epique", description: "Recrue anxieuse dotée d’une agilité surhumaine.", sort_order: 9209, category: "shonen", series: "Chainsaw Man", role: "protagoniste", pack_ids: ["shonen", "protagoniste"], image_url: "https://s4.anilist.co/file/anilistcdn/character/large/b144594-0dbO1NSYeZ12.png", popularity: 2100 },
-  { id: "tr-mikey", name: "Manjirou Sano", title: "Tokyo Revengers • Manjirou Sano", rarity: "mythique", description: "Commandant invaincu du Tokyo Manjikai, surnommé Mikey.", sort_order: 9001, category: "shonen", pack_ids: ["shonen", "protagoniste"], series: "Tokyo Revengers", role: "Membre du Toman", image_url: "https://s4.anilist.co/file/anilistcdn/character/large/b145341-CuPldCLZMvvf.png", popularity: 18000 },
-  { id: "tr-draken", name: "Ken Ryuuguji", title: "Tokyo Revengers • Ken Ryuuguji", rarity: "mythique", description: "Vice-commandant du Toman, surnommé Draken.", sort_order: 9002, category: "shonen", pack_ids: ["shonen", "protagoniste"], series: "Tokyo Revengers", role: "Membre du Toman", image_url: "https://s4.anilist.co/file/anilistcdn/character/large/b145345-zyirrSsKIDCb.png", popularity: 12000 },
-  { id: "tr-takemichi", name: "Takemichi Hanagaki", title: "Tokyo Revengers • Takemichi Hanagaki", rarity: "mythique", description: "Voyageur temporel prêt à tout pour sauver ses amis.", sort_order: 9003, category: "shonen", pack_ids: ["shonen", "protagoniste"], series: "Tokyo Revengers", role: "Membre du Toman", image_url: "https://s4.anilist.co/file/anilistcdn/character/large/b145342-GSUutL83jGgI.png", popularity: 9500 },
-  { id: "tr-baji", name: "Keisuke Baji", title: "Tokyo Revengers • Keisuke Baji", rarity: "legendaire", description: "Capitaine de la première division du Toman.", sort_order: 9004, category: "shonen", pack_ids: ["shonen", "protagoniste"], series: "Tokyo Revengers", role: "Membre du Toman", image_url: "https://s4.anilist.co/file/anilistcdn/character/large/b145343-vRrkdWEUXwYM.jpg", popularity: 8800 },
-  { id: "tr-chifuyu", name: "Chifuyu Matsuno", title: "Tokyo Revengers • Chifuyu Matsuno", rarity: "legendaire", description: "Vice-capitaine de la première division et fidèle partenaire.", sort_order: 9005, category: "shonen", pack_ids: ["shonen", "protagoniste"], series: "Tokyo Revengers", role: "Membre du Toman", image_url: "https://s4.anilist.co/file/anilistcdn/character/large/b145344-q4BqRljEBYNc.png", popularity: 8500 },
-  { id: "tr-hinata", name: "Hinata Tachibana", title: "Tokyo Revengers • Hinata Tachibana", rarity: "legendaire", description: "Courageuse et déterminée, au cœur de la mission de Takemichi.", sort_order: 9006, category: "shonen", pack_ids: ["shonen", "protagoniste"], series: "Tokyo Revengers", role: "Membre du Toman", image_url: "https://s4.anilist.co/file/anilistcdn/character/large/b138453-MFISjDiAEfiM.png", popularity: 6200 },
-  { id: "tr-mitsuya", name: "Takashi Mitsuya", title: "Tokyo Revengers • Takashi Mitsuya", rarity: "legendaire", description: "Capitaine de la deuxième division du Toman.", sort_order: 9007, category: "shonen", pack_ids: ["shonen", "protagoniste"], series: "Tokyo Revengers", role: "Membre du Toman", image_url: "https://s4.anilist.co/file/anilistcdn/character/large/b167841-Pp08TBnzGhK4.jpg", popularity: 5900 },
+    { id: "tr-mikey", name: "Manjirou Sano", title: "Tokyo Revengers • Manjirou Sano", rarity: "mythique", description: "Commandant invaincu du Tokyo Manjikai, surnommé Mikey.", sort_order: 9001, category: "shonen", pack_ids: ["shonen", "protagoniste"], series: "Tokyo Revengers", role: "protagoniste", image_url: "https://s4.anilist.co/file/anilistcdn/character/large/b145341-CuPldCLZMvvf.png", popularity: 18000 },
+  { id: "tr-draken", name: "Ken Ryuuguji", title: "Tokyo Revengers • Ken Ryuuguji", rarity: "mythique", description: "Vice-commandant du Toman, surnommé Draken.", sort_order: 9002, category: "shonen", pack_ids: ["shonen", "protagoniste"], series: "Tokyo Revengers", role: "protagoniste", image_url: "https://s4.anilist.co/file/anilistcdn/character/large/b145345-zyirrSsKIDCb.png", popularity: 12000 },
+  { id: "tr-takemichi", name: "Takemichi Hanagaki", title: "Tokyo Revengers • Takemichi Hanagaki", rarity: "mythique", description: "Voyageur temporel prêt à tout pour sauver ses amis.", sort_order: 9003, category: "shonen", pack_ids: ["shonen", "protagoniste"], series: "Tokyo Revengers", role: "protagoniste", image_url: "https://s4.anilist.co/file/anilistcdn/character/large/b145342-GSUutL83jGgI.png", popularity: 9500 },
+  { id: "tr-baji", name: "Keisuke Baji", title: "Tokyo Revengers • Keisuke Baji", rarity: "legendaire", description: "Capitaine de la première division du Toman.", sort_order: 9004, category: "shonen", pack_ids: ["shonen", "protagoniste"], series: "Tokyo Revengers", role: "protagoniste", image_url: "https://s4.anilist.co/file/anilistcdn/character/large/b145343-vRrkdWEUXwYM.jpg", popularity: 8800 },
+  { id: "tr-chifuyu", name: "Chifuyu Matsuno", title: "Tokyo Revengers • Chifuyu Matsuno", rarity: "legendaire", description: "Vice-capitaine de la première division et fidèle partenaire.", sort_order: 9005, category: "shonen", pack_ids: ["shonen", "protagoniste"], series: "Tokyo Revengers", role: "protagoniste", image_url: "https://s4.anilist.co/file/anilistcdn/character/large/b145344-q4BqRljEBYNc.png", popularity: 8500 },
+  { id: "tr-hinata", name: "Hinata Tachibana", title: "Tokyo Revengers • Hinata Tachibana", rarity: "legendaire", description: "Courageuse et déterminée, au cœur de la mission de Takemichi.", sort_order: 9006, category: "shonen", pack_ids: ["shonen", "protagoniste"], series: "Tokyo Revengers", role: "protagoniste", image_url: "https://s4.anilist.co/file/anilistcdn/character/large/b138453-MFISjDiAEfiM.png", popularity: 6200 },
+  { id: "tr-mitsuya", name: "Takashi Mitsuya", title: "Tokyo Revengers • Takashi Mitsuya", rarity: "legendaire", description: "Capitaine de la deuxième division du Toman.", sort_order: 9007, category: "shonen", pack_ids: ["shonen", "protagoniste"], series: "Tokyo Revengers", role: "protagoniste", image_url: "https://s4.anilist.co/file/anilistcdn/character/large/b167841-Pp08TBnzGhK4.jpg", popularity: 5900 },
   { id: "tr-kisaki", name: "Tetta Kisaki", title: "Tokyo Revengers • Tetta Kisaki", rarity: "legendaire", description: "Stratège impitoyable tirant les ficelles dans l'ombre.", sort_order: 9008, category: "shonen", pack_ids: ["shonen", "antagoniste"], series: "Tokyo Revengers", role: "antagoniste", image_url: "https://s4.anilist.co/file/anilistcdn/character/large/b170483-mXcSRDNqVwCP.png", popularity: 4800 },
   { id: "tr-hanma", name: "Shuuji Hanma", title: "Tokyo Revengers • Shuuji Hanma", rarity: "legendaire", description: "Bras droit imprévisible de Kisaki.", sort_order: 9009, category: "shonen", pack_ids: ["shonen", "antagoniste"], series: "Tokyo Revengers", role: "antagoniste", image_url: "https://s4.anilist.co/file/anilistcdn/character/large/b215868-NwLXplJ79C62.png", popularity: 4500 },
   { id: "tr-kazutora", name: "Kazutora Hanemiya", title: "Tokyo Revengers • Kazutora Hanemiya", rarity: "epique", description: "Membre fondateur du Toman et membre du Valhalla.", sort_order: 9010, category: "shonen", pack_ids: ["shonen", "antagoniste"], series: "Tokyo Revengers", role: "antagoniste", image_url: "https://s4.anilist.co/file/anilistcdn/character/large/b167846-k6G44c97MOug.jpg", popularity: 4200 },
-  { id: "mm-ichigo", name: "Ichigo Momomiya", title: "Tokyo Mew Mew • Ichigo Momomiya", rarity: "mythique", description: "Leader des Mew Mew fusionnée avec l'ADN du chat d'Iriomote.", sort_order: 9011, category: "shojo", pack_ids: ["shojo", "protagoniste"], series: "Tokyo Mew Mew", role: "Mew Mew", image_url: "https://s4.anilist.co/file/anilistcdn/character/large/b2690-1MMNba7QrHDy.jpg", popularity: 5200 },
-  { id: "mm-zakuro", name: "Zakuro Fujiwara", title: "Tokyo Mew Mew • Zakuro Fujiwara", rarity: "mythique", description: "Mannequin charismatique dotée de l'ADN du loup gris.", sort_order: 9012, category: "shojo", pack_ids: ["shojo", "protagoniste"], series: "Tokyo Mew Mew", role: "Mew Mew", image_url: "https://s4.anilist.co/file/anilistcdn/character/large/b2694-krd6JKqyvy0Q.png", popularity: 4100 },
-  { id: "mm-mint", name: "Mint Aizawa", title: "Tokyo Mew Mew • Mint Aizawa", rarity: "legendaire", description: "Danseuse raffinée dotée de l'ADN du loriquet bleu.", sort_order: 9013, category: "shojo", pack_ids: ["shojo", "protagoniste"], series: "Tokyo Mew Mew", role: "Mew Mew", image_url: "https://s4.anilist.co/file/anilistcdn/character/large/b2691-1fRDi6x7s8mh.png", popularity: 3600 },
-  { id: "mm-lettuce", name: "Lettuce Midorikawa", title: "Tokyo Mew Mew • Lettuce Midorikawa", rarity: "legendaire", description: "Douce et généreuse, dotée de l'ADN du marsouin aptère.", sort_order: 9014, category: "shojo", pack_ids: ["shojo", "protagoniste"], series: "Tokyo Mew Mew", role: "Mew Mew", image_url: "https://s4.anilist.co/file/anilistcdn/character/large/b2692-WGF3QlF22I13.png", popularity: 3400 },
+    { id: "mm-ichigo", name: "Ichigo Momomiya", title: "Tokyo Mew Mew • Ichigo Momomiya", rarity: "mythique", description: "Leader des Mew Mew fusionnée avec l'ADN du chat d'Iriomote.", sort_order: 9011, category: "shojo", pack_ids: ["shojo", "protagoniste"], series: "Tokyo Mew Mew", role: "protagoniste", image_url: "https://s4.anilist.co/file/anilistcdn/character/large/b2690-1MMNba7QrHDy.jpg", popularity: 5200 },
+  { id: "mm-zakuro", name: "Zakuro Fujiwara", title: "Tokyo Mew Mew • Zakuro Fujiwara", rarity: "mythique", description: "Mannequin charismatique dotée de l'ADN du loup gris.", sort_order: 9012, category: "shojo", pack_ids: ["shojo", "protagoniste"], series: "Tokyo Mew Mew", role: "protagoniste", image_url: "https://s4.anilist.co/file/anilistcdn/character/large/b2694-krd6JKqyvy0Q.png", popularity: 4100 },
+  { id: "mm-mint", name: "Mint Aizawa", title: "Tokyo Mew Mew • Mint Aizawa", rarity: "legendaire", description: "Danseuse raffinée dotée de l'ADN du loriquet bleu.", sort_order: 9013, category: "shojo", pack_ids: ["shojo", "protagoniste"], series: "Tokyo Mew Mew", role: "protagoniste", image_url: "https://s4.anilist.co/file/anilistcdn/character/large/b2691-1fRDi6x7s8mh.png", popularity: 3600 },
+  { id: "mm-lettuce", name: "Lettuce Midorikawa", title: "Tokyo Mew Mew • Lettuce Midorikawa", rarity: "legendaire", description: "Douce et généreuse, dotée de l'ADN du marsouin aptère.", sort_order: 9014, category: "shojo", pack_ids: ["shojo", "protagoniste"], series: "Tokyo Mew Mew", role: "protagoniste", image_url: "https://s4.anilist.co/file/anilistcdn/character/large/b2692-WGF3QlF22I13.png", popularity: 3400 },
   { id: "fw-souma", name: "Souma Yukihira", title: "Food Wars! • Souma Yukihira", rarity: "mythique", description: "Jeune prodige de la cuisine prêt à relever tous les duels culinaires à Totsuki.", sort_order: 16201, category: "shonen", series: "Food Wars!", role: "protagoniste", pack_ids: ["shonen", "protagoniste"], image_url: "https://s4.anilist.co/file/anilistcdn/character/large/b75216-KDU8333eIcqf.jpg", popularity: 54000 },
   { id: "fw-erina", name: "Erina Nakiri", title: "Food Wars! • Erina Nakiri", rarity: "mythique", description: "Héritière de la famille Nakiri dotée du légendaire Palais Divin.", sort_order: 16202, category: "shonen", series: "Food Wars!", role: "protagoniste", pack_ids: ["shonen", "protagoniste"], image_url: "https://s4.anilist.co/file/anilistcdn/character/large/b75284-4Hiyq7DOwvy7.png", popularity: 52000 },
   { id: "yz-taiyo", name: "Taiyo Asano", title: "Mission: Yozakura Family • Taiyo Asano", rarity: "mythique", description: "Espion d'élite de la famille Yozakura prêt à tout pour protéger Mutsumi.", sort_order: 16203, category: "shonen", series: "Mission: Yozakura Family", role: "protagoniste", pack_ids: ["shonen", "protagoniste"], image_url: "https://s4.anilist.co/file/anilistcdn/character/large/b162723-2veq2yEY2trS.png", popularity: 48000 },

@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BoostersPage } from "./index";
 import { PACKS, PACK_ARTWORK_BY_PACK, type Card } from "@/lib/cards";
-import { addGuestCollectionCards, getGuestCollection, updateGuestState } from "@/lib/guest-collection";
+import { addGuestCollectionCards, getGuestCollection, getGuestState, updateGuestState } from "@/lib/guest-collection";
 import { getQuestState, getSecretQuests } from "@/lib/quests";
 import { CUSTOM_TRANSCENDANCE_CARDS, customTranscendanceAsCard } from "@/lib/transcendance-cards";
 
@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   draw: vi.fn(),
   from: vi.fn(),
   collection: vi.fn(),
+    pity: 0,
 }));
 vi.mock("@/hooks/use-auth", () => ({
   useAuth: () => mocks.auth,
@@ -33,10 +34,13 @@ vi.mock("@/lib/game", () => ({
   gameQuery: () => ({ queryKey: ["game"], queryFn: async () => null }),
 }));
 vi.mock("@/lib/queries", () => ({
-  cardsQuery: { queryKey: ["cards"], queryFn: async () => [] },
+  cardsQuery: { queryKey: ["cards"], queryFn: async () => cards },
   collectionQuery: () => ({ queryKey: ["collection"], queryFn: mocks.collection }),
   profileQuery: () => ({ queryKey: ["profile"], queryFn: async () => mocks.profile }),
-  pityQuery: () => ({ queryKey: ["pity"], queryFn: async () => 0 }),
+   pityQuery: () => ({
+    queryKey: ["pity"],
+    queryFn: async () => mocks.pity,
+  }),
 }));
 
 const cards: Card[] = [
@@ -46,9 +50,12 @@ const cards: Card[] = [
   rarity: rarity as Card["rarity"], sort_order: index, category: "shonen",
 }));
 
-function showPage() {
+function showPage(preloadPity = true) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   client.setQueryData(["cards"], cards);
+        if (preloadPity) {
+    client.setQueryData(["pity"], mocks.pity);
+  }
   const result = render(<QueryClientProvider client={client}><BoostersPage /></QueryClientProvider>);
   return result;
 }
@@ -61,18 +68,370 @@ describe("booster hub", () => {
     mocks.auth.session = null;
     mocks.auth.guest = true;
     mocks.profile = null;
+        mocks.pity = 0;
     mocks.collection.mockResolvedValue([]);
     mocks.draw.mockImplementation((catalog: Card[], _pack: string, count: number) =>
       Array.from({ length: count * 5 }, (_, i) => ({ userCardId: `draw-${i}`, card: catalog[i % catalog.length] })),
     );
   });
+   it("preserves local pity instead of overwriting it with server data", () => {
+    mocks.auth.session = { user: { id: "player" } };
+    mocks.auth.guest = false;
+    mocks.pity = 70;
+
+    localStorage.setItem("zenkai_pity_v1:player", "40");
+
+    showPage();
+
+    expect(
+      screen.getByText("210", { selector: "strong" })
+    ).toBeTruthy();
+
+    expect(
+      localStorage.getItem("zenkai_pity_v1:player")
+    ).toBe("40");
+  });
+
+
+    it("restores server pity when no local save exists", () => {
+    mocks.auth.session = { user: { id: "player" } };
+    mocks.auth.guest = false;
+    mocks.pity = 70;
+
+    showPage();
+
+    expect(
+      screen.getByText("180", { selector: "strong" })
+    ).toBeTruthy();
+
+      expect(
+      getGuestState().pityByAccount?.["player"]
+    ).toBe(70);
+  });
+
+
+   it("preserves pity after remounting the page", () => {
+    mocks.auth.session = { user: { id: "player" } };
+    mocks.auth.guest = false;
+    mocks.pity = 70;
+
+    localStorage.setItem("zenkai_pity_v1:player", "40");
+
+    const first = showPage();
+
+    expect(
+      screen.getByText("210", { selector: "strong" })
+    ).toBeTruthy();
+
+    first.unmount();
+
+    mocks.pity = 10;
+
+    showPage();
+
+    expect(
+      screen.getByText("210", { selector: "strong" })
+    ).toBeTruthy();
+
+    expect(
+      localStorage.getItem("zenkai_pity_v1:player")
+    ).toBe("40");
+  });
+
+
+    it("preserves zero pity after a Mythic reset", () => {
+    mocks.auth.session = { user: { id: "player" } };
+    mocks.auth.guest = false;
+    mocks.pity = 70;
+
+    localStorage.setItem("zenkai_pity_v1:player", "0");
+
+    showPage();
+
+    expect(
+      screen.getByText("250", { selector: "strong" })
+    ).toBeTruthy();
+
+    expect(
+      localStorage.getItem("zenkai_pity_v1:player")
+    ).toBe("0");
+  });
+
+
+    it("keeps pity separate when switching accounts", () => {
+    mocks.auth.session = { user: { id: "player1" } };
+    mocks.auth.guest = false;
+
+    localStorage.setItem("zenkai_pity_v1:player1", "40");
+    localStorage.setItem("zenkai_pity_v1:player2", "100");
+
+    const page = showPage();
+
+    expect(
+      screen.getByText("210", { selector: "strong" })
+    ).toBeTruthy();
+
+    mocks.auth.session = { user: { id: "player2" } };
+        page.unmount();
+    showPage();
+
+    expect(
+      screen.getByText("150", { selector: "strong" })
+    ).toBeTruthy();
+
+    expect(
+      localStorage.getItem("zenkai_pity_v1:player1")
+    ).toBe("40");
+
+    expect(
+      localStorage.getItem("zenkai_pity_v1:player2")
+    ).toBe("100");
+  });
+
+
+    it("blocks booster opening while pity is loading", () => {
+    mocks.auth.session = { user: { id: "player" } };
+    mocks.auth.guest = false;
+    mocks.pity = 249;
+
+    showPage(false);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /^ouvrir x1$/i })
+    );
+
+    expect(mocks.draw).not.toHaveBeenCalled();
+
+    expect(mocks.error).toHaveBeenCalledWith(
+      "Chargement du compteur Mythique en cours."
+    );
+  });
+
+
+    it("persists pity after opening a booster without Mythic", async () => {
+    localStorage.setItem("zenkai_pity_v1:guest", "40");
+
+    mocks.draw.mockImplementation(() =>
+      Array.from({ length: 5 }, (_, i) => ({
+        userCardId: `pity-draw-${i}`,
+        card: cards[0],
+      }))
+    );
+
+    const page = showPage();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /^ouvrir x1$/i })
+    );
+
+    await waitFor(() => {
+            expect(
+        getGuestState().pityByAccount?.["guest"]
+      ).toBe(41);
+    });
+
+    page.unmount();
+    showPage();
+
+    expect(
+      screen.getByText("209", { selector: "strong" })
+    ).toBeTruthy();
+  });
+
+
+    it("migrates legacy booster stock without resetting it", () => {
+    localStorage.setItem(
+      "zenkai_beta_boosters_v1",
+      JSON.stringify({
+        count: 7,
+        updatedAt: Date.now(),
+      })
+    );
+
+    showPage();
+
+        expect(
+      screen.getAllByText("7/15", { selector: "strong" })
+    ).toHaveLength(2);
+
+    expect(getGuestState().boosterStock?.count).toBe(7);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /^ouvrir x1$/i })
+    );
+
+    expect(getGuestState().boosterStock?.count).toBe(6);
+    expect(getGuestCollection()).toHaveLength(5);
+  });
+
+
+    it("does not restore free boosters from corrupted stock", () => {
+    localStorage.setItem(
+      "zenkai_beta_boosters_v1",
+      JSON.stringify({
+        count: -5,
+        updatedAt: Date.now(),
+      })
+    );
+
+    showPage();
+
+    expect(
+      screen.getAllByText("0/15", { selector: "strong" })
+    ).toHaveLength(2);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /^ouvrir x1$/i })
+    );
+
+    expect(mocks.draw).not.toHaveBeenCalled();
+  });
+
+
+   it("preserves free stock when booster storage fails", () => {
+        localStorage.setItem("zenkai_pity_v1:guest", "40");
+
+    showPage();
+
+    const originalSetItem = Storage.prototype.setItem;
+
+    const storageSpy = vi.spyOn(Storage.prototype, "setItem")
+      .mockImplementation(function (this: Storage, key, value) {
+        if (key === "zenkai_guest_collection") {
+          throw new Error("Panne de sauvegarde simulée.");
+        }
+
+        originalSetItem.call(this, key, value);
+      });
+
+    try {
+      fireEvent.click(
+        screen.getByRole("button", { name: /^ouvrir x1$/i })
+      );
+
+      expect(mocks.draw).toHaveBeenCalledTimes(1);
+      expect(getGuestState().boosterStock?.count).toBe(15);
+      expect(getGuestCollection()).toHaveLength(0);
+      expect(getGuestState().zen).toBe(500);
+      expect(getGuestState().xp).toBe(0);
+      expect(
+        localStorage.getItem("zenkai_pity_v1:guest")
+      ).toBe("40");
+
+      expect(
+        getGuestState().pityByAccount?.["guest"]
+      ).toBeUndefined();
+
+      expect(
+        screen.getByText("210", { selector: "strong" })
+      ).toBeTruthy();
+      expect(mocks.error).toHaveBeenCalledWith(
+        expect.stringMatching(/Sauvegarde de la collection impossible/)
+      );
+    } finally {
+      storageSpy.mockRestore();
+    }
+  });
+
+
+    it("regenerates one free booster after ten minutes", () => {
+    localStorage.setItem(
+      "zenkai_beta_boosters_v1",
+      JSON.stringify({
+        count: 7,
+        updatedAt: Date.now() - 600000,
+      })
+    );
+
+    showPage();
+
+    expect(
+      screen.getAllByText("8/15", { selector: "strong" })
+    ).toHaveLength(2);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /^ouvrir x1$/i })
+    );
+
+    expect(getGuestState().boosterStock?.count).toBe(7);
+    expect(getGuestCollection()).toHaveLength(5);
+  });
+
+
+    it("uses the latest saved pity instead of stale display", () => {
+    localStorage.setItem("zenkai_pity_v1:guest", "40");
+
+    showPage();
+
+    expect(
+      screen.getByText("210", { selector: "strong" })
+    ).toBeTruthy();
+
+    updateGuestState((state) => ({
+      state: {
+        ...state,
+        pityByAccount: {
+          ...state.pityByAccount,
+          guest: 249,
+        },
+      },
+      result: undefined,
+    }));
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /^ouvrir x1$/i })
+    );
+
+    expect(mocks.draw).toHaveBeenCalledWith(
+      expect.anything(),
+      "shonen",
+      1,
+      undefined,
+      249
+    );
+
+        expect(getGuestState().pityByAccount?.["guest"]).toBe(0);
+  });
+
+
+    it("rejects booster transaction when quest data is invalid", () => {
+    updateGuestState((state) => ({
+      state: {
+        ...state,
+        quests: "invalid",
+        pityByAccount: {
+          guest: 40,
+        },
+      },
+      result: undefined,
+    }));
+
+    showPage();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /^ouvrir x1$/i })
+    );
+
+    expect(mocks.draw).toHaveBeenCalledTimes(1);
+    expect(getGuestCollection()).toHaveLength(0);
+    expect(getGuestState().boosterStock?.count).toBe(15);
+    expect(getGuestState().zen).toBe(500);
+    expect(getGuestState().xp).toBe(0);
+        expect(getGuestState().pityByAccount?.["guest"]).toBe(40);
+
+    expect(mocks.error).toHaveBeenCalledWith(
+      expect.stringMatching(/Sauvegarde de la collection impossible/)
+    );
+  });
+
+
   it("switches the single inspector between free and Zenkai packs", () => {
     showPage();
     expect(screen.getByRole("heading", { name: "Choisis ton booster" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Gratuits" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getAllByText("Gratuit")).toHaveLength(6);
     const inspector = screen.getByRole("complementary", { name: "Détails du booster" });
-    expect(within(inspector).getByText("54 %")).toBeTruthy();
+    expect(within(inspector).getByText("44 %")).toBeTruthy();
     expect(within(inspector).getByText("0,05 %")).toBeTruthy();
     expect(screen.queryByRole("radio", { name: "Booster Zenkai" })).toBeNull();
     const artwork = screen.getByAltText("Booster Seinen");
@@ -82,15 +441,15 @@ describe("booster hub", () => {
     fireEvent.click(screen.getByRole("button", { name: "Boosters Zen" }));
     expect(screen.getAllByRole("radio", { name: "Booster Zenkai" })).toHaveLength(1);
     expect(screen.queryByRole("radio", { name: "Seinen" })).toBeNull();
-    expect(within(inspector).getByText("2,5 %")).toBeTruthy();
-    expect(within(inspector).getByText("0,5 %")).toBeTruthy();
+    expect(within(inspector).getByText("0,7 %")).toBeTruthy();
+    expect(within(inspector).getByText("0,1 %")).toBeTruthy();
     fireEvent.click(within(inspector).getByRole("radio", { name: "5x" }));
     const purchase = within(inspector).getByRole("button", { name: /Acheter et ouvrir/ });
     expect(purchase.textContent).toMatch(/2[\s\u202f]500 Zen/);
     fireEvent.click(within(inspector).getByRole("radio", { name: "10x" }));
     expect(purchase.textContent).toMatch(/5[\s\u202f]000 Zen/);
     fireEvent.click(purchase);
-    expect(mocks.error).toHaveBeenCalledWith(expect.stringContaining("prise en charge sécurisée"));
+    expect(mocks.error).toHaveBeenCalledWith(expect.stringMatching(/Il te faut 5[\s\u202f]000 Zen/));
     expect(mocks.rpc).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Tous" }));
     expect(screen.getByRole("radio", { name: "Seinen" })).toBeTruthy();
@@ -175,8 +534,8 @@ describe("booster hub", () => {
       const inspector = () => screen.getByRole("complementary", { name: "Détails du booster" });
       expect(within(inspector()).getByText("15/15")).toBeTruthy();
       fireEvent.click(screen.getByRole("button", { name: "Ouvrir x1" }));
-      expect(screen.getByText(/14 \/ 15 boosters/)).toBeTruthy();
-      expect(screen.getByText(/⏳ \+1 dans 10:00/)).toBeTruthy();
+      expect(screen.getByText("14/15", { selector: "strong" })).toBeTruthy();
+     expect(screen.getByText(/\+1 dans 10:00/)).toBeTruthy();
       await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
       fireEvent.click(screen.getByRole("button", { name: "Full Skip" }));
       await act(async () => { fireEvent.click(screen.getByRole("button", { name: "← Boosters" })); });
@@ -193,8 +552,8 @@ describe("booster hub", () => {
       fireEvent.click(screen.getByRole("radio", { name: "Shojo" }));
       const dialog = screen.getByRole("dialog", { name: "Ouvrir Shojo" });
       fireEvent.click(within(dialog).getByRole("button", { name: "Ouvrir x5 · Gratuit" }));
-      expect(mocks.draw).toHaveBeenLastCalledWith(expect.anything(), "shojo", 5);
-      expect(screen.getByText(/9 \/ 15 boosters/)).toBeTruthy();
+      expect(mocks.draw).toHaveBeenLastCalledWith(expect.anything(), "shojo", 5, undefined, 0);
+      expect(screen.getByText("9/15", { selector: "strong" })).toBeTruthy();
       await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
       fireEvent.click(screen.getByRole("button", { name: "Full Skip" }));
       await act(async () => { fireEvent.click(screen.getByRole("button", { name: "← Boosters" })); });
@@ -228,7 +587,7 @@ describe("booster hub", () => {
     const { unmount } = showPage();
     try {
       fireEvent.click(screen.getByRole("button", { name: "Ouvrir x1" }));
-      expect(mocks.draw).toHaveBeenCalledWith(expect.anything(), "shonen", 1);
+      expect(mocks.draw).toHaveBeenCalledWith(expect.anything(), "shonen", 1, undefined, 0);
     } finally {
       unmount();
       vi.useRealTimers();
@@ -243,7 +602,7 @@ describe("booster hub", () => {
       const dialog = screen.getByRole("dialog", { name: "Ouvrir Shojo" });
       expect(dialog).toHaveClass("z-[999]");
       fireEvent.click(within(dialog).getByRole("button", { name: `Ouvrir x${count} · Gratuit` }));
-      expect(mocks.draw).toHaveBeenCalledWith(expect.anything(), "shojo", count);
+      expect(mocks.draw).toHaveBeenCalledWith(expect.anything(), "shojo", count, undefined, 0);
       expect(screen.queryByRole("dialog")).toBeNull();
       expect(screen.getByRole("button", { name: "Déchirer le booster" }).closest("section")).toHaveClass("fixed", "inset-0", "z-[1000]");
     } finally {
@@ -252,7 +611,9 @@ describe("booster hub", () => {
     }
   });
 
-  it("opens the selected mobile pack preview and reports unavailable Zen purchases", async () => {
+  it("opens the selected mobile pack preview and purchases a Zenkai booster", async () => {
+        vi.spyOn(Date.prototype, "getHours").mockReturnValue(12);
+    vi.spyOn(Date.prototype, "getMinutes").mockReturnValue(30);
     showPage();
     fireEvent.click(screen.getByRole("radio", { name: "Seinen" }));
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Voir les cartes du pack" }));
@@ -261,16 +622,90 @@ describe("booster hub", () => {
     fireEvent.click(screen.getByRole("button", { name: "Boosters Zen" }));
     fireEvent.click(screen.getByRole("radio", { name: "Booster Zenkai" }));
     const dialog = screen.getByRole("dialog", { name: "Ouvrir Booster Zenkai" });
-    expect(within(dialog).getByRole("button", { name: "Ouvrir x1 · 500 Zen" })).toBeDisabled();
-    expect(within(dialog).getByText(/nécessite une prise en charge côté serveur/)).toBeTruthy();
+    expect(getGuestState().zen).toBe(500);
+const buyButton = within(dialog).getByRole("button", { name: "Ouvrir x1 · 500 Zen" });
+expect(buyButton).toBeEnabled();
+fireEvent.click(buyButton);
+expect(getGuestState().zen).toBe(0);
+expect(getGuestCollection()).toHaveLength(5);
+expect(screen.getByText("15/15", { selector: "strong" })).toBeTruthy();
+  });
+it("rejects Zenkai purchases with insufficient Zen", () => {
+  updateGuestState((state) => ({
+    state: { ...state, zen: 0 },
+    result: undefined,
+  }));
+
+  showPage();
+
+  fireEvent.click(screen.getByRole("button", { name: "Boosters Zen" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Booster Zenkai" }));
+
+  const dialog = screen.getByRole("dialog", { name: "Ouvrir Booster Zenkai" });
+
+  fireEvent.click(within(dialog).getByRole("button", { name: "Ouvrir x1 · 500 Zen" }));
+
+  expect(mocks.draw).not.toHaveBeenCalled();
+  expect(getGuestState().zen).toBe(0);
+  expect(getGuestCollection()).toHaveLength(0);
+  expect(screen.getAllByText("15/15", { selector: "strong" })).toHaveLength(2);
+  expect(mocks.error).toHaveBeenCalledWith(
+    expect.stringMatching(/Il te faut 500 Zen/)
+  );
+});
+    it("does not grant cards or debit Zen when purchase storage fails", () => {
+    showPage();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Boosters Zen" })
+    );
+
+    fireEvent.click(
+      screen.getByRole("radio", { name: "Booster Zenkai" })
+    );
+
+    const dialog = screen.getByRole("dialog", {
+      name: "Ouvrir Booster Zenkai",
+    });
+
+    const originalSetItem = Storage.prototype.setItem;
+
+    const storageSpy = vi.spyOn(Storage.prototype, "setItem")
+      .mockImplementation(function (this: Storage, key, value) {
+        if (key === "zenkai_guest_collection") {
+          throw new Error("Panne de sauvegarde simulée.");
+        }
+
+        originalSetItem.call(this, key, value);
+      });
+
+    try {
+      fireEvent.click(
+        within(dialog).getByRole("button", {
+          name: "Ouvrir x1 · 500 Zen",
+        })
+      );
+
+      expect(mocks.draw).toHaveBeenCalledTimes(1);
+      expect(getGuestState().zen).toBe(500);
+      expect(getGuestCollection()).toHaveLength(0);
+      expect(getGuestState().xp).toBe(0);
+
+      expect(mocks.error).toHaveBeenCalledWith(
+        expect.stringMatching(/Sauvegarde de la collection impossible/)
+      );
+    } finally {
+      storageSpy.mockRestore();
+    }
   });
 
-  it("opens ten boosters from the mobile shortcut and tears on a horizontal gesture", async () => {
+
+it("opens ten boosters from the mobile shortcut and tears on a horizontal gesture", async () => {
     vi.useFakeTimers();
     const { container, unmount } = showPage();
     try {
       fireEvent.click(screen.getByRole("button", { name: "Ouvrir x10" }));
-      expect(mocks.draw).toHaveBeenCalledWith(expect.anything(), "shonen", 10);
+     expect(mocks.draw).toHaveBeenCalledWith(expect.anything(), "shonen", 10, undefined, 0);
       const pack = screen.getByRole("button", { name: "Déchirer le booster" });
       fireEvent(pack, new MouseEvent("pointerdown", { bubbles: true, clientX: 10 }));
       fireEvent(pack, new MouseEvent("pointermove", { bubbles: true, clientX: 90 }));
@@ -303,7 +738,7 @@ describe("booster hub", () => {
     await screen.findByRole("button", { name: "Retourner la carte" }, { timeout: 5000 });
     expect(container.querySelector(".flip-face img")).toHaveAttribute("src", "/card-back-shojo.png");
     expect(container.querySelector(".rarity-glow-layer")).toBeTruthy();
-    expect(mocks.draw).toHaveBeenCalledWith(expect.anything(), "shojo", 1);
+    expect(mocks.draw).toHaveBeenCalledWith(expect.anything(), "shojo", 1, undefined, 0);
   });
 
   it("uses the same selection template and framing for all seven packs", () => {
@@ -475,13 +910,18 @@ describe("booster hub", () => {
     expect(mocks.draw).not.toHaveBeenCalled();
   });
 
-  it("opens and persists cards locally for signed-in accounts", async () => {
+    it("opens and persists cards locally for signed-in accounts without doubling XP", async () => {
+    vi.spyOn(Date.prototype, "getHours").mockReturnValue(12);
+    vi.spyOn(Date.prototype, "getMinutes").mockReturnValue(30);
     mocks.auth.session = { user: { id: "player" } };
     mocks.auth.guest = false;
     showPage();
     fireEvent.click(screen.getByRole("button", { name: /Ouvrir · Gratuit/ }));
     await screen.findByRole("button", { name: "Full Skip" }, { timeout: 5000 });
     expect(getGuestCollection()).toHaveLength(5);
+    expect(getGuestState().xp).toBe(225);
+    expect(getQuestState(null).boosters).toBe(1);
+    expect(getQuestState("player").boosters).toBe(0);
     expect(mocks.rpc).not.toHaveBeenCalled();
     expect(mocks.from).not.toHaveBeenCalled();
   });

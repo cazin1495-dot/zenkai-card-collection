@@ -14,6 +14,8 @@ import {
   setGuestPlusAvatar,
 } from "./guest-collection";
 import { GUEST_ZEN_KEY } from "./shards";
+import { getQuestState } from "./quests";
+import { getGuestState } from "./guest-collection";
 
 const card: Card = {
   id: "card",
@@ -46,9 +48,11 @@ describe("guest collection", () => {
         duplicates.map((row) => row.id),
         [card],
       ),
-    ).toBe(72);
+      ).toBe(88);
     expect(getGuestCollection().map((row) => row.id)).toEqual(["first"]);
-    expect(getGuestBalance()).toBe(572);
+        expect(getGuestBalance()).toBe(588);
+    expect(getGuestState().xp).toBe(10);
+    expect(getQuestState(null).recycled).toBe(2);
   });
 
   it("protects transcended and custom copies and rejects stale selections", () => {
@@ -58,7 +62,9 @@ describe("guest collection", () => {
       { userCardId: "third", card, customTranscendance: true },
     ]);
     expect(guestDuplicates(getGuestCollection(), [card])).toEqual([]);
-    expect(() => recycleGuestCollection(["first"], [card])).toThrow();
+        expect(() => recycleGuestCollection(["first"], [card])).toThrow();
+    expect(getGuestState().xp).toBe(0);
+    expect(getQuestState(null).recycled).toBe(0);
     expect(getGuestCollection()).toHaveLength(3);
     expect(getGuestBalance()).toBe(500);
   });
@@ -104,7 +110,9 @@ describe("guest collection", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("storage full");
     });
-    expect(() => recycleGuestCollection(["second"], [card])).toThrow("storage full");
+        expect(() => recycleGuestCollection(["second"], [card])).toThrow("storage full");
+    expect(getGuestState().xp).toBe(0);
+    expect(getQuestState(null).recycled).toBe(0);
     expect(getGuestCollection()).toHaveLength(2);
     expect(getGuestBalance()).toBe(500);
   });
@@ -116,12 +124,12 @@ describe("guest collection", () => {
       { userCardId: "first", card },
       { userCardId: "second", card },
     ]);
-    expect(recycleGuestCollection(["second"], [card])).toBe(44);
-    expect(getGuestBalance()).toBe(844);
+    expect(recycleGuestCollection(["second"], [card]))	.toBe(53);
+    expect(getGuestBalance()).toBe(853);
     expect(getGuestPlus()).toEqual({ active: true, avatar: "goku", welcomeClaimed: true });
     setGuestPlusActive(false);
     expect(setGuestPlusActive(true)).toBe(0);
-    expect(getGuestBalance()).toBe(844);
+    expect(getGuestBalance()).toBe(853);
   });
 
   it("rounds the VIP gain up per rarity and rejects stale batch selections", () => {

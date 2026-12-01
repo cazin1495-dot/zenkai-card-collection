@@ -15,21 +15,23 @@ export async function signInWithGoogle() {
 
 const LOCAL_GUEST_KEY = "zenkai:local-guest";
 
-export function canUseLocalGuestMode() {
+export function isDevelopmentAccess() {
   if (import.meta.env.DEV) return true;
   if (typeof window === "undefined") return false;
-  const hote = window.location.hostname;
-  if (hote.includes("localhost") || hote.includes("127.0.0.1") || hote.includes("github.dev") || hote.includes("id-preview--")) return true;
-  if (window.localStorage.getItem("zenkai_acces_createur") === "1") return true;
-  return !betaEnded() && hasBetaAccess();
+  const host = window.location.hostname.toLowerCase();
+  return host === "localhost" || host === "127.0.0.1" || host === "[::1]"
+    || host.endsWith(".app.github.dev")
+    || (host.startsWith("id-preview--") && host.endsWith(".lovable.app"));
+}
+
+export function canUseLocalGuestMode() {
+  if (isDevelopmentAccess()) return true;
+  return typeof window !== "undefined" && !betaEnded() && hasBetaAccess();
 }
 
 export function connexionDeveloppeur() {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem("zenkai_acces_createur", "1");
-    window.localStorage.setItem(LOCAL_GUEST_KEY, "true");
-  } catch {}
+  if (typeof window === "undefined" || !isDevelopmentAccess()) return;
+  try { setLocalGuestMode(true); } catch { return; }
   window.location.href = "/";
 }
 

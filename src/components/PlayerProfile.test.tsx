@@ -186,9 +186,12 @@ describe("personnalisation du profil", () => {
     ]);
   });
 
-  it("utilise la collection locale même connecté et synchronise le pseudo personnalisé", async () => {
+   it("utilise la collection locale même connecté et synchronise le pseudo personnalisé", async () => {
     fixtures.userId = "alice";
-    fixtures.accountRows = [row("account")];
+    updateGuestState((state) => ({
+      state: { ...state, rows: [row("guest"), row("account")] },
+      result: undefined,
+    }));
     localStorage.setItem(
       "zenkai_player_profile",
       JSON.stringify({
@@ -207,7 +210,7 @@ describe("personnalisation du profil", () => {
     await waitFor(() => expect(screen.getByLabelText("Pseudo")).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "Changer d'avatar" }));
     const selector = screen.getByRole("dialog", { name: "Choisir un avatar" });
-    expect(within(selector).getByText("Carte invitée")).toBeTruthy();
+    expect(await within(selector).findByText("Carte invitée")).toBeTruthy();
     expect(within(selector).getByText("Carte compte")).toBeTruthy();
     fireEvent.click(within(selector).getByRole("button", { name: /Carte compte/ }));
     fireEvent.change(screen.getByLabelText("Pseudo"), { target: { value: "Alice perso" } });

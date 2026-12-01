@@ -56,12 +56,12 @@ function CardIllustration({
       className={cn(className, "card-art-fallback", fallbackClassName)}
     />
   );
-  if (!src || failedSource === src) {
+   if (!src || failedSource === src) {
     return fallback(true);
   }
   return (
     <>
-      
+      {fallbackClassName && loadedSource !== src && fallback(false)}
       <img
         src={src}
         alt={alt}
@@ -152,7 +152,22 @@ export function TranscendFrame() {
 export function AnimeCard({ card, backTheme, flipped = true, className, count, locked, transcended, customTranscendance, compact, staticEffects, comparisonForm, transformationKey = 0 }: Props) {
   const rarity = displayRarity(card, transcended, customTranscendance);
   const r = RARITY[rarity];
-  const rawArt = cardArt(card, transcended); const cid = card.id.replace(/^custom-/, ""); const cname = (card.name || "").trim().toLowerCase(); const fbTr = !rawArt && rarity === "transcendance" ? CUSTOM_TRANSCENDANCE_CARDS.find((d) => d.id === cid || d.name.trim().toLowerCase() === cname || (cname.length >= 4 && d.name.trim().toLowerCase().includes(cname.split(" ")[0]))) : undefined; const art = cname.includes("black") && rarity === "transcendance" ? "/blackj%20goku%20rose.jpg" : (rawArt || fbTr?.image_url || "");
+   const rawArt = cardArt(card, transcended);
+  const cid = card.id.replace(/^custom-/, "");
+  const cname = (card.name || "").trim().toLowerCase();
+  const firstName = cname.split(" ")[0] ?? cname;
+
+  const fbTr = !rawArt && rarity === "transcendance"
+    ? CUSTOM_TRANSCENDANCE_CARDS.find((d) =>
+        d.id === cid ||
+        d.name.trim().toLowerCase() === cname ||
+        (cname.length >= 4 && d.name.trim().toLowerCase().includes(firstName))
+      )
+    : undefined;
+
+  const art = cname.includes("black") && rarity === "transcendance"
+    ? "/blackj%20goku%20rose.jpg"
+    : (rawArt || fbTr?.image_url || "");
   const identity = cardIdentity(card, transcended);
   const tiltRef = useRef<HTMLDivElement | null>(null);
   const interactive = rarity === "transcendance" && flipped && !locked && !staticEffects;

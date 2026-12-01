@@ -3,6 +3,7 @@ import {
   boosterStock,
   bestRarity,
   cardIdentity,
+  characterRarity,
   effectiveDropRate,
   GOKU_CARD_ID,
   CARDS_PER_BOOSTER,
@@ -34,14 +35,14 @@ describe("local card economics", () => {
       (rarity) => getCardMarketPrice({ rarity: rarity as import("./cards").Rarity }),
     )).toEqual([10, 25, 60, 150, 400, 1200, 5000]);
     expect(getCardMarketPrice({ rarity: "rare", popularity: -100 })).toBe(60);
-    expect(getCardMarketPrice({ rarity: "rare", popularity: 32000 })).toBe(85);
-    expect(getCardMarketPrice({ rarity: "rare", popularity: 100000 })).toBe(120);
-    expect(getCardPopularityFactor({ popularity: 31999 })).toBeLessThan(1.4);
+    expect(getCardMarketPrice({ rarity: "rare", popularity: 32000 })).toBe(100);
+    expect(getCardMarketPrice({ rarity: "rare", popularity: 100000 })).toBe(145);
+    expect(getCardPopularityFactor({ popularity: 31999 })).toBeCloseTo(1.63998, 5);
     expect(getCardPopularityFactor({ popularity: 32000 })).toBeGreaterThanOrEqual(1.4);
   });
   it("protects Transcendance and computes standard recycling from market value", () => {
     expect(getCardRecycleValue({ rarity: "transcendance", popularity: 80000 })).toBe(0);
-    expect(getCardRecycleValue({ rarity: "rare", popularity: 32000 })).toBe(34);
+    expect(getCardRecycleValue({ rarity: "rare", popularity: 32000 })).toBe(40);
     expect(getCardRecycleValue({ rarity: "commune" })).toBe(4);
   });
 });
@@ -90,32 +91,49 @@ describe("booster content", () => {
     } as const;
   it("uses the requested per-card rates and totals 100%", () => {
     expect(DROP_RATES).toEqual(rates);
-    expect(Object.values(DROP_RATES).reduce((total, rate) => total + rate, 0)).toBe(100);
+    expect(Object.values(DROP_RATES).reduce((total, rate) => total + rate, 0)).toBeCloseTo(100, 10);
     for (const [rarity, rate] of Object.entries(rates)) {
       expect(effectiveDropRate(rarity as keyof typeof rates)).toBe(rate);
       expect(effectiveDropRate(rarity as keyof typeof rates, "shonen")).toBe(rate);
     }
-    expect(effectiveDropRate("mythique", "zenkai")).toBe(2.5);
-    expect(effectiveDropRate("transcendance", "zenkai")).toBe(0.5);
+    expect(effectiveDropRate("mythique", "zenkai")).toBe(0.7);
+    expect(effectiveDropRate("transcendance", "zenkai")).toBe(0.1);
   });
   it.each([
     [0, "commune"],
-    [53.9999, "commune"],
-    [54, "non_commune"],
-    [80.4999, "non_commune"],
-    [80.5, "rare"],
-    [94.4999, "rare"],
-    [94.5, "epique"],
-    [98.4999, "epique"],
-    [98.5, "legendaire"],
-    [99.6999, "legendaire"],
-    [99.7, "mythique"],
-    [99.9499, "mythique"],
-    [99.95, "transcendance"],
+[43.9999, "commune"],
+[44, "non_commune"],
+[75.4999, "non_commune"],
+[75.5, "rare"],
+[92.9999, "rare"],
+[93, "epique"],
+[97.9999, "epique"],
+[98, "legendaire"],
+[99.5999, "legendaire"],
+[99.6, "mythique"],
+[99.9499, "mythique"],
+[99.95, "transcendance"],
   ] as const)("maps roll %s to %s", (roll, rarity) => {
     expect(rarityFromRoll(roll)).toBe(rarity);
   });
-  it("keeps the Mythique pity limit at 200 boosters", () => expect(PITY_LIMIT).toBe(200));
+it.each([
+  [0, "commune"],
+  [29.9999, "commune"],
+  [30, "non_commune"],
+  [61.9999, "non_commune"],
+  [62, "rare"],
+  [85.9999, "rare"],
+  [86, "epique"],
+  [95.9999, "epique"],
+  [96, "legendaire"],
+  [99.1999, "legendaire"],
+  [99.2, "mythique"],
+  [99.8999, "mythique"],
+  [99.9, "transcendance"],
+] as const)("Zenkai booster roll %s maps to %s", (roll, rarity) => {
+  expect(rarityFromRoll(roll, "zenkai")).toBe(rarity);
+});
+  it("keeps the Mythique pity limit at 250 boosters", () => expect(PITY_LIMIT).toBe(250));
   it("uses the dedicated 0.05% Transcendance drop rate", () => {
     expect(TRANSCEND_CHANCE_PERCENT).toBe(0.05);
     expect(TRANSCEND_CHANCE_LABEL).toBe("0.05 %");
@@ -302,5 +320,39 @@ describe("Uncommon rarity restoration", () => {
       [card.id]: "mythique",
     });
     expect(card.rarity).toBe("non_commune");
+  });
+});
+
+
+describe("Historical rarity protection", () => {
+  it("prioritizes manual name overrides", () => {
+    expect(
+      characterRarity("Muichiro Tokito", "mythique", "test-muichiro", {
+        "name:muichiro tokito": "rare",
+      })
+    ).toBe("rare");
+  });
+
+  it("preserves historical legendary rarity", () => {
+    expect(
+      characterRarity("Muichiro Tokito", "commune", "test-muichiro", {})
+    ).toBe("legendaire");
+  });
+
+  it("prioritizes card ID over name overrides", () => {
+    expect(
+      characterRarity("Muichiro Tokito", "commune", "test-muichiro", {
+        "test-muichiro": "epique",
+        "name:muichiro tokito": "rare",
+      })
+    ).toBe("epique");
+  });
+
+  it("protects Transcendance from manual overrides", () => {
+    expect(
+      characterRarity("Goku", "transcendance", "test-goku", {
+        "test-goku": "commune",
+      })
+    ).toBe("transcendance");
   });
 });

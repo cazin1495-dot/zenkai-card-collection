@@ -1,4 +1,4 @@
-import { CARDS_PER_BOOSTER, inPack, isTranscendanceCatalogCard, rarityFromRoll, type Card, type PackId, type PulledCard } from "./cards";
+import { PITY_LIMIT, CARDS_PER_BOOSTER, inPack, isTranscendanceCatalogCard, rarityFromRoll, type Card, type PackId, type PulledCard } from "./cards";
 import { CUSTOM_TRANSCENDANCE_CARDS, customTranscendanceAsCard, customTranscendanceInPack, type CustomTranscendanceCard } from "./transcendance-cards";
 
 /** Unpersisted visual-only draws for local guest sessions. */
@@ -22,12 +22,27 @@ export function createLocalGuestDraw(
     const remaining = [...candidates];
     return Array.from({ length: CARDS_PER_BOOSTER }, (_, cardIndex) => {
       const roll = Math.random() * 100;
-      let rarity = rarityFromRoll(roll);
-      if (boosterCount === 10 && boosterIndex === 9 && cardIndex === 4 && !hasEpiquePlus) {
-        rarity = "epique";
-      }
-      if (cardIndex === CARDS_PER_BOOSTER - 1 && !boosterHasMythic && pityTracker >= 49) { rarity = "mythique"; }
-    if (rarity === "mythique" || rarity === "transcendance") { boosterHasMythic = true; }
+      let rarity = rarityFromRoll(roll, pack);
+     if (
+  boosterCount === 10 &&
+  boosterIndex === 9 &&
+  cardIndex === CARDS_PER_BOOSTER - 1 &&
+  !hasEpiquePlus &&
+  (rarity === "commune" ||
+   rarity === "non_commune" ||
+   rarity === "rare")
+) {
+  rarity = "epique";
+}
+     if (
+  cardIndex === CARDS_PER_BOOSTER - 1 &&
+  !boosterHasMythic &&
+  pityTracker >= PITY_LIMIT - 1 &&
+  rarity !== "transcendance"
+) {
+  rarity = "mythique";
+}
+
     if (rarity === "epique" || rarity === "legendaire" || rarity === "mythique" || rarity === "transcendance") {
         hasEpiquePlus = true;
       }
@@ -59,6 +74,19 @@ export function createLocalGuestDraw(
     card = fallbackPool[Math.floor(Math.random() * fallbackPool.length)];
   }
   if (!card) throw new Error(`Aucune carte disponible pour le pack ${pack}.`);
+  if (
+  card.rarity === "mythique" &&
+  !customTranscendance &&
+  !isTranscendanceCatalogCard(card)
+) {
+  boosterHasMythic = true;
+}
+
+if (cardIndex === CARDS_PER_BOOSTER - 1) {
+  pityTracker = boosterHasMythic
+    ? 0
+    : Math.min(PITY_LIMIT, pityTracker + 1);
+}
       usedIds.add(card.id); ownedSet.add(card.id);
       const standardIndex = remaining.findIndex((candidate) => candidate.id === card.id);
       if (standardIndex >= 0) remaining.splice(standardIndex, 1);

@@ -1,7 +1,7 @@
 import { CATALOG_RARITIES, Card, PackId, Rarity, applyRemoteRarityOverrides, effectiveDropRate, getUserRarityOverrides, inPack, isCatalogRarity, normalizeCatalogCard } from "@/lib/cards";
 import { RARITY } from "@/lib/cards";
 import { RARITY_ORDER } from "@/lib/cards";
-import { CUSTOM_TRANSCENDENCE_CARDS, customTranscendenceAsCard, customTranscendenceInPack, type CustomTranscendenceCard } from "@/lib/cards";
+
 import { isTranscendenceCatalogCard } from "@/lib/cards";
 import { useEffect, useState } from "react";
 import { Eye, Heart, LockKeyhole, Pencil, X } from "lucide-react";
@@ -108,18 +108,18 @@ export function BoosterPreviewDialog({
     ),
   ];
   const customForPack = mergedCustomCards.filter((card) => customTranscendanceInPack(card, pack));
-  const rawEntries: PreviewEntry[] = [
-      ...customForPack.map((card) => ({
-        id: `custom-${card.id}`,
-        card: customTranscendenceAsCard(card),
-        customTranscendence: true,
-      })),
-      ...cards.filter((card) => inPack(card, pack)).map((card) => ({
-        id: card.id,
-        card: normalizeCatalogCard(card, overrides),
-        customTranscendence: false,
-      })),
-    ];
+    const rawEntries: PreviewEntry[] = [
+    ...customForPack.map((card) => ({
+      id: `custom-${card.id}`,
+      card: customTranscendanceAsCard(card),
+      customTranscendance: true,
+    })),
+    ...cards.filter((card) => inPack(card, pack)).map((card) => ({
+      id: card.id,
+      card: normalizeCatalogCard(card, overrides),
+      customTranscendance: false,
+    })),
+  ];
 
     const seenCharacterKeys = new Set<string>();
   const dedupedRawEntries = rawEntries.filter((entry) => {
@@ -146,8 +146,8 @@ export function BoosterPreviewDialog({
     }
 
     const entries: PreviewEntry[] = dedupedRawEntries.sort((left, right) => {
-      const leftRarity = left.customTranscendence ? "transcendance" : left.card.rarity;
-      const rightRarity = right.customTranscendence ? "transcendance" : right.card.rarity;
+           const leftRarity = left.customTranscendance ? "transcendance" : left.card.rarity;
+      const rightRarity = right.customTranscendance ? "transcendance" : right.card.rarity;
       const rarityDiff = RARITY_ORDER.indexOf(leftRarity) - RARITY_ORDER.indexOf(rightRarity);
       if (rarityDiff !== 0) return rarityDiff;
 
@@ -165,12 +165,17 @@ export function BoosterPreviewDialog({
       return previewPopularity(right.card) - previewPopularity(left.card) || left.id.localeCompare(right.id);
     });
   const searchTerm = searchKey(search);
-  const visibleEntries = entries.filter((entry) => (
+     const visibleEntries = entries.filter((entry) => (
     (!favoritesOnly || favoriteIds.has(entry.card.id)) &&
-    (filter === "all" || (entry.customTranscendance ? filter === "transcendance" : entry.card.rarity === filter)) &&
+    (filter === "all" || (
+      entry.customTranscendance
+        ? filter === "transcendance"
+        : entry.card.rarity === filter
+    )) &&
     (!searchTerm || (
-      !(entry.customTranscendance && !ownedCardIds?.has(entry.card.id)) &&
-      [entry.card.name, entry.card.series ?? "", entry.card.title].some((value) => searchKey(value).includes(searchTerm))
+      !(entry.customTranscendance && (ownershipError || !ownedCardIds?.has(entry.card.id))) &&
+      [entry.card.name, entry.card.series ?? "", entry.card.title]
+        .some((value) => searchKey(value).includes(searchTerm))
     ))
   ));
   const showMystery = !searchTerm && !favoritesOnly && customForPack.length === 0 && (filter === "all" || filter === "transcendance");
@@ -252,7 +257,7 @@ export function BoosterPreviewDialog({
             {showMystery && <MysteryCard pack={pack} />}
             {visibleEntries.slice(0, visibleCount - Number(showMystery)).map((entry) => {
               const rarity = entry.customTranscendance ? "transcendance" : entry.card.rarity;
-              const concealed = false;
+              const concealed = entry.customTranscendance && (ownershipError || !ownedCardIds?.has(entry.card.id));
               const favoriteName = concealed ? "une carte Transcendance mystère" : entry.card.name;
               return (
                 <article key={entry.id} className="mx-auto flex w-full max-w-44 flex-col items-center gap-2">

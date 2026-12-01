@@ -39,8 +39,7 @@ export function SiteHeader() {
   const cards = useQuery(cardsQuery);
   const game = useQuery({ ...gameQuery(session?.user.id ?? ""), enabled: !!session });
   const plus = useZenkaiPlus();
-  const missions = useMissionData(session?.user.id ?? null);
-  const localMissions = useMissionData(null, !!session);
+   const missions = useMissionData(null);
   const readyMissions = missions.ready + (missions.daily && !missions.daily.claimed ? 1 : 0);
   const [now, setNow] = useState<number | null>(null);
   const [googleLoading, setGoogleLoading] = useState(false);

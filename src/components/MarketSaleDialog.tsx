@@ -1,5 +1,5 @@
 import { Card, getCardMarketPrice, isTranscendanceCatalogCard } from "@/lib/cards";
-import { isTranscendenceCatalogCard } from "@/lib/cards";
+
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -39,7 +39,16 @@ export function MarketSaleDialog({
 }: Props) {
   const queryClient = useQueryClient();
   const byId = useMemo(() => new Map(cards.map((card) => [card.id, card])), [cards]);
-  const selectable = copies.filter((copy) => byId.has(copy.card_id) && !copy.transcended && !copy.customTranscendence && !isTranscendenceCatalogCard(byId.get(copy.card_id)));
+   const selectable = copies.filter((copy) => {
+    const card = byId.get(copy.card_id);
+
+    return (
+      !!card &&
+      !copy.transcended &&
+      !copy.customTranscendance &&
+      !isTranscendanceCatalogCard(card)
+    );
+  });
   function suggestedPrices(id: string, mode: "fixed" | "auction") {
     const copy = selectable.find((item) => item.id === id);
     const card = copy ? byId.get(copy.card_id) : undefined;
@@ -93,8 +102,7 @@ export function MarketSaleDialog({
   const selectedCard = selected ? byId.get(selected.card_id) : undefined;
   const sellableCount = selected ? selectable.filter((item) => item.card_id === selected.card_id).length : 0;
   const medianPrice = selected ? Number(suggestedPrices(selected.id, "fixed").price) : 0;
-  const numericPrice = Math.max(0, Math.floor(Number(price) || 0));
-  const listingFee = numericPrice > 0 ? Math.max(10, Math.round(numericPrice * 0.05)) : 20;
+
 
   return (
     <Dialog open onOpenChange={(next) => !next && onClose()}>
@@ -227,10 +235,11 @@ export function MarketSaleDialog({
 
         {/* Champ Prix de vente */}
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+          <label htmlFor="sale-price" className="mb-1.5 block text-xs font-medium text-zinc-400">
             {kind === "fixed" ? "Prix de vente (◆)" : "Mise de départ (◆)"}
           </label>
-          <input
+                   <input
+            id="sale-price"
             type="number"
             min={1}
             value={price}
@@ -245,8 +254,9 @@ export function MarketSaleDialog({
 
         {kind === "auction" && (
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-400">Achat immédiat (optionnel)</label>
-            <input
+              <label htmlFor="sale-buyout" className="mb-1.5 block text-xs font-medium text-zinc-400">Achat immédiat (optionnel)</label>
+                       <input
+              id="sale-buyout"
               type="number"
               min={1}
               value={buyoutPrice}
@@ -262,6 +272,8 @@ export function MarketSaleDialog({
           <span className="mb-1.5 block text-xs font-medium text-zinc-400">Durée</span>
           <div className="grid grid-cols-3 gap-2">
             {[
+                           { value: "60", label: "1 h" },
+              { value: "360", label: "6 h" },
               { value: "720", label: "12 h" },
               { value: "1440", label: "24 h" },
               { value: "2880", label: "48 h" },
@@ -288,19 +300,15 @@ export function MarketSaleDialog({
           </p>
         )}
 
-        {/* Gros bouton orange style Kyara */}
+                {/* Gros bouton orange style Kyara */}
         <Button
           variant="hero"
           className="mt-1 w-full rounded-xl py-5 text-sm font-extrabold"
           disabled={!selected || !price}
           onClick={publish}
         >
-          Mettre en vente · {listingFee} ◆ de frais
+          Mettre en vente
         </Button>
-
-        <p className="text-center text-[11px] leading-relaxed text-zinc-500">
-          Les frais sont remboursés si la carte est vendue ; conservés en cas d'annulation ou d'expiration.
-        </p>
       </DialogContent>
     </Dialog>
   );

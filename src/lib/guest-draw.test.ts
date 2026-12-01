@@ -70,3 +70,100 @@ describe("universal guest booster", () => {
   });
 
 });
+describe("Mythic pity guarantee", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const pityCards: Card[] = [
+    ...cards,
+    {
+      ...cards[0]!,
+      id: "pity-mythic",
+      name: "Guaranteed Mythic",
+      rarity: "mythique",
+    },
+  ];
+
+  it.each([
+    [249, 1],
+[245, 5],
+[240, 10],
+  ])(
+    "guarantees a Mythique from pity %i with x%i boosters",
+    (initialPity, count) => {
+      vi.spyOn(Math, "random").mockReturnValue(0);
+
+      const draw = createLocalGuestDraw(
+        pityCards, "shonen", count, [], initialPity
+      );
+
+      expect(draw).toHaveLength(count * 5);
+      expect(draw[count * 5 - 1]?.card.rarity).toBe("mythique");
+      expect(
+        draw.filter((item) => item.card.rarity === "mythique")
+      ).toHaveLength(1);
+    }
+  );
+it("resets pity after a natural Mythique", () => {
+  vi.spyOn(Math, "random")
+    .mockReturnValue(0)
+    .mockReturnValueOnce(0.9975);
+
+  const draw = createLocalGuestDraw(
+    pityCards, "shonen", 5, [], 248
+  );
+
+  expect(draw).toHaveLength(25);
+  expect(draw[0]?.card.rarity).toBe("mythique");
+  expect(
+    draw.filter((item) => item.card.rarity === "mythique")
+  ).toHaveLength(1);
+  });
+it("keeps Mythic pity after a Transcendance", () => {
+  vi.spyOn(Math, "random")
+    .mockReturnValue(0)
+    .mockReturnValueOnce(0.9996);
+
+  const draw = createLocalGuestDraw(
+    pityCards, "shonen", 5,
+    CUSTOM_TRANSCENDANCE_CARDS, 248
+  );
+
+  expect(draw).toHaveLength(25);
+  expect(draw[0]?.customTranscendance).toBe(true);
+  expect(draw[9]?.card.rarity).toBe("mythique");
+  expect(draw[9]?.customTranscendance).toBeUndefined();
+
+  expect(
+    draw.filter((item) =>
+      item.card.rarity === "mythique" &&
+      !item.customTranscendance
+    )
+  ).toHaveLength(1);
+});
+it("preserves a natural Transcendance on the last x10 card", () => {
+  const random = vi.spyOn(Math, "random").mockReturnValue(0);
+
+  const baseline = createLocalGuestDraw(
+    pityCards, "shonen", 10, [], 240
+  );
+
+  const lastRoll = random.mock.calls.length - 2;
+
+  random.mockClear();
+
+  for (let i = 0; i < lastRoll; i++) {
+    random.mockReturnValueOnce(0);
+  }
+
+  random.mockReturnValueOnce(0.9996);
+
+  const draw = createLocalGuestDraw(
+    pityCards, "shonen", 10,
+    CUSTOM_TRANSCENDANCE_CARDS, 240
+  );
+
+  expect(baseline).toHaveLength(50);
+  expect(draw).toHaveLength(50);
+  expect(draw[49]?.customTranscendance).toBe(true);
+  });
+});
