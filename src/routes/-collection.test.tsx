@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { normalizeCatalogCard, type Card } from "@/lib/cards";
-import { CollectionPage } from "./collection";
+import { CollectionPage } from "./-collection-page";
 
 const fixtures = vi.hoisted(() => ({ localOwned: true }));
 

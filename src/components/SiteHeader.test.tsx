@@ -1,3 +1,4 @@
+import { addNotification } from "@/lib/notifications";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,9 +11,10 @@ import { toast } from "sonner";
 const identity = vi.hoisted(() => ({
   session: null as { user: { id: string; user_metadata: { full_name: string; name: string }; email: string } } | null,
   username: vi.fn(),
+  guest: true,
 }));
 vi.mock("@/hooks/use-auth", () => ({
-  useAuth: () => ({ session: identity.session, guest: !identity.session, ready: true, leaveGuestMode: vi.fn() }),
+  useAuth: () => ({ session: identity.session, guest: !identity.session && identity.guest, ready: true, leaveGuestMode: vi.fn() }),
 }));
 vi.mock("@tanstack/react-router", async (importOriginal) => ({
   ...await importOriginal<typeof import("@tanstack/react-router")>(),
@@ -34,7 +36,22 @@ describe("Zenkai+ in the header", () => {
   beforeEach(() => {
     localStorage.clear();
     identity.session = null;
+    identity.guest = true;
     identity.username.mockResolvedValue({ data: null, error: null });
+  });
+
+  it("affiche la cloche sans session ni mode invite", async () => {
+    identity.guest = false;
+    addNotification("guest", "systeme", "Notification privee");
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await act(async () => {
+      render(<QueryClientProvider client={client}><SiteHeader /></QueryClientProvider>);
+    });
+    const bell = screen.getByLabelText("Notifications");
+    expect(bell).toBeVisible();
+    fireEvent.click(bell);
+    expect(screen.getByText("Aucune notification")).toBeVisible();
+    expect(screen.queryByText("Notification privee")).toBeNull();
   });
 
   it("n'affiche jamais les noms Google ou le profil serveur comme pseudo", async () => {
@@ -125,6 +142,10 @@ describe("Zenkai+ in the header", () => {
       expect(progress).toHaveAttribute("aria-valuemax", "850");
     }
     expect(success).toHaveBeenCalledWith("Niveau 2 atteint ! +100 Zen offerts ★");
+    const bell = screen.getByLabelText("Notifications").closest("details")!;
+    expect(within(bell).queryByLabelText("1 notification non lue")).toBeNull();
+    fireEvent.click(screen.getByLabelText("Notifications"));
+    expect(within(bell).getByText("Aucune notification")).toBeVisible();
     act(() => { claimDailyLogin(); });
     expect(within(mobile).getByLabelText("2 récompenses disponibles")).toHaveTextContent("2");
     unmount();

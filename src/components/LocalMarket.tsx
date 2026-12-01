@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Gavel, Gem, Plus, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/use-auth";
+import { notificationScope } from "@/lib/notifications";
+import { notifyGameSuccess, notifyGameInfo } from "@/lib/game-notify";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MarketSaleDialog } from "@/components/MarketSaleDialog";
@@ -29,6 +32,8 @@ import {
 type MarketSnapshot = ReturnType<typeof getGuestMarket>;
 
 export function LocalMarket() {
+  const { session, guest } = useAuth();
+  const notificationsScope = notificationScope(session?.user.id ?? null, guest);
   const queryClient = useQueryClient();
   const cards = useQuery(cardsQuery);
   const overrides = useRarityOverrides();
@@ -96,14 +101,14 @@ export function LocalMarket() {
     if (!due || error) return;
     try {
       settleGuestMarket(now).forEach((message) =>
-        message.includes(" a surenchéri sur ") ? toast.info(message) : toast.success(message),
+        message.includes(" a surenchéri sur ") ? notifyGameInfo(notificationsScope, "marche", message) : notifyGameSuccess(notificationsScope, "marche", message),
       );
       if (catalog.length) ensureGuestAuctions(catalog, now);
       refresh();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Clôture du marché impossible.");
     }
-  }, [snapshot, now, error, refresh, catalog]);
+  }, [snapshot, now, error, refresh, catalog, notificationsScope]);
 
   useEffect(() => {
     if (!snapshot || error || !catalog.length ||
@@ -295,7 +300,7 @@ export function LocalMarket() {
                 )}
                 <div className="mt-auto pt-3">
                   {expired ? (
-                    <Button variant="glass" size="sm" className="w-full" disabled={!!error} onClick={() => run(() => settleGuestMarket().forEach((message) => toast.success(message)))}>
+                    <Button variant="glass" size="sm" className="w-full" disabled={!!error} onClick={() => run(() => settleGuestMarket().forEach((message) => notifyGameSuccess(notificationsScope, "marche", message)))}>
                       Clôturer / Réclamer
                     </Button>
                   ) : item.seller === "guest" ? (

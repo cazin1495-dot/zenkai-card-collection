@@ -1,10 +1,11 @@
+import { readNotifications } from "@/lib/notifications";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Card } from "@/lib/cards";
 import { addGuestCollectionCards, getGuestCollection } from "@/lib/guest-collection";
 import { getGuestMarket } from "@/lib/guest-market";
-import { CollectionPage } from "./collection";
+import { CollectionPage } from "./-collection-page";
 
 const cards: Card[] = [
   { id: "c", name: "Alpha", title: "", description: "", rarity: "commune", sort_order: 0 },
@@ -109,7 +110,11 @@ describe("selling from collection", () => {
     expect(listing.copy?.id).toBe("newer");
     expect(listing.buyoutPrice).toBe(333);
     expect(listing.endAt! - listing.npcAt!).toBe(12 * 3_600_000 - 30_000);
-    expect(mocks.success.mock.calls[0]?.[1].description.props.hash).toBe("encheres");
+    expect(readNotifications("guest")).toEqual([]);
+    expect(mocks.success).toHaveBeenCalledWith(
+      `${listing.cardName} mise en vente sur le marché fictif.`,
+      expect.objectContaining({ description: expect.anything() }),
+    );
 
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Vendre Alpha" })).toBeEnabled()

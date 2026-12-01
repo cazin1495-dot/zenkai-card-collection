@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 import { applyRemoteRarityOverrides, DEMON_SLAYER_MYTHIC_CARDS, normalizeCatalogCard, type Card, type PackId } from "@/lib/cards";
@@ -42,8 +42,10 @@ function PreviewHarness({ customCards, pack = "shonen", catalog = cards, ownedCa
 describe("booster content preview", () => {
   afterEach(() => {
     localStorage.removeItem("zenkai:favorite-cards");
-    localStorage.removeItem("zenkai_admin_rarity_overrides");
-    applyRemoteRarityOverrides({});
+    act(() => {
+      localStorage.removeItem("zenkai_admin_rarity_overrides");
+      applyRemoteRarityOverrides({});
+    });
     vi.restoreAllMocks();
   });
 

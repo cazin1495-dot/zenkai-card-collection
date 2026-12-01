@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/use-auth";
+import { notificationScope } from "@/lib/notifications";
+import { notifyGameSuccess } from "@/lib/game-notify";
 import { Check, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useQuests } from "@/hooks/use-quests";
@@ -35,6 +38,8 @@ export function useMissionData(userId: string | null, enabled = true) {
 }
 
 export function MissionsPanel({ accountId, claimingAll = false }: { accountId: string | null; claimingAll?: boolean }) {
+  const { session, guest } = useAuth();
+  const notificationsScope = notificationScope(session?.user.id ?? null, guest);
   const [scope, setScope] = useState<"account" | "local">("account");
   const userId = null;
   const { state, error, daily, dailyError } = useMissionData(userId);
@@ -61,7 +66,7 @@ export function MissionsPanel({ accountId, claimingAll = false }: { accountId: s
           <Button className="mt-4" variant="hero" disabled={!daily || daily.claimed} onClick={() => {
             try {
               const reward = claimDailyLogin();
-              toast.success(`Bonus Jour ${reward.day} réclamé : +${reward.zen.toLocaleString("fr-FR")} Zen & +${reward.xp} XP ★`);
+              notifyGameSuccess(notificationsScope, "missions", `Bonus Jour ${reward.day} réclamé : +${reward.zen.toLocaleString("fr-FR")} Zen & +${reward.xp} XP ★`);
             } catch (reason) { toast.error(reason instanceof Error ? reason.message : "Bonus indisponible."); }
           }}>{daily?.claimed ? "Réclamé aujourd'hui" : "Réclamer le bonus du jour"}</Button>
         </section>
@@ -76,7 +81,7 @@ export function MissionsPanel({ accountId, claimingAll = false }: { accountId: s
             return <div key={quest.id} className="flex items-center justify-between gap-3 rounded-xl border border-violet-400/20 bg-violet-950/20 p-3">
               <div><p className="text-sm font-semibold">{quest.label}</p><p className="text-xs text-muted-foreground">{progress} / {quest.target} · +{quest.reward.toLocaleString("fr-FR")} Zen · +{quest.xp} XP</p></div>
               <Button size="sm" variant={progress >= quest.target && !claimed ? "hero" : "glass"} disabled={claimingAll || !state || !!claimed || progress < quest.target} onClick={() => {
-                try { const reward = claimQuest(userId, quest.id); toast.success(`Récompense réclamée ! +${reward} Zen · +${quest.xp} XP`); }
+                try { const reward = claimQuest(userId, quest.id); notifyGameSuccess(notificationsScope, "missions", `Récompense réclamée ! +${reward} Zen · +${quest.xp} XP`); }
                 catch (reason) { toast.error(reason instanceof Error ? reason.message : "Récompense indisponible."); }
               }}>{claimed ? "Réclamée" : "Réclamer"}</Button>
             </div>;

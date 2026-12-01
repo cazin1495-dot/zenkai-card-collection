@@ -6,6 +6,9 @@ import { isTranscendenceCatalogCard } from "@/lib/cards";
 import { useEffect, useState } from "react";
 import { Eye, Heart, LockKeyhole, Pencil, X } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/use-auth";
+import { notificationScope } from "@/lib/notifications";
+import { notifyGameSuccess } from "@/lib/game-notify";
 import { AnimeCard, TranscendFrame } from "@/components/AnimeCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -84,6 +87,8 @@ export function BoosterPreviewDialog({
   onRetryOwnership,
   customCards = CUSTOM_TRANSCENDANCE_CARDS,
 }: Props) {
+  const { session, guest } = useAuth();
+  const notificationsScope = notificationScope(session?.user.id ?? null, guest);
   const [filter, setFilter] = useState<RarityFilter>("all");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -222,7 +227,7 @@ export function BoosterPreviewDialog({
           {editing && <Button type="button" size="sm" variant="glass" onClick={async () => {
             try {
               await navigator.clipboard.writeText(`export const USER_RARITY_OVERRIDES = ${JSON.stringify(overrides, null, 2)} as const;`);
-              toast.success("Configuration copiée !");
+              notifyGameSuccess(notificationsScope, "systeme", "Configuration copiée !");
             } catch {
               toast.error("Impossible de copier la configuration dans le presse-papiers.");
             }
@@ -270,7 +275,7 @@ export function BoosterPreviewDialog({
                       onClick={() => {
                         try {
                           const added = toggleFavorite(entry.card.id);
-                          toast.success(added ? "Ajouté à tes cartes favorites ★" : "Retiré de tes cartes favorites");
+                          notifyGameSuccess(notificationsScope, "collection", added ? "Ajouté à tes cartes favorites ★" : "Retiré de tes cartes favorites");
                         } catch {
                           toast.error("Impossible d'enregistrer tes cartes favorites. Vérifie le stockage du navigateur.");
                         }
@@ -300,7 +305,7 @@ export function BoosterPreviewDialog({
                           setSavingRarity(true);
                           await saveRarityOverride(entry.card.id, value, entry.card.name);
                           applyRemoteRarityOverrides({ ...getUserRarityOverrides(), [entry.card.id]: value });
-                          toast.success("Rareté d'affichage enregistrée pour tous les joueurs.");
+                          notifyGameSuccess(notificationsScope, "systeme", "Rareté d'affichage enregistrée pour tous les joueurs.");
                         } catch (error) {
                           console.error(error);
                           toast.error("Impossible d'enregistrer la rareté globale.");

@@ -10,9 +10,9 @@ import { betaCountdown, betaEnded, claimBetaAccess, hasBetaAccess } from "@/lib/
 export function BetaGate({ children }: { children: ReactNode }) {
   const { session, ready } = useAuth();
   const client = useQueryClient();
-  const [effectiveNow, setNow] = useState<number | null>(() => Date.now());
-  const [access, setAccess] = useState(() => { try { return hasBetaAccess(); } catch { return false; } });
-    const [creator] = useState(() => isDevelopmentAccess());
+  const [effectiveNow, setNow] = useState<number | null>(null);
+  const [access, setAccess] = useState(false);
+    const [creator, setCreator] = useState(false);
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [googleLoading, setGoogleLoading] = useState(false);
@@ -27,6 +27,7 @@ export function BetaGate({ children }: { children: ReactNode }) {
       try { setAccess(hasBetaAccess()); }
       catch { setError("Stockage local indisponible. Autorise son utilisation et réessaie."); }
     };
+    setCreator(isDevelopmentAccess());
     refresh();
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     window.addEventListener("storage", refresh);

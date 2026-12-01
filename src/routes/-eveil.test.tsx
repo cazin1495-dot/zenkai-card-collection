@@ -1,9 +1,10 @@
+import { readNotifications } from "@/lib/notifications";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getGuestBalance } from "@/lib/guest-collection";
 import { getQuestState, recordQuestActivity } from "@/lib/quests";
-import { MissionsPage } from "./eveil";
+import { MissionsPage } from "./-eveil-page";
 
 const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
@@ -17,7 +18,7 @@ vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (options: unknown) => options,
   Link: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
-vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ session: mocks.session }) }));
+vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ session: mocks.session, guest: !mocks.session, ready: true }) }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: mocks.rpc, from: () => ({ select: () => ({ eq: () => ({ maybeSingle: mocks.username }) }) }) } }));
 vi.mock("@/components/MissionsPanel", () => ({ MissionsPanel: () => <div>Missions locales</div> }));
 vi.mock("@/components/LocalLevel", () => ({ LocalLevel: () => null }));
@@ -92,10 +93,10 @@ describe("réclamation groupée des missions", () => {
     fireEvent.click(button);
 
     await waitFor(() =>
-      expect(mocks.success).toHaveBeenCalledWith(
-        "Missions réclamées : +100 Zen · +40 XP",
-      ),
+      expect(mocks.success).toHaveBeenCalledWith("Missions réclamées : +100 Zen · +40 XP"),
     );
+    expect(readNotifications("guest")).toEqual([]);
+    expect(readNotifications("account:alice")).toEqual([]);
 
     expect(getGuestBalance()).toBe(600);
     expect(getQuestState(null).dailyClaimed).toEqual(["open3"]);
@@ -125,10 +126,10 @@ describe("réclamation groupée des missions", () => {
     }));
 
     await waitFor(() =>
-      expect(mocks.success).toHaveBeenCalledWith(
-        "Missions réclamées : +100 Zen · +40 XP",
-      ),
+      expect(mocks.success).toHaveBeenCalledWith("Missions réclamées : +100 Zen · +40 XP"),
     );
+    expect(readNotifications("guest")).toEqual([]);
+    expect(readNotifications("account:alice")).toEqual([]);
 
     expect(getGuestBalance()).toBe(600);
     expect(getQuestState(null).dailyClaimed).toEqual(["open3"]);
@@ -145,10 +146,10 @@ describe("réclamation groupée des missions", () => {
     mount();
     fireEvent.click(await screen.findByRole("button", { name: "Tout réclamer (2)" }));
     await waitFor(() =>
-      expect(mocks.success).toHaveBeenCalledWith(
-       "Missions réclamées : +380 Zen · +130 XP",
-      ),
+      expect(mocks.success).toHaveBeenCalledWith("Missions réclamées : +380 Zen · +130 XP"),
     );
+    expect(readNotifications("account:alice")).toEqual([]);
+    expect(readNotifications("guest")).toEqual([]);
     expect(mocks.rpc).not.toHaveBeenCalled();
     expect(await screen.findByRole("button", { name: "Tout réclamer (0)" })).toBeDisabled();
   });
@@ -174,7 +175,8 @@ describe("réclamation groupée des missions", () => {
 
     expect(getGuestBalance()).toBe(600);
     expect(getQuestState(null).dailyClaimed).toEqual(["open3"]);
-    expect(mocks.success).toHaveBeenCalledTimes(1);
+    expect(mocks.success).toHaveBeenCalledWith("Missions réclamées : +100 Zen · +40 XP");
+    expect(readNotifications("guest")).toEqual([]);
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
 });

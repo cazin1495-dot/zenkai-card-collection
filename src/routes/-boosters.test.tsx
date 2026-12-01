@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BoostersPage } from "./index";
+import { BoostersPage } from "./-index-page";
 import { PACKS, PACK_ARTWORK_BY_PACK, type Card } from "@/lib/cards";
 import { addGuestCollectionCards, getGuestCollection, getGuestState, updateGuestState } from "@/lib/guest-collection";
 import { getQuestState, getSecretQuests } from "@/lib/quests";
@@ -367,20 +367,25 @@ describe("booster hub", () => {
       screen.getByText("210", { selector: "strong" })
     ).toBeTruthy();
 
-    updateGuestState((state) => ({
-      state: {
-        ...state,
-        pityByAccount: {
-          ...state.pityByAccount,
-          guest: 249,
+    act(() => {
+      updateGuestState((state) => ({
+        state: {
+          ...state,
+          pityByAccount: {
+            ...state.pityByAccount,
+            guest: 249,
+          },
         },
-      },
-      result: undefined,
-    }));
+        result: undefined,
+      }));
 
-    fireEvent.click(
-      screen.getByRole("button", { name: /^ouvrir x1$/i })
-    );
+      // The draw must use persisted pity even before the UI refreshes.
+      expect(screen.getByText("210", { selector: "strong" })).toBeTruthy();
+
+      fireEvent.click(
+        screen.getByRole("button", { name: /^ouvrir x1$/i })
+      );
+    });
 
     expect(mocks.draw).toHaveBeenCalledWith(
       expect.anything(),
@@ -569,16 +574,34 @@ describe("booster hub", () => {
   });
 
   it("reveals a simulated guest booster and returns from the rarity-sorted summary", async () => {
-    showPage();
-    fireEvent.click(screen.getByRole("button", { name: "Ouvrir · Gratuit" }));
+    await act(async () => {
+      showPage();
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Ouvrir · Gratuit" }));
+    });
+
     const fullSkip = await screen.findByRole("button", { name: "Full Skip" }, { timeout: 5000 });
-    expect(getQuestState(null).boosters).toBe(1);
-    fireEvent.click(fullSkip);
+
+    act(() => {
+      expect(getQuestState(null).boosters).toBe(1);
+    });
+
+    await act(async () => {
+      fireEvent.click(fullSkip);
+    });
+
     expect(screen.getByRole("heading", { name: "Récapitulatif" })).toBeTruthy();
+
     for (let index = 4; index > 0; index--) {
       expect(screen.getByText(`Carte ${index}`).compareDocumentPosition(screen.getByText(`Carte ${index - 1}`)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     }
-    fireEvent.click(screen.getByRole("button", { name: "← Boosters" }));
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "← Boosters" }));
+    });
+
     expect(screen.getByRole("heading", { name: "Choisis ton booster" })).toBeTruthy();
   });
 

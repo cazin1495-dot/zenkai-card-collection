@@ -3,6 +3,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftRight, Check, Coins, Send, Users, X } from "lucide-react";
 import { toast } from "sonner";
+import { notifyGameSuccess } from "@/lib/game-notify";
+import { notificationScope } from "@/lib/notifications";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/use-auth";
@@ -12,7 +14,7 @@ import { gameQuery } from "@/lib/game";
 import { isTranscendanceCatalogCard, type Card } from "@/lib/cards";
 export const Route = createFileRoute("/echanges")({ component: EchangesPage });
 function EchangesPage() {
-  const { session } = useAuth();
+  const { session, guest } = useAuth();
   const userId = session?.user.id ?? null;
   const qc = useQueryClient();
   const { data: catalog = [] } = useQuery(cardsQuery);
@@ -35,9 +37,9 @@ function EchangesPage() {
     const oZ = Math.max(0, Math.floor(Number(offZen) || 0)), rZ = Math.max(0, Math.floor(Number(reqZen) || 0));
     if (!activeFriendId || (!selMy.length && !selFriend.length && !oZ && !rZ)) { toast.error("Choisis au moins une carte ou des Zen."); return; }
     setBusy(true);
-    try { const { error } = await (supabase as any).rpc("create_trade_offer", { _receiver_id: activeFriendId, _offered_copy_ids: selMy, _requested_copy_ids: selFriend, _offered_coins: oZ, _requested_coins: rZ }); if (error) throw error; toast.success("Proposition envoyée !"); setSelMy([]); setSelFriend([]); setOffZen("0"); setReqZen("0"); await refetchOffers(); } catch (e: any) { toast.error(e?.message || "Erreur."); } finally { setBusy(false); }
+    try { const { error } = await (supabase as any).rpc("create_trade_offer", { _receiver_id: activeFriendId, _offered_copy_ids: selMy, _requested_copy_ids: selFriend, _offered_coins: oZ, _requested_coins: rZ }); if (error) throw error; notifyGameSuccess(notificationScope(session?.user.id ?? null, guest), "echanges", "Proposition envoyée !"); setSelMy([]); setSelFriend([]); setOffZen("0"); setReqZen("0"); await refetchOffers(); } catch (e: any) { toast.error(e?.message || "Erreur."); } finally { setBusy(false); }
   };
-  const acceptOffer = async (id: string) => { setBusy(true); try { const { error } = await (supabase as any).rpc("accept_trade_offer", { _offer_id: id }); if (error) throw error; toast.success("Échange accepté ! Cartes et Zen transférés immédiatement."); await Promise.all([qc.invalidateQueries({ queryKey: ["game"] }), qc.invalidateQueries({ queryKey: ["user-cards"] }), qc.invalidateQueries({ queryKey: ["collection"] }), refetchMy(), refetchFriend(), refetchOffers()]); } catch (e: any) { toast.error(e?.message || "Erreur."); } finally { setBusy(false); } };
+  const acceptOffer = async (id: string) => { setBusy(true); try { const { error } = await (supabase as any).rpc("accept_trade_offer", { _offer_id: id }); if (error) throw error; notifyGameSuccess(notificationScope(session?.user.id ?? null, guest), "echanges", "Échange accepté ! Cartes et Zen transférés immédiatement."); await Promise.all([qc.invalidateQueries({ queryKey: ["game"] }), qc.invalidateQueries({ queryKey: ["user-cards"] }), qc.invalidateQueries({ queryKey: ["collection"] }), refetchMy(), refetchFriend(), refetchOffers()]); } catch (e: any) { toast.error(e?.message || "Erreur."); } finally { setBusy(false); } };
   const cancelOffer = async (id: string) => { setBusy(true); try { await (supabase as any).rpc("decline_or_cancel_trade_offer", { _offer_id: id }); await refetchOffers(); } finally { setBusy(false); } };
   if (!userId) return <div className="mx-auto max-w-xl py-16 text-center"><h1 className="text-2xl font-bold">Échanges Cartes &amp; Zen</h1><p className="mt-2 text-muted-foreground">Connecte-toi pour échanger avec tes amis.</p><Button asChild className="mt-4"><Link to="/auth">Se connecter</Link></Button></div>;
   return (<div className="mx-auto max-w-6xl space-y-6 px-4 py-8">

@@ -1,7 +1,8 @@
+import { readNotifications } from "@/lib/notifications";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { CollectionPage } from "./collection";
+import { CollectionPage } from "./-collection-page";
 import { addGuestCollectionCards, getGuestBalance, getGuestCollection } from "@/lib/guest-collection";
 import { setPlus } from "@/lib/subscription";
 import { DEMON_SLAYER_MYTHIC_CARDS, type Card } from "@/lib/cards";
@@ -151,6 +152,8 @@ describe("guest Zenkai+ recycling", () => {
     await waitFor(() => expect(getGuestBalance()).toBe(1000));
     expect(getQuestState(null).recycled).toBe(2);
     expect(getGuestCollection().map((row) => row.id)).toEqual(["c1", "r1", "r2", "l1", "evolved"]);
+    expect(readNotifications("guest")).toEqual([]);
+    expect(readNotifications("account:alice")).toEqual([]);
     expect(mocks.success).toHaveBeenCalledWith("2 doublons recyclés ! +200 Zen ajoutés");
     await waitFor(() => expect(button).toHaveTextContent("1"));
     expect(screen.queryByRole("dialog")).toBeNull();

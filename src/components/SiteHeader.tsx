@@ -19,6 +19,9 @@ import { LocalLevel } from "@/components/LocalLevel";
 import { PlayerProfileDialog } from "@/components/PlayerProfile";
 import { availableQuestCount } from "@/lib/quests";
 import { usePlayerProfileUsername } from "@/hooks/use-player-profile-username";
+import { NotificationBell } from "@/components/NotificationBell";
+import { notificationScope } from "@/lib/notifications";
+import { notifyGameSuccess } from "@/lib/game-notify";
 
 const tabs = [
   { to: "/", label: "Boosters", icon: Layers },
@@ -32,6 +35,7 @@ const tabs = [
 
 export function SiteHeader() {
   const { session, guest, leaveGuestMode } = useAuth();
+  const notificationsScope = notificationScope(session?.user.id ?? null, guest);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const profile = useQuery({ ...profileQuery(session?.user.id ?? ""), enabled: !!session });
@@ -92,11 +96,13 @@ export function SiteHeader() {
     const celebrate = (event: Event) => {
       if (!(event instanceof CustomEvent)) return;
       const { from, to } = event.detail;
-      for (let level = from + 1; level <= to; level++) toast.success(`Niveau ${level} atteint ! +100 Zen offerts ★`);
+      for (let level = from + 1; level <= to; level++) {
+        notifyGameSuccess(notificationsScope, "progression", `Niveau ${level} atteint ! +100 Zen offerts ★`);
+      }
     };
     window.addEventListener("zenkai:level-up", celebrate);
     return () => window.removeEventListener("zenkai:level-up", celebrate);
-  }, []);
+  }, [notificationsScope]);
   useEffect(() => {
     const refresh = () => {
       try {
@@ -211,6 +217,17 @@ export function SiteHeader() {
             </> : <><Button variant="ghost" className="min-h-11" disabled={googleLoading} onClick={signInGoogle}>{googleLoading ? "Connexion…" : "Connexion Google"}</Button><Link to="/auth" onClick={closeMobileMenu} className="flex min-h-11 items-center px-2 text-sm">E-mail</Link></>}
           </div>
         </details>
+        <NotificationBell
+          key={notificationsScope ?? "anonymous"}
+          scope={notificationsScope}
+          onNavigate={(destination) => {
+            if (destination === "/market#encheres") {
+              void navigate({ to: "/market", hash: "encheres" });
+            } else {
+              void navigate({ to: destination });
+            }
+          }}
+        />
         <details ref={desktopProfileMenu} className="relative hidden shrink-0 md:block">
           <summary aria-label="Espace joueur" title="Espace joueur" className="flex size-11 cursor-pointer list-none items-center justify-center rounded-full border border-amber-400/60 bg-white/5 [&::-webkit-details-marker]:hidden">
             {plusActive ? <PlusAvatar image={plusAvatar ?? avatar} name="Ton avatar" active /> : session && avatar ? <img loading="lazy" decoding="async" src={avatar} alt="Avatar Son Goku" className="size-10 rounded-full object-cover" /> : <UserRound className="size-5 text-amber-300" />}
