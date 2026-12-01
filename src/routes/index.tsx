@@ -121,6 +121,8 @@ export function BoostersPage() {
 
   const [phase, setPhase] = useState<Phase>("idle");
   const [pack, setPack] = useState<PackId>("shonen");
+  const [heroPack, setHeroPack] = useState<PackId>("shonen");
+  const [heroRestart, setHeroRestart] = useState(0);
   const [packFilter, setPackFilter] = useState<PackFilter>("free");
   const [isPackPreviewOpen, setIsPackPreviewOpen] = useState(false);
   const [isPackChoiceOpen, setIsPackChoiceOpen] = useState(false);
@@ -193,22 +195,50 @@ export function BoostersPage() {
     returningToBoosters;
   const featuredMythics = useMemo(() => {
     const all = cards.map((c) => normalizeCatalogCard(c, rarityOverrides)).sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0) || a.id.localeCompare(b.id));
-    const norm = pack.trim().toLowerCase().replace(/[\s_-]+/g, "");
+    const norm = heroPack.trim().toLowerCase().replace(/[\s_-]+/g, "");
     const matchesPack = (c: Card) => ["shonen", "shonenmix", "all", "allstar", "zenkai"].includes(norm) ? true : (norm === "antagoniste" || norm === "protagoniste") ? c.role === norm : c.category === norm;
     const packMythics = all.filter((c) => c.rarity === "mythique" && Boolean(c.image_url) && matchesPack(c));
     return (packMythics.length >= 3 ? packMythics : all.filter((c) => c.rarity === "mythique" && c.image_url)).slice(0, 3);
-  }, [cards, pack, rarityOverrides]);
+  }, [cards, heroPack, rarityOverrides]);
   const dailyLogin = useMemo(() => { try { return getDailyLogin(); } catch { return { day: 1 }; } }, []);
   const readyQuests = useMemo(() => { try { return availableQuestCount(getQuestState(userId ?? null)); } catch { return 0; } }, [userId, opened]);
 
   const [heroPaused, setHeroPaused] = useState(false);
+
   useEffect(() => {
-    if (!isPackPreviewOpen) return;
-    setHeroPaused(true);
-  }, [isPackPreviewOpen]);
+    setHeroPack(pack);
+  }, [pack]);
+
+  useEffect(() => {
+    if (
+      heroPaused ||
+      phase !== "idle" ||
+      returningToBoosters ||
+      isPackPreviewOpen ||
+      isPackChoiceOpen
+    ) return;
+
+    const timer = window.setTimeout(() => {
+      setHeroPack((current) => {
+        const index = PACKS.findIndex((p) => p.id === current);
+        return PACKS[(index + 1) % PACKS.length]?.id ?? "shonen";
+      });
+    }, 5000);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    heroPack,
+    heroRestart,
+    heroPaused,
+    phase,
+    returningToBoosters,
+    isPackPreviewOpen,
+    isPackChoiceOpen,
+  ]);
 
   const packInfo = PACKS.find((p) => p.id === pack) ?? PACKS[0];
   if (!packInfo) return null;
+  const heroPackInfo = PACKS.find((p) => p.id === heroPack) ?? packInfo;
   const cardBack = getPackCardBack(pack);
   const best = bestRarity(
     displayedPulled.map((p) =>
@@ -488,19 +518,19 @@ localDraw = sortBoosterCardsByRarity(
         <div className="grid items-center gap-8 lg:grid-cols-[1.15fr_0.85fr]">
           <div>
             <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-amber-300">
-              {pack === "zenkai" ? "Booster Premium • Zen" : "Catégorie de pack • Gratuit"}
+              {heroPack === "zenkai" ? "Booster Premium • Zen" : "Catégorie de pack • Gratuit"}
             </p>
             <h1 className="mt-2 font-display text-3xl font-black tracking-tight sm:text-5xl lg:text-6xl">
-              {packInfo.label}
+              {heroPackInfo.label}
             </h1>
             <p className="mt-3 max-w-xl text-sm text-muted-foreground sm:text-base">
-             {packInfo.hint} — 5 cartes par ouverture, Épique garantie
+             {heroPackInfo.hint} — 5 cartes par ouverture, Épique garantie
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
-              <Button variant="hero" size="lg" className="w-full rounded-full px-7 font-bold shadow-lg sm:w-auto" onClick={() => void handleOpen(1)} disabled={phase !== "idle" || (pack !== "zenkai" && betaBoosters <= 0)}>
-                {pack === "zenkai" ? `Ouvrir le pack (${ZENKAI_BOOSTER_COST} Zen)` : betaBoosters > 0 ? "Ouvrir le pack" : "Stock vide"}
+              <Button variant="hero" size="lg" className="w-full rounded-full px-7 font-bold shadow-lg sm:w-auto" onClick={() => { setPack(heroPack); void open(1, heroPack); }} disabled={phase !== "idle" || (heroPack !== "zenkai" && betaBoosters <= 0)}>
+                {heroPack === "zenkai" ? `Ouvrir le pack (${ZENKAI_BOOSTER_COST} Zen)` : betaBoosters > 0 ? "Ouvrir le pack" : "Stock vide"}
               </Button>
-              <Button variant="glass" size="lg" className="w-full rounded-full px-6 sm:w-auto" onClick={() => setIsPackPreviewOpen(true)}>
+              <Button variant="glass" size="lg" className="w-full rounded-full px-6 sm:w-auto" onClick={() => { setPack(heroPack); setIsPackPreviewOpen(true); }}>
                 Voir le booster
               </Button>
             </div>
@@ -509,11 +539,11 @@ localDraw = sortBoosterCardsByRarity(
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setPack(item.id)}
+                  onClick={() => { setHeroPack(item.id); setHeroRestart((v) => v + 1); }}
                   title={item.label}
                   className={cn(
                     "h-2 rounded-full transition-all",
-                    item.id === pack ? "w-8 bg-amber-400" : "w-2 bg-white/25 hover:bg-white/50",
+                    item.id === heroPack ? "w-8 bg-amber-400" : "w-2 bg-white/25 hover:bg-white/50",
                   )}
                 />
               ))}
@@ -525,7 +555,7 @@ localDraw = sortBoosterCardsByRarity(
                 <button
                   key={card.id}
                   type="button"
-                  onClick={() => setIsPackPreviewOpen(true)}
+                  onClick={() => { setPack(heroPack); setIsPackPreviewOpen(true); }}
                   className={cn(
                     "group absolute h-40 w-28 overflow-hidden rounded-2xl border-2 border-rose-500/85 bg-surface shadow-[0_14px_34px_rgba(244,63,94,0.45)] transition-transform duration-300 hover:scale-105 sm:h-52 sm:w-36",
                     idx === 0 && "-translate-x-14 -rotate-12 opacity-90 sm:-translate-x-20",
