@@ -15,6 +15,20 @@ export const DUO_CARDS: Card[] = [
     pack_ids: ["duo"],
     image_url: "/shinra%20et%20arthur.webp",
   },
+
+  {
+    id: "duo-all-for-one-all-might",
+    name: "All For One & All Might",
+    title: "My Hero Academia · DUO-002",
+    series: "My Hero Academia",
+    description: "Le symbole de la paix face au mal absolu. Deux figures légendaires opposées, liées par l'un des affrontements les plus mythiques de My Hero Academia.",
+    rarity: "duo",
+    sort_order: 100002,
+    category: "shonen",
+    role: "antagoniste",
+    pack_ids: ["duo"],
+    image_url: "/duo%20mha.jpg",
+  },
 ];
 
 /** Ajoute les Duo au catalogue sans doublons. */
