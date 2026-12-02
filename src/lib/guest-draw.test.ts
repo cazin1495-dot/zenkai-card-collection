@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createLocalGuestDraw } from "./guest";
-import { DEMON_SLAYER_MYTHIC_CARDS, type Card } from "./cards";
+import { createLocalGuestDraw, drawPackCards } from "./guest";
+import { DEMON_SLAYER_MYTHIC_CARDS, rarityFromRoll, type Card } from "./cards";
 import { CUSTOM_TRANSCENDANCE_CARDS, type CustomTranscendanceCard } from "./transcendance-cards";
 
 const cards: Card[] = (["shonen", "seinen", "shojo", "sport", null] as const).map((category, index) => ({
@@ -174,5 +174,268 @@ describe("Duo pack preparation", () => {
     expect(createLocalGuestDraw(
       cards, "duo", count, CUSTOM_TRANSCENDANCE_CARDS
     )).toEqual([]);
+  });
+});
+
+
+describe("Duo draw engine", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const duoCard: Card = {
+    ...cards[0]!,
+    id: "test-duo",
+    name: "Test Duo",
+    rarity: "duo",
+  };
+
+  const mythic: Card = {
+    ...cards[0]!,
+    id: "test-mythic",
+    rarity: "mythique",
+  };
+
+  const epic: Card = {
+    ...cards[0]!,
+    id: "test-epic",
+    rarity: "epique",
+  };
+
+  const catalogue = [...cards, duoCard, mythic, epic];
+
+  it("uses the correct Duo drop threshold", () => {
+    expect(rarityFromRoll(99.2, "duo")).toBe("mythique");
+    expect(rarityFromRoll(99.8999, "duo")).toBe("mythique");
+    expect(rarityFromRoll(99.9, "duo")).toBe("duo");
+    expect(rarityFromRoll(99.9999, "duo")).toBe("duo");
+  });
+
+  it("draws a natural Duo instead of Transcendance", () => {
+    vi.spyOn(Math, "random")
+      .mockReturnValue(0)
+      .mockReturnValueOnce(0.9995);
+
+    const draw = drawPackCards(
+      catalogue, "duo", 1, CUSTOM_TRANSCENDANCE_CARDS
+    );
+
+    expect(draw).toHaveLength(5);
+    expect(draw[0]?.card.id).toBe("test-duo");
+    expect(draw[0]?.customTranscendance).toBeUndefined();
+  });
+
+  it("never awards Duo through a standard fallback", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+
+    const standardCards = cards.map(
+      (card): Card => ({ ...card, rarity: "rare" })
+    );
+
+    const draw = drawPackCards(
+      [duoCard, ...standardCards], "duo", 1, []
+    );
+
+    expect(draw).toHaveLength(5);
+    expect(draw.every(
+      (item) => item.card.rarity !== "duo"
+    )).toBe(true);
+  });
+
+  it("excludes Duo from other packs", () => {
+    vi.spyOn(Math, "random")
+      .mockReturnValue(0)
+      .mockReturnValueOnce(0.9999);
+
+    const draw = drawPackCards(
+      catalogue, "shonen", 1, []
+    );
+
+    expect(draw).toHaveLength(5);
+    expect(draw.every(
+      (item) => item.card.rarity !== "duo"
+    )).toBe(true);
+  });
+
+  it("counts Duo toward the x10 Epic+ guarantee", () => {
+    vi.spyOn(Math, "random")
+      .mockReturnValue(0)
+      .mockReturnValueOnce(0.9995);
+
+    const draw = drawPackCards(
+      catalogue, "duo", 10, []
+    );
+
+    expect(draw).toHaveLength(50);
+    expect(draw[0]?.card.rarity).toBe("duo");
+    expect(draw[49]?.card.rarity).toBe("commune");
+  });
+
+  it("preserves Duo and carries Mythic pity forward", () => {
+    const random = vi.spyOn(Math, "random")
+      .mockReturnValue(0);
+
+    for (let i = 0; i < 8; i++) {
+      random.mockReturnValueOnce(0);
+    }
+
+    random.mockReturnValueOnce(0.9995);
+
+    const draw = drawPackCards(
+      catalogue, "duo", 2, [], 249
+    );
+
+    expect(draw).toHaveLength(10);
+    expect(draw[4]?.card.rarity).toBe("duo");
+    expect(draw[9]?.card.rarity).toBe("mythique");
+  });
+});
+
+
+describe("Actual rarity guarantee", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const epic: Card = {
+    ...cards[0]!,
+    id: "guarantee-epic",
+    rarity: "epique",
+  };
+
+  it.each([
+    [0.97, "unavailable Legendary"],
+    [0.9995, "unavailable Duo"],
+  ])(
+    "preserves x10 Epic+ guarantee after roll %s (%s)",
+    (roll) => {
+      vi.spyOn(Math, "random")
+        .mockReturnValue(0)
+        .mockReturnValueOnce(roll);
+
+      const draw = drawPackCards(
+        [...cards, epic], "duo", 10, []
+      );
+
+      expect(draw).toHaveLength(50);
+      expect(draw[0]?.card.rarity).toBe("commune");
+      expect(draw[49]?.card.rarity).toBe("epique");
+    }
+  );
+
+  it("preserves x10 guarantee in a standard pack", () => {
+    vi.spyOn(Math, "random")
+      .mockReturnValue(0)
+      .mockReturnValueOnce(0.985);
+
+    const draw = drawPackCards(
+      [...cards, epic], "shonen", 10, []
+    );
+
+    expect(draw).toHaveLength(50);
+    expect(draw[0]?.card.rarity).toBe("commune");
+    expect(draw[49]?.card.rarity).toBe("epique");
+  });
+});
+
+
+describe("Epic guarantee fallback", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each(["legendaire", "mythique"] as const)(
+    "uses %s when no Epic is available in Duo",
+    (rarity) => {
+      vi.spyOn(Math, "random").mockReturnValue(0);
+
+      const superior: Card = {
+        ...cards[0]!,
+        id: "guaranteed-superior",
+        rarity,
+      };
+
+      const draw = drawPackCards(
+        [...cards, superior], "duo", 10, []
+      );
+
+      expect(draw).toHaveLength(50);
+      expect(draw[49]?.card.rarity).toBe(rarity);
+    }
+  );
+
+  it("uses Legendary fallback in a standard pack", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+
+    const legendary: Card = {
+      ...cards[0]!,
+      id: "guaranteed-legendary",
+      rarity: "legendaire",
+    };
+
+    const draw = drawPackCards(
+      [...cards, legendary], "shonen", 10, []
+    );
+
+    expect(draw).toHaveLength(50);
+    expect(draw[49]?.card.rarity).toBe("legendaire");
+  });
+
+  it("never forces Duo to satisfy the Epic guarantee", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+
+    const duo: Card = {
+      ...cards[0]!,
+      id: "protected-duo",
+      rarity: "duo",
+    };
+
+    const draw = drawPackCards(
+      [...cards, duo], "duo", 10, []
+    );
+
+    expect(draw).toHaveLength(50);
+    expect(draw.every(
+      (item) => item.card.rarity !== "duo"
+    )).toBe(true);
+  });
+
+  it("preserves the draw when no superior rarity exists", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+
+    const draw = drawPackCards(
+      cards, "shonen", 10, []
+    );
+
+    expect(draw).toHaveLength(50);
+    expect(draw.every(
+      (item) => item.card.rarity === "commune"
+    )).toBe(true);
+  });
+
+  it("recovers the guarantee after an unavailable final roll", () => {
+    const epic: Card = {
+      ...cards[0]!,
+      id: "guaranteed-epic-final",
+      rarity: "epique",
+    };
+
+    const catalogue = [...cards, epic];
+
+    const random = vi.spyOn(Math, "random")
+      .mockReturnValue(0);
+
+    drawPackCards(catalogue, "shonen", 10, []);
+
+    const lastRoll = random.mock.calls.length - 2;
+
+    random.mockClear();
+
+    for (let i = 0; i < lastRoll; i++) {
+      random.mockReturnValueOnce(0);
+    }
+
+    random.mockReturnValueOnce(0.985);
+
+    const draw = drawPackCards(
+      catalogue, "shonen", 10, []
+    );
+
+    expect(draw).toHaveLength(50);
+    expect(draw[49]?.card.rarity).toBe("epique");
   });
 });

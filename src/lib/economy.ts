@@ -2,7 +2,7 @@ import type { BaseRarity } from "./cards";
 export const BOOSTER_COST = 100;
 export const INITIAL_COINS = 500;
 export const MAX_LEVEL = 150;
-export const RECYCLE_MULTIPLIERS: Record<BaseRarity, number> = { commune: 0.1, non_commune: 0.25, rare: 0.5, epique: 1.5, legendaire: 4, mythique: 10, transcendance: 50 };
+export const RECYCLE_MULTIPLIERS: Record<BaseRarity, number> = { commune: 0.1, non_commune: 0.25, rare: 0.5, epique: 1.5, legendaire: 4, mythique: 10, transcendance: 50, duo: 0 };
 export function recycleValue(rarity: BaseRarity, popularity: number) { return Math.ceil(RECYCLE_MULTIPLIERS[rarity] * Math.max(1, Math.min(100, popularity))); }
 export function xpRequired(level: number) { return level * 150 + (level - 1) ** 2 * 50; }
 export const MILESTONES = [

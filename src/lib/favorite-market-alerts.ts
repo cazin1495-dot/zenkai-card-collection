@@ -2,7 +2,7 @@ import { readFavoriteCardIds } from "./favorites";
 import { addNotification } from "./notifications";
 import type { MarketListing } from "./guest-market";
 
-const labels = {
+const labels = { duo: "Duo",
   commune: "Commune",
   non_commune: "Peu commune",
   rare: "Rare",

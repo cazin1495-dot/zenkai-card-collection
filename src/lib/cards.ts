@@ -11,9 +11,9 @@ import ryujin from "@/assets/characters/ryujin.jpg";
 import ultraInstinct from "@/assets/goku-ultra-instinct.png.asset.json";
 
 /** Rarities used by draw, display, and economy rules. */
-export type BaseRarity = "commune" | "non_commune" | "rare" | "epique" | "legendaire" | "mythique" | "transcendance";
+export type BaseRarity = "commune" | "non_commune" | "rare" | "epique" | "legendaire" | "mythique" | "transcendance" | "duo";
 /** Standard catalogue cards never store Transcendance; that is a copy/custom-card state. */
-export type CatalogRarity = Exclude<BaseRarity, "transcendance">;
+export type CatalogRarity = Exclude<BaseRarity, "transcendance" | "duo">;
 export type Rarity = BaseRarity;
 
 export const CATALOG_RARITIES = ["commune", "non_commune", "rare", "epique", "legendaire", "mythique"] as const satisfies readonly CatalogRarity[];
@@ -180,7 +180,7 @@ export type Card = {
   id: string;
   name: string;
   title: string;
-  rarity: CatalogRarity;
+  rarity: CatalogRarity | "duo";
   serverRarity?: CatalogRarity;
   description: string;
   sort_order: number;
@@ -418,7 +418,7 @@ export function characterRarity(
   cardId?: string,
   overrides = getUserRarityOverrides(),
 ): BaseRarity {
-  if (rarity === "transcendance") return rarity;
+  if (rarity === "transcendance" || rarity === "duo") return rarity;
  const normalizedName = name.trim().toLowerCase();
 const normalizedKey = normalizedName
   .normalize("NFD")
@@ -466,6 +466,7 @@ if (defaultOverride) return defaultOverride;
 
 /** Applies global catalog overrides without changing the original rarity. */
 export function normalizeCatalogCard(card: Card, overrides = getUserRarityOverrides()): Card {
+  if (card.rarity === "duo") return card;
   if (isTranscendanceCatalogCard(card)) return card;
   const baseRarity = card.serverRarity ?? card.rarity;
 
@@ -486,7 +487,7 @@ if (baseRarity === "non_commune") {
 }
   if (card.name.trim().toLowerCase() === "goku black") {
     const rarity = characterRarity(card.name, "mythique", card.id, overrides);
-    return { ...card, serverRarity: baseRarity, rarity: rarity === "transcendance" ? "mythique" : rarity, category: "shonen", role: "antagoniste" };
+    return { ...card, serverRarity: baseRarity, rarity: isCatalogRarity(rarity) ? rarity : "mythique", category: "shonen", role: "antagoniste" };
   }
   const pop = card.popularity ?? 0; const ICONIC_MYTHIC_SET = new Set(["acheron", "ai hoshino", "ainz ooal gown", "akame", "albedo", "allen walker", "anya forger", "aqua hoshino", "arataka reigen", "archer (emiya)", "arthur boyle", "arthur pencilgon", "ash lynx", "ashitaka", "ashito aoi", "asta", "asuna yuuki", "cloud strife", "sephiroth", "aventurine", "ban", "benimaru shinmon", "c.c.", "cha hae-in", "chihiro ogino", "chika fujiwara", "chinatsu kano", "chuya nakahara", "dan heng • imbibitor lunae", "david martinez", "death the kid", "denji", "edward elric", "eiji okumura", "eijun sawamura", "emilia", "emma", "enjin", "escanor", "esdeath", "fern", "firefly", "frieren", "gabimaru", "garou", "genzou wakabayashi", "gilbert bougainvillea", "gilgamesh", "gintoki sakata", "hak son", "hanamichi sakuragi", "haruhisa kuribayashi", "hauru (howl)", "hiei", "himmel", "hina amano", "hiroto kazama", "hiyori iki", "hodaka morishima", "ichigo momomiya", "ikki du phénix", "izumi miyamura", "jingliu", "jinshi", "kaede rukawa", "kafka", "kafka hibino", "kagura", "kaguya shinomiya", "kaiman", "kakeru ryuen", "kaori miyazono", "karma akabane", "kazuya miyuki", "kei karuizawa", "ken ryuuguji", "kilari tsukishima", "kirito (kazuto kirigaya)", "kiyotaka ayanokoji", "kojirou hyuuga", "koro-sensei", "kousei arima", "kunimitsu tezuka", "kurama", "kurumi tokisaki", "kyouko hori", "l lawliet", "lance crown", "langa hasegawa", "lelouch lamperouge", "light yagami", "loid forger", "lucy", "mai sakurajima", "maka albarn", "makima", "manjirou sano", "maomao", "marin kitagawa", "mash burnedead", "mei kusakabe", "mei misaki", "meliodas", "mina ashiro", "mitsuha miyamizu", "miyuki shirogane", "momo ayase", "mélie", "nagisa shiota", "naito mudano", "nanachi", "nikaido", "norman", "okarun (ken takakura)", "osamu dazai", "power", "ray", "reg", "reki kyan", "rem", "reze", "rin okumura", "rin tohsaka", "robin", "roy mustang", "ruby hoshino", "rudo surebrec", "ryoma echizen", "ryuk", "ryunosuke akutagawa", "saber (artoria pendragon)", "saga des gémeaux", "sagiri yamada asaemon", "saitama", "sakuta azusagawa", "san", "sawako kuronuma", "seiya", "sena kobayakawa", "seth", "shigeo kageyama (mob)", "shiki ichinose", "shinra kusakabe", "shouko nishimiya", "shouta kazehaya", "shouya ishida", "sophie hatter", "soul eater evans", "soushirou hoshina", "souta munakata", "subaru natsuki", "sunday", "sung jin-woo", "sunraku (rakurou hizutome)", "suzaku kururugi", "suzume iwato", "taiki inomata", "takemichi hanagaki", "taki tachibana", "tatsumi", "tohka yatogami", "totoro", "tsubasa oozora", "turbo granny", "victor nikiforov", "violet evergarden", "yami sukehiro", "yato", "yona", "yor forger", "youichi hiruma", "yukine", "yukio okumura", "yuno", "yuri katsuki", "yuu kanda", "yuusuke urameshi", "zakuro fujiwara", "zeldris"]);
   const isIconicMythic = ICONIC_MYTHIC_SET.has(card.name.trim().toLowerCase()) || /\b(edward elric|roy mustang|saitama|garou|gabimaru|sagiri|nanachi|reg|mei misaki|marin kitagawa|maomao|jinshi|mai sakurajima|sakuta azusagawa|sawako kuronuma|shouta kazehaya|yona|hak son|ash lynx|eiji okumura|hina amano|hodaka morishima|suzume iwato|souta munakata|chihiro ogino|haku|totoro|mei kusakabe|hauru|sophie hatter|san|ashitaka|shouko nishimiya|shouya ishida|rudo surebrec|enjin|ashito aoi|haruhisa kuribayashi|hanamichi sakuragi|kaede rukawa|reki kyan|langa hasegawa|taiki inomata|chinatsu kano|goku|vegeta|naruto|sasuke|itachi|kakashi|madara|boruto|kawaki|ichigo|aizen|kenpachi|guts|griffith|kaneki|touka|juzo|juuzou|thorfinn|askeladd|johan|tenma|isagi|bachira|nagi|shoyo hinata|shouyou hinata|kageyama|kuroko|kagami|aomine|ippo|takamura|usagi|sailor moon|mamoru chiba|tuxedo mask|sakura kinomoto|syaoran|tohru|kyo sohma|yuki sohma|nana osaki|nana komatsu|mikey|manjiro|manjirou|draken|ryuguji|ryuuguji|chifuyu|takemichi|yuri katsuki|victor nikiforov|yuri plisetsky|kilari tsukishima|hiroto kazama|momo ayase|okarun|turbo granny|koro-sensei|nagisa shiota|karma akabane|frieren|fern|himmel|kyouko hori|miyamura|ai hoshino|aqua hoshino|ruby hoshino|lelouch|c\.c\.|suzaku|violet evergarden|gilbert bougainvillea|light yagami|l lawliet|ryuk|ayanokoji|karuizawa|ryuen|ryuuen|kaguya|miyuki|chika|dazai|chuuya|chuya|akutagawa|akame|esdeath|tatsumi|meliodas|ban|escanor|zeldris|loid|anya|yor|mitsuha|taki|kaori|kousei|makima|reze|denji|power|mark evans|mamoru endou|axel blaze|shuuya gouenji|shawn froste|shirou fubuki|youichi hiruma|sena kobayakawa|ryoma echizen|kunimitsu tezuka|kurumi tokisaki|tohka yatogami|emilia|rem|subaru natsuki|saber (artoria pendragon)|gilgamesh|archer (emiya)|rin tohsaka|tsubasa oozora|kojirou hyuuga|genzou wakabayashi|eijun sawamura|kazuya miyuki|ainz ooal gown|albedo|david martinez|lucy|shiki ichinose|naito mudano|gintoki sakata|yuusuke urameshi|hiei|kurama|seiya|ikki du phénix|saga des gémeaux|sung jin-woo|cha hae-in|asta|yuno|yami sukehiro|kafka hibino|mina ashiro|soushirou hoshina|shinra kusakabe|benimaru shinmon|arthur boyle|maka albarn|soul eater evans|death the kid|rin okumura|yukio okumura|allen walker|yuu kanda|yato|hiyori iki|yukine|emma|norman|ray|mash burnedead|lance crown|sunraku (rakurou hizutome)|arthur pencilgon|kaiman|nikaido|seth|melie|shigeo kageyama (mob)|arataka reigen|kirito (kazuto kirigaya)|asuna yuuki|acheron|anya\ forger|aventurine|c\.c\.|chika\ fujiwara|chuya\ nakahara|dan\ heng\ •\ imbibitor\ lunae|firefly|hauru\ \(howl\)|ichigo\ momomiya|izumi\ miyamura|jingliu|kaguya\ shinomiya|kakeru\ ryuen|kaori\ miyazono|kei\ karuizawa|ken\ ryuuguji|kiyotaka\ ayanokoji|kousei\ arima|lelouch\ lamperouge|loid\ forger|manjirou\ sano|mitsuha\ miyamizu|miyuki\ shirogane|mélie|okarun\ \(ken\ takakura\)|osamu\ dazai|ryunosuke\ akutagawa|sagiri\ yamada\ asaemon|sunday|suzaku\ kururugi|takemichi\ hanagaki|taki\ tachibana|yor\ forger|zakuro\ fujiwara|sunraku (rakurou hizutome)|arthur pencilgon|kaiman|nikaido|coco|kieffrey|qifrey|gojo|sukuna|yuta okkotsu|yuuta okkotsu|yuji|yuuji|megumi|luffy|zoro|sanji|shanks|portgas|ace|midoriya|deku|bakugo|bakugou|todoroki|all might|gon|killua|kurapika|hisoka|natsu|lucy heartfilia|erza|gray fullbuster|eren|levi|mikasa|senku|senku ishigami|senkuu|senkuu ishigami|souma yukihira|soma yukihira|erina nakiri|taiyo asano|tayo assano|mutsumi yozakura|tsukasa shishio|gen asagiri|tanjiro|tanjirou|nezuko|zenitsu|inosuke|rengoku|muzan|doremi|onpu|coco|kieffrey|qifrey|coco|kieffrey|qifrey|cid kagenou|alpha|delta|shouko komi|hitohito tadano|nazuna nanakusa|kou yamori|anko uguisu|kaoruko waguri|rintarou tsumugi|kamina|simon|anti-spiral|kusuo saiki|kokomi teruhashi|rudeus greyrat|roxy migurdia|orsted|shinei nouzen|vladilena milizé|kiriya nouzen|rimuru tempest|diablo|mafuyu satou|ritsuka uenoyama)\b/i.test(card.name) && card.id !== "tr-hinata"; const isFf7Mythic = card.id === "ff7-cloud" || card.id === "ff7-sephiroth" || /\b(cloud strife|sephiroth)\b/i.test(card.name);
@@ -552,6 +553,7 @@ export const DROP_RATES: Record<BaseRarity, number> = {
   legendaire: 1.6,
   mythique: 0.35,
   transcendance: 0.05,
+  duo: 0,
 };
 
 export const ZENKAI_DROP_RATES: Record<BaseRarity, number> = {
@@ -562,8 +564,9 @@ export const ZENKAI_DROP_RATES: Record<BaseRarity, number> = {
   legendaire: 3.2,
   mythique: 0.7,
   transcendance: 0.1,
+  duo: 0,
 };
-export const DUO_DROP_RATES: Record<BaseRarity | "duo", number> = {
+export const DUO_DROP_RATES: Record<BaseRarity, number> = {
   ...ZENKAI_DROP_RATES,
   transcendance: 0,
   duo: 0.1,
@@ -573,7 +576,7 @@ export const ZENKAI_BOOSTER_COST = 500;
 
 const CARD_BASE_MARKET_PRICES: Record<BaseRarity, number> = {
   commune: 10, non_commune: 25, rare: 60, epique: 150,
-  legendaire: 400, mythique: 1200, transcendance: 5000,
+  legendaire: 400, mythique: 1200, transcendance: 5000, duo: 0,
 };
 
 const ICONIC_PRICE_FACTORS: Record<string, number> = {
@@ -605,20 +608,20 @@ export function getCardMarketPrice(card: { name?: string; rarity: BaseRarity; po
 }
 
 export function getCardRecycleValue(card: { name?: string; rarity: BaseRarity; popularity?: number }): number {
-  return card.rarity === "transcendance" ? 0 : Math.max(2, Math.round(getCardMarketPrice(card) * 0.4));
+  return card.rarity === "transcendance" || card.rarity === "duo" ? 0 : Math.max(2, Math.round(getCardMarketPrice(card) * 0.4));
 }
 
 export const PITY_LIMIT = 250;
 
 export function rarityFromRoll(roll: number, pack?: PackId): BaseRarity {
-  if (pack === "zenkai") {
+  if (pack === "zenkai" || pack === "duo") {
     if (roll < 30) return "commune";
     if (roll < 62) return "non_commune";
     if (roll < 86) return "rare";
     if (roll < 96) return "epique";
     if (roll < 99.2) return "legendaire";
     if (roll < 99.9) return "mythique";
-    return "transcendance";
+    return pack === "duo" ? "duo" : "transcendance";
   }
 
   if (roll < 44) return "commune";
@@ -630,7 +633,7 @@ export function rarityFromRoll(roll: number, pack?: PackId): BaseRarity {
   return "transcendance";
 }
 
-export function effectiveDropRate(rarity: BaseRarity | "duo", pack?: PackId) {
+export function effectiveDropRate(rarity: BaseRarity, pack?: PackId) {
   if (pack === "duo") return DUO_DROP_RATES[rarity];
   if (rarity === "duo") return 0;
   return (pack === "zenkai" ? ZENKAI_DROP_RATES : DROP_RATES)[rarity];
@@ -647,7 +650,7 @@ export function cardArt(card: Pick<Card, "id" | "image_url">, transcended = fals
   return card.image_url || CARD_ART[card.id] || "";
 }
 
-export const RARITY_ORDER: Rarity[] = ["transcendance", "mythique", "legendaire", "epique", "rare", "non_commune", "commune"];
+export const RARITY_ORDER: Rarity[] = ["transcendance", "duo", "mythique", "legendaire", "epique", "rare", "non_commune", "commune"];
 
 export function rarityRank(r: Rarity) {
   return RARITY_ORDER.indexOf(r);
@@ -660,6 +663,13 @@ export const RARITY: Record<Rarity, { label: string; text: string; border: strin
   epique: { label: "Épique", text: "text-rarity-epique", border: "border-rarity-epique", glow: "glow-epique", bg: "bg-rarity-epique" },
   legendaire: { label: "Légendaire", text: "text-rarity-legendaire", border: "border-rarity-legendaire", glow: "glow-legendaire", bg: "bg-rarity-legendaire" },
   mythique: { label: "Mythique", text: "text-rarity-mythique", border: "border-rarity-mythique", glow: "glow-mythique", bg: "bg-rarity-mythique" },
+  duo: {
+    label: "Duo",
+    text: "text-emerald-300",
+    border: "border-emerald-400",
+    glow: "shadow-[0_0_16px_rgba(16,185,129,0.5)]",
+    bg: "bg-emerald-500",
+  },
   transcendance: { label: "Transcendance", text: "text-gradient-transcend", border: "border-rarity-transcendance", glow: "glow-transcendance", bg: "bg-rarity-transcendance" },
 };
 
@@ -740,6 +750,12 @@ export function customTranscendenceInPack(card: CustomTranscendenceCard, pack: P
 export function inPack(card: Card, pack: PackId | string) {
   if (card.name?.toLowerCase() === "taiyou asano") return false;
   const normalized = pack.trim().toLocaleLowerCase("en").replace(/[\s_-]+/g, "");
+  if (card.rarity === "duo") {
+    return normalized === "duo"
+      && !isTranscendanceCatalogCard(card)
+      && !card.transcendance_series_number;
+  }
+
   if (normalized === "duo") {
     return !isTranscendanceCatalogCard(card) && !card.transcendance_series_number;
   }

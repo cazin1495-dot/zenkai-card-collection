@@ -149,6 +149,10 @@ export function CollectionPage() {
   const recycleAvailable = localCollection && !!cards.data && !!guestOwned.data && !!plus.data &&
     !cards.isError && !guestOwned.isError && !plus.isError && (!session || (!!accountPlus.state && !accountPlus.error)) && !missingMetadata;
     function sellCopy(card: Card, transcended: boolean) {
+    if (card.rarity === "duo") {
+      toast.error("Les cartes Duo ne sont pas encore vendables.");
+      return;
+    }
     if (transcended || isTranscendanceCatalogCard(card)) {
       toast.error("Les cartes Transcendance ne sont pas vendables.");
       return;
@@ -323,8 +327,8 @@ export function CollectionPage() {
             </div>
             <CardValues entry={entry} bonus={localCollection ? localBonus : "free"} />
             {!!count && <Button variant="glass" size="sm" aria-label={`Détails ${card.name}${evolved ? " transcendée" : ""}`} onClick={() => setDetail(entry)} className="w-full">Détails</Button>}
-{localCollection && !!count && !evolved && !isTranscendanceCatalogCard(card) && <Button variant="hero" size="sm" aria-label={`Vendre ${card.name}`} onClick={() => sellCopy(card, false)} className="w-full">Vendre</Button>}
-            {count > 1 && !evolved && <Button variant="glass" size="sm" disabled={!!recycling || !plus.data || plus.isError || (!!session && (!accountPlus.state || accountPlus.error))} onClick={() => recycle(card)} className="h-auto w-full whitespace-normal text-[10px]"><Recycle className="size-3" /> Recycler · +{getCardRecycleValue(card) + plusRecycleBonus(getCardRecycleValue(card), localBonus)} Zen locaux</Button>}
+{localCollection && !!count && !evolved && card.rarity !== "duo" && !isTranscendanceCatalogCard(card) && <Button variant="hero" size="sm" aria-label={`Vendre ${card.name}`} onClick={() => sellCopy(card, false)} className="w-full">Vendre</Button>}
+            {count > 1 && !evolved && card.rarity !== "duo" && <Button variant="glass" size="sm" disabled={!!recycling || !plus.data || plus.isError || (!!session && (!accountPlus.state || accountPlus.error))} onClick={() => recycle(card)} className="h-auto w-full whitespace-normal text-[10px]"><Recycle className="size-3" /> Recycler · +{getCardRecycleValue(card) + plusRecycleBonus(getCardRecycleValue(card), localBonus)} Zen locaux</Button>}
           </div>;
         })}
       </div>
@@ -337,7 +341,7 @@ export function CollectionPage() {
           </DialogHeader>
           <div className="mx-auto w-36"><InspectableCard card={detail.card} transcended={detail.transcended} customTranscendance={detail.customTranscendance} count={detail.count} /></div>
           <CardValues entry={detail} bonus={localCollection ? localBonus : "free"} />
-          {localCollection && detail.count > 0 && detail.rarity !== "transcendance" && !isTranscendanceCatalogCard(detail.card) && <Button variant="hero" onClick={() => { setDetail(null); sellCopy(detail.card, false); }}>Vendre</Button>}
+          {localCollection && detail.count > 0 && detail.rarity !== "transcendance" && detail.rarity !== "duo" && !isTranscendanceCatalogCard(detail.card) && <Button variant="hero" onClick={() => { setDetail(null); sellCopy(detail.card, false); }}>Vendre</Button>}
         </DialogContent>
       </Dialog>}
       {recycleOpen && recycleAvailable && cards.data && guestOwned.data && plus.data && <RecycleDialog

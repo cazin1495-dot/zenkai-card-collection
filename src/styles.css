@@ -2065,3 +2065,9 @@ button, a, input, select {
     padding-bottom: max(1rem, env(safe-area-inset-bottom));
   }
 }
+
+
+/* Duo rarity - static emerald presentation */
+:root {
+  --opening-duo: #10b981;
+}

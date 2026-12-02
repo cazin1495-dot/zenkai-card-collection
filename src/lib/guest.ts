@@ -13,8 +13,25 @@ export function createLocalGuestDraw(
   // Le Pack Duo reste indisponible avant la creation de son catalogue.
   if (pack === "duo") return [];
 
+  return drawPackCards(
+    cards, pack, boosterCount,
+    customTranscendanceCards, initialPity
+  );
+}
+
+/** Moteur de tirage indépendant du verrou d'activation. */
+export function drawPackCards(
+  cards: Card[],
+  pack: PackId,
+  boosterCount: number,
+  customTranscendanceCards: readonly CustomTranscendanceCard[] = CUSTOM_TRANSCENDANCE_CARDS,
+  initialPity = 0,
+): PulledCard[] {
+
   const candidates = [...new Map(cards.filter((card) => !isTranscendanceCatalogCard(card) && inPack(card, pack)).map((card) => [card.id, card])).values()];
-  if (candidates.length < CARDS_PER_BOOSTER) return [];
+  if (
+    candidates.filter((card) => card.rarity !== "duo").length < CARDS_PER_BOOSTER
+  ) return [];
 
   let drawId = 0;
   const ownedSet = new Set<string>();
@@ -42,14 +59,13 @@ export function createLocalGuestDraw(
   cardIndex === CARDS_PER_BOOSTER - 1 &&
   !boosterHasMythic &&
   pityTracker >= PITY_LIMIT - 1 &&
-  rarity !== "transcendance"
+  rarity !== "transcendance" &&
+  rarity !== "duo"
 ) {
   rarity = "mythique";
 }
 
-    if (rarity === "epique" || rarity === "legendaire" || rarity === "mythique" || rarity === "transcendance") {
-        hasEpiquePlus = true;
-      }
+
       let card: Card | undefined;
       let customTranscendance = false;
 
@@ -73,11 +89,51 @@ export function createLocalGuestDraw(
       }
 
       if (!card) {
-    const anyPackPool = remaining.length > 0 ? remaining : cards.filter((c) => inPack(c, pack));
-    const fallbackPool = anyPackPool.length > 0 ? anyPackPool : cards;
+    const fallbackPool = remaining.filter((candidate) => candidate.rarity !== "duo");
     card = fallbackPool[Math.floor(Math.random() * fallbackPool.length)];
   }
   if (!card) throw new Error(`Aucune carte disponible pour le pack ${pack}.`);
+
+  // Complete the x10 guarantee using an eligible standard rarity.
+  if (
+    boosterCount === 10 &&
+    boosterIndex === 9 &&
+    cardIndex === CARDS_PER_BOOSTER - 1 &&
+    !hasEpiquePlus &&
+    !customTranscendance &&
+    (
+      card.rarity === "commune" ||
+      card.rarity === "non_commune" ||
+      card.rarity === "rare"
+    )
+  ) {
+    for (const guaranteedRarity of [
+      "epique", "legendaire", "mythique"
+    ] as const) {
+      const guaranteedPool = remaining.filter(
+        (candidate) => candidate.rarity === guaranteedRarity
+      );
+
+      if (guaranteedPool.length > 0) {
+        card = guaranteedPool[
+          Math.floor(Math.random() * guaranteedPool.length)
+        ]!;
+        break;
+      }
+    }
+  }
+
+
+  if (
+    customTranscendance ||
+    card.rarity === "epique" ||
+    card.rarity === "legendaire" ||
+    card.rarity === "mythique" ||
+    card.rarity === "duo"
+  ) {
+    hasEpiquePlus = true;
+  }
+
   if (
   card.rarity === "mythique" &&
   !customTranscendance &&

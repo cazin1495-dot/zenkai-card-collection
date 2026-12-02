@@ -2,7 +2,7 @@ import type { Rarity } from "./cards";
 
 /** Opening presentation is independent from database drop rules. */
 export type OpeningRarity = Rarity;
-const ORDER: OpeningRarity[] = ["commune", "non_commune", "rare", "epique", "legendaire", "mythique", "transcendance"];
+const ORDER: OpeningRarity[] = ["commune", "non_commune", "rare", "epique", "legendaire", "mythique", "duo", "transcendance"];
 
 export type RarityGlowEffect = "none" | "neutral" | "soft" | "pulse" | "double" | "holographic";
 export type RarityParticleTone = "none" | "gold" | "light";
@@ -65,6 +65,14 @@ export const RARITY_GLOW_CONFIG: Record<OpeningRarity, RarityGlowConfig> = {
     particleTone: "light",
     shake: true,
   },
+  duo: {
+    color: "#10b981",
+    effect: "soft",
+    flash: false,
+    particles: 0,
+    particleTone: "none",
+    shake: false,
+  },
   transcendance: {
     color: "#e2e8f0",
     effect: "holographic",
@@ -80,7 +88,7 @@ export function normalizeOpeningRarity(value?: string | null): OpeningRarity {
   const aliases: Record<string, OpeningRarity> = {
     commun: "commune", commune: "commune", common: "commune",
     peucommun: "non_commune", peucommune: "non_commune", noncommun: "non_commune", noncommune: "non_commune", uncommon: "non_commune",
-    rare: "rare", epique: "epique", epic: "epique", legendaire: "legendaire", legendary: "legendaire", mythique: "mythique", mythic: "mythique", transcendance: "transcendance", transcendence: "transcendance",
+    rare: "rare", epique: "epique", epic: "epique", legendaire: "legendaire", legendary: "legendaire", mythique: "mythique", mythic: "mythique", transcendance: "transcendance", transcendence: "transcendance", duo: "duo",
   };
   return aliases[key] ?? "commune";
 }

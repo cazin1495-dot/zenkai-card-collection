@@ -27,7 +27,10 @@ const listingSchema = z.object({
     "legendaire",
     "mythique",
     "transcendance",
-  ]),
+    "duo",
+  ]).refine((rarity): boolean => rarity !== "duo", {
+    message: "Les cartes Duo ne sont pas encore autorisees sur le marche.",
+  }),
   copy: rowSchema.nullable(),
   price: z.number().int().positive().safe(),
   endAt: z.number().finite().nullable(),
@@ -91,6 +94,7 @@ export const AUCTION_PRICE_SUGGESTIONS: Record<Rarity, { start: number; buyout: 
   legendaire: { start: 700, buyout: 1600 },
   mythique: { start: 1500, buyout: 3500 },
   transcendance: { start: 4000, buyout: 9500 },
+  duo: { start: 0, buyout: 0 },
 };
 
 export const AUCTION_DURATIONS = [
@@ -128,7 +132,7 @@ function checkedPrice(price: number) {
 function npcOffers(cards: Card[]): MarketListing[] {
   const byRarity = new Map<string, Card>();
   for (const card of cards) {
-    if (isTranscendanceCatalogCard(card)) continue;
+    if (card.rarity === "duo" || isTranscendanceCatalogCard(card)) continue;
     const rarity = card.transcendance_series_number ? "transcendance" : card.rarity;
     if (!byRarity.has(rarity)) byRarity.set(rarity, card);
   }
@@ -254,6 +258,9 @@ export function listGuestCopy(
     const market = readMarket(state.market);
     const copy = state.rows.find((row) => row.id === copyId && row.card_id === card.id);
     if (!copy) throw new Error("Cette copie n'est plus dans ta collection.");
+        if (card.rarity === "duo") {
+          throw new Error("Les cartes Duo ne sont pas encore vendables.");
+        }
         if (copy.transcended || copy.customTranscendance || isTranscendanceCatalogCard(card)) {
       throw new Error("Les cartes Transcendance ne sont ni vendables ni échangeables.");
     }

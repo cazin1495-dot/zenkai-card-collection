@@ -580,7 +580,7 @@ export function guestDuplicates(rows: GuestOwnedRow[], cards: Card[]) {
   const groups = new Map<string, GuestOwnedRow[]>();
   for (const row of rows) {
     const card = cardsById.get(row.card_id);
-    if (!card || row.transcended || row.customTranscendance || isTranscendanceCatalogCard(card))
+    if (!card || card.rarity === "duo" || row.transcended || row.customTranscendance || isTranscendanceCatalogCard(card))
       continue;
     const group = groups.get(row.card_id) ?? [];
     group.push(row);
@@ -597,7 +597,10 @@ function groupRecycleCopies(copies: GuestOwnedRow[], cards: Card[], active: bool
   const cardsById = new Map(cards.map((card) => [card.id, card]));
   const groups = new Map<CatalogRarity, { copies: GuestOwnedRow[]; base: number; gain: number }>();
   for (const copy of copies) {
-    const card = cardsById.get(copy.card_id)!;
+    const card = cardsById.get(copy.card_id);
+    if (!card || card.rarity === "duo") {
+      throw new Error("Carte non recyclable.");
+    }
     const group = groups.get(card.rarity) ?? { copies: [], base: 0, gain: 0 };
     group.copies.push(copy);
     group.base += getCardRecycleValue(card);

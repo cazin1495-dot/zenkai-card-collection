@@ -91,6 +91,15 @@ export function BoosterPreviewDialog({
   const notificationsScope = notificationScope(session?.user.id ?? null, guest);
   const [filter, setFilter] = useState<RarityFilter>("all");
   useEffect(() => {
+    if (
+      (pack === "duo" && filter === "transcendance") ||
+      (pack !== "duo" && filter === "duo")
+    ) {
+      setFilter("all");
+    }
+  }, [pack, filter]);
+
+  useEffect(() => {
     if (pack === "duo") {
       setFilter((current) => current === "transcendance" ? "all" : current);
     }
@@ -190,7 +199,9 @@ export function BoosterPreviewDialog({
   ));
   const showMystery = pack !== "duo" && !searchTerm && !favoritesOnly && customForPack.length === 0 && (filter === "all" || filter === "transcendance");
   const favoriteCount = entries.filter((entry) => favoriteIds.has(entry.card.id)).length;
-  const filters: RarityFilter[] = ["all", ...RARITY_ORDER.filter((r) => pack !== "duo" || r !== "transcendance")];
+  const filters: RarityFilter[] = ["all", ...RARITY_ORDER.filter((r) =>
+    pack === "duo" ? r !== "transcendance" : r !== "duo"
+  )];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
