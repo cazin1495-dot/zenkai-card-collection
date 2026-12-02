@@ -22,13 +22,73 @@ describe("local Zenkai+ test state", () => {
     expect(() => setPlus("alice", false, { avatar: "invalid" })).toThrow();
   });
 
-  it("uses catalog portraits for Gojo and Firefly", () => {
-    const cards = [
-      { id: "al-127691", name: "Gojo", title: "", description: "", rarity: "mythique" as const, sort_order: 0, image_url: "/gojo.jpg" },
-      { id: "hsr-1", name: "Firefly", title: "", description: "", rarity: "mythique" as const, sort_order: 0, image_url: "/firefly.jpg" },
-    ];
-    expect(plusAvatarImage("gojo", cards)).toBe("/gojo.jpg");
-    expect(plusAvatarImage("firefly", cards)).toBe("/firefly.jpg");
-    expect(plusAvatarImage("gojo", [])).toBeUndefined();
+  it("uses exclusive Transcendance portraits without the catalog", () => {
+    expect(plusAvatarImage("gojo", [])).toBe("/gojo%20satoru.webp");
+    expect(plusAvatarImage("kirua", [])).toBe("/kirua.jpg");
+    expect(plusAvatarImage("firefly", [])).toBeUndefined();
+    expect(plusAvatarImage("unknown", [])).toBeUndefined();
+  });
+});
+
+describe("subscription tier isolation", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("isolates tiers between accounts", () => {
+    setPlus("alice", false, { tier: "premium" });
+    setPlus("bob", false, { tier: "ultimate" });
+    expect(getPlus("alice", false)).toMatchObject({
+      active: true, tier: "premium",
+    });
+    expect(getPlus("bob", false)).toMatchObject({
+      active: true, tier: "ultimate",
+    });
+    expect(getGuestBalance()).toBe(500);
+  });
+
+  it("preserves the avatar when changing tiers", () => {
+    setPlus("alice", false, { active: true });
+    setPlus("alice", false, { avatar: "goku" });
+    setPlus("alice", false, { tier: "ultimate" });
+    expect(getPlus("alice", false).avatar).toBe("goku");
+    setPlus("alice", false, { tier: "free" });
+    expect(getPlus("alice", false)).toMatchObject({
+      active: false, tier: "free", avatar: "goku",
+    });
+  });
+
+  it("supports tier activation in guest mode", () => {
+    expect(setPlus(null, true, { tier: "premium" })).toBe(600);
+    expect(setPlus(null, true, { tier: "ultimate" })).toBe(400);
+    expect(getGuestBalance()).toBe(1500);
+  });
+});
+
+describe("exclusive subscription avatars", () => {
+  beforeEach(() => localStorage.clear());
+
+  it.each([true, false])("enforces avatar tiers (guest: %s)", guest => {
+    const userId = guest ? null : "alice";
+
+    expect(() => setPlus(userId, guest, { avatar: "goku" })).toThrow();
+
+    setPlus(userId, guest, { tier: "plus" });
+    setPlus(userId, guest, { avatar: "goku" });
+    expect(() => setPlus(userId, guest, { avatar: "sasuke" })).toThrow();
+
+    setPlus(userId, guest, { tier: "premium" });
+    setPlus(userId, guest, { avatar: "sasuke" });
+    expect(() => setPlus(userId, guest, { avatar: "jinwoo" })).toThrow();
+
+    setPlus(userId, guest, { tier: "ultimate" });
+    setPlus(userId, guest, { avatar: "jinwoo" });
+    expect(getPlus(userId, guest).avatar).toBe("jinwoo");
+
+    setPlus(userId, guest, { tier: "plus" });
+    expect(() => setPlus(userId, guest, { avatar: "jinwoo" })).toThrow();
+    expect(getPlus(userId, guest).avatar).toBe("jinwoo");
+
+    setPlus(userId, guest, { tier: "ultimate" });
+    expect(getPlus(userId, guest).avatar).toBe("jinwoo");
+    expect(getGuestBalance()).toBe(guest ? 1500 : 500);
   });
 });

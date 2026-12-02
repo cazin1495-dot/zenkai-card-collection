@@ -20,6 +20,7 @@ describe("pack seal rarity cues", () => {
   it("defines a glow for each Supabase card rarity", () => {
     expect(Object.keys(RARITY_GLOW_CONFIG).sort()).toEqual([
       "commune",
+      "duo",
       "epique",
       "legendaire",
       "mythique",

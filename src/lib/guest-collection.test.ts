@@ -11,9 +11,12 @@ import {
   recycleGuestCollection,
   getGuestPlus,
   setGuestPlusActive,
+  setGuestPlusTier,
   setGuestPlusAvatar,
 } from "./guest-collection";
 import { GUEST_ZEN_KEY } from "./shards";
+import { getQuestState } from "./quests";
+import { getGuestState } from "./guest-collection";
 
 const card: Card = {
   id: "card",
@@ -46,9 +49,11 @@ describe("guest collection", () => {
         duplicates.map((row) => row.id),
         [card],
       ),
-    ).toBe(72);
+      ).toBe(88);
     expect(getGuestCollection().map((row) => row.id)).toEqual(["first"]);
-    expect(getGuestBalance()).toBe(572);
+        expect(getGuestBalance()).toBe(588);
+    expect(getGuestState().xp).toBe(10);
+    expect(getQuestState(null).recycled).toBe(2);
   });
 
   it("protects transcended and custom copies and rejects stale selections", () => {
@@ -58,7 +63,9 @@ describe("guest collection", () => {
       { userCardId: "third", card, customTranscendance: true },
     ]);
     expect(guestDuplicates(getGuestCollection(), [card])).toEqual([]);
-    expect(() => recycleGuestCollection(["first"], [card])).toThrow();
+        expect(() => recycleGuestCollection(["first"], [card])).toThrow();
+    expect(getGuestState().xp).toBe(0);
+    expect(getQuestState(null).recycled).toBe(0);
     expect(getGuestCollection()).toHaveLength(3);
     expect(getGuestBalance()).toBe(500);
   });
@@ -104,7 +111,9 @@ describe("guest collection", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("storage full");
     });
-    expect(() => recycleGuestCollection(["second"], [card])).toThrow("storage full");
+        expect(() => recycleGuestCollection(["second"], [card])).toThrow("storage full");
+    expect(getGuestState().xp).toBe(0);
+    expect(getQuestState(null).recycled).toBe(0);
     expect(getGuestCollection()).toHaveLength(2);
     expect(getGuestBalance()).toBe(500);
   });
@@ -116,12 +125,12 @@ describe("guest collection", () => {
       { userCardId: "first", card },
       { userCardId: "second", card },
     ]);
-    expect(recycleGuestCollection(["second"], [card])).toBe(44);
-    expect(getGuestBalance()).toBe(844);
+    expect(recycleGuestCollection(["second"], [card]))	.toBe(53);
+    expect(getGuestBalance()).toBe(853);
     expect(getGuestPlus()).toEqual({ active: true, avatar: "goku", welcomeClaimed: true });
     setGuestPlusActive(false);
     expect(setGuestPlusActive(true)).toBe(0);
-    expect(getGuestBalance()).toBe(844);
+    expect(getGuestBalance()).toBe(853);
   });
 
   it("rounds the VIP gain up per rarity and rejects stale batch selections", () => {
@@ -151,5 +160,149 @@ describe("guest collection", () => {
     expect(() => setGuestPlusActive(true)).toThrow("storage full");
     expect(getGuestBalance()).toBe(500);
     expect(getGuestPlus().welcomeClaimed).toBe(false);
+  });
+});
+
+describe("subscription tiers", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  it("limits cumulative welcome rewards to 1000 Zen", () => {
+    expect(setGuestPlusTier("plus")).toBe(300);
+    expect(setGuestPlusTier("premium")).toBe(300);
+    expect(setGuestPlusTier("ultimate")).toBe(400);
+    expect(setGuestPlusTier("free")).toBe(0);
+    expect(setGuestPlusTier("ultimate")).toBe(0);
+    expect(setGuestPlusTier("plus")).toBe(0);
+    expect(setGuestPlusTier("ultimate")).toBe(0);
+    expect(getGuestBalance()).toBe(1500);
+  });
+
+  it("preserves legacy welcome rewards", () => {
+    setGuestPlusActive(true);
+    setGuestPlusAvatar("goku");
+    expect(setGuestPlusTier("ultimate")).toBe(700);
+    expect(getGuestBalance()).toBe(1500);
+    expect(getGuestPlus()).toMatchObject({
+      active: true,
+      tier: "ultimate",
+      avatar: "goku",
+      welcomeZenClaimed: 1000,
+    });
+  });
+
+  it("preserves collection and XP during tier changes", () => {
+    addGuestCollectionCards([{ userCardId: "first", card }]);
+    const before = getGuestState();
+    setGuestPlusTier("premium");
+    expect(getGuestCollection()).toEqual(before.rows);
+    expect(getGuestState().xp).toBe(before.xp);
+    expect(getGuestBalance()).toBe(before.zen + 600);
+  });
+
+  it("does not grant rewards if storage fails", () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage full");
+    });
+    expect(() => setGuestPlusTier("ultimate")).toThrow("storage full");
+    expect(getGuestBalance()).toBe(500);
+    expect(getGuestPlus().welcomeClaimed).toBe(false);
+  });
+});
+
+describe("tier recycling bonuses", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  it.each([
+    ["free", 44],
+    ["plus", 53],
+    ["premium", 60],
+    ["ultimate", 66],
+  ] as const)("credits the exact recycling gain for %s", (tier, gain) => {
+    setGuestPlusTier(tier);
+    addGuestCollectionCards([
+      { userCardId: "first", card },
+      { userCardId: "second", card },
+    ]);
+    const balance = getGuestBalance();
+    expect(recycleGuestCollection(["second"], [card])).toBe(gain);
+    expect(getGuestBalance()).toBe(balance + gain);
+    expect(getGuestCollection()).toHaveLength(1);
+  });
+});
+
+describe("subscription booster capacity", () => {
+  const now = 1800000000000;
+  const tick = 600000;
+
+  it.each([15, 20, 25, 30])("caps regeneration at %s", async (capacity) => {
+    const { refreshGuestBoosterStock } = await import("./guest-collection");
+    const stock = { count: capacity - 2, updatedAt: now - 5 * tick, capacity };
+    expect(refreshGuestBoosterStock(stock, now, capacity).count).toBe(capacity);
+  });
+
+  it("preserves excess boosters after downgrade", async () => {
+    const { refreshGuestBoosterStock } = await import("./guest-collection");
+    const stock = { count: 30, updatedAt: now - tick, capacity: 30 };
+    const next = refreshGuestBoosterStock(stock, now, 15);
+    expect(next.count).toBe(30);
+    expect(refreshGuestBoosterStock(next, now + 10 * tick, 15).count).toBe(30);
+  });
+
+  it("prevents retroactive regeneration after upgrade", async () => {
+    const { refreshGuestBoosterStock } = await import("./guest-collection");
+    const stock = { count: 15, updatedAt: now - 100 * tick };
+    const next = refreshGuestBoosterStock(stock, now, 30);
+    expect(next.count).toBe(15);
+    expect(next.updatedAt).toBe(now);
+    expect(refreshGuestBoosterStock(next, now + tick, 30).count).toBe(16);
+  });
+});
+
+describe("persisted subscription stock", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  it("persists the new capacity without retroactive gains", async () => {
+    const { getGuestBoosterStock } = await import("./guest-collection");
+    setGuestPlusTier("ultimate");
+
+    expect(getGuestState().boosterStock?.capacity).toBe(30);
+    expect(getGuestBoosterStock().count).toBe(15);
+  });
+
+  it("preserves excess stock and resumes regeneration", async () => {
+    const { getGuestBoosterStock } = await import("./guest-collection");
+    let now = 1800000000000;
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+
+    try {
+      setGuestPlusTier("ultimate");
+      now += 15 * 600000;
+      expect(getGuestBoosterStock().count).toBe(30);
+
+      setGuestPlusTier("free");
+      expect(getGuestState().boosterStock?.capacity).toBe(15);
+      expect(getGuestBoosterStock().count).toBe(30);
+
+      for (let i = 0; i < 16; i++) {
+        addGuestCollectionCards(
+          [{ userCardId: `stock-${i}`, card }], 0, 1
+        );
+      }
+
+      expect(getGuestBoosterStock().count).toBe(14);
+      now += 600000;
+      expect(getGuestBoosterStock().count).toBe(15);
+    } finally {
+      clock.mockRestore();
+    }
   });
 });

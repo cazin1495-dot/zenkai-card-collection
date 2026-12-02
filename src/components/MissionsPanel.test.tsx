@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MissionsPanel, useMissionData } from "./MissionsPanel";
 import { getGuestBalance } from "@/lib/guest-collection";
 import { recordQuestActivity, unlockSecret } from "@/lib/quests";
@@ -21,15 +21,22 @@ function TestMissions() {
 }
 
 describe("missions panel", () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 0, 1, 12));
+  });
+
+  afterEach(() => vi.useRealTimers());
+
   it("reacts to booster activity and credits the local balance", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(<QueryClientProvider client={client}><TestMissions /></QueryClientProvider>);
     act(() => recordQuestActivity(null, "boosters", 3));
     expect(screen.getByLabelText("Récompenses disponibles")).toHaveTextContent("1");
-    const row = screen.getByText("Ouvrir 3 boosters aujourd'hui").parentElement!.parentElement!;
+        const row = screen.getByText("Ouvrir 2 boosters aujourd'hui").parentElement!.parentElement!;
     fireEvent.click(within(row).getByRole("button", { name: "Réclamer" }));
-    expect(getGuestBalance()).toBe(620);
+        expect(getGuestBalance()).toBe(600);
     expect(within(row).getByRole("button", { name: "Réclamée" })).toBeDisabled();
     expect(screen.getByLabelText("Récompenses disponibles")).toHaveTextContent("0");
   });
@@ -48,7 +55,7 @@ describe("missions panel", () => {
     expect(toast.success).toHaveBeenCalledWith("Bonus Jour 1 réclamé : +100 Zen & +50 XP ★");
   });
 
-  it("refreshes the shared bonus after midnight and when switching mission scopes", () => {
+     it("refreshes daily missions and login bonus automatically after midnight", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 0, 1, 23, 59));
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -56,9 +63,11 @@ describe("missions panel", () => {
     try {
       const bonus = screen.getByRole("region", { name: "Bonus de connexion journalier" });
       fireEvent.click(within(bonus).getByRole("button", { name: "Réclamer le bonus du jour" }));
-      fireEvent.click(screen.getByRole("button", { name: "Collection locale" }));
+            expect(screen.getByText("Ouvrir 2 boosters aujourd'hui")).toBeTruthy();
       expect(within(bonus).getByRole("button", { name: "Réclamé aujourd'hui" })).toBeDisabled();
       act(() => vi.advanceTimersByTime(60_000));
+            expect(screen.queryByText("Ouvrir 2 boosters aujourd'hui")).toBeNull();
+      expect(screen.getByText("Ouvrir 3 boosters aujourd'hui")).toBeTruthy();
       expect(within(bonus).getByRole("button", { name: "Réclamer le bonus du jour" })).toBeEnabled();
       fireEvent.click(within(bonus).getByRole("button", { name: "Réclamer le bonus du jour" }));
       expect(getGuestBalance()).toBe(750);

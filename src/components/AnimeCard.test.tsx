@@ -191,8 +191,8 @@ describe("AnimeCard illustration", () => {
     expect(sizes.some((size) => size >= 4 && size <= 6)).toBe(true);
     expect(new Set(lights.map((light) => light.style.color)).size).toBe(6);
     const delays = lights.map((light) => parseFloat(light.style.animationDelay));
-    expect(Math.min(...delays)).toBe(0);
-    expect(Math.max(...delays)).toBe(2.5);
+    expect(Math.min(...delays)).toBe(-2.5);
+    expect(Math.max(...delays)).toBe(0);
     expect(container.querySelector(".premium-holo-sweep, .tcg-engraving")).toBeNull();
     expect(container.querySelector(".premium-rarity-badge")?.parentElement).toHaveClass("z-30");
     const name = container.querySelector(".premium-glass-label p");

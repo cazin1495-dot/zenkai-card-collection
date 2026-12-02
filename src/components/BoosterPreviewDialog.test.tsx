@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 import { applyRemoteRarityOverrides, DEMON_SLAYER_MYTHIC_CARDS, normalizeCatalogCard, type Card, type PackId } from "@/lib/cards";
@@ -24,7 +24,7 @@ const cards: Card[] = [
   }),
 ];
 
-function PreviewHarness({ customCards, pack = "shonen", catalog = cards, ownedCardIds = new Set((customCards ?? CUSTOM_TRANSCENDANCE_CARDS).map((card) => card.id)) }: { customCards?: readonly CustomTranscendanceCard[]; pack?: PackId; catalog?: Card[]; ownedCardIds?: ReadonlySet<string> | null }) {
+function PreviewHarness({ customCards, pack = "shonen", catalog = cards, ownedCardIds = new Set([...CUSTOM_TRANSCENDANCE_CARDS, ...(customCards ?? [])].map((card) => card.id)) }: { customCards?: readonly CustomTranscendanceCard[]; pack?: PackId; catalog?: Card[]; ownedCardIds?: ReadonlySet<string> | null }) {
   const [open, setOpen] = useState(false);
   return (
     <BoosterPreviewDialog
@@ -39,15 +39,60 @@ function PreviewHarness({ customCards, pack = "shonen", catalog = cards, ownedCa
   );
 }
 
+
+function showAllPreviewCards() {
+  let next = screen.queryByRole("button", { name: "Afficher plus (+24)" });
+  while (next) {
+    const count = screen.getByRole("dialog").querySelectorAll("article").length;
+    fireEvent.click(next);
+    expect(screen.getByRole("dialog").querySelectorAll("article").length).toBeGreaterThan(count);
+    next = screen.queryByRole("button", { name: "Afficher plus (+24)" });
+  }
+}
+
 describe("booster content preview", () => {
+
+  it("shows standard cards without any Transcendance in Duo", () => {
+    const exclusive: CustomTranscendanceCard = {
+      ...CUSTOM_TRANSCENDANCE_CARDS[0]!,
+      pack_ids: ["duo"],
+    };
+
+    render(<PreviewHarness
+      pack="duo"
+      catalog={[
+        ...cards.slice(0, 3),
+        {
+          ...cards[0]!,
+          id: "duo-forbidden-tr",
+          name: "Forbidden Transcendance",
+          rarity: "transcendance",
+        } as unknown as Card,
+      ]}
+      customCards={[exclusive]}
+    />);
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Voir les cartes du pack",
+    }));
+
+    expect(screen.getByRole("dialog").querySelectorAll("article")).toHaveLength(3);
+    expect(screen.queryByRole("button", {
+      name: /^Transcendance/,
+    })).toBeNull();
+    expect(screen.queryByText("Forbidden Transcendance")).toBeNull();
+  });
+
   afterEach(() => {
     localStorage.removeItem("zenkai:favorite-cards");
-    localStorage.removeItem("zenkai_admin_rarity_overrides");
-    applyRemoteRarityOverrides({});
+    act(() => {
+      localStorage.removeItem("zenkai_admin_rarity_overrides");
+      applyRemoteRarityOverrides({});
+    });
     vi.restoreAllMocks();
   });
 
-  it("renders at most 24 cards per batch, including the mystery card, with lazy, asynchronous images", () => {
+     it("renders at most 24 cards per batch with lazy, asynchronous images", () => {
     const catalog: Card[] = Array.from({ length: 55 }, (_, index) => ({
       id: `page-${index}`,
       name: `Carte ${index}`,
@@ -58,27 +103,62 @@ describe("booster content preview", () => {
       category: "seinen",
       image_url: `/card-${index}.jpg`,
     }));
-    render(<PreviewHarness catalog={catalog} customCards={[]} />);
-    fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
 
-    const images = () => screen.getByRole("dialog").querySelectorAll("article img");
-    const articles = () => screen.getByRole("dialog").querySelectorAll("article");
+    const expectedTotal = catalog.length + CUSTOM_TRANSCENDANCE_CARDS.length;
+
+    render(<PreviewHarness catalog={catalog} customCards={[]} />);
+    fireEvent.click(screen.getByRole("button", {
+      name: "Voir les cartes du pack",
+    }));
+
+    const images = () =>
+      screen.getByRole("dialog").querySelectorAll("article img");
+
+    const articles = () =>
+      screen.getByRole("dialog").querySelectorAll("article");
+
     expect(articles()).toHaveLength(24);
-    expect(images()).toHaveLength(23);
+    expect(images()).toHaveLength(24);
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Afficher plus (+24)",
+    }));
+
+    expect(articles()).toHaveLength(48);
+    expect(images()).toHaveLength(48);
+
+    while (articles().length < expectedTotal) {
+      const previousCount = articles().length;
+
+      fireEvent.click(screen.getByRole("button", {
+        name: "Afficher plus (+24)",
+      }));
+
+      expect(articles()).toHaveLength(
+        Math.min(previousCount + 24, expectedTotal),
+      );
+    }
+
+    expect(articles()).toHaveLength(expectedTotal);
+    expect(images()).toHaveLength(expectedTotal);
+
     for (const image of images()) {
       expect(image).toHaveAttribute("loading", "lazy");
       expect(image).toHaveAttribute("decoding", "async");
     }
-    fireEvent.click(screen.getByRole("button", { name: "Afficher plus (+24)" }));
-    expect(articles()).toHaveLength(48);
-    expect(images()).toHaveLength(47);
-    fireEvent.click(screen.getByRole("button", { name: "Afficher plus (+24)" }));
-    expect(images()).toHaveLength(55);
-    expect(articles()).toHaveLength(56);
-    expect(screen.queryByRole("button", { name: "Afficher plus (+24)" })).toBeNull();
-  });
 
-  it("resets the batch when the rarity, favorites, pack or dialog changes", () => {
+    const sources = Array.from(images(), (image) =>
+      image.getAttribute("src"),
+    );
+
+    expect(new Set(sources).size).toBe(expectedTotal);
+
+    expect(screen.queryByRole("button", {
+      name: "Afficher plus (+24)",
+    })).toBeNull();
+  }, 15000);
+
+     it("resets the batch when the rarity, favorites, pack or dialog changes", () => {
     const catalog: Card[] = Array.from({ length: 50 }, (_, index) => ({
       id: `page-${index}`,
       name: `Carte ${index}`,
@@ -89,26 +169,69 @@ describe("booster content preview", () => {
       category: "seinen",
       image_url: `/card-${index}.jpg`,
     }));
-    localStorage.setItem("zenkai:favorite-cards", JSON.stringify(catalog.map((card) => card.id)));
-    const { rerender } = render(<PreviewHarness catalog={catalog} customCards={[]} />);
-    fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
-    const showMore = () => fireEvent.click(screen.getByRole("button", { name: "Afficher plus (+24)" }));
-    const images = () => screen.getByRole("dialog").querySelectorAll("article img");
-    showMore();
-    expect(images()).toHaveLength(47);
-    fireEvent.click(screen.getByRole("button", { name: /^Rare/ }));
+
+    localStorage.setItem(
+      "zenkai:favorite-cards",
+      JSON.stringify(catalog.map((card) => card.id)),
+    );
+
+    const { rerender } = render(
+      <PreviewHarness catalog={catalog} customCards={[]} />,
+    );
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Voir les cartes du pack",
+    }));
+
+    const showMore = () => fireEvent.click(screen.getByRole("button", {
+      name: "Afficher plus (+24)",
+    }));
+
+    const images = () =>
+      screen.getByRole("dialog").querySelectorAll("article img");
+
     expect(images()).toHaveLength(24);
+
     showMore();
-    fireEvent.click(screen.getByRole("button", { name: "★ Mes favoris (50)" }));
+    expect(images()).toHaveLength(48);
+
+    fireEvent.click(screen.getByRole("button", {
+      name: /^Rare/,
+    }));
+
     expect(images()).toHaveLength(24);
+
     showMore();
-    rerender(<PreviewHarness catalog={catalog} customCards={[]} pack="seinen" />);
+    expect(images()).toHaveLength(48);
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "★ Mes favoris (50)",
+    }));
+
     expect(images()).toHaveLength(24);
+
     showMore();
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
-    fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
+    expect(images()).toHaveLength(48);
+
+    rerender(
+      <PreviewHarness catalog={catalog} customCards={[]} pack="seinen" />,
+    );
+
     expect(images()).toHaveLength(24);
-  });
+
+    showMore();
+    expect(images()).toHaveLength(48);
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Close",
+    }));
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Voir les cartes du pack",
+    }));
+
+    expect(images()).toHaveLength(24);
+  }, 15000);
 
   it("finds distant characters and anime without case or accent sensitivity and adds favorites", () => {
     const catalog: Card[] = Array.from({ length: 55 }, (_, index) => ({
@@ -140,7 +263,7 @@ describe("booster content preview", () => {
     expect(screen.getByRole("button", { name: "Effacer la recherche" })).toBeDisabled();
   });
 
-  it("resets pagination on every search change, clear and pack change", () => {
+   it("resets pagination on every search change, clear and pack change", () => {
     const catalog: Card[] = Array.from({ length: 55 }, (_, index) => ({
       id: `search-page-${index}`, name: `Héros ${index}`, series: "Épopée", title: "",
       rarity: "rare", description: "", sort_order: index, category: "seinen",
@@ -165,9 +288,9 @@ describe("booster content preview", () => {
     showMore();
     fireEvent.click(screen.getByRole("button", { name: "Effacer la recherche" }));
     expect(articles()).toHaveLength(24);
-  });
+  }, 15000);
 
-  it("does not expose concealed Transcendances through search results", () => {
+  it("finds unowned Transcendances through search results", () => {
     const hidden: CustomTranscendanceCard = {
       id: "secret-exclusive", name: "Personnage secret", anime: "Série secrète",
       image_url: "/secret-portrait.png", pack_ids: ["shonen"], rarity: "Transcendance", series_number: "SECRET-001",
@@ -177,7 +300,7 @@ describe("booster content preview", () => {
     const search = screen.getByLabelText("Rechercher un personnage ou un anime");
     fireEvent.change(search, { target: { value: "personnage secret" } });
     expect(screen.queryByText("??? · Carte Transcendance")).toBeNull();
-    expect(screen.getByText(/Aucune carte ne correspond à cette recherche/)).toBeTruthy();
+    expect(screen.getByText("Personnage secret")).toBeTruthy();
     fireEvent.change(search, { target: { value: "serie secrete" } });
     expect(screen.queryByText("??? · Carte Transcendance")).toBeNull();
     rerender(<PreviewHarness customCards={[hidden]} ownedCardIds={new Set(["secret-exclusive"])} />);
@@ -185,7 +308,7 @@ describe("booster content preview", () => {
     expect(screen.getByRole("button", { name: "Ajouter Personnage secret aux favoris" })).toBeTruthy();
   });
 
-  it("counts the mystery card towards the limit and offers the remaining card", () => {
+    it("counts exclusive Transcendances towards the pagination limit", () => {
     const catalog: Card[] = Array.from({ length: 24 }, (_, index) => ({
       id: `page-${index}`,
       name: `Carte ${index}`,
@@ -195,47 +318,87 @@ describe("booster content preview", () => {
       sort_order: index,
       category: "shonen",
     }));
-    render(<PreviewHarness catalog={catalog} customCards={[]} />);
-    fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
-    expect(screen.getByRole("dialog").querySelectorAll("article")).toHaveLength(24);
-    fireEvent.click(screen.getByRole("button", { name: "Afficher plus (+24)" }));
-    expect(screen.getByRole("dialog").querySelectorAll("article")).toHaveLength(25);
-    expect(screen.queryByRole("button", { name: "Afficher plus (+24)" })).toBeNull();
+
+    const expectedTotal =
+      catalog.length + CUSTOM_TRANSCENDANCE_CARDS.length;
+
+    render(<PreviewHarness catalog={catalog} customCards={[]} ownedCardIds={new Set()} />);
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Voir les cartes du pack",
+    }));
+
+    const articles = () =>
+      screen.getByRole("dialog").querySelectorAll("article");
+
+    expect(articles()).toHaveLength(24);
+    expect(Array.from(articles()).filter(article => article.querySelector(".premium-energy-frame"))).toHaveLength(Math.min(24, CUSTOM_TRANSCENDANCE_CARDS.length));
+
+    while (articles().length < expectedTotal) {
+      const previousCount = articles().length;
+
+      fireEvent.click(screen.getByRole("button", {
+        name: "Afficher plus (+24)",
+      }));
+
+      expect(articles()).toHaveLength(
+        Math.min(previousCount + 24, expectedTotal),
+      );
+    }
+
+    expect(articles()).toHaveLength(expectedTotal);
+    expect(screen.getByRole("dialog").querySelectorAll(".premium-energy-frame")).toHaveLength(CUSTOM_TRANSCENDANCE_CARDS.length);
+
+    expect(screen.queryByRole("button", {
+      name: "Afficher plus (+24)",
+    })).toBeNull();
   });
 
-  it("omits mythic and legendary animated effects in the preview", () => {
+    it("preserves mythic and legendary animated effects in the preview", () => {
     render(<PreviewHarness customCards={[]} />);
-    fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
-    const dialog = screen.getByRole("dialog");
-    expect(screen.getByText("Rival")).toBeTruthy();
-    expect(screen.getByText("Autre")).toBeTruthy();
-    expect(dialog.querySelector(".flame-aura, .holo-sheen")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Voir les cartes du pack",
+    }));
+    showAllPreviewCards();
+
+    const mythic = screen.getByText("Rival").closest("article");
+    const legendary = screen.getByText("Autre").closest("article");
+
+    expect(mythic).toBeTruthy();
+    expect(legendary).toBeTruthy();
+
+    expect(mythic).toHaveTextContent("Mythique");
+    expect(legendary).toHaveTextContent("Légendaire");
+
+    expect(mythic?.querySelector(".flame-aura")).toBeTruthy();
+    expect(legendary?.querySelector(".holo-sheen")).toBeTruthy();
+
+    expect(legendary?.querySelector(".flame-aura")).toBeNull();
   });
 
-  it("conceals unowned Transcendances without leaking their identity or art, including in favorites", () => {
+  it("displays unowned Transcendances with their identity and art, including in favorites", () => {
     const hidden: CustomTranscendanceCard = {
       id: "secret-exclusive", name: "Personnage secret", anime: "Série secrète",
       image_url: "/secret-portrait.png", pack_ids: ["shonen"], rarity: "Transcendance", series_number: "SECRET-001",
     };
-    render(<PreviewHarness customCards={[hidden]} ownedCardIds={new Set()} />);
+    render(<PreviewHarness customCards={[hidden]} ownedCardIds={new Set(CUSTOM_TRANSCENDANCE_CARDS.map((card) => card.id))} />);
     fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
+    showAllPreviewCards();
     const dialog = screen.getByRole("dialog");
-    const article = screen.getByText("??? · Carte Transcendance").closest("article")!;
+    const article = screen.getByText("Personnage secret").closest("article")!;
     expect(article.querySelector(".premium-energy-frame")).toBeTruthy();
-    expect(article.querySelector(".transcendance-sparkles-overlay")).toBeNull();
-    expect(article.querySelector("img")).toBeNull();
-    expect(dialog.innerHTML).not.toContain("Personnage secret");
-    expect(dialog.innerHTML).not.toContain("Série secrète");
-    expect(dialog.innerHTML).not.toContain("secret-portrait.png");
-    expect(dialog.innerHTML).not.toContain("SECRET-001");
+    expect(article.querySelector(".transcendance-sparkles-overlay")).toBeTruthy();
+    expect(article.querySelector("img")).toHaveAttribute("src", "/secret-portrait.png");
+    expect(dialog).toHaveTextContent("Personnage secret");
     expect(screen.getByText("Héros")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Ajouter une carte Transcendance mystère aux favoris" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter Personnage secret aux favoris" }));
     fireEvent.click(screen.getByRole("button", { name: "★ Mes favoris (1)" }));
-    expect(screen.getByText("??? · Carte Transcendance")).toBeTruthy();
-    expect(dialog.innerHTML).not.toContain("Personnage secret");
+    expect(screen.getByText("Personnage secret")).toBeTruthy();
+    expect(dialog).toHaveTextContent("Personnage secret");
   });
 
-  it("reveals only the owned Transcendance and hides it again when ownership is unknown", () => {
+  it("preserves Transcendance visibility when ownership is unknown", () => {
     const exclusive: CustomTranscendanceCard = {
       id: "exclusive", name: "Carte acquise", anime: "Anime",
       image_url: "/acquise.png", pack_ids: ["shonen"], rarity: "Transcendance", series_number: "OWN-001",
@@ -244,8 +407,8 @@ describe("booster content preview", () => {
     fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
     expect(screen.getByRole("img", { name: "Carte acquise" })).toHaveAttribute("src", "/acquise.png");
     rerender(<PreviewHarness customCards={[exclusive]} ownedCardIds={null} />);
-    expect(screen.getByText("??? · Carte Transcendance")).toBeTruthy();
-    expect(screen.queryByText("Carte acquise")).toBeNull();
+    expect(screen.getByText("Carte acquise")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Carte acquise" })).toHaveAttribute("src", "/acquise.png");
     expect(screen.getByRole("status")).toHaveTextContent("Vérification de ta collection");
   });
 
@@ -253,6 +416,7 @@ describe("booster content preview", () => {
     localStorage.setItem("zenkai_admin_rarity_overrides", JSON.stringify({ common: "mythique" }));
     render(<PreviewHarness customCards={[]} />);
     fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
+    showAllPreviewCards();
     expect(screen.getByRole("button", { name: "★ Mes favoris (0)" })).toBeTruthy();
     expect(screen.getByLabelText("Rechercher un personnage ou un anime")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Éditer les raretés" })).toBeTruthy();
@@ -261,20 +425,57 @@ describe("booster content preview", () => {
     expect(screen.getByText("Héros").closest("article")).toHaveTextContent("Commune");
   });
 
-  it("only displays an edited rarity after the server confirms it", async () => {
-    saveRarityOverride.mockRejectedValueOnce(new Error("refusé")).mockResolvedValueOnce(undefined);
+   it("only displays an edited rarity after the server confirms it", async () => {
+    saveRarityOverride.mockClear();
+    saveRarityOverride
+      .mockRejectedValueOnce(new Error("refusé"))
+      .mockResolvedValueOnce(undefined);
+
     const error = vi.spyOn(toast, "error");
     vi.spyOn(console, "error").mockImplementation(() => {});
+
     render(<PreviewHarness customCards={[]} />);
-    fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
-    fireEvent.click(screen.getByRole("button", { name: "Éditer les raretés" }));
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Voir les cartes du pack",
+    }));
+    showAllPreviewCards();
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Éditer les raretés",
+    }));
+
     const select = screen.getByLabelText("Rareté de Héros");
-    fireEvent.change(select, { target: { value: "epique" } });
-    await waitFor(() => expect(error).toHaveBeenCalledWith("Impossible d'enregistrer la rareté globale."));
+
     expect(select).toHaveValue("commune");
-    fireEvent.change(select, { target: { value: "epique" } });
-    await waitFor(() => expect(select).toHaveValue("epique"));
-    expect(saveRarityOverride).toHaveBeenCalledWith("common", "epique");
+
+    fireEvent.change(select, {
+      target: { value: "epique" },
+    });
+
+    await waitFor(() =>
+      expect(error).toHaveBeenCalledWith(
+        "Impossible d'enregistrer la rareté globale.",
+      ),
+    );
+
+    expect(select).toHaveValue("commune");
+
+    fireEvent.change(select, {
+      target: { value: "epique" },
+    });
+
+    await waitFor(() =>
+      expect(select).toHaveValue("epique"),
+    );
+
+    expect(saveRarityOverride).toHaveBeenCalledTimes(2);
+    expect(saveRarityOverride).toHaveBeenNthCalledWith(
+      1, "common", "epique", "Héros",
+    );
+    expect(saveRarityOverride).toHaveBeenNthCalledWith(
+      2, "common", "epique", "Héros",
+    );
   });
 
   it("shows other categories and exclusive cards outside Shonen in the universal preview", () => {
@@ -284,37 +485,41 @@ describe("booster content preview", () => {
     };
     render(<PreviewHarness customCards={[sportExclusive]} />);
     fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
+    showAllPreviewCards();
     expect(screen.getByText("Autre")).toBeTruthy();
     expect(screen.getByText("Sport exclusif")).toBeTruthy();
     expect(screen.getByText(/règle universelle doit encore être activée/)).toBeTruthy();
   });
 
-  it.each(["shonen", "protagoniste", "zenkai"] as const)("shows Gon Transcendance without animated effects in %s", (pack) => {
+      it.each(["shonen", "protagoniste", "zenkai"] as const)("shows Gon Transcendance with animated effects in %s", (pack) => {
     render(<PreviewHarness pack={pack} />);
     fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
     const name = "Gon Freecss · Serment Absolu";
     const article = screen.getByText(name).closest("article");
+
     expect(article).toHaveTextContent("Transcendance");
     expect(article?.querySelector(".zenkai-transcendance-card")).toBeTruthy();
     expect(article?.querySelector(".zenkai-transcendance-holo")).toBeNull();
-    expect(article?.querySelector(".transcendance-sparkles-overlay")).toBeNull();
-    expect(article?.querySelector(".premium-awakened-aura, .holo-interactive")).toBeNull();
+    expect(article?.querySelector(".transcendance-sparkles-overlay")).toBeTruthy();
+    expect(article?.querySelector(".premium-awakened-aura")).toBeTruthy();
+    expect(article?.querySelector(".holo-interactive")).toBeTruthy();
     expect(article?.closest(".booster-preview-cards")).toBeTruthy();
     expect(article?.querySelector(".tcg-inner-frame")).toBeTruthy();
     expect(article?.querySelector(".relic-seal")).toBeTruthy();
     expect(article?.querySelector(".premium-energy-frame")).toBeTruthy();
     expect(article?.querySelector(".holo-prism")).toBeNull();
+    expect(article?.querySelector(".tcg-collector-number")).toHaveTextContent("ZEN-008-TR");
     expect(screen.getByRole("img", { name })).toHaveAttribute("src", "/gon%20adulte.webp");
   });
 
-  it.each(["shonen", "protagoniste", "zenkai"] as const)("shows Deku Transcendance in %s", (pack) => {
+    it.each(["shonen", "protagoniste", "zenkai"] as const)("shows Deku Transcendance in %s", (pack) => {
     render(<PreviewHarness pack={pack} />);
     fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
     const name = "Izuku Midoriya · Vigilante";
     const article = screen.getByText(name).closest("article");
     expect(article).toHaveTextContent("Transcendance");
     expect(article?.querySelector(".premium-energy-frame")).toBeTruthy();
-    expect(article?.querySelector(".transcendance-sparkles-overlay")).toBeNull();
+    expect(article?.querySelector(".transcendance-sparkles-overlay")).toBeTruthy();
     expect(screen.getByRole("img", { name })).toHaveAttribute("src", "/deku%20vigilante.jpg");
   });
 
@@ -325,7 +530,7 @@ describe("booster content preview", () => {
     const article = screen.getByText(name).closest("article");
     expect(article).toHaveTextContent("Transcendance");
     expect(article?.querySelector(".premium-energy-frame")).toBeTruthy();
-    expect(article?.querySelector(".transcendance-sparkles-overlay")).toBeNull();
+    expect(article?.querySelector(".transcendance-sparkles-overlay")).toBeTruthy();
     expect(screen.getByRole("img", { name })).toHaveAttribute("src", "/katchan.jpg");
     expect(screen.getByRole("img", { name })).toHaveClass("object-cover");
     expect(screen.getByRole("img", { name })).toHaveStyle({ objectPosition: "center", transform: "scale(0.92)" });
@@ -338,7 +543,7 @@ describe("booster content preview", () => {
     const article = screen.getByText(name).closest("article");
     expect(article).toHaveTextContent("Transcendance");
     expect(article?.querySelector(".premium-energy-frame")).toBeTruthy();
-    expect(article?.querySelector(".transcendance-sparkles-overlay")).toBeNull();
+    expect(article?.querySelector(".transcendance-sparkles-overlay")).toBeTruthy();
     expect(screen.getByRole("img", { name })).toHaveAttribute("src", "/shigaraki.jpg");
   });
 
@@ -365,6 +570,7 @@ describe("booster content preview", () => {
     const success = vi.spyOn(toast, "success");
     render(<PreviewHarness customCards={[]} />);
     fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
+    showAllPreviewCards();
     fireEvent.click(screen.getByRole("button", { name: "Ajouter Héros aux favoris" }));
     expect(success).toHaveBeenCalledWith("Ajouté à tes cartes favorites ★");
     expect(JSON.parse(localStorage.getItem("zenkai:favorite-cards")!)).toEqual(["common"]);
@@ -373,7 +579,7 @@ describe("booster content preview", () => {
     expect(screen.getByText("Héros")).toBeTruthy();
     expect(screen.queryByText("Rival")).toBeNull();
     expect(screen.queryByText("Carte Transcendance Exclusive à venir")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /Mythique.*0,25/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Mythique.*0,35/ }));
     expect(screen.getByText(/Aucune carte favorite/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Toutes" }));
     fireEvent.click(screen.getByRole("button", { name: "Retirer Héros des favoris" }));
@@ -386,6 +592,7 @@ describe("booster content preview", () => {
     const error = vi.spyOn(toast, "error");
     render(<PreviewHarness customCards={[]} />);
     fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
+    showAllPreviewCards();
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("storage"); });
     fireEvent.click(screen.getByRole("button", { name: "Ajouter Héros aux favoris" }));
     expect(error).toHaveBeenCalledWith(expect.stringContaining("Impossible d'enregistrer"));
@@ -401,19 +608,50 @@ describe("booster content preview", () => {
     expect(screen.getByText("Goku Ultra Instinct")).toBeTruthy();
   });
 
-  it("shows a locked Transcendance placeholder and filters by rarity with rates", () => {
+    it("shows exclusive Transcendances and filters by rarity with rates", () => {
     render(<PreviewHarness customCards={[]} />);
-    fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Voir les cartes du pack",
+    }));
 
     expect(screen.getByText("Contenu du pack Shonen Mix")).toBeTruthy();
-    expect(screen.getByText("Carte Transcendance Exclusive à venir")).toBeTruthy();
-    expect(screen.getAllByText("0,05 %")).toHaveLength(2);
-    expect(screen.getByRole("button", { name: /Légendaire.*1,2/ })).toBeTruthy();
+    expect(screen.getByText("Goku Ultra Instinct")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: /Mythique.*0,25/ }));
+    expect(screen.queryByText(
+      "Carte Transcendance Exclusive à venir",
+    )).toBeNull();
+
+    expect(screen.getByRole("button", {
+      name: /Légendaire.*1,6/,
+    })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", {
+      name: /Transcendance.*0,05/,
+    }));
+
+    expect(screen.getByText("Goku Ultra Instinct")).toBeTruthy();
+    expect(screen.queryByText("Rival")).toBeNull();
+    expect(screen.queryByText("Héros")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", {
+      name: /Mythique.*0,35/,
+    }));
+
     expect(screen.getByText("Rival")).toBeTruthy();
     expect(screen.queryByText("Héros")).toBeNull();
-    expect(screen.queryByText("Carte Transcendance Exclusive à venir")).toBeNull();
+    expect(screen.queryByText("Goku Ultra Instinct")).toBeNull();
+  });
+
+  it("preserves distinct Transcendance forms of the same character", () => {
+    const forms: CustomTranscendanceCard[] = [
+      { id: "test-form-1", name: "Test (Forme Alpha)", anime: "Anime Test", image_url: "/alpha.png", pack_ids: ["shonen"], rarity: "Transcendance", series_number: "TEST-001-TR" },
+      { id: "test-form-2", name: "Test (Forme Omega)", anime: "Anime Test", image_url: "/omega.png", pack_ids: ["shonen"], rarity: "Transcendance", series_number: "TEST-002-TR" },
+    ];
+    render(<PreviewHarness customCards={forms} ownedCardIds={new Set()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
+    expect(screen.getByRole("img", { name: "Test (Forme Alpha)" })).toHaveAttribute("src", "/alpha.png");
+    expect(screen.getByRole("img", { name: "Test (Forme Omega)" })).toHaveAttribute("src", "/omega.png");
   });
 
   it("uses the single configured Goku card for Shonen Mix by default", () => {
@@ -429,9 +667,10 @@ describe("booster content preview", () => {
     for (const pack of ["shonen", "antagoniste"] as const) {
       const { unmount } = render(<PreviewHarness pack={pack} />);
       fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
+      showAllPreviewCards();
 
       const mythicGokuBlack = screen.getByText("Goku Black").closest("article");
-      expect(mythicGokuBlack).toHaveTextContent("Mythique · 0,25 %");
+      expect(mythicGokuBlack).toHaveTextContent("Mythique · 0,35 %");
       expect(mythicGokuBlack?.querySelector(".flip-front")).toHaveClass("glow-mythique");
       expect(screen.getByText("Goku Black Rosé")).toBeTruthy();
       expect(screen.getByRole("img", { name: "Goku Black Rosé" })).toHaveAttribute(

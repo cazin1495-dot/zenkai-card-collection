@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from "@tanstack/react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { FriendsPage } from "./friends";
+import { FriendsPage } from "./-friends-page";
 import type { Friendship } from "@/lib/friendships";
 const mocks = vi.hoisted(() => ({ list: vi.fn(), send: vi.fn(), accept: vi.fn(), remove: vi.fn(), username: vi.fn(), plus: false, session: { user: { id: "alice" } } as { user: { id: string } } | null, rows: [] as Friendship[] }));
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ session: mocks.session, guest: !mocks.session, ready: true }) }));

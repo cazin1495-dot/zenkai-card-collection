@@ -1,11 +1,14 @@
 import { CATALOG_RARITIES, Card, PackId, Rarity, applyRemoteRarityOverrides, effectiveDropRate, getUserRarityOverrides, inPack, isCatalogRarity, normalizeCatalogCard } from "@/lib/cards";
 import { RARITY } from "@/lib/cards";
 import { RARITY_ORDER } from "@/lib/cards";
-import { CUSTOM_TRANSCENDENCE_CARDS, customTranscendenceAsCard, customTranscendenceInPack, type CustomTranscendenceCard } from "@/lib/cards";
+
 import { isTranscendenceCatalogCard } from "@/lib/cards";
 import { useEffect, useState } from "react";
 import { Eye, Heart, LockKeyhole, Pencil, X } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/use-auth";
+import { notificationScope } from "@/lib/notifications";
+import { notifyGameSuccess } from "@/lib/game-notify";
 import { AnimeCard, TranscendFrame } from "@/components/AnimeCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -84,7 +87,23 @@ export function BoosterPreviewDialog({
   onRetryOwnership,
   customCards = CUSTOM_TRANSCENDANCE_CARDS,
 }: Props) {
+  const { session, guest } = useAuth();
+  const notificationsScope = notificationScope(session?.user.id ?? null, guest);
   const [filter, setFilter] = useState<RarityFilter>("all");
+  useEffect(() => {
+    if (
+      (pack === "duo" && filter === "transcendance") ||
+      (pack !== "duo" && filter === "duo")
+    ) {
+      setFilter("all");
+    }
+  }, [pack, filter]);
+
+  useEffect(() => {
+    if (pack === "duo") {
+      setFilter((current) => current === "transcendance" ? "all" : current);
+    }
+  }, [pack]);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [editing, setEditing] = useState(false);
   const [savingRarity, setSavingRarity] = useState(false);
@@ -108,27 +127,28 @@ export function BoosterPreviewDialog({
     ),
   ];
   const customForPack = mergedCustomCards.filter((card) => customTranscendanceInPack(card, pack));
-  const rawEntries: PreviewEntry[] = [
-      ...customForPack.map((card) => ({
-        id: `custom-${card.id}`,
-        card: customTranscendenceAsCard(card),
-        customTranscendence: true,
-      })),
-      ...cards.filter((card) => inPack(card, pack)).map((card) => ({
-        id: card.id,
-        card: normalizeCatalogCard(card, overrides),
-        customTranscendence: false,
-      })),
-    ];
+    const rawEntries: PreviewEntry[] = [
+    ...customForPack.map((card) => ({
+      id: `custom-${card.id}`,
+      card: customTranscendanceAsCard(card),
+      customTranscendance: true,
+    })),
+    ...cards.filter((card) => inPack(card, pack)).map((card) => ({
+      id: card.id,
+      card: normalizeCatalogCard(card, overrides),
+      customTranscendance: false,
+    })),
+  ];
 
     const seenCharacterKeys = new Set<string>();
   const dedupedRawEntries = rawEntries.filter((entry) => {
+    if (pack === "duo" && (entry.customTranscendance || !inPack(entry.card, pack))) return false;
     const seriesNorm = (entry.card.series || "").trim().toLocaleLowerCase("fr");
     const nameNorm = entry.card.name
       .trim()
       .toLocaleLowerCase("fr")
       .replace(/ky[uû]bi\s*\(kurama\)/g, "kurama");
-    const rarityNorm = entry.customTranscendance ? "transcendance" : entry.card.rarity; const baseSeries = seriesNorm.startsWith("dragon ball") ? "dragon ball" : seriesNorm; const baseName = nameNorm.replace(/\s*[(\u2022].*$/, "").replace(/^son\s+/, "").trim(); const key = rarityNorm === "transcendance" ? `tr::${baseSeries}::${baseName}` : `${seriesNorm}::${nameNorm}`;
+    const rarityNorm = entry.customTranscendance ? "transcendance" : entry.card.rarity; const baseSeries = seriesNorm.startsWith("dragon ball") ? "dragon ball" : seriesNorm; const baseName = nameNorm.replace(/^son\s+/, "").trim(); const key = rarityNorm === "transcendance" ? `tr::${baseSeries}::${baseName}` : `${seriesNorm}::${nameNorm}`;
     if (seenCharacterKeys.has(key)) return false;
     seenCharacterKeys.add(key);
     return true;
@@ -146,8 +166,8 @@ export function BoosterPreviewDialog({
     }
 
     const entries: PreviewEntry[] = dedupedRawEntries.sort((left, right) => {
-      const leftRarity = left.customTranscendence ? "transcendance" : left.card.rarity;
-      const rightRarity = right.customTranscendence ? "transcendance" : right.card.rarity;
+           const leftRarity = left.customTranscendance ? "transcendance" : left.card.rarity;
+      const rightRarity = right.customTranscendance ? "transcendance" : right.card.rarity;
       const rarityDiff = RARITY_ORDER.indexOf(leftRarity) - RARITY_ORDER.indexOf(rightRarity);
       if (rarityDiff !== 0) return rarityDiff;
 
@@ -165,17 +185,23 @@ export function BoosterPreviewDialog({
       return previewPopularity(right.card) - previewPopularity(left.card) || left.id.localeCompare(right.id);
     });
   const searchTerm = searchKey(search);
-  const visibleEntries = entries.filter((entry) => (
+     const visibleEntries = entries.filter((entry) => (
     (!favoritesOnly || favoriteIds.has(entry.card.id)) &&
-    (filter === "all" || (entry.customTranscendance ? filter === "transcendance" : entry.card.rarity === filter)) &&
+    (filter === "all" || (
+      entry.customTranscendance
+        ? filter === "transcendance"
+        : entry.card.rarity === filter
+    )) &&
     (!searchTerm || (
-      !(entry.customTranscendance && !ownedCardIds?.has(entry.card.id)) &&
-      [entry.card.name, entry.card.series ?? "", entry.card.title].some((value) => searchKey(value).includes(searchTerm))
+      [entry.card.name, entry.card.series ?? "", entry.card.title]
+        .some((value) => searchKey(value).includes(searchTerm))
     ))
   ));
-  const showMystery = !searchTerm && !favoritesOnly && customForPack.length === 0 && (filter === "all" || filter === "transcendance");
+  const showMystery = pack !== "duo" && !searchTerm && !favoritesOnly && customForPack.length === 0 && (filter === "all" || filter === "transcendance");
   const favoriteCount = entries.filter((entry) => favoriteIds.has(entry.card.id)).length;
-  const filters: RarityFilter[] = ["all", ...RARITY_ORDER];
+  const filters: RarityFilter[] = ["all", ...RARITY_ORDER.filter((r) =>
+    pack === "duo" ? r !== "transcendance" : r !== "duo"
+  )];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -188,6 +214,11 @@ export function BoosterPreviewDialog({
         <DialogHeader className="pr-8">
           <DialogTitle>Contenu du pack {packLabel}</DialogTitle>
           <DialogDescription>Cartes disponibles et taux de drop par carte.</DialogDescription>
+        {pack === "duo" && (
+          <p className="text-xs font-semibold text-emerald-400">
+            Aucune Transcendance dans ce pack. Rareté Duo : 0,1 % — prochainement.
+          </p>
+        )}
         </DialogHeader>
 
         <div className="flex items-center gap-2">
@@ -202,7 +233,7 @@ export function BoosterPreviewDialog({
         {customForPack.length > 0 && ownedCardIds === null && (
           ownershipError ? (
             <p role="alert" className="text-xs text-destructive">
-              Impossible de vérifier ta collection : les Transcendances restent masquées.{" "}
+              Impossible de vérifier ta collection.{" "}
               {onRetryOwnership && <button type="button" className="underline" onClick={onRetryOwnership}>Réessayer</button>}
             </p>
           ) : <p role="status" className="text-xs text-muted-foreground">Vérification de ta collection…</p>
@@ -217,7 +248,7 @@ export function BoosterPreviewDialog({
           {editing && <Button type="button" size="sm" variant="glass" onClick={async () => {
             try {
               await navigator.clipboard.writeText(`export const USER_RARITY_OVERRIDES = ${JSON.stringify(overrides, null, 2)} as const;`);
-              toast.success("Configuration copiée !");
+              notifyGameSuccess(notificationsScope, "systeme", "Configuration copiée !");
             } catch {
               toast.error("Impossible de copier la configuration dans le presse-papiers.");
             }
@@ -252,12 +283,11 @@ export function BoosterPreviewDialog({
             {showMystery && <MysteryCard pack={pack} />}
             {visibleEntries.slice(0, visibleCount - Number(showMystery)).map((entry) => {
               const rarity = entry.customTranscendance ? "transcendance" : entry.card.rarity;
-              const concealed = false;
-              const favoriteName = concealed ? "une carte Transcendance mystère" : entry.card.name;
+              const favoriteName = entry.card.name;
               return (
                 <article key={entry.id} className="mx-auto flex w-full max-w-44 flex-col items-center gap-2">
                   <div className="relative w-full">
-                    {concealed ? <MysteryTranscendanceCard /> : <AnimeCard card={entry.card} customTranscendance={entry.customTranscendance} compact />}
+                    <AnimeCard card={entry.card} customTranscendance={entry.customTranscendance} compact />
                     <button
                       type="button"
                       aria-label={`${favoriteIds.has(entry.card.id) ? "Retirer" : "Ajouter"} ${favoriteName} ${favoriteIds.has(entry.card.id) ? "des" : "aux"} favoris`}
@@ -265,7 +295,7 @@ export function BoosterPreviewDialog({
                       onClick={() => {
                         try {
                           const added = toggleFavorite(entry.card.id);
-                          toast.success(added ? "Ajouté à tes cartes favorites ★" : "Retiré de tes cartes favorites");
+                          notifyGameSuccess(notificationsScope, "collection", added ? "Ajouté à tes cartes favorites ★" : "Retiré de tes cartes favorites");
                         } catch {
                           toast.error("Impossible d'enregistrer tes cartes favorites. Vérifie le stockage du navigateur.");
                         }
@@ -295,7 +325,7 @@ export function BoosterPreviewDialog({
                           setSavingRarity(true);
                           await saveRarityOverride(entry.card.id, value, entry.card.name);
                           applyRemoteRarityOverrides({ ...getUserRarityOverrides(), [entry.card.id]: value });
-                          toast.success("Rareté d'affichage enregistrée pour tous les joueurs.");
+                          notifyGameSuccess(notificationsScope, "systeme", "Rareté d'affichage enregistrée pour tous les joueurs.");
                         } catch (error) {
                           console.error(error);
                           toast.error("Impossible d'enregistrer la rareté globale.");

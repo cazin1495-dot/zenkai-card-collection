@@ -2,13 +2,16 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Gavel, Gem, Plus, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/use-auth";
+import { notificationScope } from "@/lib/notifications";
+import { notifyGameSuccess, notifyGameInfo } from "@/lib/game-notify";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MarketSaleDialog } from "@/components/MarketSaleDialog";
 import { AnimeCard } from "@/components/AnimeCard";
 import { cardsQuery } from "@/lib/queries";
 import { useRarityOverrides } from "@/hooks/use-rarity-overrides";
-import { DEMON_SLAYER_MYTHIC_CARDS, getCardMarketPrice, getCardPopularityFactor, normalizeCatalogCard, RARITY, subscribeUserRarityOverrides } from "@/lib/cards";
+import { DEMON_SLAYER_MYTHIC_CARDS, getCardMarketPrice, getCardPopularityFactor, normalizeCatalogCard, RARITY, subscribeUserRarityOverrides, type Card } from "@/lib/cards";
 import { getGuestCollection, getGuestState } from "@/lib/guest-collection";
 import { CUSTOM_TRANSCENDANCE_CARDS, customTranscendanceAsCard } from "@/lib/transcendance-cards";
 import {
@@ -29,6 +32,8 @@ import {
 type MarketSnapshot = ReturnType<typeof getGuestMarket>;
 
 export function LocalMarket() {
+  const { session, guest } = useAuth();
+  const notificationsScope = notificationScope(session?.user.id ?? null, guest);
   const queryClient = useQueryClient();
   const cards = useQuery(cardsQuery);
   const overrides = useRarityOverrides();
@@ -41,11 +46,11 @@ export function LocalMarket() {
   );
   const [dialogOpen, setDialogOpen] = useState(false);
   const [bids, setBids] = useState<Record<string, string>>({});
-  const catalog = useMemo(
+   const catalog = useMemo<Card[]>(
     () => [...(cards.data ?? (cards.isError ? DEMON_SLAYER_MYTHIC_CARDS.map((card) => normalizeCatalogCard(card, overrides)) : [])), ...CUSTOM_TRANSCENDANCE_CARDS.map(customTranscendanceAsCard)],
     [cards.data, cards.isError, overrides],
   );
-  const byId = useMemo(() => new Map(catalog.map((card) => [card.id, card])), [catalog]);
+  const byId = useMemo(() => new Map<string, Card>(catalog.map((card) => [card.id, card])), [catalog]);
 
   const refresh = useCallback(() => {
     try {
@@ -91,19 +96,19 @@ export function LocalMarket() {
       (item) =>
         (item.endAt !== null && now >= item.endAt) ||
         (item.rivalAt !== null && now >= item.rivalAt) ||
-        (item.seller === "guest" && item.npcAt !== null && now >= item.npcAt),
+        item.rarity === "transcendance" || (item.seller === "guest" && item.npcAt !== null && now >= item.npcAt),
     );
     if (!due || error) return;
     try {
       settleGuestMarket(now).forEach((message) =>
-        message.includes(" a surenchéri sur ") ? toast.info(message) : toast.success(message),
+        message.includes(" a surenchéri sur ") ? notifyGameInfo(notificationsScope, "marche", message) : notifyGameSuccess(notificationsScope, "marche", message),
       );
       if (catalog.length) ensureGuestAuctions(catalog, now);
       refresh();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Clôture du marché impossible.");
     }
-  }, [snapshot, now, error, refresh, catalog]);
+  }, [snapshot, now, error, refresh, catalog, notificationsScope]);
 
   useEffect(() => {
     if (!snapshot || error || !catalog.length ||
@@ -145,8 +150,8 @@ export function LocalMarket() {
   };
 
   return (
-    <section className="mt-8 border-t border-border pt-7">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section className="mt-8 border-t border-border pt-7 max-sm:mt-4 max-sm:pt-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 max-sm:gap-2 max-sm:[&>button]:min-h-11 max-sm:[&>button]:w-full">
         <div>
           <h2 className="text-xl font-bold">Marché local</h2>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -192,7 +197,7 @@ export function LocalMarket() {
         </p>
       )}
 
-      <div role="group" aria-label="Type de marché" className="mt-5 flex flex-wrap gap-2">
+      <div role="group" aria-label="Type de marché" className="mt-5 flex flex-wrap gap-2 max-sm:mt-3 max-sm:grid max-sm:grid-cols-2 max-sm:[&>button]:h-auto max-sm:[&>button]:min-h-11 max-sm:[&>button]:min-w-0 max-sm:[&>button]:whitespace-normal max-sm:[&>button]:px-2 max-sm:[&>button]:text-xs">
         <Button
           variant={tab === "fixed" ? "hero" : "glass"}
           aria-pressed={tab === "fixed"}
@@ -240,7 +245,7 @@ export function LocalMarket() {
       {snapshot && snapshot.listings.filter(matchesTab).length === 0 && (
         <p className="mt-5 text-sm text-muted-foreground">Aucune annonce dans cet onglet.</p>
       )}
-      <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      <div className="mt-5 grid grid-cols-2 gap-3 max-sm:mt-3 max-sm:gap-2 sm:grid-cols-3 lg:grid-cols-4">
         {snapshot?.listings
           .filter(matchesTab)
           .map((item) => {
@@ -267,7 +272,7 @@ export function LocalMarket() {
                     className="aspect-[2.5/3.5] w-full rounded-lg object-cover"
                   />
                 )}
-                <p className="mt-2 text-sm font-bold">{item.cardName}</p>
+                <p className="mt-2 break-words text-sm font-bold max-sm:text-xs">{item.cardName}</p>
                 <p className={`text-xs font-semibold ${RARITY[rarity].text}`}>
                   {RARITY[rarity].label}
                 </p>
@@ -275,7 +280,7 @@ export function LocalMarket() {
                   {getCardPopularityFactor(card) >= 1.4 && <span className="mt-1 self-start rounded-full bg-amber-400/15 px-2 py-0.5 text-xs font-semibold text-amber-400">Populaire 🔥</span>}
                   <p className="mt-1 text-xs text-muted-foreground">Valeur estimée : {getCardMarketPrice({ ...card, rarity }).toLocaleString("fr-FR")} Zen</p>
                 </>}
-                <p className="mt-1 text-xs text-muted-foreground">{item.sellerName}</p>
+                <p className="mt-1 break-words text-xs text-muted-foreground">{item.sellerName}</p>
                 <p className="mt-2 text-sm font-bold text-primary">
                   {item.kind === "fixed" ? `${item.price} Zen` : `Départ : ${item.price} Zen`}
                 </p>
@@ -293,9 +298,9 @@ export function LocalMarket() {
                     {item.seller === "guest" && item.buyoutPrice !== null && <p className="mt-1 text-xs text-amber-300">Achat immédiat : {item.buyoutPrice.toLocaleString("fr-FR")} Zen</p>}
                   </>
                 )}
-                <div className="mt-auto pt-3">
+                <div className="mt-auto min-w-0 pt-3 max-sm:pt-2 max-sm:[&_button]:h-auto max-sm:[&_button]:min-h-11 max-sm:[&_button]:max-w-full max-sm:[&_button]:whitespace-normal max-sm:[&_button]:px-2 max-sm:[&_button]:text-xs max-sm:[&_input]:min-w-0 max-sm:[&_input]:text-base">
                   {expired ? (
-                    <Button variant="glass" size="sm" className="w-full" disabled={!!error} onClick={() => run(() => settleGuestMarket().forEach((message) => toast.success(message)))}>
+                    <Button variant="glass" size="sm" className="w-full" disabled={!!error} onClick={() => run(() => settleGuestMarket().forEach((message) => notifyGameSuccess(notificationsScope, "marche", message)))}>
                       Clôturer / Réclamer
                     </Button>
                   ) : item.seller === "guest" ? (
@@ -385,11 +390,11 @@ export function LocalMarket() {
           })}
       </div>
 
-      {dialogOpen && (
+          {dialogOpen && (
         <MarketSaleDialog
           cards={catalog}
           copies={owned.data ?? []}
-          initialKind={tab}
+          initialKind={tab === "auction" || tab === "my-auctions" ? "auction" : "fixed"}
           onClose={() => setDialogOpen(false)}
           onPublished={(listing) => {
             setTab(listing.kind);

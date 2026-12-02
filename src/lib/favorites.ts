@@ -28,6 +28,10 @@ function subscribe(onChange: () => void) {
   };
 }
 
+export function readFavoriteCardIds(): string[] {
+  return parseFavorites(snapshot());
+}
+
 export function useFavoriteCards() {
   const raw = useSyncExternalStore(subscribe, snapshot, () => null);
   const favoriteCardIds = useMemo(() => parseFavorites(raw), [raw]);

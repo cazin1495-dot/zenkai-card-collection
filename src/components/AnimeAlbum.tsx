@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { Lock } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/use-auth";
+import { notificationScope } from "@/lib/notifications";
+import { notifyGameSuccess } from "@/lib/game-notify";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { InspectableCard } from "@/components/Transcendance";
@@ -19,6 +22,8 @@ export function AnimeAlbum({
   copies: readonly Copy[];
   userId: string | null;
 }) {
+  const { session, guest } = useAuth();
+  const notificationsScope = notificationScope(session?.user.id ?? null, guest);
   const { state, error } = useQuests(userId);
   const [selectedSeries, setSelectedSeries] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -169,7 +174,7 @@ export function AnimeAlbum({
               onClick={() => {
                 try {
                   claimAlbum(userId, selectedSeries, cards, copies);
-                  toast.success(`Album terminé ! +500 Zen locaux · Titre Maître ${selectedSeries}`);
+                  notifyGameSuccess(notificationsScope, "collection", `Album terminé ! +500 Zen locaux · Titre Maître ${selectedSeries}`);
                 } catch (reason) {
                   toast.error(
                     reason instanceof Error ? reason.message : "Récompense indisponible.",

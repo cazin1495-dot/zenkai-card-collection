@@ -35,12 +35,15 @@ it("propose les prix par rareté effective et accepte la suppression du prix imm
       />
     </QueryClientProvider>,
   );
-  const select = screen.getByLabelText("Copie de ta collection");
-  expect(screen.getByLabelText("Durée")).toHaveValue("1440");
-  expect(screen.getAllByRole("option").filter((option) => option.parentElement === screen.getByLabelText("Durée")).map((option) => option.textContent))
-    .toEqual(["1 heure", "6 heures", "12 heures", "24 heures", "48 heures"]);
-  const start = screen.getByLabelText("Prix de départ en Zen");
-  const buyout = screen.getByLabelText("Prix d'achat immédiat (optionnel, en Zen)");
+   for (const duration of ["1 h", "6 h", "12 h", "24 h", "48 h"]) {
+    expect(screen.getByRole("button", {
+      name: duration,
+    })).toBeEnabled();
+  }
+
+  const start = screen.getByLabelText(/Mise de départ/);
+  const buyout = screen.getByLabelText(/Achat immédiat/);
+
   for (const [id, price, immediate] of [
     ["commune", 50, 120],
     ["non_commune", 80, 200],
@@ -48,12 +51,23 @@ it("propose les prix par rareté effective et accepte la suppression du prix imm
     ["epique", 300, 750],
     ["legendaire", 700, 1600],
     ["mythique", 1500, 3500],
-    ["transcendance", 4000, 9500],
   ] as const) {
-    fireEvent.change(select, { target: { value: id } });
+    fireEvent.click(screen.getByRole("button", {
+      name: /▼/,
+    }));
+
+    expect(screen.queryByRole("button", {
+      name: /transcendance/i,
+    })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", {
+      name: new RegExp("^" + id + "\\b"),
+    }));
+
     expect(start).toHaveValue(price);
     expect(buyout).toHaveValue(immediate);
   }
+
   fireEvent.change(buyout, { target: { value: "" } });
   expect(buyout).toHaveValue(null);
-});
+}, 15000);

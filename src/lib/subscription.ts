@@ -1,27 +1,29 @@
 import {
   getGuestPlus,
   setGuestPlusActive,
+  setGuestPlusTier,
   setGuestPlusAvatar,
   type GuestPlus,
 } from "./guest-collection";
-import { cardArt, type Card } from "./cards";
+import type { Card } from "./cards";
 
-export type PlusState = Pick<GuestPlus, "active" | "avatar">;
-export const PLUS_AVATARS = [
-  { id: "goku", name: "Goku Ultra Instinct", image: "/goku%20ui.png" },
-  { id: "gojo", name: "Gojo", cardId: "al-127691" },
-  { id: "luffy", name: "Luffy Gear 5", image: "/luffy%20gear%205.jpg" },
-  { id: "sukuna", name: "Sukuna Fuga", image: "/sukuna%20eveil%201.jpg" },
-  { id: "firefly", name: "Firefly", cardId: "hsr-1" },
-] as const;
+import { resolveSubscriptionTier } from "./subscription-tiers";
+
+export type PlusState = Pick<GuestPlus, "active" | "avatar" | "tier">;
+
+export function getSubscriptionTier(state?: PlusState | null) {
+  return resolveSubscriptionTier(state?.active ?? false, state?.tier);
+}
+import { PLUS_AVATARS, canUseSubscriptionAvatar } from "./subscription-avatars";
+export { PLUS_AVATARS, canUseSubscriptionAvatar };
+
 export const PLUS_UPDATED = "zenkai:plus-updated";
 
-export function plusAvatarImage(id: string | null | undefined, cards: readonly Card[]): string | undefined {
-  const avatar = PLUS_AVATARS.find((item) => item.id === id);
-  if (!avatar) return undefined;
-  if ("image" in avatar) return avatar.image;
-  const card = cards.find((item) => item.id === avatar.cardId);
-  return card ? cardArt(card) || undefined : undefined;
+export function plusAvatarImage(
+  id: string | null | undefined,
+  _cards: readonly Card[],
+): string | undefined {
+  return PLUS_AVATARS.find(item => item.id === id)?.image;
 }
 
 export function plusKey(userId: string) {
@@ -42,12 +44,18 @@ export function getPlus(userId: string | null, guest: boolean): PlusState {
   ) {
     throw new Error("État Zenkai+ invalide.");
   }
-  return { active: state["active"], avatar: state["avatar"] };
+  return {
+    active: state["active"],
+    avatar: state["avatar"],
+    ...(state["tier"] !== undefined ? {
+      tier: resolveSubscriptionTier(state["active"], state["tier"]),
+    } : {}),
+  };
 }
 
 export function setPlus(userId: string | null, guest: boolean, update: Partial<PlusState>) {
   if (!userId && !guest) throw new Error("Connecte-toi ou utilise le mode invité.");
-  if (update.active !== undefined && update.avatar !== undefined)
+  if ([update.active, update.avatar, update.tier].filter(v => v !== undefined).length > 1)
     throw new Error("Une seule modification Zenkai+ à la fois.");
   if (
     update.avatar !== undefined &&
@@ -56,12 +64,27 @@ export function setPlus(userId: string | null, guest: boolean, update: Partial<P
   ) {
     throw new Error("Avatar Zenkai+ inconnu.");
   }
+  if (update.avatar && !canUseSubscriptionAvatar(
+    update.avatar, getSubscriptionTier(getPlus(userId, guest))
+  )) {
+    throw new Error("Cet avatar nécessite un abonnement supérieur.");
+  }
+  if (update.tier !== undefined)
+    resolveSubscriptionTier(update.tier !== "free", update.tier);
   if (guest) {
+    if (update.tier !== undefined) return setGuestPlusTier(update.tier);
     if (update.active !== undefined) return setGuestPlusActive(update.active);
-    if (update.avatar) setGuestPlusAvatar(update.avatar);
+    if (update.avatar !== undefined) setGuestPlusAvatar(update.avatar);
   } else {
     if (!userId) throw new Error("Compte indisponible.");
     const state = { ...getPlus(userId, false), ...update };
+    if (update.tier !== undefined) {
+      state.active = update.tier !== "free";
+    } else if (update.active !== undefined && state.tier !== undefined) {
+      state.tier = update.active
+        ? (state.tier === "free" ? "plus" : state.tier)
+        : "free";
+    }
     if (update.avatar && !state.active) throw new Error("Active Zenkai+ pour choisir un avatar.");
     window.localStorage.setItem(plusKey(userId), JSON.stringify(state));
     window.dispatchEvent(new Event(PLUS_UPDATED));

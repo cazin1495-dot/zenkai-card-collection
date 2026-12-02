@@ -1,8 +1,9 @@
+import { preloadImages } from "@/lib/preload-images";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { ChevronRight, FastForward, Hand } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { AnimeCard, displayRarity, type CardBackTheme } from "@/components/AnimeCard";
+import { AnimeCard, displayRarity, resolveCardIllustration, type CardBackTheme } from "@/components/AnimeCard";
 import { RARITY, RARITY_ORDER, TRANSCEND_CHANCE_LABEL, rarityRank, type PulledCard } from "@/lib/cards";
 import { cn } from "@/lib/utils";
 import { openingEffects, RARITY_GLOW_CONFIG } from "@/lib/pack-opening";
@@ -75,6 +76,19 @@ export function CardReveal({
   function getRarityLevel(candidate: PulledCard): number {
     return RARITY_ORDER.length - 1 - rarityRank(getEffectiveRarity(candidate));
   }
+
+  useEffect(() => {
+    preloadImages(
+      cards.slice(index + 1, index + 4).map(candidate =>
+        resolveCardIllustration(
+          candidate.card,
+          awakened[candidate.userCardId] === "transcended"
+            || candidate.transcended,
+          candidate.customTranscendance,
+        )
+      ),
+    );
+  }, [cards, index, awakened]);
 
   const item = cards[index];
   if (!item) return null;
@@ -289,7 +303,7 @@ export function CardReveal({
             }}
           >
             <div className={cn("card-reveal-flip bg-transparent", isTranscendence && !flipped && "transcendence-card-anticipation")}>
-              <AnimeCard card={card} flipped={flipped} transcended={transcended} customTranscendance={customTranscendance} backTheme={backTheme} />
+              <AnimeCard priority card={card} flipped={flipped} transcended={transcended} customTranscendance={customTranscendance} backTheme={backTheme} />
             </div>
           </Button>
           {flipped && (item.isNew || favoriteCardIds.includes(card.id)) && (

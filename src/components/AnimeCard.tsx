@@ -1,3 +1,4 @@
+import { DuoFrame } from "@/components/DuoFrame";
 import { CUSTOM_TRANSCENDANCE_CARDS } from "@/lib/transcendance-cards";
 import { useRef, useState, type PointerEvent } from "react";
 import { Star } from "lucide-react";
@@ -19,6 +20,7 @@ type Props = {
   staticEffects?: boolean | undefined;
   comparisonForm?: "base" | "awakened" | undefined;
   transformationKey?: number | undefined;
+  priority?: boolean;
 };
 
 export type CardBackTheme = { image: string };
@@ -56,18 +58,19 @@ function CardIllustration({
       className={cn(className, "card-art-fallback", fallbackClassName)}
     />
   );
-  if (!src || failedSource === src) {
+   if (!src || failedSource === src) {
     return fallback(true);
   }
   return (
     <>
-      
+      {fallbackClassName && loadedSource !== src && fallback(false)}
       <img
         src={src}
         alt={alt}
         aria-hidden={ariaHidden}
         loading={loading}
-        decoding={loading === "lazy" ? "async" : undefined}
+        decoding={loading === "lazy" ? "async" : "sync"}
+        fetchPriority={loading === "eager" ? "high" : "auto"}
         onLoad={() => setLoadedSource(src)}
         onError={() => setFailedSource(src)}
         className={cn(className, "object-cover")}
@@ -103,8 +106,22 @@ export function TranscendanceSparklesOverlay() {
     >
       <style>{`
         @keyframes transcendance-sparkles-twinkle {
-          0%, 100% { opacity: 0.6; transform: scale(0.6); }
-          50% { opacity: 1; transform: scale(1.35); }
+          0%, 100% {
+            opacity: 0.15;
+            transform: translate(-8px, 10px) rotate(0deg) scale(0.45);
+          }
+          25% {
+            opacity: 0.85;
+            transform: translate(4px, -5px) rotate(45deg) scale(1.1);
+          }
+          50% {
+            opacity: 1;
+            transform: translate(12px, -14px) rotate(90deg) scale(1.4);
+          }
+          75% {
+            opacity: 0.45;
+            transform: translate(-4px, -8px) rotate(45deg) scale(0.8);
+          }
         }
         @media (prefers-reduced-motion: reduce) {
           .transcendance-sparkle-light { animation: none !important; }
@@ -128,7 +145,7 @@ export function TranscendanceSparklesOverlay() {
               animationName: "transcendance-sparkles-twinkle",
               animationDuration: `${2.8 + (i % 4) * 0.4}s`,
               animationTimingFunction: "ease-in-out",
-              animationDelay: `${(i % 11) * 0.25}s`,
+              animationDelay: `${-(i % 11) * 0.25}s`,
               animationIterationCount: "infinite",
             }}
           >
@@ -149,10 +166,37 @@ export function TranscendFrame() {
 }
 
 /** Trading card with a flip animation and a rarity-coloured frame. */
-export function AnimeCard({ card, backTheme, flipped = true, className, count, locked, transcended, customTranscendance, compact, staticEffects, comparisonForm, transformationKey = 0 }: Props) {
+export function resolveCardIllustration(
+  card: Card,
+  transcended?: boolean,
+  customTranscendance?: boolean,
+): string {
+  const rarity = displayRarity(card, transcended, customTranscendance);
+  const rawArt = cardArt(card, transcended);
+  const cid = card.id.replace(/^custom-/, "");
+  const cname = (card.name || "").trim().toLowerCase();
+  const firstName = cname.split(" ")[0] ?? cname;
+
+  const fbTr = !rawArt && rarity === "transcendance"
+    ? CUSTOM_TRANSCENDANCE_CARDS.find((d) =>
+        d.id === cid ||
+        d.name.trim().toLowerCase() === cname ||
+        (cname.length >= 4 && d.name.trim().toLowerCase().includes(firstName))
+      )
+    : undefined;
+
+  const art = cname.includes("black") && rarity === "transcendance"
+    ? "/blackj%20goku%20rose.jpg"
+    : (rawArt || fbTr?.image_url || "");
+  return art;
+}
+
+export function AnimeCard({ card, backTheme, flipped = true, className, count, locked, transcended, customTranscendance, compact, staticEffects, comparisonForm, transformationKey = 0 , priority = false }: Props) {
   const rarity = displayRarity(card, transcended, customTranscendance);
   const r = RARITY[rarity];
-  const rawArt = cardArt(card, transcended); const cid = card.id.replace(/^custom-/, ""); const cname = (card.name || "").trim().toLowerCase(); const fbTr = !rawArt && rarity === "transcendance" ? CUSTOM_TRANSCENDANCE_CARDS.find((d) => d.id === cid || d.name.trim().toLowerCase() === cname || (cname.length >= 4 && d.name.trim().toLowerCase().includes(cname.split(" ")[0]))) : undefined; const art = cname.includes("black") && rarity === "transcendance" ? "/blackj%20goku%20rose.jpg" : (rawArt || fbTr?.image_url || "");
+   const art = resolveCardIllustration(
+    card, transcended, customTranscendance,
+  );
   const identity = cardIdentity(card, transcended);
   const tiltRef = useRef<HTMLDivElement | null>(null);
   const interactive = rarity === "transcendance" && flipped && !locked && !staticEffects;
@@ -249,6 +293,7 @@ export function AnimeCard({ card, backTheme, flipped = true, className, count, l
               imageScale={card.image_scale}
               alt={identity.name}
               fallbackClassName={customTranscendance ? "custom-transcendance-fallback" : undefined}
+              loading={priority ? "eager" : "lazy"}
               className={cn(
                 rarity === "transcendance" && !locked
                   ? "reverse-art z-20 h-full w-full mix-blend-normal opacity-100"
@@ -262,6 +307,7 @@ export function AnimeCard({ card, backTheme, flipped = true, className, count, l
             <div className="holo-sheen pointer-events-none absolute inset-0 animate-sheen" />
           )}
           {rarity === "transcendance" && !locked && <TranscendFrame />}
+          {rarity === "duo" && !locked && <DuoFrame />}
           <div className={cn(
             "absolute inset-x-0 top-0 flex items-start justify-between gap-1",
             rarity === "transcendance" && !locked ? "z-30" : "z-10",

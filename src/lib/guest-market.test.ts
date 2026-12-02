@@ -41,6 +41,48 @@ describe("guest market", () => {
     seedLegacyAuction("r", now);
   });
 
+  it("blocks legacy Transcendance purchases and refunds bids only once", () => {
+    const fixed = getGuestMarket().listings.find(item => item.kind === "fixed")!;
+    const auction = getGuestMarket().listings.find(item => item.kind === "auction")!;
+    bidOnGuestListing(auction.id, 100, now);
+    const card = customTranscendanceAsCard(CUSTOM_TRANSCENDANCE_CARDS[0]!);
+    const listings = getGuestMarket().listings.map(item =>
+      [fixed.id, auction.id].includes(item.id)
+        ? { ...item, cardId: card.id, cardName: card.name, rarity: "transcendance" as const, buyoutPrice: item.kind === "auction" ? 300 : null }
+        : item
+    );
+    updateGuestState(state => ({ state: { ...state, market: { listings } }, result: undefined }));
+    expect(() => buyGuestListing(fixed.id, now)).toThrow(/Transcendance/);
+    expect(() => buyoutGuestAuction(auction.id, now)).toThrow(/Transcendance/);
+    expect(() => bidOnGuestListing(auction.id, 150, now)).toThrow(/Transcendance/);
+    expect(getGuestBalance()).toBe(400);
+    expect(getGuestCollection()).toEqual([]);
+    settleGuestMarket(now);
+    expect(getGuestBalance()).toBe(500);
+    expect(getGuestMarket().listings.some(item => item.rarity === "transcendance")).toBe(false);
+    settleGuestMarket(now);
+    expect(getGuestBalance()).toBe(500);
+    expect(getGuestCollection()).toEqual([]);
+  });
+
+  it("restores a protected listed copy without selling or duplicating it", () => {
+    addGuestCollectionCards([{ userCardId: "protected", card: cards[0]! }]);
+    const original = getGuestCollection()[0]!;
+    const listing = listGuestCopy("protected", cards[0]!, "fixed", 100, 60, now);
+    const copy = { ...original, transcended: true };
+    const listings = getGuestMarket().listings.map(item =>
+      item.id === listing.id ? { ...item, copy, rarity: "transcendance" as const } : item
+    );
+    updateGuestState(state => ({ state: { ...state, market: { listings } }, result: undefined }));
+    settleGuestMarket(now);
+    expect(getGuestCollection()).toEqual([copy]);
+    expect(getGuestBalance()).toBe(500);
+    expect(getGuestMarket().listings.some(item => item.id === listing.id)).toBe(false);
+    settleGuestMarket(now);
+    expect(getGuestCollection()).toEqual([copy]);
+    expect(getGuestBalance()).toBe(500);
+  });
+
   it("buys once and preserves every copy and the exact balance", () => {
     const listing = getGuestMarket().listings.find((item) => item.kind === "fixed")!;
     buyGuestListing(listing.id, now);
@@ -272,7 +314,7 @@ describe("guest market", () => {
     ensureGuestAuctions(catalog, now);
     const auctions = getGuestMarket().listings.filter((item) => item.kind === "auction" && item.seller === "npc");
     expect(auctions).toHaveLength(6);
-    expect(new Set(auctions.map((item) => item.rarity))).toEqual(new Set(["rare", "epique", "legendaire", "mythique", "transcendance"]));
+    expect(new Set(auctions.map((item) => item.rarity))).toEqual(new Set(["rare", "epique", "legendaire", "mythique"]));
     expect(auctions.filter((item) => item.rarity !== "rare").every((item) => item.endAt! >= now + 30 * 60_000 && item.endAt! <= now + 24 * 3_600_000)).toBe(true);
     expect(JSON.parse(localStorage.getItem(MARKET_AUCTIONS_KEY)!).listings).toHaveLength(6);
     settleGuestMarket(now + 900_000);
@@ -380,30 +422,36 @@ describe("guest market", () => {
     expect(getGuestBalance()).toBe(800);
   });
 
-  it("keeps custom Transcendance offers at their true rarity and price", () => {
+  it("excludes Transcendance cards from the market", () => {
     localStorage.clear();
     const card = customTranscendanceAsCard(CUSTOM_TRANSCENDANCE_CARDS[0]!);
     initializeGuestMarket([card], now);
-    const listing = getGuestMarket().listings[0]!;
-    expect(listing.rarity).toBe("transcendance");
-    expect(listing.price).toBe(5000);
-    expect(() => buyGuestListing(listing.id, now)).toThrow("insuffisant");
+    ensureGuestAuctions([card], now);
+    expect(getGuestMarket().listings).toEqual([]);
     expect(getGuestCollection()).toEqual([]);
   });
 
-  it("updates old listing rarities without changing prices or awakened copies", () => {
+   it("updates old listing rarities without changing prices and protects awakened copies", () => {
     const nami: Card = { ...cards[0]!, id: "nami", name: "Nami" };
+
     addGuestCollectionCards([
       { userCardId: "base", card: nami },
       { userCardId: "awake", card: nami, transcended: true },
     ]);
+
     const base = listGuestCopy("base", nami, "fixed", 80, 2, now);
-    const awake = listGuestCopy("awake", nami, "fixed", 90, 2, now);
+
+    expect(() =>
+      listGuestCopy("awake", nami, "fixed", 90, 2, now)
+    ).toThrow(/Transcendance/);
+
     const listings = getGuestMarket().listings;
-    expect(listings.find((item) => item.id === base.id)).toMatchObject({ rarity: "mythique", price: 80 });
-    expect(listings.find((item) => item.id === awake.id)).toMatchObject({ rarity: "transcendance", price: 90 });
-    cancelGuestListing(awake.id, now + 1);
-    expect(getGuestCollection()[0]).toMatchObject({ id: "awake", transcended: true });
+
+    expect(listings.find((item) => item.id === base.id))
+      .toMatchObject({ rarity: "mythique", price: 80 });
+
+    expect(getGuestCollection().find((row) => row.id === "awake"))
+      .toMatchObject({ id: "awake", transcended: true });
   });
 
   it("reclassifies old Demon Slayer listings and restores their copies as Mythique", () => {
@@ -429,33 +477,60 @@ describe("guest market", () => {
     expect(getGuestCollection()).toContainEqual({ ...copy, customTranscendance: false });
   });
 
-  it("applies custom overrides to existing listings but not awakened copies", () => {
+    it("applies custom overrides to existing listings and protects awakened copies", () => {
     const card: Card = { ...cards[0]!, id: "test", name: "Test" };
+
     addGuestCollectionCards([
       { userCardId: "base", card },
       { userCardId: "awake", card, transcended: true },
     ]);
+
     const base = listGuestCopy("base", card, "fixed", 80, 2, now);
-    const awake = listGuestCopy("awake", card, "fixed", 90, 2, now);
+
+    expect(() =>
+      listGuestCopy("awake", card, "fixed", 90, 2, now)
+    ).toThrow(/Transcendance/);
+
     CUSTOM_RARITY["test"] = "mythique";
+
     try {
       const listings = getGuestMarket().listings;
-      expect(listings.find((item) => item.id === base.id)?.rarity).toBe("mythique");
-      expect(listings.find((item) => item.id === awake.id)?.rarity).toBe("transcendance");
+
+      expect(listings.find((item) => item.id === base.id))
+        .toMatchObject({ rarity: "mythique", price: 80 });
+
+      expect(getGuestCollection().find((row) => row.id === "awake"))
+        .toMatchObject({ id: "awake", transcended: true });
     } finally {
       delete CUSTOM_RARITY["test"];
     }
   });
 
-  it("applies global id overrides to existing listings without changing prices or awakened copies", () => {
+    it("applies global id overrides without changing prices and protects awakened copies", () => {
     const card: Card = { ...cards[0]!, id: "test-id", name: "Test" };
-    addGuestCollectionCards([{ userCardId: "base", card }, { userCardId: "awake", card, transcended: true }]);
+
+    addGuestCollectionCards([
+      { userCardId: "base", card },
+      { userCardId: "awake", card, transcended: true },
+    ]);
+
     const base = listGuestCopy("base", card, "fixed", 80, 2, now);
-    const awake = listGuestCopy("awake", card, "fixed", 90, 2, now);
+
+    expect(() =>
+      listGuestCopy("awake", card, "fixed", 90, 2, now)
+    ).toThrow(/Transcendance/);
+
     applyRemoteRarityOverrides({ "test-id": "mythique" });
-    expect(getGuestMarket().listings.find((item) => item.id === base.id)).toMatchObject({ rarity: "mythique", price: 80 });
-    expect(getGuestMarket().listings.find((item) => item.id === awake.id)?.rarity).toBe("transcendance");
-    applyRemoteRarityOverrides({});
+
+    try {
+      expect(getGuestMarket().listings.find((item) => item.id === base.id))
+        .toMatchObject({ rarity: "mythique", price: 80 });
+
+      expect(getGuestCollection().find((row) => row.id === "awake"))
+        .toMatchObject({ id: "awake", transcended: true });
+    } finally {
+      applyRemoteRarityOverrides({});
+    }
   });
 
   it("applies fixed id rarities to existing market listings without changing their price", () => {

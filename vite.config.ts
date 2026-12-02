@@ -1,3 +1,4 @@
+import { mergeConfig } from "vite";
 // @lovable.dev/vite-tanstack-config already includes the following — do NOT add them manually
 // or the app will break with duplicate plugins:
 //   - TanStack devtools (dev-only, first), tanstackStart, viteReact, tailwindcss, tsConfigPaths,
@@ -8,11 +9,83 @@
 // hosting already compresses at the edge.
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { defineConfig as defineViteConfig, type Plugin } from "vite";
 
-export default defineConfig({
+const lovableConfig = defineConfig({
+  vite: {
+    resolve: {
+      tsconfigPaths: true,
+    },
+  },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
   },
 });
+
+// Vite 8 resolves TypeScript paths natively.
+// Keep all Lovable plugins except the redundant path resolver.
+// Remove the redundant legacy option without changing Nitro chunking.
+const nitroOutputCompatibility: Plugin = {
+  name: "zenkai-nitro-output-compatibility",
+  apply: "build",
+  enforce: "post",
+  configEnvironment: {
+    order: "post",
+    handler(name, config) {
+      if (name !== "nitro") return;
+
+      for (const options of [
+        config.build?.rolldownOptions,
+        config.build?.rollupOptions,
+      ]) {
+        const outputs = Array.isArray(options?.output)
+          ? options.output
+          : [options?.output];
+
+        for (const output of outputs) {
+          if (
+            output &&
+            "codeSplitting" in output &&
+            output.codeSplitting !== undefined &&
+            output.inlineDynamicImports === false
+          ) {
+            delete output.inlineDynamicImports;
+          }
+        }
+      }
+    },
+  },
+};
+
+const baseConfig = defineViteConfig(async (env) => {
+  const config = await (
+    typeof lovableConfig === "function"
+      ? lovableConfig(env)
+      : lovableConfig
+  );
+
+  return {
+    ...config,
+    plugins: [...(config.plugins ?? []), nitroOutputCompatibility].filter(
+      (plugin) =>
+        !(
+          plugin &&
+          typeof plugin === "object" &&
+          "name" in plugin &&
+          plugin.name === "vite-tsconfig-paths"
+        ),
+    ),
+  };
+});
+
+export default defineViteConfig(async (env) =>
+  mergeConfig(await baseConfig(env), {
+    environments: { client: { build: { rolldownOptions: {
+      output: { codeSplitting: { groups: [
+        { name: "zod", test: /node_modules\/zod\// }
+      ] } }
+    } } } }
+  })
+);

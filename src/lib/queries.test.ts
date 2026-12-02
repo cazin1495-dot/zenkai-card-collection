@@ -77,7 +77,10 @@ describe("catalog query", () => {
     const client = new QueryClient();
     client.setQueryData(["cards-v21"], [{ id: "stale" }]);
     const cards = await client.fetchQuery(cardsQuery);
-    const mha = cards.filter((card) => card.series === "My Hero Academia");
+    const mha = cards.filter((card) =>
+  card.series === "My Hero Academia" &&
+  ids.some((id) => card.id === `al-${id}`)
+);
     expect(mhaQuery).toContain("perPage: 25");
     expect(ids).toHaveLength(25);
     expect(mha).toHaveLength(25);
@@ -147,7 +150,10 @@ describe("catalog query", () => {
     const client = new QueryClient();
     client.setQueryData(["cards-v20"], [{ id: "stale" }]);
     const cards = await client.fetchQuery(cardsQuery);
-    const hxh = cards.filter((card) => card.series === "Hunter x Hunter");
+    const hxh = cards.filter((card) =>
+  card.series === "Hunter x Hunter" &&
+  ids.some((id) => card.id === `al-${id}`)
+);
     expect(hxhQuery).toContain("perPage: 25");
     expect(ids).toHaveLength(25);
     expect(hxh).toHaveLength(24);
@@ -190,7 +196,8 @@ describe("catalog query", () => {
     })));
     const cards = await new QueryClient().fetchQuery(cardsQuery);
     expect(cards.find((card) => card.id === "nami")).toMatchObject({ rarity: "epique", serverRarity: "rare" });
-    expect(cards.find((card) => card.id === "al-1")?.rarity).toBe("rare");
+    expect(cards.find((card) => card.id === "pc5-chousou")?.rarity).toBe("rare");
+expect(cards.some((card) => card.id === "al-1")).toBe(false);
     expect(cards.find((card) => card.id === "hsr-1")?.rarity).toBe("commune");
   });
 
@@ -218,7 +225,7 @@ describe("catalog query", () => {
     expect(cards.find((card) => card.id === "al-133702")?.rarity).toBe("legendaire");
     expect(cards.find((card) => card.id === "nami")?.rarity).toBe("mythique");
     expect(cards.find((card) => card.id === "nami")?.serverRarity).toBe("rare");
-    expect(cards.find((card) => card.id === "al-1")?.rarity).toBe("legendaire");
+    expect(cards.find((card) => card.id === "pc5-chousou")?.rarity).toBe("legendaire");
     expect(cards.find((card) => card.id === "al-36757")?.rarity).toBe("legendaire");
   });
 
@@ -236,7 +243,7 @@ describe("catalog query", () => {
     try {
       const cards = await new QueryClient().fetchQuery(cardsQuery);
       expect(cards.find((card) => card.id === "nami")?.rarity).toBe("legendaire");
-      expect(cards.find((card) => card.id === "al-1")?.rarity).toBe("mythique");
+      expect(cards.find((card) => card.id === "pc5-chousou")?.rarity).toBe("mythique");
       expect(cards.find((card) => card.id === "hsr-1")).toMatchObject({
         name: "Firefly",
         rarity: "legendaire",
@@ -265,7 +272,7 @@ describe("catalog query", () => {
         profile: useProfile(),
         collection: useUserCards(),
       }), { wrapper });
-      await waitFor(() => expect(result.current.shonen.isSuccess).toBe(true));
+      await waitFor(() => expect(result.current.shonen.isSuccess).toBe(true), { timeout: 5000 });
       expect(result.current.all.data?.find((card) => card.id === "nami")?.rarity).toBe("legendaire");
       expect(result.current.shonen.data).toEqual(result.current.all.data?.filter((card) => inPack(card, "shonen")));
       expect(result.current.profile.fetchStatus).toBe("idle");

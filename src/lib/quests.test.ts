@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getGuestBalance, PLAYER_XP_KEY, updateGuestState } from "./guest-collection";
-import { claimAlbum, claimAllQuests, claimDailyLogin, claimQuest, DAILY_LOGIN_KEY, DAILY_LOGIN_REWARDS, getDailyLogin, getQuestState, observeQuestCollection, recordBoosterOpen, recordQuestActivity } from "./quests";
+import { claimAlbum, claimAllQuests, claimDailyLogin, claimQuest, DAILY_LOGIN_KEY, DAILY_LOGIN_REWARDS, getDailyLogin, getQuestState, getQuests, observeQuestCollection, recordBoosterOpen, recordQuestActivity } from "./quests";
 import { addXp, getPlayerXp, levelProgress } from "./level";
 import type { Card } from "./cards";
 
@@ -14,16 +14,34 @@ describe("local quests and albums", () => {
   it("tracks daily actions, claims atomically once, and resets at local midnight", () => {
     recordQuestActivity(null, "boosters", 3);
     expect(() => claimQuest(null, "open10")).toThrow();
-    expect(claimQuest(null, "open3")).toBe(120);
-    expect(getGuestBalance()).toBe(620);
+        expect(claimQuest(null, "open3")).toBe(100);
+    expect(getGuestBalance()).toBe(600);
     expect(() => claimQuest(null, "open3")).toThrow();
     vi.setSystemTime(new Date(2026, 0, 2, 0));
     expect(getQuestState(null).boosters).toBe(0);
     recordQuestActivity(null, "boosters", 10);
     expect(claimQuest(null, "open3")).toBe(120);
-    expect(claimQuest(null, "open10")).toBe(350);
-    expect(getGuestBalance()).toBe(1090);
+    expect(claimQuest(null, "open10")).toBe(220);
+    expect(getGuestBalance()).toBe(940);
   });
+  it("rotates recycling missions across three consecutive days", () => {
+    const targets: number[] = [];
+    const rewards: number[] = [];
+    const xp: number[] = [];
+
+    for (let day = 1; day <= 3; day++) {
+      vi.setSystemTime(new Date(2026, 0, day, 12));
+      const quest = getQuests().find((q) => q.id === "recycle5")!;
+      targets.push(quest.target);
+      rewards.push(quest.reward);
+      xp.push(quest.xp);
+    }
+
+    expect(targets).toEqual([5, 2, 3]);
+    expect(rewards).toEqual([150, 100, 125]);
+    expect(xp).toEqual([75, 45, 60]);
+  });
+
 
   it("retains achievement milestones and separates accounts and local collection", () => {
     const copies = Array.from({ length: 25 }, (_, i) => ({ card_id: i ? `id-${i}` : card.id, transcended: i === 1 }));
@@ -63,8 +81,8 @@ describe("local quests and albums", () => {
     claimQuest(null, "open3");
     const before = getGuestBalance();
     const result = claimAllQuests([null, "alice", null]);
-    expect(result).toEqual({ count: 3, zen: 920, xp: 250 });
-    expect(getGuestBalance()).toBe(before + 920);
+        expect(result).toEqual({ count: 3, zen: 760, xp: 220 });
+    expect(getGuestBalance()).toBe(before + 760);
     expect(getQuestState(null).dailyClaimed).toEqual(["open3", "open10"]);
     expect(getQuestState("alice").dailyClaimed).toEqual(["open3", "open10"]);
     expect(claimAllQuests([null, "alice"])).toEqual({ count: 0, zen: 0, xp: 0 });
@@ -83,7 +101,7 @@ describe("local quests and albums", () => {
     recordBoosterOpen(null, 10, ["old"], ["old", "new", "new", "new2"]);
     expect(getPlayerXp()).toBe(330);
     expect(localStorage.getItem(PLAYER_XP_KEY)).toBe("330");
-    expect(levelProgress(getPlayerXp())).toEqual({ level: 1, progress: 330 });
+    expect(levelProgress(getPlayerXp())).toEqual({ level: 1, progress: 330, required: 600 });
     expect(getGuestBalance()).toBe(500);
     recordBoosterOpen(null, 1, [], ["new", "new2"]);
     expect(getPlayerXp()).toBe(355);
@@ -95,18 +113,18 @@ describe("local quests and albums", () => {
     window.addEventListener("zenkai:level-up", listener);
     recordQuestActivity(null, "boosters", 24);
     expect(getGuestBalance()).toBe(600);
-    expect(claimQuest(null, "open10")).toBe(350);
-    expect(getPlayerXp()).toBe(700);
-    expect(getGuestBalance()).toBe(950);
+       expect(claimQuest(null, "open10")).toBe(280);
+    expect(getPlayerXp()).toBe(690);
+    expect(getGuestBalance()).toBe(880);
     expect(listener).toHaveBeenCalledOnce();
     expect(listener.mock.calls[0]?.[0].detail).toEqual({ from: 1, to: 2 });
     window.removeEventListener("zenkai:level-up", listener);
   });
 
   it("credits each level bonus when a gain crosses multiple thresholds", () => {
-    updateGuestState((state) => ({ state: addXp(state, 1200), result: undefined }));
-    expect(getPlayerXp()).toBe(1200);
-    expect(levelProgress(getPlayerXp())).toEqual({ level: 3, progress: 0 });
+        updateGuestState((state) => ({ state: addXp(state, 1450), result: undefined }));
+    expect(getPlayerXp()).toBe(1450);
+    expect(levelProgress(getPlayerXp())).toEqual({ level: 3, progress: 0, required: 1150 });
     expect(getGuestBalance()).toBe(700);
   });
 

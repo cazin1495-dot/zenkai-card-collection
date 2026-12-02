@@ -1,6 +1,9 @@
-import { useState } from "react";
-import { Crown, Zap } from "lucide-react";
+import { SUBSCRIPTION_TIERS, type SubscriptionTier } from "@/lib/subscription-tiers";
+import { lazy, Suspense, useState } from "react";
+import { Crown, Zap, Shield, Gem } from "lucide-react";
 import { toast } from "sonner";
+import { notifyGameSuccess } from "@/lib/game-notify";
+import { notificationScope } from "@/lib/notifications";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,13 +15,26 @@ import {
 } from "@/components/ui/dialog";
 import { useAuth } from "@/hooks/use-auth";
 import { useZenkaiPlus } from "@/hooks/use-zenkai-plus";
-import { PLUS_AVATARS, plusAvatarImage, setPlus } from "@/lib/subscription";
+import { setPlus } from "@/lib/subscription";
 import type { Card } from "@/lib/cards";
 
-export function PlusBadge() {
+const ZenkaiPlusContent = lazy(() => import("./ZenkaiPlusContent"));
+
+export function PlusBadge({ tier = "plus" }: { tier?: SubscriptionTier }) {
+  if (tier === "free") return null;
+
+  const styles = {
+    plus: "border-sky-400/50 bg-sky-400/10 text-sky-400",
+    premium: "border-violet-400/50 bg-violet-400/10 text-violet-400",
+    ultimate: "border-amber-400/60 bg-amber-400/10 text-amber-300 shadow-[0_0_10px_rgba(251,191,36,0.5)] motion-safe:animate-pulse",
+  };
+
+  const Icon = tier === "ultimate" ? Crown : tier === "premium" ? Gem : Shield;
+  const label = tier === "plus" ? "ZENKAI+" : tier.toUpperCase();
+
   return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-amber-400/50 bg-amber-400/10 px-1.5 py-0.5 text-[9px] font-black text-amber-400">
-      <Crown className="size-3" /> ZENKAI+
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[9px] font-black ${styles[tier]}`}>
+      <Icon className="size-3" /> {label}
     </span>
   );
 }
@@ -57,11 +73,18 @@ export function ZenkaiPlus({ cards = [] }: { cards?: readonly Card[] }) {
   const [open, setOpen] = useState(false);
   const userId = session?.user.id ?? null;
 
-  function update(update: { active?: boolean; avatar?: string }) {
+  function update(update: { active?: boolean; avatar?: string; tier?: SubscriptionTier }) {
     try {
       const welcome = setPlus(userId, guest, update);
-      if (update.active !== undefined) {
-        toast.success(
+      if (update.tier !== undefined) {
+        const label = update.tier === "free"
+          ? "Abonnement désactivé"
+          : `${SUBSCRIPTION_TIERS[update.tier].name} activé`;
+        notifyGameSuccess(notificationScope(userId, guest), "plus",
+          welcome > 0 ? `${label} · +${welcome} Zen invités.` : label
+        );
+      } else if (update.active !== undefined) {
+        notifyGameSuccess(notificationScope(session?.user.id ?? null, guest), "plus",
           welcome > 0
             ? `Zenkai+ test activé · +${welcome} Zen invités.`
             : `Zenkai+ test ${update.active ? "activé" : "désactivé"}.`,
@@ -85,62 +108,17 @@ export function ZenkaiPlus({ cards = [] }: { cards?: readonly Card[] }) {
           <Crown className="size-4" /> Zenkai+
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl border-primary/40 bg-surface">
-        <DialogHeader>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl rounded-2xl border-primary/40 bg-surface max-sm:max-h-[88dvh] max-sm:w-[96vw] max-sm:gap-3 max-sm:p-3">
+        <DialogHeader className="max-sm:pr-7 max-sm:text-left">
           <DialogTitle className="text-xl text-primary">Zenkai+</DialogTitle>
           <DialogDescription>
-            3,99 € / mois · sans engagement. Offre indicative : mode test gratuit, sans paiement ni
-            abonnement réel.
+            Choisis ton palier et personnalise ton expérience Zenkai.
+            Mode test gratuit, sans paiement ni abonnement réel.
           </DialogDescription>
         </DialogHeader>
-        <ul className="space-y-2 text-sm text-muted-foreground">
-          <li>Stock de 20 boosters : indisponible dans cette démonstration.</li>
-          <li>+300 Zen à la première activation : uniquement pour la collection invitée locale.</li>
-          <li>+20 % de Zen au recyclage de la collection locale.</li>
-          <li>Badge, cadre et avatars exclusifs : visibles uniquement sur cet appareil.</li>
-        </ul>
-        <p className="text-xs text-muted-foreground">
-          Aucun effet sur le compte connecté, le stock serveur, la régénération ou la pity.
-        </p>
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            État Zenkai+ indisponible : vérifie le stockage local.
-          </p>
-        )}
-        {!session && !guest && (
-          <p className="text-sm text-muted-foreground">
-            Connecte-toi ou utilise le mode invité pour tester.
-          </p>
-        )}
-        <Button
-          variant="hero"
-          disabled={(!session && !guest) || !state || error}
-          onClick={() => update({ active: !state?.active })}
-        >
-          {state?.active ? "Désactiver Zenkai+" : "Activer Zenkai+ (Mode Test)"}
-        </Button>
-        <div>
-          <h3 className="mb-3 text-sm font-bold">Avatars exclusifs Zenkai+</h3>
-          <div className="grid grid-cols-3 gap-3">
-            {PLUS_AVATARS.map((avatar) => (
-              <button
-                key={avatar.id}
-                type="button"
-                disabled={!state?.active || error}
-                onClick={() => update({ avatar: avatar.id })}
-                aria-pressed={state?.avatar === avatar.id}
-                className="rounded-xl border border-border p-2 text-center disabled:opacity-50 aria-pressed:border-primary"
-              >
-                {plusAvatarImage(avatar.id, cards) ? (
-                  <img loading="lazy" decoding="async" src={plusAvatarImage(avatar.id, cards)} alt="" className="aspect-square w-full rounded-lg object-cover" />
-                ) : (
-                  <span className="grid aspect-square w-full place-items-center rounded-lg bg-muted text-xs text-muted-foreground">Portrait indisponible</span>
-                )}
-                <span className="mt-1 block text-xs">{avatar.name}</span>
-              </button>
-            ))}
-          </div>
-        </div>
+        {open && <Suspense fallback={<p>Chargement de Zenkai+…</p>}>
+          <ZenkaiPlusContent connected={!!session} guest={guest} cards={cards} update={update} state={state} error={error} />
+        </Suspense>}
       </DialogContent>
     </Dialog>
   );

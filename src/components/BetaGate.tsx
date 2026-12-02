@@ -1,32 +1,24 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
-import { signInWithGoogle } from "@/lib/auth";
-import { betaCountdown, betaEnded, claimBetaAccess, hasBetaAccess, wipeBetaProgress } from "@/lib/beta";
+import { signInWithGoogle, isDevelopmentAccess } from "@/lib/auth";
+import { betaCountdown, betaEnded, claimBetaAccess, hasBetaAccess } from "@/lib/beta";
 
 export function BetaGate({ children }: { children: ReactNode }) {
   const { session, ready } = useAuth();
   const client = useQueryClient();
-  const [effectiveNow, setNow] = useState<number | null>(() => Date.now());
-  const [access, setAccess] = useState(() => { try { return hasBetaAccess(); } catch { return false; } });
-  const [creator, setCreator] = useState(() => {
-    try {
-      const host = window.location.hostname;
-      if (host.includes("localhost") || host.includes("127.0.0.1") || host.includes("github.dev") || host.includes("id-preview--")) return true;
-      return localStorage.getItem("zenkai_creator_bypass") === "1";
-    } catch {
-      return false;
-    }
-  });
+  const [effectiveNow, setNow] = useState<number | null>(null);
+  const [access, setAccess] = useState(false);
+    const [creator, setCreator] = useState(false);
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [googleLoading, setGoogleLoading] = useState(false);
   const [closed, setClosed] = useState(false);
   const [retry, setRetry] = useState(0);
-  const clicks = useRef(0);
+
   const expired = effectiveNow !== null && betaEnded(effectiveNow);
 
   useEffect(() => {
@@ -35,6 +27,7 @@ export function BetaGate({ children }: { children: ReactNode }) {
       try { setAccess(hasBetaAccess()); }
       catch { setError("Stockage local indisponible. Autorise son utilisation et réessaie."); }
     };
+    setCreator(isDevelopmentAccess());
     refresh();
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     window.addEventListener("storage", refresh);
@@ -46,13 +39,12 @@ export function BetaGate({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  useEffect(() => {
+   useEffect(() => {
     if (!expired || !ready || creator) return;
     let active = true;
     setClosed(false);
     async function closeBeta() {
       try {
-        wipeBetaProgress();
         await client.cancelQueries();
         client.clear();
         if (session) {
@@ -68,14 +60,6 @@ export function BetaGate({ children }: { children: ReactNode }) {
     return () => { active = false; };
   }, [expired, ready, creator, session, client, retry]);
 
-  function unlockCreator() {
-    try { localStorage.setItem("zenkai_acces_createur", "1"); } catch {}
-    setClosed(false);
-    try { localStorage.setItem("zenkai_creator_bypass", "1"); } catch {}
-    setClosed(false);
-    clicks.current++;
-    if (clicks.current >= 5) { setCreator(true); setError(""); }
-  }
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -103,10 +87,10 @@ export function BetaGate({ children }: { children: ReactNode }) {
   if (!creator && expired) return (
     <div className="grid min-h-screen place-items-center px-4 py-8 text-center">
       <div className="max-w-xl rounded-3xl border border-amber-400/40 bg-gradient-to-br from-violet-950 to-black p-6 sm:p-10">
-        <button type="button" onClick={unlockCreator} className="font-display text-3xl font-black text-amber-300">ZENKAI</button>
-        {closed ? <p className="mt-6">La Bêta Test d'une semaine est terminée ! Les données locales de test de cet appareil ont été remises à zéro. Rendez-vous très bientôt pour le lancement officiel de Zenkai !</p>
-          : <p className="mt-6">{error ? "La clôture locale n'a pas pu être terminée." : "Clôture de la bêta et nettoyage local en cours…"}</p>}
-        <p className="mt-4 text-sm text-amber-200">La remise à zéro des données des comptes en ligne reste à effectuer côté serveur.</p>
+               <div className="font-display text-3xl font-black text-amber-300">ZENKAI</div>
+               {closed ? <p className="mt-6">La Bêta Test de Zenkai est terminée ! Le jeu est actuellement en développement. Ta progression de test est conservée jusqu'au lancement officiel.</p>
+          : <p className="mt-6">{error ? "La fermeture de la session n'a pas pu être terminée." : "Fermeture de la bêta en cours…"}</p>}
+        <p className="mt-4 text-sm text-amber-200">La réinitialisation de la progression Bêta aura lieu lors du lancement officiel de Zenkai.</p>
         {error && <><p role="alert" className="mt-4 text-sm text-destructive">{error}</p><Button className="mt-3" onClick={() => setRetry((value) => value + 1)}>Réessayer</Button></>}
       </div>
     </div>
@@ -121,7 +105,7 @@ export function BetaGate({ children }: { children: ReactNode }) {
     {access || creator ? children : (
       <div className="grid min-h-[70dvh] place-items-center px-4 py-8 transform-gpu will-change-transform">
         <div className="w-full max-w-md rounded-3xl border border-amber-400/40 bg-[#120d24] p-6 text-center shadow-lg transform-gpu sm:p-8">
-          <button type="button" onClick={unlockCreator} className="font-display text-3xl font-black text-amber-300">ZENKAI</button>
+                    <div className="font-display text-3xl font-black text-amber-300">ZENKAI</div>
           <h1 className="mt-5 text-xl font-bold">Bêta Test Ouverte · 1 semaine</h1>
           <p className="mt-2 text-sm text-muted-foreground">Entre ton code d'accès pour commencer.</p>
           <form onSubmit={submit} className="mt-5 grid gap-3">

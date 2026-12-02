@@ -51,7 +51,7 @@ it("règle les enchères sur tout le site et remplit la salle après échéance"
   addGuestCollectionCards([{ userCardId: "copy", card: cards[0]! }]);
   listGuestCopy("copy", cards[0]!, "auction", 80, 60, now);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  client.setQueryData(["auction-effects-cards"], cards);
+  client.setQueryData(["auction-effects-cards"], [...cards, { ...cards[0]!, id: "epic", name: "Gamma", rarity: "epique" }]);
   render(
     <QueryClientProvider client={client}>
       <AuctionEffects />

@@ -1239,7 +1239,7 @@ body:has(.transcendence-slam-overlay) > header {
 }
 /* Full-art finish: the frame stays on the edge. */
 .reverse-card { background: var(--surface); box-shadow: var(--shadow-reverse-card); }
-.booster-preview-cards *,
+.booster-preview-cards *:not(.transcendance-sparkle-light),
 .booster-preview-cards *::before,
 .booster-preview-cards *::after {
   animation: none !important;
@@ -1616,4 +1616,458 @@ html, body {
 }
 button, a, input, select {
   touch-action: manipulation;
+}
+
+/* Zenkai Ultimate — Bannières exclusives */
+.ultimate-profile-banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-size: 220% 220%;
+  animation: ultimate-banner-flow 9s ease-in-out infinite;
+}
+
+.ultimate-profile-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 25%,
+    rgba(251, 191, 36, 0.18) 45%,
+    rgba(216, 180, 254, 0.15) 55%,
+    transparent 75%
+  );
+  transform: translateX(-100%);
+  animation: ultimate-banner-shine 6s ease-in-out infinite;
+}
+
+@keyframes ultimate-banner-flow {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+@keyframes ultimate-banner-shine {
+  0%, 15% { transform: translateX(-100%); }
+  75%, 100% { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ultimate-profile-banner,
+  .ultimate-profile-banner::before {
+    animation: none;
+  }
+}
+
+/* Zenkai Ultimate — Éveil Céleste */
+.celestial-energy {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.celestial-halo {
+  position: absolute;
+  inset: -45px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse,
+    rgba(251,191,36,.26),
+    rgba(168,85,247,.22) 50%,
+    transparent 75%
+  );
+  animation: celestial-charge 1.8s ease-in-out infinite alternate;
+}
+
+.celestial-ring {
+  position: absolute;
+  inset: -18px;
+  border: 2px solid rgba(250,204,21,.65);
+  border-radius: 50%;
+  box-shadow: 0 0 20px rgba(251,191,36,.45);
+  animation: celestial-orbit 3s linear infinite;
+}
+
+.celestial-ring-secondary {
+  inset: -32px;
+  border-color: rgba(192,132,252,.65);
+  box-shadow: 0 0 22px rgba(168,85,247,.5);
+  animation-direction: reverse;
+  animation-duration: 4s;
+}
+
+.celestial-particle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #fde68a;
+  box-shadow: 0 0 9px 2px #fbbf24;
+  animation: celestial-particle-flow 1.6s ease-in infinite;
+  animation-delay: var(--particle-delay);
+  opacity: 0;
+}
+
+.celestial-particle:nth-child(even) {
+  background: #e9d5ff;
+  box-shadow: 0 0 10px 2px #a855f7;
+}
+
+.celestial-burst {
+  position: absolute;
+  top: 15%;
+  left: 50%;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255,244,190,.85),
+    rgba(251,191,36,.45) 25%,
+    rgba(168,85,247,.3) 50%,
+    transparent 72%
+  );
+  animation: celestial-explosion 650ms ease-out forwards;
+}
+
+@keyframes celestial-charge {
+  from { transform: scale(.85); opacity: .4; }
+  to { transform: scale(1.15); opacity: .9; }
+}
+
+@keyframes celestial-orbit {
+  from { transform: rotate(0deg) scaleX(.8); }
+  to { transform: rotate(360deg) scaleX(.8); }
+}
+
+@keyframes celestial-particle-flow {
+  0% {
+    transform: translate(var(--particle-x), var(--particle-y));
+    opacity: 0;
+  }
+  25% { opacity: 1; }
+  100% { transform: translate(0,0); opacity: 0; }
+}
+
+@keyframes celestial-explosion {
+  from { transform: translate(-50%,-50%) scale(.15); opacity: .9; }
+  to { transform: translate(-50%,-50%) scale(2); opacity: 0; }
+}
+
+[data-celestial="true"][data-state="tearing"] .celestial-particle {
+  animation: none;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .celestial-energy * { animation: none !important; }
+  .celestial-particle,
+  .celestial-burst { display: none; }
+}
+
+/* Libération d'aura */
+.pack-opening-scene[data-state="opening"] .pack-body,
+.pack-opening-scene[data-state="tearing"] .pack-body {
+  isolation: isolate;
+}
+
+.pack-aura-canvas {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(440px, 94vw);
+  height: auto;
+  max-width: none;
+  aspect-ratio: 440 / 480;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.pack-aura-back {
+  z-index: -1;
+}
+
+.pack-aura-front {
+  z-index: 12;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pack-aura-front {
+    display: none;
+  }
+}
+
+/* Zenkai realistic foil */
+
+.pack-opening-scene:not([data-state="idle"]) .pack-art-css::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    linear-gradient(
+      112deg,
+      transparent 22%,
+      rgba(185, 218, 255, .06) 37%,
+      rgba(240, 250, 255, .30) 48%,
+      rgba(255, 255, 255, .12) 53%,
+      transparent 67%
+    );
+  background-size: 250% 100%;
+  mix-blend-mode: screen;
+  animation: zenkai-foil-sweep 2.8s ease-in-out infinite;
+}
+
+.pack-opening-scene:not([data-state="idle"]) .pack-art-css::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    rgba(190, 225, 255, .24),
+    transparent 8%,
+    transparent 91%,
+    rgba(165, 212, 255, .22)
+  );
+  mix-blend-mode: screen;
+}
+
+.pack-opening-scene[data-celestial="true"] .pack-art-css::after {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 213, 115, .40),
+    transparent 10%,
+    transparent 90%,
+    rgba(200, 145, 255, .35)
+  );
+}
+
+.pack-opening-scene[data-state="opening"] .pack-art-css {
+  transform-origin: center;
+  animation: zenkai-foil-tension 1.8s ease-in-out infinite;
+}
+
+.pack-opening-scene[data-state="tearing"] .pack-cap-peel {
+  transform-origin: 70% 15%;
+  animation: zenkai-foil-cap 650ms
+    cubic-bezier(.16,.65,.3,1) 35ms both;
+}
+
+.pack-opening-scene[data-state="tearing"] .pack-sleeve {
+  animation: zenkai-foil-sleeve 850ms
+    cubic-bezier(.4,.1,.8,1) 450ms both;
+}
+
+.pack-opening-scene[data-state="tearing"] .pack-first-card {
+  animation: zenkai-foil-extract 850ms
+    cubic-bezier(.16,.8,.25,1) 650ms both;
+}
+
+.pack-opening-scene[data-state="tearing"] .pack-seal-light {
+  animation-duration: 280ms;
+}
+
+.pack-opening-scene[data-state="tearing"] .pack-tear-flash {
+  animation-delay: 80ms;
+  animation-duration: 380ms;
+}
+
+.pack-opening-scene[data-state="tearing"] .pack-seam-spark {
+  animation-duration: 420ms;
+}
+
+.pack-foil-debris {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--tear-position);
+  z-index: 11;
+  pointer-events: none;
+}
+
+.pack-foil-fragment {
+  position: absolute;
+  width: 7px;
+  height: 5px;
+  opacity: 0;
+  background: linear-gradient(
+    125deg,
+    #25364a,
+    #b7c8dd 35%,
+    #f5faff 48%,
+    #65768c 65%,
+    #c4d9ee
+  );
+  clip-path: polygon(0 0, 100% 20%, 73% 100%, 14% 66%);
+  animation: zenkai-foil-fragment 750ms ease-out
+    var(--foil-delay) both;
+}
+
+.pack-foil-fragment:nth-child(3n) {
+  width: 4px;
+  height: 9px;
+}
+
+@keyframes zenkai-foil-sweep {
+  from { background-position: 140% 0; }
+  to { background-position: -60% 0; }
+}
+
+@keyframes zenkai-foil-tension {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.025, .985); }
+}
+
+@keyframes zenkai-foil-cap {
+  0% { transform: none; opacity: 1; }
+  20% {
+    transform: translate(15px, -15px) rotate(9deg);
+    opacity: 1;
+  }
+  65% {
+    transform: translate(95px, -95px)
+      rotate(55deg) rotateY(35deg);
+    opacity: .95;
+  }
+  100% {
+    transform: translate(155px, -40px)
+      rotate(110deg) rotateY(75deg);
+    opacity: 0;
+  }
+}
+
+@keyframes zenkai-foil-sleeve {
+  0% { transform: none; opacity: 1; }
+  30% {
+    transform: translateY(12px) rotate(-2deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-20px, 190px) rotate(-15deg);
+    opacity: 0;
+  }
+}
+
+@keyframes zenkai-foil-extract {
+  0% {
+    transform: translateY(30px) scale(.83) rotateY(20deg);
+    opacity: 0;
+  }
+  20% { opacity: 1; }
+  75% {
+    transform: translateY(-18px) scale(.98) rotateY(-5deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0) scale(.94) rotateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes zenkai-foil-fragment {
+  0% { transform: none; opacity: 1; }
+  55% {
+    transform: translate(
+      calc(var(--foil-x) * .65),
+      var(--foil-y)
+    ) rotate(calc(var(--foil-spin) * .6));
+    opacity: .9;
+  }
+  100% {
+    transform: translate(var(--foil-x), 95px)
+      rotate(var(--foil-spin)) scale(.45);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pack-opening-scene[data-state] .pack-art-css,
+  .pack-opening-scene[data-state] .pack-art-css::before,
+  .pack-opening-scene[data-state] .pack-cap-peel,
+  .pack-opening-scene[data-state] .pack-sleeve,
+  .pack-opening-scene[data-state] .pack-first-card {
+    animation: none;
+  }
+  .pack-opening-scene[data-state="tearing"] .pack-first-card {
+    opacity: 1;
+    transform: none;
+  }
+  .pack-foil-debris { display: none; }
+}
+
+/* Persistent opening energy */
+
+.opening-live-aura {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  pointer-events: none;
+}
+
+.opening-live-aura .pack-aura-canvas {
+  width: min(520px, 96vw);
+  opacity: .85;
+}
+
+.opening-live-aura .pack-aura-back {
+  z-index: 0;
+}
+
+.opening-live-aura .pack-aura-front {
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opening-live-aura .pack-aura-front {
+    display: none;
+  }
+}
+
+/* Cinematic opening transition */
+
+@media (prefers-reduced-motion: no-preference) {
+  .pack-opening-scene[data-state="tearing"] .pack-aura-canvas,
+  .pack-opening-scene[data-state="tearing"] .celestial-energy,
+  .opening-afterglow[data-stage="tearing"] {
+    animation: zenkai-opening-fade 500ms ease-in-out 1500ms both;
+  }
+
+  .pack-opening-scene[data-state="tearing"] .pack-dynamic-aura {
+    animation: pack-tear-aura 1100ms ease-out both,
+      zenkai-opening-fade 500ms ease-in-out 1500ms forwards;
+  }
+}
+
+@keyframes zenkai-opening-fade {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+
+/* Mobile opening viewport */
+@media (max-width: 767px) {
+  .booster-hub .opening-stage.fixed {
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-top: max(1rem, env(safe-area-inset-top));
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+}
+
+
+/* Duo rarity - static emerald presentation */
+:root {
+  --opening-duo: #10b981;
 }
