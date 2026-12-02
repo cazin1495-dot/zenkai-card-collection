@@ -40,7 +40,7 @@ export const DUO_CARDS: Card[] = [
     sort_order: 100003,
     category: "shonen",
     pack_ids: ["duo"],
-    image_url: "/gojo%20et%20sukuna.png",
+    image_url: "/gojo%20et%20sukuna.webp",
   },
 ];
 

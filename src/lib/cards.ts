@@ -684,14 +684,14 @@ export const PACK_ARTWORK_BY_PACK: Record<PackId, string> = {
   shonen: PACK_ARTWORK, seinen: "/pack-seinen-aligned.png", shojo: "/pack-shojo-aligned.png",
   sport: "/pack-sport-aligned.png", antagoniste: "/pack-antagoniste-aligned.png",
   protagoniste: "/pack-protagoniste.png", zenkai: PACK_ARTWORK,
-  duo: "/pack%20duo.png",
+  duo: "/pack%20duo.webp",
 };
 export const CARD_BACK_BY_PACK: Record<PackId, string> = {
   shonen: "/image_39f4fe98.jpg", seinen: "/card-back-seinen.png",
   shojo: "/card-back-shojo.png", sport: "/carte%20sport.jpg",
   antagoniste: "/card-back-antagoniste.png", protagoniste: "/card-back-protagoniste.png",
   zenkai: "/image_39f4fe98.jpg",
-  duo: "/carte%20duo.png",
+  duo: "/carte%20duo.webp",
 };
 
 export function getPackCardBack(packId: PackId): string {

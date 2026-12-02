@@ -389,7 +389,7 @@ describe("Duo pack catalogue", () => {
   });
 
   it("uses the exclusive Duo card back", () => {
-    expect(getPackCardBack("duo")).toBe("/carte%20duo.png");
+    expect(getPackCardBack("duo")).toBe("/carte%20duo.webp");
   });
 });
 

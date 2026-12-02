@@ -668,7 +668,7 @@ localDraw = sortBoosterCardsByRarity(
                 {pack === "duo" ? (
                   <div className="mt-5 space-y-4 rounded-xl border border-cyan-400/30 bg-cyan-400/5 p-4 text-center">
                     <img
-                      src="/carte%20duo.png"
+                      src="/carte%20duo.webp"
                       alt="Dos exclusif des cartes Duo"
                       className="mx-auto w-28 rounded-xl shadow-lg shadow-cyan-400/20"
                     />
@@ -762,7 +762,7 @@ localDraw = sortBoosterCardsByRarity(
                   {pack === "duo" ? (
                     <div className="space-y-4 text-center">
                       <img
-                        src="/pack%20duo.png"
+                        src="/pack%20duo.webp"
                         alt="Pack Duo"
                         className="mx-auto w-40 rounded-xl"
                       />
