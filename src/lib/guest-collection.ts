@@ -1,3 +1,6 @@
+import { canUseSubscriptionAvatar } from "./subscription-avatars";
+import { FREE_STOCK_CAP, isSubscriptionStockCap, getSubscriptionStockCap } from "./subscription-tiers";
+import { SUBSCRIPTION_TIERS, resolveSubscriptionTier, resolveWelcomeZen, type SubscriptionTier } from "./subscription-tiers";
 
 import {
    getCardRecycleValue,
@@ -29,8 +32,15 @@ export type GuestOwnedRow = {
 export const GUEST_COLLECTION_KEY = "zenkai_guest_collection";
 export const PLAYER_XP_KEY = "zenkai_player_xp";
 export const MARKET_AUCTIONS_KEY = "zenkai_market_auctions";
-export type GuestPlus = { active: boolean; avatar: string | null; welcomeClaimed: boolean };
+export type GuestPlus = {
+  active: boolean;
+  avatar: string | null;
+  welcomeClaimed: boolean;
+  tier?: SubscriptionTier;
+  welcomeZenClaimed?: number;
+};
 export type GuestBoosterStock = {
+  capacity?: number;
   count: number;
   updatedAt: number;
 };
@@ -86,7 +96,8 @@ function isBoosterStock(value: unknown): value is GuestBoosterStock {
     typeof stock["count"] === "number" &&
     Number.isInteger(stock["count"]) &&
     stock["count"] >= 0 &&
-    stock["count"] <= 15 &&
+    stock["count"] <= (stock["capacity"] === undefined ? FREE_STOCK_CAP : 30) &&
+    (stock["capacity"] === undefined || isSubscriptionStockCap(stock["capacity"])) &&
     typeof stock["updatedAt"] === "number" &&
     Number.isSafeInteger(stock["updatedAt"]) &&
     stock["updatedAt"] > 0
@@ -195,6 +206,12 @@ function readState(): GuestState {
       active: data["active"],
       avatar: data["avatar"],
       welcomeClaimed: data["welcomeClaimed"],
+      ...(data["tier"] !== undefined ? {
+        tier: resolveSubscriptionTier(data["active"], data["tier"]),
+      } : {}),
+      ...(data["welcomeZenClaimed"] !== undefined ? {
+        welcomeZenClaimed: resolveWelcomeZen(data["welcomeClaimed"], data["welcomeZenClaimed"]),
+      } : {}),
     },
   };
 }
@@ -256,40 +273,65 @@ function writeState(state: GuestState) {
 export function refreshGuestBoosterStock(
   stock: GuestBoosterStock,
   now = Date.now(),
+  capacity: number = FREE_STOCK_CAP,
 ): GuestBoosterStock {
-  if (!isBoosterStock(stock)) {
+  if (!isBoosterStock(stock) || !isSubscriptionStockCap(capacity)) {
     throw new Error("Stock de boosters invalide.");
   }
 
-  if (stock.count >= 15) {
-    return stock;
+  const previousCap = stock.capacity ?? FREE_STOCK_CAP;
+  let next = stock;
+
+  if (stock.count < previousCap) {
+    const elapsed = Math.max(0, now - stock.updatedAt);
+    const gained = Math.floor(elapsed / 600000);
+    if (gained > 0) {
+      const count = Math.min(previousCap, stock.count + gained);
+      next = {
+        ...stock,
+        count,
+        updatedAt: count === previousCap
+          ? now
+          : stock.updatedAt + gained * 600000,
+      };
+    }
   }
 
-  const elapsed = Math.max(0, now - stock.updatedAt);
-  const gained = Math.floor(elapsed / 600000);
-
-  if (gained === 0) {
-    return stock;
-  }
-
-  const count = Math.min(15, stock.count + gained);
+  if (capacity === previousCap) return next;
 
   return {
-    count,
-    updatedAt: count === 15
+    ...next,
+    capacity,
+    updatedAt: next.count >= previousCap || next.count >= capacity
       ? now
-      : stock.updatedAt + gained * 600000,
+      : next.updatedAt,
   };
 }
 
+export function syncGuestBoosterCapacity(capacity: number) {
+  const state = readState();
+  const stock = state.boosterStock ?? readLegacyBoosterStock();
+  const next = refreshGuestBoosterStock(stock, Date.now(), capacity);
 
-export function getGuestBoosterStock(): GuestBoosterStock {
+  if ((stock.capacity ?? FREE_STOCK_CAP) !== capacity) {
+    writeState({ ...state, boosterStock: next });
+  }
+
+  return next;
+}
+
+export function getGuestBoosterStock(capacity?: number): GuestBoosterStock {
   const state = readState();
 
   const stock = state.boosterStock
     ?? readLegacyBoosterStock();
 
-  return refreshGuestBoosterStock(stock);
+  return refreshGuestBoosterStock(
+    stock, Date.now(),
+    capacity ?? getSubscriptionStockCap(
+      resolveSubscriptionTier(state.plus.active, state.plus.tier)
+    )
+  );
 }
 
 
@@ -345,27 +387,78 @@ export function getGuestPlus() {
   return readState().plus;
 }
 
+export function setGuestPlusTier(tier: SubscriptionTier) {
+  const state = readState();
+  const active = tier !== "free";
+  resolveSubscriptionTier(active, tier);
+  const claimed = resolveWelcomeZen(
+    state.plus.welcomeClaimed,
+    state.plus.welcomeZenClaimed,
+  );
+  const target = tier === "free" ? 0 : SUBSCRIPTION_TIERS[tier].welcomeZen;
+  const welcome = Math.max(0, target - claimed);
+  const zen = state.zen + welcome;
+  if (!Number.isSafeInteger(zen)) throw new Error("Solde invité invalide.");
+  writeState({
+    ...state,
+    zen,
+    boosterStock: refreshGuestBoosterStock(
+      state.boosterStock ?? readLegacyBoosterStock(),
+      Date.now(),
+      getSubscriptionStockCap(tier),
+    ),
+    plus: {
+      ...state.plus,
+      active,
+      tier,
+      welcomeClaimed: claimed > 0 || welcome > 0,
+      welcomeZenClaimed: claimed + welcome,
+    },
+  });
+  return welcome;
+}
+
 export function setGuestPlusActive(active: boolean) {
   const state = readState();
+  if (state.plus.tier !== undefined || state.plus.welcomeZenClaimed !== undefined) {
+    const current = resolveSubscriptionTier(state.plus.active, state.plus.tier);
+    return setGuestPlusTier(active ? (current === "free" ? "plus" : current) : "free");
+  }
   const welcome = active && !state.plus.welcomeClaimed ? 300 : 0;
   const zen = state.zen + welcome;
   if (!Number.isSafeInteger(zen)) throw new Error("Solde invité invalide.");
   writeState({
     ...state,
     zen,
+    boosterStock: refreshGuestBoosterStock(
+      state.boosterStock ?? readLegacyBoosterStock(),
+      Date.now(),
+      getSubscriptionStockCap(active ? "plus" : "free"),
+    ),
     plus: { ...state.plus, active, welcomeClaimed: state.plus.welcomeClaimed || active },
   });
   return welcome;
 }
 
-export function setGuestPlusAvatar(avatar: string) {
+export function setGuestPlusAvatar(avatar: string | null) {
   const state = readState();
-  if (!state.plus.active) throw new Error("Active Zenkai+ pour choisir un avatar.");
+  if (avatar !== null && !canUseSubscriptionAvatar(
+    avatar, resolveSubscriptionTier(state.plus.active, state.plus.tier)
+  )) {
+    throw new Error("Cet avatar nécessite un abonnement adapté.");
+  }
   writeState({ ...state, plus: { ...state.plus, avatar } });
 }
 
-export function plusRecycleBonus(base: number, active: boolean) {
-  return active ? Math.ceil(base / 5) : 0;
+export function plusRecyclePercent(active: boolean | SubscriptionTier) {
+  const tier = typeof active === "boolean"
+    ? (active ? "plus" : "free")
+    : active;
+  return tier === "free" ? 0 : SUBSCRIPTION_TIERS[tier].recyclePercent;
+}
+
+export function plusRecycleBonus(base: number, active: boolean | SubscriptionTier) {
+  return Math.ceil(base * plusRecyclePercent(active) / 100);
 }
 
 export function addGuestCollectionCards(
@@ -374,6 +467,7 @@ export function addGuestCollectionCards(
   boosterCost = 0,
     pityUpdate?: { account: string; counter: number },
   openedBoosters = 0,
+    stockCapacity?: number,
 ) {
    if (!Number.isSafeInteger(zenCost) || zenCost < 0) {
     throw new Error("Coût Zen invalide.");
@@ -399,8 +493,12 @@ export function addGuestCollectionCards(
       throw new Error("Coût en boosters invalide.");
     }
 
+    const capacity = stockCapacity ?? getSubscriptionStockCap(
+      resolveSubscriptionTier(state.plus.active, state.plus.tier)
+    );
     const stock = refreshGuestBoosterStock(
-      state.boosterStock ?? readLegacyBoosterStock()
+      state.boosterStock ?? readLegacyBoosterStock(),
+      Date.now(), capacity
     );
 
     if (stock.count < boosterCost) {
@@ -408,8 +506,9 @@ export function addGuestCollectionCards(
     }
 
     const nextStock = {
+      ...stock,
       count: stock.count - boosterCost,
-      updatedAt: boosterCost > 0 && stock.count === 15
+      updatedAt: boosterCost > 0 && stock.count >= capacity
         ? Date.now()
         : stock.updatedAt,
     };
@@ -494,7 +593,7 @@ export function guestDuplicates(rows: GuestOwnedRow[], cards: Card[]) {
   );
 }
 
-function groupRecycleCopies(copies: GuestOwnedRow[], cards: Card[], active: boolean) {
+function groupRecycleCopies(copies: GuestOwnedRow[], cards: Card[], active: boolean | SubscriptionTier) {
   const cardsById = new Map(cards.map((card) => [card.id, card]));
   const groups = new Map<CatalogRarity, { copies: GuestOwnedRow[]; base: number; gain: number }>();
   for (const copy of copies) {
@@ -508,7 +607,7 @@ function groupRecycleCopies(copies: GuestOwnedRow[], cards: Card[], active: bool
   return groups;
 }
 
-export function guestRecycleGroups(rows: GuestOwnedRow[], cards: Card[], active: boolean) {
+export function guestRecycleGroups(rows: GuestOwnedRow[], cards: Card[], active: boolean | SubscriptionTier) {
   return groupRecycleCopies(guestDuplicates(rows, cards), cards, active);
 }
 
@@ -516,11 +615,11 @@ export function recycleGuestCollection(
   copyIds: string[],
   cards: Card[],
   expected?: { rarities?: readonly CatalogRarity[]; total: number },
-  bonusActive?: boolean,
+  bonusActive?: boolean | SubscriptionTier,
 ) {
 
   const state = readState();
-  const active = bonusActive ?? state.plus.active;
+  const active = bonusActive ?? resolveSubscriptionTier(state.plus.active, state.plus.tier);
   const eligible = new Map(guestDuplicates(state.rows, cards).map((row) => [row.id, row]));
   const ids = new Set(copyIds);
   if (ids.size !== copyIds.length || ids.size === 0 || [...ids].some((id) => !eligible.has(id))) {

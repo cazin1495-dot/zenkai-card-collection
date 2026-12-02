@@ -1,3 +1,5 @@
+import { useProfileAvatar } from "@/hooks/use-profile-avatar";
+import { useSubscriptionUsernameColor } from "@/hooks/use-subscription-username-color";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -11,7 +13,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { usePlayerProfileUsername } from "@/hooks/use-player-profile-username";
 import { cardsQuery } from "@/lib/queries";
 import { useZenkaiPlus } from "@/hooks/use-zenkai-plus";
-import { plusAvatarImage } from "@/lib/subscription";
+import { plusAvatarImage, getSubscriptionTier, canUseSubscriptionAvatar } from "@/lib/subscription";
 import { PlusAvatar, PlusBadge } from "@/components/ZenkaiPlus";
 import { acceptFriendRequest, friendshipsKey, friendshipsQuery, removeFriendship, sendFriendRequest, splitFriendships, type Friendship } from "@/lib/friendships";
 
@@ -23,7 +25,9 @@ export function FriendsPage() {
   const usernameStatus = usePlayerProfileUsername();
   const queryClient = useQueryClient();
   const cards = useQuery(cardsQuery);
+  const profileAvatar = useProfileAvatar(cards.data);
   const plus = useZenkaiPlus();
+  const usernameColor = useSubscriptionUsernameColor();
   const friendships = useQuery({ ...friendshipsQuery(userId), enabled: !!session, refetchInterval: 15_000 });
   const [username, setUsername] = useState("");
   const [pending, setPending] = useState<string | null>(null);
@@ -51,7 +55,7 @@ export function FriendsPage() {
   return <div className="mx-auto max-w-6xl px-4 pb-20 pt-10 sm:px-6">
     <p className="game-eyebrow"><Users className="size-4" /> COMMUNAUTÉ ZENKAI</p>
     <div className="mt-3 flex items-center justify-between gap-3"><h1 className="text-3xl font-black sm:text-4xl">Amis</h1>{session && <Button variant="ghost" size="icon" aria-label="Actualiser les amis" title="Actualiser les amis" onClick={refresh} disabled={!!pending || friendships.isFetching}><RefreshCw className="size-4" /></Button>}</div>
-    {(session || guest) && plus.state?.active && !plus.error && <div className="mt-6 flex items-center gap-3 rounded-md border border-primary/30 bg-surface p-4"><PlusAvatar image={plusAvatarImage(plus.state.avatar, cards.data ?? [])} name="Ton avatar" active /><span className="font-bold">{guest ? "Invité local" : usernameStatus.username ?? (usernameStatus.isError ? "Pseudo indisponible" : "Choisir un pseudo")}</span><PlusBadge /></div>}
+    {(session || guest) && plus.state?.active && !plus.error && <div className="mt-6 flex items-center gap-3 rounded-md border border-primary/30 bg-surface p-4"><PlusAvatar image={plusAvatarImage(canUseSubscriptionAvatar(plus.state.avatar, getSubscriptionTier(plus.state)) ? plus.state.avatar : null, cards.data ?? []) ?? profileAvatar ?? cards.data?.find(card => card.id === "al-246")?.image_url} name="Ton avatar" active /><span style={{ color: usernameColor }} className="font-bold">{guest ? "Invité local" : usernameStatus.username ?? (usernameStatus.isError ? "Pseudo indisponible" : "Choisir un pseudo")}</span><PlusBadge tier={getSubscriptionTier(plus.state)} /></div>}
     {!session ? <div className="mt-8 border-t border-border pt-6"><p className="text-sm text-muted-foreground">Connecte-toi pour envoyer et recevoir des demandes d’amis.</p><Button variant="hero" className="mt-4" asChild><Link to="/auth">Connexion</Link></Button></div> : <>
       <form onSubmit={event => { event.preventDefault(); void send(); }} className="mt-6 flex flex-col gap-3 sm:flex-row">
         <label htmlFor="friend-search" className="sr-only">Rechercher un joueur par pseudo</label>

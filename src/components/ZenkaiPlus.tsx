@@ -1,5 +1,6 @@
+import { SUBSCRIPTION_TIERS, type SubscriptionTier } from "@/lib/subscription-tiers";
 import { lazy, Suspense, useState } from "react";
-import { Crown, Zap } from "lucide-react";
+import { Crown, Zap, Shield, Gem } from "lucide-react";
 import { toast } from "sonner";
 import { notifyGameSuccess } from "@/lib/game-notify";
 import { notificationScope } from "@/lib/notifications";
@@ -19,10 +20,21 @@ import type { Card } from "@/lib/cards";
 
 const ZenkaiPlusContent = lazy(() => import("./ZenkaiPlusContent"));
 
-export function PlusBadge() {
+export function PlusBadge({ tier = "plus" }: { tier?: SubscriptionTier }) {
+  if (tier === "free") return null;
+
+  const styles = {
+    plus: "border-sky-400/50 bg-sky-400/10 text-sky-400",
+    premium: "border-violet-400/50 bg-violet-400/10 text-violet-400",
+    ultimate: "border-amber-400/60 bg-amber-400/10 text-amber-300 shadow-[0_0_10px_rgba(251,191,36,0.5)] motion-safe:animate-pulse",
+  };
+
+  const Icon = tier === "ultimate" ? Crown : tier === "premium" ? Gem : Shield;
+  const label = tier === "plus" ? "ZENKAI+" : tier.toUpperCase();
+
   return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-amber-400/50 bg-amber-400/10 px-1.5 py-0.5 text-[9px] font-black text-amber-400">
-      <Crown className="size-3" /> ZENKAI+
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[9px] font-black ${styles[tier]}`}>
+      <Icon className="size-3" /> {label}
     </span>
   );
 }
@@ -61,10 +73,17 @@ export function ZenkaiPlus({ cards = [] }: { cards?: readonly Card[] }) {
   const [open, setOpen] = useState(false);
   const userId = session?.user.id ?? null;
 
-  function update(update: { active?: boolean; avatar?: string }) {
+  function update(update: { active?: boolean; avatar?: string; tier?: SubscriptionTier }) {
     try {
       const welcome = setPlus(userId, guest, update);
-      if (update.active !== undefined) {
+      if (update.tier !== undefined) {
+        const label = update.tier === "free"
+          ? "Abonnement désactivé"
+          : `${SUBSCRIPTION_TIERS[update.tier].name} activé`;
+        notifyGameSuccess(notificationScope(userId, guest), "plus",
+          welcome > 0 ? `${label} · +${welcome} Zen invités.` : label
+        );
+      } else if (update.active !== undefined) {
         notifyGameSuccess(notificationScope(session?.user.id ?? null, guest), "plus",
           welcome > 0
             ? `Zenkai+ test activé · +${welcome} Zen invités.`
@@ -89,12 +108,12 @@ export function ZenkaiPlus({ cards = [] }: { cards?: readonly Card[] }) {
           <Crown className="size-4" /> Zenkai+
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl border-primary/40 bg-surface">
-        <DialogHeader>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl rounded-2xl border-primary/40 bg-surface max-sm:max-h-[88dvh] max-sm:w-[96vw] max-sm:gap-3 max-sm:p-3">
+        <DialogHeader className="max-sm:pr-7 max-sm:text-left">
           <DialogTitle className="text-xl text-primary">Zenkai+</DialogTitle>
           <DialogDescription>
-            3,99 € / mois · sans engagement. Offre indicative : mode test gratuit, sans paiement ni
-            abonnement réel.
+            Choisis ton palier et personnalise ton expérience Zenkai.
+            Mode test gratuit, sans paiement ni abonnement réel.
           </DialogDescription>
         </DialogHeader>
         {open && <Suspense fallback={<p>Chargement de Zenkai+…</p>}>

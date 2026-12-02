@@ -85,7 +85,8 @@ describe("guest Zenkai+ recycling", () => {
     const album = screen.getByRole("heading", { name: "My Hero Academia" }).closest("section");
     if (!album) throw new Error("Album My Hero Academia absent.");
     expect(within(album).getByText("Izuku Midoriya · Vigilante")).toBeTruthy();
-    expect(within(album).getAllByText("Transcendance · Verrouillée")).toHaveLength(4);
+    expect(within(album).getAllByText("Transcendance · Verrouillée")).toHaveLength(5);
+    expect(within(album).getByText("All Might · Armored Hero")).toBeTruthy();
     expect(within(album).getByText("All For One · Puissance Absolue")).toBeTruthy();
     expect(within(album).getByText("Katsuki Bakugo · Dynamight")).toBeTruthy();
     expect(album.querySelector('img[src="/katchan.jpg"]')).toHaveStyle({ objectPosition: "center", transform: "scale(0.92)" });

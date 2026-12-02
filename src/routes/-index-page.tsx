@@ -1,3 +1,9 @@
+import { preloadImages } from "@/lib/preload-images";
+import { resolveCardIllustration } from "@/components/AnimeCard";
+import { useZenkaiPlus } from "@/hooks/use-zenkai-plus";
+import { getPlus, getSubscriptionTier, PLUS_UPDATED } from "@/lib/subscription";
+import { getSubscriptionStockCap, FREE_STOCK_CAP } from "@/lib/subscription-tiers";
+import { syncGuestBoosterCapacity } from "@/lib/guest-collection";
 import { getGuestBoosterStock, getGuestPity } from "@/lib/guest-collection";
 
 import { addGuestCollectionCards } from "@/lib/guest-collection";
@@ -7,7 +13,7 @@ import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-quer
 import { Clock, Gem, Package, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { BoosterPack } from "@/components/BoosterPack";
+import { BoosterPack, PACK_TEAR_DURATION_MS } from "@/components/BoosterPack";
 import { BoosterArtwork } from "@/components/BoosterArtwork";
 import { BoosterPreviewDialog } from "@/components/BoosterPreviewDialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -227,6 +233,29 @@ export function BoostersPage() {
   if (!packInfo) return null;
   const heroPackInfo = PACKS.find((p) => p.id === heroPack) ?? packInfo;
   const cardBack = getPackCardBack(pack);
+
+  useEffect(() => {
+    preloadImages(
+      [PACK_ARTWORK_BY_PACK[pack], cardBack],
+      "high",
+    );
+  }, [pack, cardBack]);
+
+  useEffect(() => {
+    if (phase !== "opening" && phase !== "tearing") return;
+
+    preloadImages(
+      displayedPulled.slice(0, 3).map(item =>
+        resolveCardIllustration(
+          item.card,
+          item.transcended,
+          item.customTranscendance,
+        )
+      ),
+      "high",
+    );
+  }, [phase, displayedPulled]);
+
   const best = bestRarity(
     displayedPulled.map((p) =>
       awake[p.userCardId] === "transcended" || p.transcended || p.customTranscendance ? "transcendance" : p.card.rarity,
@@ -246,26 +275,31 @@ export function BoostersPage() {
           finishOpeningWait.current = null;
           resolve();
         };
-        const timer = window.setTimeout(finish, 600);
+        const timer = window.setTimeout(finish, 100);
         finishOpeningWait.current = finish;
       });
     }
     tearRequested.current = false;
     setPhase("tearing");
-    window.setTimeout(() => {
-      setPhase((curr) => (curr === "tearing" ? "reveal" : curr));
-    }, 650);
-    await new Promise((resolve) => setTimeout(resolve, 1800));
-    setPhase("reveal");
+    await new Promise<void>((resolve) =>
+      window.setTimeout(resolve, PACK_TEAR_DURATION_MS),
+    );
+    setPhase((curr) => curr === "tearing" ? "reveal" : curr);
   }
 
 
-   const MAX_BETA_BOOSTERS = 15;
+   const openingPlus = useZenkaiPlus();
+  const celestialOpening = !openingPlus.error
+    && getSubscriptionTier(openingPlus.state) === "ultimate";
+
+  const [MAX_BETA_BOOSTERS, setStockCapacity] = useState<number>(FREE_STOCK_CAP);
   const REGEN_SECONDS = 600;
 
   const [betaBoosters, setBetaBoosters] = useState<number>(() => {
     try {
-      return getGuestBoosterStock().count;
+      return getGuestBoosterStock(
+        getSubscriptionStockCap(getSubscriptionTier(getPlus(userId ?? null, guest)))
+      ).count;
     } catch {
       return 0;
     }
@@ -276,11 +310,15 @@ export function BoostersPage() {
   useEffect(() => {
     const syncTimer = () => {
       try {
-        const stock = getGuestBoosterStock();
+        const capacity = getSubscriptionStockCap(
+          getSubscriptionTier(getPlus(userId ?? null, guest))
+        );
+        const stock = syncGuestBoosterCapacity(capacity);
+        setStockCapacity(capacity);
 
         setBetaBoosters(stock.count);
 
-        if (stock.count >= MAX_BETA_BOOSTERS) {
+        if (stock.count >= capacity) {
           setNextBoosterSec(0);
         } else {
           const elapsed = Math.max(
@@ -304,13 +342,15 @@ export function BoostersPage() {
 
     window.addEventListener("zenkai:guest-updated", syncTimer);
     window.addEventListener("storage", syncTimer);
+    window.addEventListener(PLUS_UPDATED, syncTimer);
 
     return () => {
       window.clearInterval(id);
       window.removeEventListener("zenkai:guest-updated", syncTimer);
       window.removeEventListener("storage", syncTimer);
+      window.removeEventListener(PLUS_UPDATED, syncTimer);
     };
-  }, []);
+  }, [userId, guest]);
 
   async function open(count: number, category: string = pack) {
     if (busy) return;
@@ -408,7 +448,8 @@ localDraw = sortBoosterCardsByRarity(
           account: userId || "guest",
           counter: nextPity,
         },
-        count
+        count,
+        getSubscriptionStockCap(getSubscriptionTier(getPlus(userId ?? null, guest)))
       );
     } catch (error) {
       toast.error(error instanceof Error
@@ -424,12 +465,7 @@ localDraw = sortBoosterCardsByRarity(
 
     tearRequested.current = false;
     setPhase("opening");
-    window.setTimeout(() => {
-      setPhase((curr) => (curr === "opening" ? "tearing" : curr));
-    }, 700);
-    window.setTimeout(() => {
-      setPhase((curr) => (curr === "opening" || curr === "tearing" ? "reveal" : curr));
-    }, 1350);
+
     setPulled([]);
     setAwake(
       Object.fromEntries(
@@ -501,27 +537,27 @@ localDraw = sortBoosterCardsByRarity(
       {(phase === "idle" || phase === "opening" || phase === "tearing") && (
         <>
           <p className="game-eyebrow"><Sparkles className="size-3.5" /> LE HUB DES COLLECTIONNEURS</p>
-                      <section onMouseEnter={() => setHeroPaused(true)} onMouseLeave={() => setHeroPaused(false)} className="relative w-full overflow-hidden rounded-3xl border border-amber-400/25 bg-gradient-to-br from-amber-500/15 via-surface/95 to-surface p-4 shadow-2xl sm:p-9">
-        <div className="grid items-center gap-8 lg:grid-cols-[1.15fr_0.85fr]">
+                      <section onMouseEnter={() => setHeroPaused(true)} onMouseLeave={() => setHeroPaused(false)} className="relative w-full overflow-hidden rounded-3xl border border-amber-400/25 bg-gradient-to-br from-amber-500/15 via-surface/95 to-surface p-4 shadow-2xl max-sm:p-3 sm:p-9">
+        <div className="grid items-center gap-8 max-sm:gap-3 lg:grid-cols-[1.15fr_0.85fr]">
           <div>
             <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-amber-300">
               {heroPack === "zenkai" ? "Booster Premium • Zen" : "Catégorie de pack • Gratuit"}
             </p>
-            <h1 className="mt-2 font-display text-3xl font-black tracking-tight sm:text-5xl lg:text-6xl">
+            <h1 className="mt-2 max-sm:mt-1 font-display text-3xl max-sm:text-2xl font-black tracking-tight sm:text-5xl lg:text-6xl">
               {heroPackInfo.label}
             </h1>
-            <p className="mt-3 max-w-xl text-sm text-muted-foreground sm:text-base">
+            <p className="mt-3 max-sm:mt-2 max-w-xl text-sm max-sm:text-xs text-muted-foreground sm:text-base">
              {heroPackInfo.hint} — 5 cartes par ouverture, Épique garantie
             </p>
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <Button variant="hero" size="lg" className="w-full rounded-full px-7 font-bold shadow-lg sm:w-auto" onClick={() => { setPack(heroPack); void open(1, heroPack); }} disabled={phase !== "idle" || (heroPack !== "zenkai" && betaBoosters <= 0)}>
+            <div className="mt-6 flex flex-wrap items-center gap-3 max-sm:mt-3 max-sm:grid max-sm:grid-cols-2 max-sm:gap-2">
+              <Button variant="hero" size="lg" className="w-full rounded-full px-7 font-bold shadow-lg max-sm:h-auto max-sm:min-h-11 max-sm:whitespace-normal max-sm:px-2 max-sm:text-xs sm:w-auto" onClick={() => { setPack(heroPack); void open(1, heroPack); }} disabled={phase !== "idle" || (heroPack !== "zenkai" && betaBoosters <= 0)}>
                 {heroPack === "zenkai" ? `Ouvrir le pack (${ZENKAI_BOOSTER_COST} Zen)` : betaBoosters > 0 ? "Ouvrir le pack" : "Stock vide"}
               </Button>
-              <Button variant="glass" size="lg" className="w-full rounded-full px-6 sm:w-auto" onClick={() => { setPack(heroPack); setIsPackPreviewOpen(true); }}>
+              <Button variant="glass" size="lg" className="w-full rounded-full px-6 max-sm:h-auto max-sm:min-h-11 max-sm:px-2 max-sm:text-xs sm:w-auto" onClick={() => { setPack(heroPack); setIsPackPreviewOpen(true); }}>
                 Voir le booster
               </Button>
             </div>
-            <div className="mt-7 flex items-center gap-2" aria-label="Changer de catégorie">
+            <div className="mt-7 flex items-center gap-2 max-sm:mt-3 max-sm:justify-center" aria-label="Changer de catégorie">
               {PACKS.map((item) => (
                 <button
                   key={item.id}
@@ -536,15 +572,15 @@ localDraw = sortBoosterCardsByRarity(
               ))}
             </div>
           </div>
-          <div className="flex items-center justify-center py-2">
-            <div className="relative flex h-44 w-64 items-center justify-center sm:h-56 sm:w-80">
+          <div className="flex items-center justify-center py-2 max-sm:py-0">
+            <div className="relative flex h-44 w-64 max-sm:h-32 max-sm:w-56 items-center justify-center sm:h-56 sm:w-80">
               {featuredMythics.map((card, idx) => (
                 <button
                   key={card.id}
                   type="button"
                   onClick={() => { setPack(heroPack); setIsPackPreviewOpen(true); }}
                   className={cn(
-                    "group absolute h-40 w-28 overflow-hidden rounded-2xl border-2 border-rose-500/85 bg-surface shadow-[0_14px_34px_rgba(244,63,94,0.45)] transition-transform duration-300 hover:scale-105 sm:h-52 sm:w-36",
+                    "group absolute h-40 w-28 max-sm:h-28 max-sm:w-20 overflow-hidden rounded-2xl border-2 border-rose-500/85 bg-surface shadow-[0_14px_34px_rgba(244,63,94,0.45)] transition-transform duration-300 hover:scale-105 sm:h-52 sm:w-36",
                     idx === 0 && "-translate-x-14 -rotate-12 opacity-90 sm:-translate-x-20",
                     idx === 1 && "z-10 scale-105 border-rose-400",
                     idx === 2 && "translate-x-14 rotate-12 opacity-90 sm:translate-x-20",
@@ -559,20 +595,20 @@ localDraw = sortBoosterCardsByRarity(
             </div>
           </div>
         </div>
-        <div className="mt-6 grid grid-cols-1 gap-2.5 border-t border-white/10 pt-4 text-xs sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:text-sm">
-          <span className="inline-flex items-center gap-2 text-muted-foreground">
+        <div className="mt-6 grid grid-cols-1 gap-2.5 border-t border-white/10 pt-4 text-xs max-sm:mt-3 max-sm:grid-cols-2 max-sm:gap-2 max-sm:pt-3 max-sm:text-[10px] sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:text-sm">
+          <span className="inline-flex items-center gap-2 text-muted-foreground max-sm:col-span-2 max-sm:gap-1">
             <span className="inline-flex size-6 items-center justify-center rounded-lg bg-amber-500/20 text-amber-300"><Package className="size-3.5" /></span>
             <strong className="text-foreground">{betaBoosters}/{MAX_BETA_BOOSTERS}</strong> boosters gratuits{betaBoosters < MAX_BETA_BOOSTERS ? ` • +1 dans ${String(Math.floor(nextBoosterSec / 60)).padStart(2, "0")}:${String(nextBoosterSec % 60).padStart(2, "0")}` : ""}
           </span>
-          <span className="inline-flex items-center gap-2 text-muted-foreground">
+          <span className="inline-flex items-center gap-2 text-muted-foreground max-sm:gap-1">
             <span className="inline-flex size-6 items-center justify-center rounded-lg bg-sky-500/20 text-sky-300"><Sparkles className="size-3.5" /></span>
             <strong className="text-foreground">{readyQuests}</strong> missions disponibles
           </span>
-          <span className="inline-flex items-center gap-2 text-muted-foreground">
+          <span className="inline-flex items-center gap-2 text-muted-foreground max-sm:gap-1">
             <span className="inline-flex size-6 items-center justify-center rounded-lg bg-cyan-500/20 text-cyan-300"><Clock className="size-3.5" /></span>
             <strong className="text-foreground">J{dailyLogin.day}/7</strong> série de connexion
           </span>
-          <span className="inline-flex items-center gap-2 text-muted-foreground">
+          <span className="inline-flex items-center gap-2 text-muted-foreground max-sm:col-span-2 max-sm:gap-1">
             <span className="inline-flex size-6 items-center justify-center rounded-lg bg-rose-500/20 text-rose-300"><Sparkles className="size-3.5" /></span>
            <strong className="text-foreground">{Math.max(0, PITY_LIMIT - (pityCount ?? 0))}</strong> boosters avant Mythique garantie
 </span>
@@ -581,7 +617,7 @@ localDraw = sortBoosterCardsByRarity(
 
 
           {phase === "idle" && (
-            <div className="mt-8 grid w-full min-w-0 gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
+            <div className="mt-8 grid w-full min-w-0 gap-8 max-sm:mt-4 max-sm:gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
               <section className="min-w-0">
                 <div className="flex flex-wrap items-center gap-4">
                   <h2 className="text-xl font-black sm:text-2xl">Choisis ton booster</h2>
@@ -600,7 +636,14 @@ localDraw = sortBoosterCardsByRarity(
                     {localZenError ? "Solde local indisponible" : localZen === null ? "Chargement du solde…" : `${localZen.toLocaleString("fr-FR")} Zen disponibles (local)`}
                   </p>
                 )}
-                <div role="radiogroup" aria-label="Catégorie de booster" className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
+                <div
+                  role="radiogroup"
+                  aria-label="Catégorie de booster"
+                  className={cn(
+                    "mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4",
+                    packFilter === "zen" && "max-sm:mx-auto max-sm:w-[calc(50%_-_0.375rem)] max-sm:grid-cols-1",
+                  )}
+                >
                   {PACKS.filter((p) => packFilter === "all" || (packFilter === "zen" ? p.id === "zenkai" : p.id !== "zenkai")).map((p) => (
                     <PackOption key={p.id} info={p} selected={pack === p.id} onSelect={() => {
                       setPack(p.id);
@@ -710,7 +753,7 @@ localDraw = sortBoosterCardsByRarity(
 
       {phase !== "idle" && <p className="text-center text-xs text-muted-foreground">Tirage local sauvegardé dans ta collection.</p>}
       {phase !== "idle" && <section className={cn("opening-stage flex min-h-[350px] w-full items-center justify-center", phase === "opening" || phase === "tearing" ? "fixed inset-0 z-[1000] overflow-y-auto bg-background px-4" : "relative mt-0 bg-transparent")}>
-        {(phase === "tearing" || phase === "reveal" || phase === "summary") && <OpeningAura rarity={tearBeam} stage={phase} />}
+        {phase === "tearing" && <OpeningAura rarity={tearBeam} stage={phase} ultimate={celestialOpening} />}
         {phase === "reveal" ? (
           <CardReveal
             cards={displayedPulled}
@@ -732,6 +775,7 @@ localDraw = sortBoosterCardsByRarity(
         ) : (
           <div className="flex flex-col items-center gap-3">
               <BoosterPack
+                ultimate={celestialOpening}
                 state={phase === "tearing" ? "tearing" : "opening"}
                 accent={packInfo.accent}
                 category={packInfo.label}

@@ -2,7 +2,8 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getPlayerProfile } from "@/lib/player-profile";
-import { updateGuestState } from "@/lib/guest-collection";
+import { updateGuestState, getGuestCollection } from "@/lib/guest-collection";
+import { getPlus, setPlus } from "@/lib/subscription";
 import { BETA_END, claimBetaAccess } from "@/lib/beta";
 import { PlayerProfileDialog } from "./PlayerProfile";
 
@@ -331,4 +332,61 @@ describe("personnalisation du profil", () => {
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer le profil" }));
     expect(getPlayerProfile().avatarCardId).toBe("guest");
   });
+
+  it.each([
+    ["free", 0],
+    ["plus", 5],
+    ["premium", 10],
+    ["ultimate", 15],
+  ] as const)("débloque les avatars Transcendance du palier %s", async (tier, count) => {
+    fixtures.userId = "alice";
+    fixtures.selectUsername.mockResolvedValue({
+      data: { username: "Alice" }, error: null,
+    });
+
+    setPlus("alice", false, { tier });
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Profil" }));
+    await screen.findByDisplayValue("Alice");
+
+    fireEvent.click(screen.getByRole("button", { name: "Changer d'avatar" }));
+    const selector = screen.getByRole("dialog", { name: "Choisir un avatar" });
+
+    await waitFor(() => {
+      expect(within(selector).queryAllByText("✦ Transcendance · Abonnement")).toHaveLength(count);
+    });
+
+    expect(getGuestCollection()).toHaveLength(0);
+  });
+
+  it("synchronise les avatars exclusifs et retire leur accès après désactivation", async () => {
+    fixtures.userId = "alice";
+    fixtures.selectUsername.mockResolvedValue({
+      data: { username: "Alice" }, error: null,
+    });
+
+    setPlus("alice", false, { tier: "ultimate" });
+    setPlus("alice", false, { avatar: "jinwoo" });
+    mount();
+
+    fireEvent.click(screen.getByRole("button", { name: "Profil" }));
+    await screen.findByRole("img", { name: /Avatar.*Jinwoo/i });
+
+    fireEvent.click(screen.getByRole("button", { name: "Changer d'avatar" }));
+    const selector = screen.getByRole("dialog", { name: "Choisir un avatar" });
+    fireEvent.click(within(selector).getByRole("button", { name: /Kirua.*Godspeed/i }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer le profil" }));
+    await waitFor(() => {
+      expect(getPlus("alice", false).avatar).toBe("kirua");
+    });
+
+    act(() => {
+      setPlus("alice", false, { tier: "free" });
+    });
+
+    expect(getPlus("alice", false).avatar).toBe("kirua");
+    expect(getGuestCollection()).toHaveLength(0);
+  });
+
 });

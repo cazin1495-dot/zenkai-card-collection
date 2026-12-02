@@ -150,8 +150,8 @@ export function LocalMarket() {
   };
 
   return (
-    <section className="mt-8 border-t border-border pt-7">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section className="mt-8 border-t border-border pt-7 max-sm:mt-4 max-sm:pt-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 max-sm:gap-2 max-sm:[&>button]:min-h-11 max-sm:[&>button]:w-full">
         <div>
           <h2 className="text-xl font-bold">Marché local</h2>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -197,7 +197,7 @@ export function LocalMarket() {
         </p>
       )}
 
-      <div role="group" aria-label="Type de marché" className="mt-5 flex flex-wrap gap-2">
+      <div role="group" aria-label="Type de marché" className="mt-5 flex flex-wrap gap-2 max-sm:mt-3 max-sm:grid max-sm:grid-cols-2 max-sm:[&>button]:h-auto max-sm:[&>button]:min-h-11 max-sm:[&>button]:min-w-0 max-sm:[&>button]:whitespace-normal max-sm:[&>button]:px-2 max-sm:[&>button]:text-xs">
         <Button
           variant={tab === "fixed" ? "hero" : "glass"}
           aria-pressed={tab === "fixed"}
@@ -245,7 +245,7 @@ export function LocalMarket() {
       {snapshot && snapshot.listings.filter(matchesTab).length === 0 && (
         <p className="mt-5 text-sm text-muted-foreground">Aucune annonce dans cet onglet.</p>
       )}
-      <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      <div className="mt-5 grid grid-cols-2 gap-3 max-sm:mt-3 max-sm:gap-2 sm:grid-cols-3 lg:grid-cols-4">
         {snapshot?.listings
           .filter(matchesTab)
           .map((item) => {
@@ -272,7 +272,7 @@ export function LocalMarket() {
                     className="aspect-[2.5/3.5] w-full rounded-lg object-cover"
                   />
                 )}
-                <p className="mt-2 text-sm font-bold">{item.cardName}</p>
+                <p className="mt-2 break-words text-sm font-bold max-sm:text-xs">{item.cardName}</p>
                 <p className={`text-xs font-semibold ${RARITY[rarity].text}`}>
                   {RARITY[rarity].label}
                 </p>
@@ -280,7 +280,7 @@ export function LocalMarket() {
                   {getCardPopularityFactor(card) >= 1.4 && <span className="mt-1 self-start rounded-full bg-amber-400/15 px-2 py-0.5 text-xs font-semibold text-amber-400">Populaire 🔥</span>}
                   <p className="mt-1 text-xs text-muted-foreground">Valeur estimée : {getCardMarketPrice({ ...card, rarity }).toLocaleString("fr-FR")} Zen</p>
                 </>}
-                <p className="mt-1 text-xs text-muted-foreground">{item.sellerName}</p>
+                <p className="mt-1 break-words text-xs text-muted-foreground">{item.sellerName}</p>
                 <p className="mt-2 text-sm font-bold text-primary">
                   {item.kind === "fixed" ? `${item.price} Zen` : `Départ : ${item.price} Zen`}
                 </p>
@@ -298,7 +298,7 @@ export function LocalMarket() {
                     {item.seller === "guest" && item.buyoutPrice !== null && <p className="mt-1 text-xs text-amber-300">Achat immédiat : {item.buyoutPrice.toLocaleString("fr-FR")} Zen</p>}
                   </>
                 )}
-                <div className="mt-auto pt-3">
+                <div className="mt-auto min-w-0 pt-3 max-sm:pt-2 max-sm:[&_button]:h-auto max-sm:[&_button]:min-h-11 max-sm:[&_button]:max-w-full max-sm:[&_button]:whitespace-normal max-sm:[&_button]:px-2 max-sm:[&_button]:text-xs max-sm:[&_input]:min-w-0 max-sm:[&_input]:text-base">
                   {expired ? (
                     <Button variant="glass" size="sm" className="w-full" disabled={!!error} onClick={() => run(() => settleGuestMarket().forEach((message) => notifyGameSuccess(notificationsScope, "marche", message)))}>
                       Clôturer / Réclamer

@@ -3,10 +3,21 @@ import { cn } from "@/lib/utils";
 import { normalizeOpeningRarity, openingEffects, packSealToken } from "@/lib/pack-opening";
 import { CARD_BACK_BY_PACK, PACK_ARTWORK } from "@/lib/cards";
 import { BoosterArtwork } from "@/components/BoosterArtwork";
+import { PackAura } from "@/components/PackAura";
 
 export type PackState = "idle" | "opening" | "tearing";
 
+export const PACK_TEAR_DURATION_MS = 2000;
+
 const TEAR = 15;
+
+const TEAR_EDGE = [
+  "0% 15%", "7% 14.5%", "14% 15.8%",
+  "21% 14.2%", "28% 15.5%", "35% 14.6%",
+  "42% 16%", "49% 14.8%", "56% 15.6%",
+  "63% 14.1%", "70% 15.4%", "77% 14.6%",
+  "84% 16%", "91% 14.5%", "100% 15%",
+].join(", ");
 
 /** CSS-only pack opening with a horizontal tear and a card revealed behind it. */
 export function BoosterPack({
@@ -18,6 +29,7 @@ export function BoosterPack({
   beam,
   className,
   onTear,
+  ultimate = false,
 }: {
   state?: PackState;
   accent?: string;
@@ -27,6 +39,7 @@ export function BoosterPack({
   beam?: string | null;
   className?: string;
   onTear?: () => void;
+  ultimate?: boolean;
 }) {
   const startX = useRef<number | null>(null);
   const swiped = useRef(false);
@@ -46,6 +59,7 @@ export function BoosterPack({
     >
       <BoosterArtwork
         src={artwork}
+        priority={state !== "idle"}
         alt=""
         className="pack-art-image rounded-xl drop-shadow-[0_15px_35px_rgba(168,85,247,0.35)]"
       />
@@ -56,6 +70,7 @@ export function BoosterPack({
     <div
       data-rarity={rarity}
       data-state={state}
+      data-celestial={ultimate && state !== "idle" ? "true" : undefined}
       role={state === "opening" && onTear ? "button" : undefined}
       tabIndex={state === "opening" && onTear ? 0 : undefined}
       aria-label={state === "opening" && onTear ? "Déchirer le booster" : undefined}
@@ -104,10 +119,32 @@ export function BoosterPack({
           beam && state === "opening" && "pack-rarity-vibration",
         )}
       >
+        {state !== "idle" && (
+          <PackAura tearing={tearing} ultimate={ultimate} />
+        )}
+        {ultimate && state !== "idle" && (
+          <div aria-hidden className="celestial-energy pointer-events-none">
+            <div className="celestial-halo" />
+            <div className="celestial-ring" />
+            <div className="celestial-ring celestial-ring-secondary" />
+            {Array.from({ length: 24 }, (_, i) => (
+              <span
+                key={i}
+                className="celestial-particle"
+                style={{
+                  "--particle-x": `${Math.cos(i * Math.PI / 12) * 145}px`,
+                  "--particle-y": `${Math.sin(i * Math.PI / 12) * 190}px`,
+                  "--particle-delay": `${i * 65}ms`,
+                } as CSSProperties}
+              />
+            ))}
+            {tearing && <div className="celestial-burst" />}
+          </div>
+        )}
         {tearing ? (
           <>
             <div aria-hidden className="pack-first-card absolute left-1/2 top-1/2 mx-auto h-[268px] w-48 -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl bg-transparent">
-              <img loading="lazy" decoding="async"
+              <img loading="eager" decoding="sync" fetchPriority="high"
                 src={backImage}
                 alt=""
                 className={cn(
@@ -122,7 +159,7 @@ export function BoosterPack({
             </div>
             <div
               className="pack-sleeve absolute inset-0"
-              style={{ clipPath: `inset(${TEAR}% 0 0 0)` }}
+              style={{ clipPath: `polygon(${TEAR_EDGE}, 100% 100%, 0% 100%)` }}
             >
               {packArt()}
             </div>
@@ -131,12 +168,27 @@ export function BoosterPack({
             >
               <div
                 className="pack-cap-peel absolute inset-0"
-                style={{ clipPath: `inset(0 0 ${100 - TEAR}% 0)` }}
+                style={{ clipPath: `polygon(0% 0%, 100% 0%, ${TEAR_EDGE.split(", ").reverse().join(", ")})` }}
               >
                 {packArt()}
               </div>
             </div>
             <div aria-hidden className="pack-seal-light pointer-events-none absolute" />
+            <div aria-hidden className="pack-foil-debris">
+              {Array.from({ length: 22 }, (_, i) => (
+                <span
+                  key={i}
+                  className="pack-foil-fragment"
+                  style={{
+                    left: `${5 + (i * 13) % 90}%`,
+                    "--foil-x": `${Math.cos(i * 2.4) * (65 + i * 5)}px`,
+                    "--foil-y": `${-45 - (i * 17) % 115}px`,
+                    "--foil-spin": `${180 + i * 97}deg`,
+                    "--foil-delay": `${35 + (i % 5) * 18}ms`,
+                  } as CSSProperties}
+                />
+              ))}
+            </div>
             <div aria-hidden className="pack-seam-effects pointer-events-none absolute">
               {Array.from({ length: effects.sparks }, (_, i) => (
                 <span
@@ -147,7 +199,7 @@ export function BoosterPack({
                       "--spark-x": `${Math.cos(i * 2.4) * (70 + i * 4)}px`,
                       "--spark-y": `${-35 - ((i * 23) % 145)}px`,
                       left: `${18 + (i * 61) / Math.max(1, effects.sparks - 1)}%`,
-                      animationDelay: `${450 + (i % 5) * 35}ms`,
+                      animationDelay: `${90 + (i % 5) * 22}ms`,
                     } as CSSProperties
                   }
                 />

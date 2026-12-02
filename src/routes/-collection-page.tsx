@@ -1,3 +1,5 @@
+import { SUBSCRIPTION_TIERS, type SubscriptionTier } from "@/lib/subscription-tiers";
+import { getSubscriptionTier } from "@/lib/subscription";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -46,7 +48,7 @@ export function CollectionPage() {
   const guestOwned = useQuery({ queryKey: ["guest-collection"], queryFn: getGuestCollection, enabled: true });
   const plus = useQuery({ queryKey: ["guest-plus"], queryFn: getGuestPlus, enabled: true });
   const accountPlus = useZenkaiPlus();
-  const localBonus = session ? accountPlus.state?.active === true : plus.data?.active === true;
+  const localBonus = getSubscriptionTier(session ? accountPlus.state : plus.data);
   const queryClient = useQueryClient();
   const ownedRows = guestOwned.data;
   const [recycling, setRecycling] = useState<string | null>(null);
@@ -81,7 +83,7 @@ export function CollectionPage() {
       if (!window.confirm(`Recycler un doublon de ${card.name} pour ${value} Zen locaux ?`)) return;
       setRecycling(copy.id);
       try {
-        const gained = recycleGuestCollection([copy.id], cards.data, { total: value }, session ? getPlus(session.user.id, false).active : undefined);
+        const gained = recycleGuestCollection([copy.id], cards.data, { total: value }, session ? getSubscriptionTier(getPlus(session.user.id, false)) : undefined);
         notifyGameSuccess(notificationScope(session?.user.id ?? null, guest), "collection", `Doublon recyclé · +${gained} Zen locaux`);
 
       } catch (error) {
@@ -176,10 +178,10 @@ export function CollectionPage() {
   ].map((card) => [card.id, card])).values()], [cards.data]);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-20 pt-10 sm:px-6">
+    <div className="mx-auto max-w-6xl px-4 pb-20 pt-10 max-sm:px-3 max-sm:pt-4 sm:px-6">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4 sm:flex sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-3xl font-black sm:text-4xl">Ma Collection</h1>
+          <h1 className="text-3xl font-black max-sm:text-2xl sm:text-4xl">Ma Collection</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {ownedInView} / {list.length} formes · {ownedRows?.length ?? 0} cartes au total
           </p>
@@ -203,7 +205,7 @@ export function CollectionPage() {
       {cards.isError && <p role="alert" className="mt-3 text-sm text-destructive">Catalogue indisponible. <Button variant="link" onClick={() => cards.refetch()}>Réessayer</Button></p>}
       {localCollection && cards.data && missingMetadata && <p role="alert" className="mt-3 text-sm text-destructive">Certaines cartes locales sont absentes du catalogue : recyclage global indisponible.</p>}
 
-      <div role="group" aria-label="Vue de la collection" className="mt-6 flex gap-2">
+      <div role="group" aria-label="Vue de la collection" className="mt-6 flex gap-2 max-sm:mt-4 max-sm:[&>button]:min-w-0 max-sm:[&>button]:flex-1 max-sm:[&>button]:px-2 max-sm:[&>button]:text-xs">
         <Button variant={!albumView ? "hero" : "glass"} aria-pressed={!albumView} onClick={() => setAlbumView(false)}>Grille classique</Button>
         <Button variant={albumView ? "hero" : "glass"} aria-pressed={albumView} onClick={() => setAlbumView(true)}>Album par Anime</Button>
       </div>
@@ -211,7 +213,38 @@ export function CollectionPage() {
         cards.data && ownedRows ? <AnimeAlbum cards={albumCatalog} copies={ownedRows} userId={null} /> :
           <p className="mt-6 text-sm text-muted-foreground">Chargement du catalogue et de la collection…</p>
       ) : <>
-      <div aria-label="Filtrer par pack" className="mt-6 flex max-w-full gap-2 overflow-x-auto pb-2 sm:flex-wrap sm:overflow-visible">
+      <div className="mt-4 grid grid-cols-2 gap-2 sm:hidden">
+        <label className="min-w-0 space-y-1">
+          <span className="text-xs font-bold text-muted-foreground">Catégorie</span>
+          <select
+            value={filter}
+            onChange={(event) => {
+              const selected = FILTERS.find(f => f.id === event.target.value);
+              if (selected) setFilter(selected.id);
+            }}
+            className="min-h-11 w-full min-w-0 rounded-lg border border-border bg-surface px-2 text-base"
+          >
+            {FILTERS.map(f => (
+              <option key={f.id} value={f.id}>{f.label}</option>
+            ))}
+          </select>
+        </label>
+        <label className="min-w-0 space-y-1">
+          <span className="text-xs font-bold text-muted-foreground">Rareté</span>
+          <select
+            value={rarityFilter}
+            onChange={(event) => setRarityFilter(event.target.value as Rarity | "all")}
+            className="min-h-11 w-full min-w-0 rounded-lg border border-border bg-surface px-2 text-base"
+          >
+            {(["all", ...RARITY_ORDER] as const).map(rarity => (
+              <option key={rarity} value={rarity}>
+                {rarity === "all" ? "Toutes" : RARITY[rarity].label} ({rarity === "all" ? packEntries.filter(entry => entry.count > 0).length : rarityCounts.get(rarity) ?? 0})
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div aria-label="Filtrer par pack" className="mt-6 hidden max-w-full gap-2 overflow-x-auto pb-2 sm:flex sm:flex-wrap sm:overflow-visible">
         {FILTERS.map((f) => (
           <Button variant="ghost"
             key={f.id}
@@ -225,9 +258,9 @@ export function CollectionPage() {
           </Button>
         ))}
       </div>
-      <div className="mt-5 flex flex-wrap items-center gap-3">
-        <label htmlFor="collection-sort" className="text-sm font-bold">Trier la collection</label>
-        <select id="collection-sort" value={sort} onChange={(event) => setSort(event.target.value as CollectionSort)} className="rounded-lg border border-primary/30 bg-surface px-3 py-2 text-sm">
+      <div className="mt-5 flex flex-wrap items-center gap-3 max-sm:mt-3 max-sm:grid max-sm:grid-cols-2 max-sm:gap-2">
+        <label htmlFor="collection-sort" className="text-sm font-bold max-sm:col-span-2 max-sm:text-xs">Trier la collection</label>
+        <select id="collection-sort" value={sort} onChange={(event) => setSort(event.target.value as CollectionSort)} className="rounded-lg border border-primary/30 bg-surface px-3 py-2 text-sm max-sm:col-span-2 max-sm:min-h-11 max-sm:w-full max-sm:min-w-0 max-sm:text-base">
           <option value="owned-rarest">Possédées d'abord · Plus rare → Commune</option>
           <option value="rarest">Rareté : Plus rare → Commune</option>
           <option value="commonest">Rareté : Commune → Plus rare</option>
@@ -235,13 +268,13 @@ export function CollectionPage() {
           <option value="duplicates">Doublons (×N)</option>
           <option value="recent">Récemment obtenues</option>
         </select>
-        <Button variant={favoritesOnly ? "hero" : "glass"} aria-pressed={favoritesOnly} onClick={() => setFavoritesOnly(!favoritesOnly)}>★ Favoris uniquement</Button>
-        <Button variant="glass" aria-label="Recycler" disabled={!recycleAvailable} onClick={() => setRecycleOpen(true)}>
+        <Button variant={favoritesOnly ? "hero" : "glass"} className="max-sm:min-h-11 max-sm:px-2 max-sm:text-xs" aria-pressed={favoritesOnly} onClick={() => setFavoritesOnly(!favoritesOnly)}>★ Favoris uniquement</Button>
+        <Button variant="glass" aria-label="Recycler" className="max-sm:min-h-11 max-sm:px-2 max-sm:text-xs" disabled={!recycleAvailable} onClick={() => setRecycleOpen(true)}>
           <Recycle className="size-4" /> Recycler <span className="rounded-full bg-primary/20 px-2 py-0.5 text-xs text-primary">{recycleAvailable ? duplicateCount > 99 ? "99+" : duplicateCount : "—"}</span>
         </Button>
       </div>
       {!localCollection && <p className="mt-2 text-xs text-muted-foreground">Le recyclage groupé en Zen concerne uniquement la collection locale.</p>}
-      <div role="group" aria-label="Filtrer par rareté" className="mt-4 flex max-w-full gap-2 overflow-x-auto pb-2 sm:flex-wrap sm:overflow-visible">
+      <div role="group" aria-label="Filtrer par rareté" className="mt-4 hidden max-w-full gap-2 overflow-x-auto pb-2 sm:flex sm:flex-wrap sm:overflow-visible">
         {(["all", ...RARITY_ORDER] as const).map((rarity) => (
           <Button key={rarity} variant={rarityFilter === rarity ? "hero" : "glass"} size="sm" className="min-h-11 shrink-0 sm:min-h-0" aria-pressed={rarityFilter === rarity} onClick={() => setRarityFilter(rarity)}>
             {rarity === "all" ? "Toutes" : RARITY[rarity].label} {rarity === "all" ? packEntries.filter((entry) => entry.count > 0).length : rarityCounts.get(rarity) ?? 0}
@@ -255,7 +288,7 @@ export function CollectionPage() {
           value={animeSearch}
           onChange={(e) => setAnimeSearch(e.target.value)}
           placeholder="Rechercher par nom d'animé (ex : Naruto, Demon Slayer...)"
-          className="w-full rounded-xl border border-border bg-surface-raised px-3.5 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+          className="w-full min-w-0 rounded-xl border border-border bg-surface-raised px-3.5 py-2 text-sm max-sm:min-h-11 max-sm:text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
         />
         {animeSearch && (
           <Button
@@ -279,7 +312,7 @@ export function CollectionPage() {
         </div>
       )}
 
-      <div className="mt-8 grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-4 lg:grid-cols-6">
+      <div className="mt-8 grid grid-cols-2 gap-2.5 max-sm:mt-4 sm:grid-cols-4 sm:gap-4 lg:grid-cols-6">
         {list.slice(0, visibleCount).map((entry) => {
           const { card, count, rarity } = entry;
           const evolved = rarity === "transcendance";
@@ -288,7 +321,7 @@ export function CollectionPage() {
               <InspectableCard card={card} count={count || undefined} locked={!!session && !count} transcended={entry.transcended} customTranscendance={entry.customTranscendance} />
               {favoriteIds.has(card.id) && <span role="img" aria-label="Carte favorite" className="pointer-events-none absolute right-2 top-2 z-40 rounded-full bg-background/80 p-1.5"><Heart aria-hidden className="size-4 fill-amber-400 text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.7)]" /></span>}
             </div>
-            <CardValues entry={entry} bonus={localCollection && localBonus} />
+            <CardValues entry={entry} bonus={localCollection ? localBonus : "free"} />
             {!!count && <Button variant="glass" size="sm" aria-label={`Détails ${card.name}${evolved ? " transcendée" : ""}`} onClick={() => setDetail(entry)} className="w-full">Détails</Button>}
 {localCollection && !!count && !evolved && !isTranscendanceCatalogCard(card) && <Button variant="hero" size="sm" aria-label={`Vendre ${card.name}`} onClick={() => sellCopy(card, false)} className="w-full">Vendre</Button>}
             {count > 1 && !evolved && <Button variant="glass" size="sm" disabled={!!recycling || !plus.data || plus.isError || (!!session && (!accountPlus.state || accountPlus.error))} onClick={() => recycle(card)} className="h-auto w-full whitespace-normal text-[10px]"><Recycle className="size-3" /> Recycler · +{getCardRecycleValue(card) + plusRecycleBonus(getCardRecycleValue(card), localBonus)} Zen locaux</Button>}
@@ -303,7 +336,7 @@ export function CollectionPage() {
             <DialogDescription>{detail.card.description || RARITY[detail.rarity].label} · ×{detail.count}</DialogDescription>
           </DialogHeader>
           <div className="mx-auto w-36"><InspectableCard card={detail.card} transcended={detail.transcended} customTranscendance={detail.customTranscendance} count={detail.count} /></div>
-          <CardValues entry={detail} bonus={localCollection && localBonus} />
+          <CardValues entry={detail} bonus={localCollection ? localBonus : "free"} />
           {localCollection && detail.count > 0 && detail.rarity !== "transcendance" && !isTranscendanceCatalogCard(detail.card) && <Button variant="hero" onClick={() => { setDetail(null); sellCopy(detail.card, false); }}>Vendre</Button>}
         </DialogContent>
       </Dialog>}
@@ -330,7 +363,7 @@ export function CollectionPage() {
 function RecycleDialog({ cards, copies, active, userId, onClose }: {
   cards: Card[];
   copies: GuestOwnedRow[];
-  active: boolean;
+  active: SubscriptionTier;
   userId: string | null;
   onClose: () => void;
 }) {
@@ -347,7 +380,7 @@ function RecycleDialog({ cards, copies, active, userId, onClose }: {
 
   function submit() {
     try {
-      const gain = recycleGuestCollection(selectedCopies.map((copy) => copy.id), cards, { rarities, total }, userId ? getPlus(userId, false).active : undefined);
+      const gain = recycleGuestCollection(selectedCopies.map((copy) => copy.id), cards, { rarities, total }, userId ? getSubscriptionTier(getPlus(userId, false)) : undefined);
 
       void queryClient.invalidateQueries({ queryKey: ["guest-collection"] });
       onClose();
@@ -365,7 +398,7 @@ function RecycleDialog({ cards, copies, active, userId, onClose }: {
         <DialogTitle>Recycler les doublons</DialogTitle>
         <DialogDescription>La copie locale la plus ancienne de chaque carte est conservée. Les Transcendances sont exclues.</DialogDescription>
       </DialogHeader>
-      {active && <p className="text-sm font-bold text-amber-400">+20 % Bonus Zenkai+</p>}
+      {active !== "free" && <p className="text-sm font-bold text-amber-400">+{SUBSCRIPTION_TIERS[active].recyclePercent} % Bonus {SUBSCRIPTION_TIERS[active].name}</p>}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {RECYCLABLE_RARITIES.map((rarity) => {
           const group = groups.get(rarity);
@@ -397,14 +430,14 @@ function RecycleDialog({ cards, copies, active, userId, onClose }: {
   </Dialog>;
 }
 
-function CardValues({ entry, bonus }: { entry: CollectionEntry; bonus: boolean }) {
+function CardValues({ entry, bonus }: { entry: CollectionEntry; bonus: SubscriptionTier }) {
   const priced = { ...entry.card, rarity: entry.rarity };
   const recycle = getCardRecycleValue(priced);
   const value = recycle + plusRecycleBonus(recycle, bonus);
   return <div className="w-full text-center text-xs">
     {getCardPopularityFactor(entry.card) >= 1.4 && <span className="inline-block rounded-full bg-amber-400/15 px-2 py-0.5 font-semibold text-amber-400">Populaire 🔥</span>}
     {entry.rarity === "transcendance" ? <p className="mt-1 font-semibold text-amber-300">Non vendable • Non échangeable</p> : <p className="mt-1 font-bold text-primary">Valeur locale : {getCardMarketPrice(priced).toLocaleString("fr-FR")} Zen</p>}
-    <p className="text-muted-foreground">Recyclage local : {value.toLocaleString("fr-FR")} Zen{entry.rarity === "transcendance" ? " · non recyclable" : bonus ? " · Zenkai+" : ""}</p>
+    <p className="text-muted-foreground">Recyclage local : {value.toLocaleString("fr-FR")} Zen{entry.rarity === "transcendance" ? " · non recyclable" : bonus !== "free" ? ` · ${SUBSCRIPTION_TIERS[bonus].name}` : ""}</p>
   </div>;
 }
 

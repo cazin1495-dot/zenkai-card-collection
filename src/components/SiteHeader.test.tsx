@@ -106,7 +106,7 @@ describe("Zenkai+ in the header", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Activer Zenkai+ (Mode Test)" }));
     expect(screen.getByText("800 Zen (local)")).toBeTruthy();
     expect(screen.getByText("ZENKAI+")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Goku Ultra Instinct" }));
+    fireEvent.click(screen.getByRole("button", { name: "Goku Ultra Instinct PLUS" }));
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.getByRole("img", { name: "Ton avatar" })).toHaveAttribute("src", "/goku%20ui.png");
   });

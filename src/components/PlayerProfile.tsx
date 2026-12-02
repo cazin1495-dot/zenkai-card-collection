@@ -14,8 +14,8 @@ export function PlayerProfileDialog({ trigger }: { trigger?: ReactElement } = {}
           <UserRound className="size-4" /> Profil
         </Button>}
       </DialogTrigger>
-      <DialogContent className="max-h-[90dvh] w-[96vw] max-w-5xl overflow-y-auto border-amber-400/30 bg-slate-950 p-3 sm:p-6">
-        <DialogHeader>
+      <DialogContent className="max-h-[90dvh] w-[96vw] max-w-5xl overflow-y-auto border-amber-400/30 bg-slate-950 p-3 max-sm:max-h-[88dvh] max-sm:gap-3 max-sm:rounded-2xl sm:p-6">
+        <DialogHeader className="max-sm:pr-7 max-sm:text-left">
           <DialogTitle>Profil du joueur</DialogTitle>
           <DialogDescription>
             Personnalisation locale sur cet appareil ; le pseudo définitif est partagé en ligne.

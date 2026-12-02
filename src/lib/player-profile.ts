@@ -1,3 +1,5 @@
+import { PROFILE_BANNERS, SUBSCRIPTION_TITLES, hasProfileTier } from "./subscription-profile";
+import type { SubscriptionTier } from "./subscription-tiers";
 import { z } from "zod";
 import { queryOptions } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -29,7 +31,8 @@ const profileSchema = z
       showcaseSlot,
       showcaseSlot,
     ]),
-    banner: z.enum(["solar", "imperial", "cosmic"]),
+    banner: z.enum(["solar", "imperial", "cosmic", "premium-aura", "premium-nebula", "ultimate-celestial", "ultimate-eclipse"]),
+    usernameColor: z.enum(["gold", "violet", "blue", "rose", "emerald", "white"]).optional(),
   })
   .strict();
 const legacyProfileSchema = profileSchema.extend({
@@ -134,6 +137,7 @@ export function validatePlayerProfile(
     avatarIds: ReadonlySet<string>;
     frames: ReadonlySet<ProfileFrame>;
     titles: ReadonlySet<string>;
+    subscriptionTier?: SubscriptionTier;
   },
 ) {
   const parsed = profileSchema.safeParse(profile);
@@ -146,6 +150,19 @@ export function validatePlayerProfile(
     throw new Error("Une carte de la vitrine n'est plus dans cette collection.");
   if (!allowed.frames.has(value.avatarFrame)) throw new Error("Ce cadre n'est pas débloqué.");
   if (!allowed.titles.has(value.equippedTitle)) throw new Error("Ce titre n'est pas débloqué.");
+  const tier = allowed.subscriptionTier ?? "free";
+  const banner = PROFILE_BANNERS.find(item => item.id === value.banner);
+  const title = SUBSCRIPTION_TITLES.find(item => item.name === value.equippedTitle);
+
+  if (!banner || !hasProfileTier(tier, banner.tier))
+    throw new Error("Cette bannière nécessite un abonnement supérieur.");
+
+  if (title && !hasProfileTier(tier, title.tier))
+    throw new Error("Ce titre nécessite un abonnement supérieur.");
+
+  if (value.usernameColor && tier !== "ultimate")
+    throw new Error("La couleur du pseudo est réservée à Ultimate.");
+
   return value;
 }
 

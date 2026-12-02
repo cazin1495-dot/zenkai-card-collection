@@ -39,6 +39,17 @@ function PreviewHarness({ customCards, pack = "shonen", catalog = cards, ownedCa
   );
 }
 
+
+function showAllPreviewCards() {
+  let next = screen.queryByRole("button", { name: "Afficher plus (+24)" });
+  while (next) {
+    const count = screen.getByRole("dialog").querySelectorAll("article").length;
+    fireEvent.click(next);
+    expect(screen.getByRole("dialog").querySelectorAll("article").length).toBeGreaterThan(count);
+    next = screen.queryByRole("button", { name: "Afficher plus (+24)" });
+  }
+}
+
 describe("booster content preview", () => {
   afterEach(() => {
     localStorage.removeItem("zenkai:favorite-cards");
@@ -289,7 +300,7 @@ describe("booster content preview", () => {
       screen.getByRole("dialog").querySelectorAll("article");
 
     expect(articles()).toHaveLength(24);
-    expect(Array.from(articles()).filter(article => article.querySelector(".premium-energy-frame"))).toHaveLength(CUSTOM_TRANSCENDANCE_CARDS.length);
+    expect(Array.from(articles()).filter(article => article.querySelector(".premium-energy-frame"))).toHaveLength(Math.min(24, CUSTOM_TRANSCENDANCE_CARDS.length));
 
     while (articles().length < expectedTotal) {
       const previousCount = articles().length;
@@ -304,6 +315,7 @@ describe("booster content preview", () => {
     }
 
     expect(articles()).toHaveLength(expectedTotal);
+    expect(screen.getByRole("dialog").querySelectorAll(".premium-energy-frame")).toHaveLength(CUSTOM_TRANSCENDANCE_CARDS.length);
 
     expect(screen.queryByRole("button", {
       name: "Afficher plus (+24)",
@@ -316,6 +328,7 @@ describe("booster content preview", () => {
     fireEvent.click(screen.getByRole("button", {
       name: "Voir les cartes du pack",
     }));
+    showAllPreviewCards();
 
     const mythic = screen.getByText("Rival").closest("article");
     const legendary = screen.getByText("Autre").closest("article");
@@ -339,6 +352,7 @@ describe("booster content preview", () => {
     };
     render(<PreviewHarness customCards={[hidden]} ownedCardIds={new Set(CUSTOM_TRANSCENDANCE_CARDS.map((card) => card.id))} />);
     fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
+    showAllPreviewCards();
     const dialog = screen.getByRole("dialog");
     const article = screen.getByText("Personnage secret").closest("article")!;
     expect(article.querySelector(".premium-energy-frame")).toBeTruthy();
@@ -370,6 +384,7 @@ describe("booster content preview", () => {
     localStorage.setItem("zenkai_admin_rarity_overrides", JSON.stringify({ common: "mythique" }));
     render(<PreviewHarness customCards={[]} />);
     fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
+    showAllPreviewCards();
     expect(screen.getByRole("button", { name: "★ Mes favoris (0)" })).toBeTruthy();
     expect(screen.getByLabelText("Rechercher un personnage ou un anime")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Éditer les raretés" })).toBeTruthy();
@@ -392,6 +407,7 @@ describe("booster content preview", () => {
     fireEvent.click(screen.getByRole("button", {
       name: "Voir les cartes du pack",
     }));
+    showAllPreviewCards();
 
     fireEvent.click(screen.getByRole("button", {
       name: "Éditer les raretés",
@@ -437,6 +453,7 @@ describe("booster content preview", () => {
     };
     render(<PreviewHarness customCards={[sportExclusive]} />);
     fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
+    showAllPreviewCards();
     expect(screen.getByText("Autre")).toBeTruthy();
     expect(screen.getByText("Sport exclusif")).toBeTruthy();
     expect(screen.getByText(/règle universelle doit encore être activée/)).toBeTruthy();
@@ -521,6 +538,7 @@ describe("booster content preview", () => {
     const success = vi.spyOn(toast, "success");
     render(<PreviewHarness customCards={[]} />);
     fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
+    showAllPreviewCards();
     fireEvent.click(screen.getByRole("button", { name: "Ajouter Héros aux favoris" }));
     expect(success).toHaveBeenCalledWith("Ajouté à tes cartes favorites ★");
     expect(JSON.parse(localStorage.getItem("zenkai:favorite-cards")!)).toEqual(["common"]);
@@ -542,6 +560,7 @@ describe("booster content preview", () => {
     const error = vi.spyOn(toast, "error");
     render(<PreviewHarness customCards={[]} />);
     fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
+    showAllPreviewCards();
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("storage"); });
     fireEvent.click(screen.getByRole("button", { name: "Ajouter Héros aux favoris" }));
     expect(error).toHaveBeenCalledWith(expect.stringContaining("Impossible d'enregistrer"));
@@ -616,6 +635,7 @@ describe("booster content preview", () => {
     for (const pack of ["shonen", "antagoniste"] as const) {
       const { unmount } = render(<PreviewHarness pack={pack} />);
       fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
+      showAllPreviewCards();
 
       const mythicGokuBlack = screen.getByText("Goku Black").closest("article");
       expect(mythicGokuBlack).toHaveTextContent("Mythique · 0,35 %");

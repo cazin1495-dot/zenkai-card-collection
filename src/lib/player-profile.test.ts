@@ -177,3 +177,97 @@ describe("profil local", () => {
     ).toBe(1);
   });
 });
+
+describe("personnalisations des abonnements", () => {
+  beforeEach(() => localStorage.clear());
+
+  it.each(["free", "plus", "premium", "ultimate"] as const)(
+    "controle les bannières du palier %s",
+    subscriptionTier => {
+      const permissions = { ...allowed, subscriptionTier };
+
+      for (const banner of ["solar", "imperial", "cosmic"] as const) {
+        expect(() => savePlayerProfile({
+          ...DEFAULT_PLAYER_PROFILE, banner,
+        }, permissions)).not.toThrow();
+      }
+
+      for (const banner of ["premium-aura", "premium-nebula"] as const) {
+        const save = () => savePlayerProfile({
+          ...DEFAULT_PLAYER_PROFILE, banner,
+        }, permissions);
+        if (subscriptionTier === "premium" || subscriptionTier === "ultimate")
+          expect(save).not.toThrow();
+        else expect(save).toThrow();
+      }
+
+      for (const banner of ["ultimate-celestial", "ultimate-eclipse"] as const) {
+        const save = () => savePlayerProfile({
+          ...DEFAULT_PLAYER_PROFILE, banner,
+        }, permissions);
+        if (subscriptionTier === "ultimate")
+          expect(save).not.toThrow();
+        else expect(save).toThrow();
+      }
+    }
+  );
+
+  it("protege les titres exclusifs", () => {
+    const titles = new Set([
+      ...allowed.titles,
+      "Collectionneur d'élite",
+      "Souverain Céleste",
+    ]);
+
+    expect(() => savePlayerProfile({
+      ...DEFAULT_PLAYER_PROFILE,
+      equippedTitle: "Collectionneur d'élite",
+    }, { ...allowed, titles, subscriptionTier: "plus" })).toThrow();
+
+    expect(() => savePlayerProfile({
+      ...DEFAULT_PLAYER_PROFILE,
+      equippedTitle: "Collectionneur d'élite",
+    }, { ...allowed, titles, subscriptionTier: "premium" })).not.toThrow();
+
+    expect(() => savePlayerProfile({
+      ...DEFAULT_PLAYER_PROFILE,
+      equippedTitle: "Souverain Céleste",
+    }, { ...allowed, titles, subscriptionTier: "premium" })).toThrow();
+
+    expect(() => savePlayerProfile({
+      ...DEFAULT_PLAYER_PROFILE,
+      equippedTitle: "Souverain Céleste",
+    }, { ...allowed, titles, subscriptionTier: "ultimate" })).not.toThrow();
+  });
+
+  it("reserve les six couleurs a Ultimate", () => {
+    for (const usernameColor of [
+      "gold", "violet", "blue", "rose", "emerald", "white",
+    ] as const) {
+      const profile = { ...DEFAULT_PLAYER_PROFILE, usernameColor };
+
+      for (const subscriptionTier of ["free", "plus", "premium"] as const) {
+        expect(() => savePlayerProfile(profile, {
+          ...allowed, subscriptionTier,
+        })).toThrow();
+      }
+
+      savePlayerProfile(profile, {
+        ...allowed, subscriptionTier: "ultimate",
+      });
+      expect(getPlayerProfile().usernameColor).toBe(usernameColor);
+    }
+  });
+
+  it("preserve la sauvegarde apres un refus", () => {
+    savePlayerProfile(DEFAULT_PLAYER_PROFILE, allowed);
+    const original = localStorage.getItem(PLAYER_PROFILE_KEY);
+
+    expect(() => savePlayerProfile({
+      ...DEFAULT_PLAYER_PROFILE,
+      banner: "ultimate-celestial",
+    }, allowed)).toThrow();
+
+    expect(localStorage.getItem(PLAYER_PROFILE_KEY)).toBe(original);
+  });
+});

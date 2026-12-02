@@ -1,3 +1,4 @@
+import { setPlus } from "@/lib/subscription";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -515,6 +516,46 @@ describe("booster hub", () => {
     expect(mocks.collection).not.toHaveBeenCalled();
   });
 
+  it.each([false, true])("updates subscription capacity (connected: %s)", (connected) => {
+    const userId = connected ? "player" : null;
+    mocks.auth.session = userId ? { user: { id: userId } } : null;
+    mocks.auth.guest = !connected;
+    showPage();
+
+    const inspector = screen.getByRole("complementary", { name: "Détails du booster" });
+
+    expect(within(inspector).getByText("15/15")).toBeTruthy();
+
+    for (const [tier, capacity] of [
+      ["plus", 20],
+      ["premium", 25],
+      ["ultimate", 30],
+      ["free", 15],
+    ] as const) {
+      act(() => { setPlus(userId, !connected, { tier }); });
+      expect(within(inspector).getByText(`15/${capacity}`)).toBeTruthy();
+      expect(getGuestState().boosterStock?.capacity).toBe(capacity);
+    }
+
+    expect(mocks.draw).not.toHaveBeenCalled();
+  });
+
+  it("restores the correct capacity when switching accounts", () => {
+    setPlus("alice", false, { tier: "ultimate" });
+    setPlus("bob", false, { tier: "premium" });
+    mocks.auth.guest = false;
+    mocks.auth.session = { user: { id: "alice" } };
+
+    const first = showPage();
+    expect(within(screen.getByRole("complementary", { name: "Détails du booster" })).getByText("15/30")).toBeTruthy();
+    first.unmount();
+
+    mocks.auth.session = { user: { id: "bob" } };
+    showPage();
+    expect(within(screen.getByRole("complementary", { name: "Détails du booster" })).getByText("15/25")).toBeTruthy();
+    expect(getGuestState().boosterStock?.capacity).toBe(25);
+  });
+
   it("shows local stock in the booster details even when the connected profile differs", async () => {
     mocks.auth.session = { user: { id: "player" } };
     mocks.auth.guest = false;
@@ -734,7 +775,15 @@ it("opens ten boosters from the mobile shortcut and tears on a horizontal gestur
       fireEvent(pack, new MouseEvent("pointermove", { bubbles: true, clientX: 90 }));
       await act(async () => { await vi.advanceTimersByTimeAsync(600); });
       expect(container.querySelector(".pack-first-card img")).toHaveAttribute("src", "/image_39f4fe98.jpg");
-      await act(async () => { await vi.advanceTimersByTimeAsync(1800); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(1999); });
+
+      expect(container.querySelector('.pack-opening-scene[data-state="tearing"]')).not.toBeNull();
+      expect(screen.queryByRole("button", { name: "Retourner la carte" })).toBeNull();
+
+      await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+
+      expect(container.querySelector(".pack-aura-canvas")).toBeNull();
+      expect(container.querySelector(".opening-afterglow")).toBeNull();
       expect(screen.getByRole("button", { name: "Retourner la carte" })).toBeTruthy();
       expect(screen.getByRole("button", { name: "Full Skip" })).toBeTruthy();
     } finally {

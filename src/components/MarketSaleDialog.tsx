@@ -106,8 +106,8 @@ export function MarketSaleDialog({
 
   return (
     <Dialog open onOpenChange={(next) => !next && onClose()}>
-      <DialogContent onOpenAutoFocus={(e) => e.preventDefault()} className="max-h-[92vh] max-w-md overflow-y-auto border-white/10 bg-[#12151e] p-5 text-white">
-        <DialogHeader className="text-left">
+      <DialogContent onOpenAutoFocus={(e) => e.preventDefault()} className="max-h-[92vh] max-w-md overflow-y-auto border-white/10 bg-[#12151e] p-5 text-white max-sm:max-h-[88dvh] max-sm:w-[calc(100%_-_1.5rem)] max-sm:gap-3 max-sm:rounded-2xl max-sm:p-3">
+        <DialogHeader className="text-left max-sm:pr-7">
           <DialogTitle className="text-xl font-extrabold tracking-tight text-white">Mettre en vente</DialogTitle>
           <DialogDescription className="text-sm text-zinc-400">
             Choisissez le personnage à lister, le mode de vente et le prix en Zen.
@@ -132,7 +132,7 @@ export function MarketSaleDialog({
             </button>
 
             {pickerOpen && (
-              <div className="mt-1.5 max-h-52 overflow-y-auto rounded-xl border border-white/10 bg-[#191d28] p-1 shadow-xl">
+              <div className="mt-1.5 max-h-52 overflow-y-auto max-sm:max-h-[28dvh] rounded-xl border border-white/10 bg-[#191d28] p-1 shadow-xl">
                 {selectable.map((copy) => {
                   const c = byId.get(copy.card_id);
                   const count = selectable.filter((item) => item.card_id === copy.card_id).length;
@@ -148,7 +148,7 @@ export function MarketSaleDialog({
                         setBuyoutPrice(suggested.buyout);
                         setPickerOpen(false);
                       }}
-                      className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition ${
+                      className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition max-sm:min-h-11 ${
                         active
                           ? "bg-amber-500/20 font-bold text-amber-300"
                           : "text-zinc-200 hover:bg-white/5"
@@ -262,7 +262,7 @@ export function MarketSaleDialog({
               value={buyoutPrice}
               onChange={(event) => setBuyoutPrice(event.target.value)}
               placeholder="Ex. 900"
-              className="w-full rounded-xl border border-white/10 bg-[#191d28] px-3.5 py-2.5 text-sm font-semibold text-white outline-none focus:border-amber-500"
+              className="w-full rounded-xl border border-white/10 bg-[#191d28] px-3.5 py-2.5 text-sm font-semibold text-white outline-none max-sm:text-base focus:border-amber-500"
             />
           </div>
         )}
@@ -282,7 +282,7 @@ export function MarketSaleDialog({
                 key={opt.value}
                 type="button"
                 onClick={() => setDuration(opt.value)}
-                className={`rounded-xl border py-2 text-sm font-bold transition ${
+                className={`rounded-xl border py-2 text-sm font-bold transition max-sm:min-h-11 ${
                   duration === opt.value
                     ? "border-amber-500/80 bg-amber-500/15 text-amber-300"
                     : "border-white/10 bg-[#181c27] text-zinc-400 hover:text-white"
@@ -303,7 +303,7 @@ export function MarketSaleDialog({
                 {/* Gros bouton orange style Kyara */}
         <Button
           variant="hero"
-          className="mt-1 w-full rounded-xl py-5 text-sm font-extrabold"
+          className="mt-1 w-full rounded-xl py-5 text-sm font-extrabold max-sm:min-h-12"
           disabled={!selected || !price}
           onClick={publish}
         >

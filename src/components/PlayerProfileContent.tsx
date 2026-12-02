@@ -1,3 +1,6 @@
+import { useZenkaiPlus } from "@/hooks/use-zenkai-plus";
+import { getSubscriptionTier, PLUS_AVATARS, canUseSubscriptionAvatar, setPlus } from "@/lib/subscription";
+import { PROFILE_BANNERS as BANNERS, SUBSCRIPTION_TITLES, hasProfileTier, USERNAME_COLORS } from "@/lib/subscription-profile";
 import { useEffect, useMemo, useState, type FormEvent, type ReactElement } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Lock, Sparkles, UserRound } from "lucide-react";
@@ -44,19 +47,7 @@ import {
   type ProfileCopy,
 } from "@/lib/player-profile";
 
-const BANNERS = [
-  { id: "solar", name: "Or Solaire", className: "from-amber-700/70 via-violet-950 to-slate-950" },
-  {
-    id: "imperial",
-    name: "Violet Impérial",
-    className: "from-violet-800/80 via-fuchsia-950 to-slate-950",
-  },
-  {
-    id: "cosmic",
-    name: "Crépuscule cosmique",
-    className: "from-indigo-950 via-purple-800/70 to-amber-800/60",
-  },
-] as const;
+
 
 export default function PlayerProfileContent({ onSaved }: { onSaved: () => void }) {
   const { session, ready, guest } = useAuth();
@@ -73,10 +64,18 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
   const quests = useQuests(userId);
   const secrets = useSecretQuests();
   const level = useLevel();
+  const plus = useZenkaiPlus();
+  const subscriptionTier = plus.error ? "free" : getSubscriptionTier(plus.state);
+
   const [draft, setDraft] = useState<PlayerProfile | null>(null);
   const [profileError, setProfileError] = useState(false);
   const [selector, setSelector] = useState<"avatar" | number | null>(null);
   const [search, setSearch] = useState("");
+  const [avatarChoice, setAvatarChoice] = useState<string | null | undefined>(undefined);
+
+  useEffect(() => {
+    setAvatarChoice(undefined);
+  }, [userId, guest]);
   const [betaWelcome, setBetaWelcome] = useState(false);
   const [saving, setSaving] = useState(false);
   const [newUsername, setNewUsername] = useState("");
@@ -134,22 +133,33 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
   );
   const byId = useMemo(() => new Map(owned.map((item) => [item.card.id, item])), [owned]);
   const ownedIds = useMemo(() => new Set((copies ?? []).map((copy) => copy.card_id)), [copies]);
+  const subscriptionAvatarIds = useMemo(
+    () => new Set(
+      CUSTOM_TRANSCENDANCE_CARDS
+        .filter(card => PLUS_AVATARS.some(
+          avatar => avatar.image === card.image_url &&
+            canUseSubscriptionAvatar(avatar.id, subscriptionTier)
+        ))
+        .map(card => card.id)
+    ),
+    [subscriptionTier],
+  );
   const unlockedAvatarCards = useMemo(
     () =>
       allCards
-        .filter((card) => card.rarity === "legendaire" || ownedIds.has(card.id))
+        .filter((card) => card.rarity === "legendaire" || ownedIds.has(card.id) || subscriptionAvatarIds.has(card.id))
         .sort((a, b) => {
           const rank = (r: string) => (r === "transcendance" ? 3 : r === "mythique" ? 2 : r === "legendaire" ? 1 : 0);
           return rank(b.rarity) - rank(a.rarity) || (b.popularity ?? 0) - (a.popularity ?? 0);
         }),
-    [allCards, ownedIds],
+    [allCards, ownedIds, subscriptionAvatarIds],
   );
   const lockedMythicCards = useMemo(
     () =>
       allCards
-        .filter((card) => card.rarity === "mythique" && !ownedIds.has(card.id))
+        .filter((card) => card.rarity === "mythique" && !ownedIds.has(card.id) && !subscriptionAvatarIds.has(card.id))
         .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0)),
-    [allCards, ownedIds],
+    [allCards, ownedIds, subscriptionAvatarIds],
   );
   const avatarById = useMemo(
     () =>
@@ -171,7 +181,14 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
   ];
   const titles =
     quests.state && secrets.state && level.level !== null
-      ? profileTitles(level.level, quests.state.albums, secrets.state, series, betaWelcome)
+      ? [
+          ...profileTitles(level.level, quests.state.albums, secrets.state, series, betaWelcome),
+          ...SUBSCRIPTION_TITLES.map(title => ({
+            name: title.name,
+            unlocked: hasProfileTier(subscriptionTier, title.tier),
+            requirement: title.tier === "premium" ? "Zenkai Premium" : "Zenkai Ultimate",
+          })),
+        ]
       : [];
   const allowedTitles = new Set(
     titles.filter((title) => title.unlocked).map((title) => title.name),
@@ -187,7 +204,7 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
 
   function choose(id: string) {
     if (!draft || selector === null) return;
-    if (selector === "avatar") setDraft({ ...draft, avatarCardId: id });
+    if (selector === "avatar") setAvatarChoice(id);
     else {
       const slots: PlayerProfile["showcaseCardIds"] = [...draft.showcaseCardIds];
       slots[selector] = id;
@@ -208,10 +225,32 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
     let claimed = false;
     try {
       const username = userId ? usernameStatus.username ?? newUsername.trim() : draft.username;
-      const next = userId
+      const next: PlayerProfile = userId
         ? { ...draft, username, lockedUsername: { userId, username } }
-        : draft;
-      const allowed = { ownedIds, avatarIds, frames: frameOptions, titles: allowedTitles };
+        : { ...draft };
+
+      const chosenSubscriptionAvatar = avatarChoice && subscriptionAvatarIds.has(avatarChoice)
+        ? PLUS_AVATARS.find(avatar => CUSTOM_TRANSCENDANCE_CARDS.some(
+            card => card.id === avatarChoice && card.image_url === avatar.image
+          ))
+        : undefined;
+
+      if (avatarChoice !== undefined) {
+        if (plus.error) throw new Error("Abonnement indisponible.");
+        if (!chosenSubscriptionAvatar) next.avatarCardId = avatarChoice;
+      }
+
+      const banner = BANNERS.find(item => item.id === next.banner);
+      if (!banner || !hasProfileTier(subscriptionTier, banner.tier))
+        next.banner = "solar";
+
+      const title = SUBSCRIPTION_TITLES.find(item => item.name === next.equippedTitle);
+      if (title && !hasProfileTier(subscriptionTier, title.tier))
+        next.equippedTitle = "Novice Zenkai";
+
+      if (subscriptionTier !== "ultimate")
+        delete next.usernameColor;
+      const allowed = { ownedIds, avatarIds, frames: frameOptions, titles: allowedTitles, subscriptionTier };
       validatePlayerProfile(next, allowed);
       if (userId && !usernameStatus.serverUsername) {
         try {
@@ -233,6 +272,12 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
         }
       }
       savePlayerProfile(next, allowed);
+      if (avatarChoice !== undefined) {
+        if (chosenSubscriptionAvatar || plus.state?.avatar) {
+          setPlus(userId, guest, { avatar: chosenSubscriptionAvatar?.id ?? null });
+        }
+        setAvatarChoice(undefined);
+      }
       if (authError) {
         toast.error(`Pseudo définitif enregistré, mais synchronisation du compte impossible : ${authError}`);
         onSaved();
@@ -277,10 +322,22 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
   if (!draft || loading || !copies || !quests.state || !secrets.state || level.level === null)
     return <p className="text-sm text-muted-foreground">Chargement du profil…</p>;
 
-  const avatar = (draft.avatarCardId ? avatarById.get(draft.avatarCardId) : undefined) ?? owned[0];
+  const activeSubscriptionAvatar = PLUS_AVATARS.find(
+    item => item.id === plus.state?.avatar &&
+      canUseSubscriptionAvatar(item.id, subscriptionTier)
+  );
+  const activeSubscriptionCardId = CUSTOM_TRANSCENDANCE_CARDS.find(
+    card => activeSubscriptionAvatar && card.image_url === activeSubscriptionAvatar.image
+  )?.id;
+
+  const selectedAvatarId = avatarChoice !== undefined
+    ? avatarChoice
+    : activeSubscriptionCardId ?? draft.avatarCardId;
+
+  const avatar = (selectedAvatarId ? avatarById.get(selectedAvatarId) : undefined) ?? owned[0];
   const portrait = avatar ? profilePortrait(avatar) : null;
   const frame = frameOptions.has(draft.avatarFrame) ? draft.avatarFrame : "steel";
-  const missingAvatar = draft.avatarCardId !== null && !avatarById.has(draft.avatarCardId);
+  const missingAvatar = selectedAvatarId !== null && !avatarById.has(selectedAvatarId);
   const missingSlots = draft.showcaseCardIds.some((id) => id !== null && !byId.has(id));
   const missingCards = [...ownedIds].some((id) => !byId.has(id));
   const mythic = copies.filter((copy) => {
@@ -306,14 +363,18 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
       .toLocaleLowerCase("fr")
       .includes(search.trim().toLocaleLowerCase("fr")),
   );
+  const selectedBanner = BANNERS.find(item => item.id === draft.banner);
+  const visibleBanner = selectedBanner && hasProfileTier(subscriptionTier, selectedBanner.tier)
+    ? selectedBanner
+    : BANNERS[0];
   const displayUsername = userId ? usernameStatus.username ?? "Choisir un pseudo" : draft.username;
 
   return (
-    <form onSubmit={save} className="space-y-6">
+    <form onSubmit={save} className="space-y-6 max-sm:space-y-4 max-sm:[&_input]:text-base max-sm:[&_select]:text-base max-sm:[&_select]:min-h-11">
       <section
-        className={`rounded-2xl border border-amber-400/30 bg-gradient-to-br p-5 ${BANNERS.find((item) => item.id === draft.banner)?.className}`}
+        className={`rounded-2xl border border-amber-400/30 bg-gradient-to-br p-5 max-sm:p-3 ${visibleBanner.className} ${visibleBanner.tier === "ultimate" ? "ultimate-profile-banner" : ""}`}
       >
-        <div className="flex flex-col items-start gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-5">
+        <div className="flex flex-col items-start gap-4 max-sm:flex-row max-sm:flex-wrap max-sm:items-center max-sm:gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-5">
           <div
             className={`profile-frame profile-frame-${frame}`}
             aria-label={`Cadre ${PROFILE_FRAMES.find((item) => item.id === frame)?.name}`}
@@ -330,7 +391,10 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="font-display text-xl font-black text-amber-200">
+            <p className="font-display text-xl font-black text-amber-200 max-sm:break-words max-sm:text-lg"
+              style={{ color: subscriptionTier === "ultimate"
+                ? USERNAME_COLORS.find(item => item.id === draft.usernameColor)?.color
+                : undefined }}>
               {displayUsername || "Joueur"}
             </p>
             <p className="mt-1 text-sm font-bold text-violet-200">
@@ -360,7 +424,7 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
           variant="ghost"
           size="sm"
           className="mt-3"
-          onClick={() => setDraft({ ...draft, avatarCardId: null })}
+          onClick={() => setAvatarChoice(null)}
         >
           Avatar automatique
         </Button>
@@ -378,7 +442,7 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
         )}
       </section>
 
-      <section className="grid gap-4 rounded-2xl border border-violet-400/20 bg-violet-950/20 p-4 sm:grid-cols-2">
+      <section className="grid gap-4 rounded-2xl border border-violet-400/20 bg-violet-950/20 p-4 max-sm:gap-3 max-sm:p-3 sm:grid-cols-2">
         <label className="space-y-2 text-sm font-semibold">
           Pseudo
           <Input
@@ -435,16 +499,35 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
             value={draft.banner}
             onChange={(event) => {
               const banner = BANNERS.find((item) => item.id === event.target.value);
-              if (banner) setDraft({ ...draft, banner: banner.id });
+              if (banner && hasProfileTier(subscriptionTier, banner.tier)) setDraft({ ...draft, banner: banner.id });
             }}
           >
             {BANNERS.map((banner) => (
-              <option key={banner.id} value={banner.id}>
-                {banner.name}
+              <option key={banner.id} value={banner.id} disabled={!hasProfileTier(subscriptionTier, banner.tier)}>
+                {banner.name}{!hasProfileTier(subscriptionTier, banner.tier) ? " · Verrouillée" : ""}
               </option>
             ))}
           </select>
         </label>
+        {subscriptionTier === "ultimate" && (
+          <label className="space-y-2 text-sm font-semibold">
+            Couleur du pseudo · Ultimate
+            <select
+              aria-label="Couleur du pseudo"
+              className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+              value={draft.usernameColor ?? ""}
+              onChange={event => setDraft({
+                ...draft,
+                usernameColor: USERNAME_COLORS.find(item => item.id === event.target.value)?.id,
+              })}
+            >
+              <option value="">Couleur par défaut</option>
+              {USERNAME_COLORS.map(item => (
+                <option key={item.id} value={item.id}>{item.name}</option>
+              ))}
+            </select>
+          </label>
+        )}
         <fieldset className="space-y-2 sm:col-span-2">
           <legend className="text-sm font-semibold">Cadre d'avatar</legend>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -453,7 +536,7 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
                 key={item.id}
                 type="button"
                 variant={draft.avatarFrame === item.id ? "hero" : "glass"}
-                className="h-auto justify-start whitespace-normal text-left"
+                className="h-auto justify-start whitespace-normal text-left max-sm:min-h-11"
                 aria-pressed={draft.avatarFrame === item.id}
                 disabled={!frameOptions.has(item.id)}
                 onClick={() => setDraft({ ...draft, avatarFrame: item.id })}
@@ -535,10 +618,10 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
         </div>
       </section>
 
-      <section className="rounded-2xl border border-amber-400/20 bg-violet-950/20 p-4">
+      <section className="rounded-2xl border border-amber-400/20 bg-violet-950/20 p-4 max-sm:p-3">
         <h3 className="mb-3 font-bold text-amber-200">Statistiques du joueur</h3>
         <LocalLevel />
-        <div className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-3 text-sm max-sm:mt-3 max-sm:gap-2 sm:grid-cols-4">
           <p>
             <strong>{ownedIds.size}</strong>
             <span className="block text-xs text-muted-foreground">Cartes uniques</span>
@@ -557,7 +640,7 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
           </p>
         </div>
       </section>
-      <div className="flex justify-end">
+      <div className="flex justify-end max-sm:[&>button]:min-h-12 max-sm:[&>button]:w-full">
         <Button type="submit" variant="hero" disabled={saving || (!!userId && (usernameStatus.isLoading || usernameStatus.isError))}>
           {saving ? "Enregistrement…" : "Enregistrer le profil"}
         </Button>
@@ -575,14 +658,14 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
           if (!open) setSelector(null);
         }}
       >
-        <DialogContent className="max-h-[85dvh] max-w-2xl overflow-y-auto border-amber-400/30 bg-slate-950">
+        <DialogContent className="max-h-[85dvh] max-w-2xl overflow-y-auto border-amber-400/30 bg-slate-950 max-sm:w-[96vw] max-sm:gap-3 max-sm:rounded-2xl max-sm:p-3">
           <DialogHeader>
             <DialogTitle>
               {selector === "avatar" ? "Choisir un avatar" : "Choisir une carte pour la vitrine"}
             </DialogTitle>
             <DialogDescription>
               {selector === "avatar"
-                ? "Tous les personnages Légendaires populaires sont ouverts à tous. Droppe une carte Mythique en booster pour débloquer son avatar !"
+                ? "Les avatars Légendaires sont accessibles à tous. Débloque les Mythiques en booster et les avatars Transcendance avec ton abonnement !"
                 : "Choisis des cartes possédées dans ta collection."}
             </DialogDescription>
           </DialogHeader>
@@ -619,9 +702,11 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
                     </span>
                   )}
                   <span className="min-w-0">
-                    <span className="block truncate text-xs font-semibold">{image.name}</span>
-                    <span className="block truncate text-[10px] text-muted-foreground">
-                      {item.card.series ?? "Série inconnue"}
+                    <span className="block truncate text-xs font-semibold max-sm:whitespace-normal max-sm:break-words">{image.name}</span>
+                    <span className="block truncate text-[10px] text-muted-foreground max-sm:whitespace-normal">
+                      {selector === "avatar" && subscriptionAvatarIds.has(item.card.id)
+                        ? "✦ Transcendance · Abonnement"
+                        : item.card.series ?? "Série inconnue"}
                     </span>
                   </span>
                 </button>

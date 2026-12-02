@@ -1,3 +1,5 @@
+import { useProfileAvatar } from "@/hooks/use-profile-avatar";
+import { useSubscriptionUsernameColor } from "@/hooks/use-subscription-username-color";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -13,7 +15,7 @@ import { boosterStock } from "@/lib/cards";
 import { getGuestBalance } from "@/lib/guest-collection";
 import { useZenkaiPlus } from "@/hooks/use-zenkai-plus";
 import { PlusAvatar, PlusBadge, ZenkaiPlus } from "@/components/ZenkaiPlus";
-import { plusAvatarImage } from "@/lib/subscription";
+import { plusAvatarImage, getSubscriptionTier, canUseSubscriptionAvatar } from "@/lib/subscription";
 import { useMissionData } from "@/components/MissionsPanel";
 import { LocalLevel } from "@/components/LocalLevel";
 import { PlayerProfileDialog } from "@/components/PlayerProfile";
@@ -42,6 +44,7 @@ export function SiteHeader() {
   const cards = useQuery(cardsQuery);
   const game = useQuery({ ...gameQuery(session?.user.id ?? ""), enabled: !!session });
   const plus = useZenkaiPlus();
+  const usernameColor = useSubscriptionUsernameColor();
    const missions = useMissionData(null);
   const readyMissions = missions.ready + (missions.daily && !missions.daily.claimed ? 1 : 0);
   const [now, setNow] = useState<number | null>(null);
@@ -124,9 +127,10 @@ export function SiteHeader() {
     };
   }, []);
   const stock = profile.data && now !== null ? boosterStock(profile.data.boosters_stored, profile.data.stock_updated_at, now).count : null;
-  const avatar = cards.data?.find(card => card.id === "al-246")?.image_url;
+  const profileAvatar = useProfileAvatar(cards.data);
+  const avatar = profileAvatar ?? cards.data?.find(card => card.id === "al-246")?.image_url;
   const plusActive = plus.state?.active === true && !plus.error;
-  const plusAvatar = plusAvatarImage(plus.state?.avatar, cards.data ?? []);
+  const plusAvatar = plusAvatarImage(canUseSubscriptionAvatar(plus.state?.avatar, getSubscriptionTier(plus.state)) ? plus.state?.avatar : null, cards.data ?? []);
   const playerName = usernameStatus.username ?? (usernameStatus.isError ? "Pseudo indisponible" : "Choisir un pseudo");
   async function signInGoogle() {
     setGoogleLoading(true);
@@ -147,19 +151,25 @@ export function SiteHeader() {
     await queryClient.cancelQueries(); queryClient.clear(); await supabase.auth.signOut(); navigate({ to: "/auth", replace: true });
   }
   return <><header className="game-header sticky top-0 z-40 border-b border-border backdrop-blur-xl">
-    <div className="game-header-inner mx-auto grid max-w-[100vw] grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-3 px-3 py-3 sm:px-4 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-x-4 lg:px-6 lg:py-2">
-      <Link to="/" data-secret-logo aria-label="ZENKAI — Accueil et Boosters" className="game-logo flex min-w-0 items-center gap-2">
-        <span className="game-logo-mark grid size-9 shrink-0 place-items-center"><Zap className="size-6" /></span>
-        <span className="min-w-0"><span className="block font-display text-xl font-black italic sm:text-2xl">ZENKAI</span><span className="hidden text-[8px] font-semibold text-muted-foreground sm:block">ANIME CARD COLLECTION</span></span>
+    <div className="game-header-inner mx-auto grid max-w-[100vw] grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-3 px-3 py-3 max-md:gap-x-1.5 max-md:gap-y-1.5 max-md:px-2 max-md:py-2 sm:px-4 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-x-4 lg:px-6 lg:py-2">
+      <div className="flex min-w-0 items-center gap-6">
+      <Link to="/" data-secret-logo aria-label="ZENKAI — Accueil et Boosters" className="game-logo flex min-w-0 items-center gap-2 max-md:gap-1">
+        <span className="game-logo-mark grid size-9 shrink-0 place-items-center max-md:size-8"><Zap className="size-6 max-md:size-5" /></span>
+        <span className="min-w-0"><span className="block font-display text-xl font-black italic max-md:text-lg md:text-2xl">ZENKAI</span><span className="hidden text-[8px] font-semibold text-muted-foreground sm:block">ANIME CARD COLLECTION</span></span>
       </Link>
+        <div className="hidden w-40 shrink-0 border-l border-border pl-4 2xl:block">
+          <LocalLevel compact />
+        </div>
+      </div>
       <nav aria-label="Navigation principale" className="col-span-2 row-start-2 hidden min-w-0 items-center justify-center gap-4 md:flex lg:col-span-1 lg:col-start-2 lg:row-start-1 xl:gap-6">
-        {tabs.filter(tab => tab.to === "/" || tab.to === "/collection" || tab.to === "/market").map(tab => (
+        {tabs.filter(tab => ["/", "/collection", "/market", "/friends", "/echanges"].includes(tab.to)).sort((a, b) => ["/", "/collection", "/market", "/friends", "/echanges"].indexOf(a.to) - ["/", "/collection", "/market", "/friends", "/echanges"].indexOf(b.to)).map(tab => (
           <Link
             key={tab.to}
             to={tab.to}
             activeOptions={{ exact: true }}
-            className="whitespace-nowrap border-b-2 border-transparent py-4 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:border-amber-400 aria-[current=page]:text-amber-300"
+            className={`${tab.to === "/friends" || tab.to === "/echanges" ? "hidden 2xl:inline-flex" : "inline-flex"} items-center gap-2 whitespace-nowrap border-b-2 border-transparent py-4 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:border-amber-400 aria-[current=page]:text-amber-300`}
           >
+            <tab.icon aria-hidden className="hidden size-4 xl:block" />
             {tab.to === "/collection" ? "Collection" : tab.label}
           </Link>
         ))}
@@ -168,6 +178,7 @@ export function SiteHeader() {
             Plus <ChevronDown className="size-4 transition-transform group-open:rotate-180" />
           </summary>
           <div className="absolute left-0 top-full z-50 mt-1 flex w-56 flex-col gap-1 rounded-xl border border-border bg-background p-2 shadow-2xl">
+            <div className="contents 2xl:hidden">
             <p className="px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Social</p>
             {tabs.filter(tab => tab.to === "/friends" || tab.to === "/echanges").map(tab => (
               <Link key={tab.to} to={tab.to} onClick={closeDesktopPlusMenu} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm hover:bg-white/5">
@@ -175,12 +186,13 @@ export function SiteHeader() {
               </Link>
             ))}
             <div className="my-1 border-t border-border" />
+            </div>
             <p className="px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Avantages</p>
             <Link to="/boutique" onClick={closeDesktopPlusMenu} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm hover:bg-white/5">
               <ShoppingBag className="size-4" /> Boutique
               <span className="ml-auto text-[10px] text-amber-300">Bientôt</span>
             </Link>
-            <div className="px-2 py-1 [&>button]:w-full">
+            <div className="px-2 py-1 [&>button]:w-full 2xl:hidden">
               <ZenkaiPlus cards={cards.data ?? []} />
             </div>
             <div className="my-1 border-t border-border" />
@@ -191,8 +203,11 @@ export function SiteHeader() {
           </div>
         </details>
       </nav>
-      <div className="col-start-2 row-start-1 flex min-w-0 flex-wrap items-center justify-end gap-2 lg:col-start-3 lg:flex-nowrap">
-        <span className="flex items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-white/5 px-3 py-2 text-xs font-semibold text-amber-400" role={guestZenError ? "alert" : undefined}><Coins className="size-4 shrink-0" aria-hidden />{guestZenError ? "Zen locaux indisponibles" : guestZen === null ? "…" : `${guestZen.toLocaleString("fr-FR")} Zen (local)`}</span>
+      <div className="col-start-2 row-start-1 flex min-w-0 flex-wrap items-center justify-end gap-2 max-md:flex-nowrap max-md:gap-1 lg:col-start-3 lg:flex-nowrap">
+        <div className="hidden shrink-0 2xl:block">
+          <ZenkaiPlus cards={cards.data ?? []} />
+        </div>
+        <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-white/5 px-3 py-2 text-xs font-semibold text-amber-400 max-md:gap-1 max-md:px-2 max-md:py-1.5 max-md:text-[10px]" role={guestZenError ? "alert" : undefined}><Coins className="size-4 shrink-0" aria-hidden />{guestZenError ? "Zen locaux indisponibles" : guestZen === null ? "…" : `${guestZen.toLocaleString("fr-FR")} Zen (local)`}</span>
         <Link
           to="/eveil"
           aria-label="Missions"
@@ -202,8 +217,8 @@ export function SiteHeader() {
           <ScrollText className="size-5" />
           {readyMissions > 0 && <span aria-label={`${readyMissions} récompense${readyMissions > 1 ? "s" : ""} disponible${readyMissions > 1 ? "s" : ""}`} className="absolute -right-1 -top-1 rounded-full bg-amber-400 px-1.5 text-[10px] font-black text-black">{readyMissions}</span>}
         </Link>
-        <div className="md:hidden"><LocalLevel compact /></div>
-        <details ref={mobileMenu} className="relative md:hidden">
+
+        <details ref={mobileMenu} className="relative order-last shrink-0 md:hidden">
           <summary aria-label="Plus de navigation" className="grid min-h-11 min-w-11 cursor-pointer list-none place-items-center rounded-md border border-border"><Menu className="size-5" /></summary>
           <div className="absolute right-0 top-full z-50 mt-2 flex w-48 flex-col gap-1 rounded-xl border border-border bg-background p-2 shadow-xl">
             {tabs.filter((tab) => tab.to === "/echanges" || tab.to === "/boutique" || tab.to === "/friends").map((tab) => (
@@ -230,21 +245,21 @@ export function SiteHeader() {
         />
         <details ref={desktopProfileMenu} className="relative hidden shrink-0 md:block">
           <summary aria-label="Espace joueur" title="Espace joueur" className="flex size-11 cursor-pointer list-none items-center justify-center rounded-full border border-amber-400/60 bg-white/5 [&::-webkit-details-marker]:hidden">
-            {plusActive ? <PlusAvatar image={plusAvatar ?? avatar} name="Ton avatar" active /> : session && avatar ? <img loading="lazy" decoding="async" src={avatar} alt="Avatar Son Goku" className="size-10 rounded-full object-cover" /> : <UserRound className="size-5 text-amber-300" />}
+            {plusActive ? <PlusAvatar image={plusAvatar ?? avatar} name="Ton avatar" active /> : (session || (guest && profileAvatar)) && avatar ? <img loading="lazy" decoding="async" src={avatar} alt={profileAvatar ? "Ton avatar" : "Avatar Son Goku"} className="size-10 rounded-full object-cover" /> : <UserRound className="size-5 text-amber-300" />}
           </summary>
           <div className="absolute right-0 top-full z-50 mt-2 flex w-72 flex-col gap-3 rounded-xl border border-border bg-background p-3 shadow-2xl">
             <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Espace joueur</p>
             <PlayerProfileDialog />
             <div className="border-t border-border" />
             {session ? <div aria-label="Profil joueur" className="player-panel grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md border border-border bg-foreground/5 p-2">
-          <div className="min-w-0"><p className="max-w-28 truncate text-[11px] font-semibold">{playerName}</p>{plusActive && <PlusBadge />}<LocalLevel compact /><div className="player-metrics mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[9px] text-muted-foreground"><span title="Zenkai Coins" className="flex items-center gap-1 whitespace-nowrap"><Coins className="size-3 text-rarity-legendaire" /> {game.data?.coins ?? "…"}</span><span aria-label="Boosters disponibles" className="flex items-center gap-1 text-accent"><Package className="size-3" />{stock === null ? "…" : stock + (game.data?.bonus_boosters ?? 0)}</span></div></div>
+          <div className="min-w-0"><p style={{ color: usernameColor }} className="max-w-28 truncate text-[11px] font-semibold">{playerName}</p>{plusActive && <PlusBadge tier={getSubscriptionTier(plus.state)} />}<LocalLevel compact /><div className="player-metrics mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[9px] text-muted-foreground"><span title="Zenkai Coins" className="flex items-center gap-1 whitespace-nowrap"><Coins className="size-3 text-rarity-legendaire" /> {game.data?.coins ?? "…"}</span><span aria-label="Boosters disponibles" className="flex items-center gap-1 text-accent"><Package className="size-3" />{stock === null ? "…" : stock + (game.data?.bonus_boosters ?? 0)}</span></div></div>
           <Button variant="ghost" size="icon" onClick={signOut} aria-label="Se déconnecter" title="Se déconnecter" className="size-7"><LogOut className="size-3.5" /></Button>
         </div> : guest ? (
           <div className="flex min-w-0 flex-wrap items-center justify-end gap-1">
             <span className="rounded-md border border-border bg-foreground/5 px-2 py-1.5 text-[10px] font-semibold sm:text-xs">
               Invité local
             </span>
-            {plusActive && <PlusBadge />}
+            {plusActive && <PlusBadge tier={getSubscriptionTier(plus.state)} />}
             <LocalLevel compact />
             <Button variant="ghost" size="sm" disabled={googleLoading} onClick={signInGoogle} className="px-2 text-[10px] sm:text-xs">
               {googleLoading ? "Connexion…" : "Connexion Google"}
@@ -285,6 +300,9 @@ export function SiteHeader() {
         )}
           </div>
         </details>
+      </div>
+      <div className="col-span-2 row-start-2 min-w-0 md:hidden">
+        <LocalLevel compact horizontal />
       </div>
     </div>
   </header>

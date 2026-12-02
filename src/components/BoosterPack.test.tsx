@@ -43,8 +43,26 @@ describe("BoosterPack tearing animation", () => {
     expect(container.querySelector(".pack-card-stack, .pack-stack-card")).toBeNull();
     const sleeve = container.querySelector<HTMLElement>(".pack-sleeve");
     const cap = container.querySelector<HTMLElement>(".pack-cap-peel");
-    expect(sleeve?.style.clipPath).toContain("15%");
-    expect(cap?.style.clipPath).toContain("85%");
+    expect(sleeve?.style.clipPath).toMatch(/^polygon/);
+    expect(cap?.style.clipPath).toMatch(/^polygon/);
+
+    const sleeveEdge = sleeve!.style.clipPath
+      .replace(/^polygon\(/, "")
+      .replace(/\)$/, "")
+      .split(", ")
+      .slice(0, -2);
+
+    const capEdge = cap!.style.clipPath
+      .replace(/^polygon\(/, "")
+      .replace(/\)$/, "")
+      .split(", ")
+      .slice(2)
+      .reverse();
+
+    expect(sleeveEdge.length).toBeGreaterThan(10);
+    expect(sleeveEdge).toEqual(capEdge);
+    expect(sleeveEdge).toContain("0% 15%");
+    expect(sleeveEdge).toContain("100% 15%");
     const revealedCard = container.querySelector(".pack-first-card");
     const cardBack = container.querySelector(".pack-first-card img");
     expect(revealedCard).toHaveClass(

@@ -6,15 +6,19 @@ type Props = {
   src: string;
   alt: string;
   className?: string;
+  priority?: boolean;
 };
 
-export function BoosterArtwork({ src, alt, className }: Props) {
+export function BoosterArtwork({ src, alt, className, priority = false }: Props) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const isProtagoniste = src === PACK_ARTWORK_BY_PACK.protagoniste;
   const imageSrc = !isProtagoniste && (failedSrc === src || !src) ? PACK_ARTWORK : src;
 
   return (
-    <img loading="lazy" decoding="async"
+    <img
+      loading={priority ? "eager" : "lazy"}
+      decoding={priority ? "sync" : "async"}
+      fetchPriority={priority ? "high" : "auto"}
       src={imageSrc}
       alt={alt}
       draggable={false}

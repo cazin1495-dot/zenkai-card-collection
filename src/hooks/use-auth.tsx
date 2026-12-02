@@ -1,3 +1,6 @@
+import { getPlus, getSubscriptionTier, PLUS_UPDATED } from "@/lib/subscription";
+import { getSubscriptionStockCap } from "@/lib/subscription-tiers";
+import { syncGuestBoosterCapacity } from "@/lib/guest-collection";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { useRouter } from "@tanstack/react-router";
@@ -51,6 +54,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     return () => data.subscription.unsubscribe();
   }, [router, queryClient]);
+
+  useEffect(() => {
+    if (!state.ready) return;
+
+    const syncCapacity = () => {
+      try {
+        const plus = getPlus(state.session?.user.id ?? null, state.guest);
+        const tier = getSubscriptionTier(plus);
+        syncGuestBoosterCapacity(getSubscriptionStockCap(tier));
+      } catch {
+        console.error("Synchronisation du stock local impossible.");
+      }
+    };
+
+    syncCapacity();
+    window.addEventListener(PLUS_UPDATED, syncCapacity);
+    window.addEventListener("storage", syncCapacity);
+
+    return () => {
+      window.removeEventListener(PLUS_UPDATED, syncCapacity);
+      window.removeEventListener("storage", syncCapacity);
+    };
+  }, [state.ready, state.session?.user.id, state.guest]);
 
   function enterGuestMode() {
     if (state.session || !canUseLocalGuestMode()) {

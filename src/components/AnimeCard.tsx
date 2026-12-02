@@ -19,6 +19,7 @@ type Props = {
   staticEffects?: boolean | undefined;
   comparisonForm?: "base" | "awakened" | undefined;
   transformationKey?: number | undefined;
+  priority?: boolean;
 };
 
 export type CardBackTheme = { image: string };
@@ -67,7 +68,8 @@ function CardIllustration({
         alt={alt}
         aria-hidden={ariaHidden}
         loading={loading}
-        decoding={loading === "lazy" ? "async" : undefined}
+        decoding={loading === "lazy" ? "async" : "sync"}
+        fetchPriority={loading === "eager" ? "high" : "auto"}
         onLoad={() => setLoadedSource(src)}
         onError={() => setFailedSource(src)}
         className={cn(className, "object-cover")}
@@ -163,10 +165,13 @@ export function TranscendFrame() {
 }
 
 /** Trading card with a flip animation and a rarity-coloured frame. */
-export function AnimeCard({ card, backTheme, flipped = true, className, count, locked, transcended, customTranscendance, compact, staticEffects, comparisonForm, transformationKey = 0 }: Props) {
+export function resolveCardIllustration(
+  card: Card,
+  transcended?: boolean,
+  customTranscendance?: boolean,
+): string {
   const rarity = displayRarity(card, transcended, customTranscendance);
-  const r = RARITY[rarity];
-   const rawArt = cardArt(card, transcended);
+  const rawArt = cardArt(card, transcended);
   const cid = card.id.replace(/^custom-/, "");
   const cname = (card.name || "").trim().toLowerCase();
   const firstName = cname.split(" ")[0] ?? cname;
@@ -182,6 +187,15 @@ export function AnimeCard({ card, backTheme, flipped = true, className, count, l
   const art = cname.includes("black") && rarity === "transcendance"
     ? "/blackj%20goku%20rose.jpg"
     : (rawArt || fbTr?.image_url || "");
+  return art;
+}
+
+export function AnimeCard({ card, backTheme, flipped = true, className, count, locked, transcended, customTranscendance, compact, staticEffects, comparisonForm, transformationKey = 0 , priority = false }: Props) {
+  const rarity = displayRarity(card, transcended, customTranscendance);
+  const r = RARITY[rarity];
+   const art = resolveCardIllustration(
+    card, transcended, customTranscendance,
+  );
   const identity = cardIdentity(card, transcended);
   const tiltRef = useRef<HTMLDivElement | null>(null);
   const interactive = rarity === "transcendance" && flipped && !locked && !staticEffects;
@@ -278,6 +292,7 @@ export function AnimeCard({ card, backTheme, flipped = true, className, count, l
               imageScale={card.image_scale}
               alt={identity.name}
               fallbackClassName={customTranscendance ? "custom-transcendance-fallback" : undefined}
+              loading={priority ? "eager" : "lazy"}
               className={cn(
                 rarity === "transcendance" && !locked
                   ? "reverse-art z-20 h-full w-full mix-blend-normal opacity-100"
