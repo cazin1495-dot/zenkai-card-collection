@@ -36,6 +36,15 @@ function EchangesPage() {
   const sendOffer = async () => {
     const oZ = Math.max(0, Math.floor(Number(offZen) || 0)), rZ = Math.max(0, Math.floor(Number(reqZen) || 0));
     if (!activeFriendId || (!selMy.length && !selFriend.length && !oZ && !rZ)) { toast.error("Choisis au moins une carte ou des Zen."); return; }
+    const eligible = (it: any) => {
+      const c = cardById.get(it.card_id);
+      return !it.transcended && !it.custom_transcendence && !!c && !isTranscendanceCatalogCard(c);
+    };
+    if (selMy.some(id => !myCopies.some((it: any) => it.id === id && eligible(it))) ||
+        selFriend.some(id => !friendCopies.some((it: any) => it.id === id && eligible(it)))) {
+      toast.error("Les cartes Transcendance ou indisponibles ne sont pas échangeables.");
+      return;
+    }
     setBusy(true);
     try { const { error } = await (supabase as any).rpc("create_trade_offer", { _receiver_id: activeFriendId, _offered_copy_ids: selMy, _requested_copy_ids: selFriend, _offered_coins: oZ, _requested_coins: rZ }); if (error) throw error; notifyGameSuccess(notificationScope(session?.user.id ?? null, guest), "echanges", "Proposition envoyée !"); setSelMy([]); setSelFriend([]); setOffZen("0"); setReqZen("0"); await refetchOffers(); } catch (e: any) { toast.error(e?.message || "Erreur."); } finally { setBusy(false); }
   };

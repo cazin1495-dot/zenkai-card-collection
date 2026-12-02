@@ -103,8 +103,22 @@ export function TranscendanceSparklesOverlay() {
     >
       <style>{`
         @keyframes transcendance-sparkles-twinkle {
-          0%, 100% { opacity: 0.6; transform: scale(0.6); }
-          50% { opacity: 1; transform: scale(1.35); }
+          0%, 100% {
+            opacity: 0.15;
+            transform: translate(-8px, 10px) rotate(0deg) scale(0.45);
+          }
+          25% {
+            opacity: 0.85;
+            transform: translate(4px, -5px) rotate(45deg) scale(1.1);
+          }
+          50% {
+            opacity: 1;
+            transform: translate(12px, -14px) rotate(90deg) scale(1.4);
+          }
+          75% {
+            opacity: 0.45;
+            transform: translate(-4px, -8px) rotate(45deg) scale(0.8);
+          }
         }
         @media (prefers-reduced-motion: reduce) {
           .transcendance-sparkle-light { animation: none !important; }
@@ -128,7 +142,7 @@ export function TranscendanceSparklesOverlay() {
               animationName: "transcendance-sparkles-twinkle",
               animationDuration: `${2.8 + (i % 4) * 0.4}s`,
               animationTimingFunction: "ease-in-out",
-              animationDelay: `${(i % 11) * 0.25}s`,
+              animationDelay: `${-(i % 11) * 0.25}s`,
               animationIterationCount: "infinite",
             }}
           >

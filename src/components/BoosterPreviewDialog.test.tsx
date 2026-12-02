@@ -247,7 +247,7 @@ describe("booster content preview", () => {
     expect(articles()).toHaveLength(24);
   }, 15000);
 
-  it("does not expose concealed Transcendances through search results", () => {
+  it("finds unowned Transcendances through search results", () => {
     const hidden: CustomTranscendanceCard = {
       id: "secret-exclusive", name: "Personnage secret", anime: "Série secrète",
       image_url: "/secret-portrait.png", pack_ids: ["shonen"], rarity: "Transcendance", series_number: "SECRET-001",
@@ -257,7 +257,7 @@ describe("booster content preview", () => {
     const search = screen.getByLabelText("Rechercher un personnage ou un anime");
     fireEvent.change(search, { target: { value: "personnage secret" } });
     expect(screen.queryByText("??? · Carte Transcendance")).toBeNull();
-    expect(screen.getByText(/Aucune carte ne correspond à cette recherche/)).toBeTruthy();
+    expect(screen.getByText("Personnage secret")).toBeTruthy();
     fireEvent.change(search, { target: { value: "serie secrete" } });
     expect(screen.queryByText("??? · Carte Transcendance")).toBeNull();
     rerender(<PreviewHarness customCards={[hidden]} ownedCardIds={new Set(["secret-exclusive"])} />);
@@ -289,7 +289,7 @@ describe("booster content preview", () => {
       screen.getByRole("dialog").querySelectorAll("article");
 
     expect(articles()).toHaveLength(24);
-    expect(screen.getAllByText("??? · Carte Transcendance")).toHaveLength(CUSTOM_TRANSCENDANCE_CARDS.length);
+    expect(Array.from(articles()).filter(article => article.querySelector(".premium-energy-frame"))).toHaveLength(CUSTOM_TRANSCENDANCE_CARDS.length);
 
     while (articles().length < expectedTotal) {
       const previousCount = articles().length;
@@ -332,7 +332,7 @@ describe("booster content preview", () => {
     expect(legendary?.querySelector(".flame-aura")).toBeNull();
   });
 
-  it("conceals unowned Transcendances without leaking their identity or art, including in favorites", () => {
+  it("displays unowned Transcendances with their identity and art, including in favorites", () => {
     const hidden: CustomTranscendanceCard = {
       id: "secret-exclusive", name: "Personnage secret", anime: "Série secrète",
       image_url: "/secret-portrait.png", pack_ids: ["shonen"], rarity: "Transcendance", series_number: "SECRET-001",
@@ -340,22 +340,19 @@ describe("booster content preview", () => {
     render(<PreviewHarness customCards={[hidden]} ownedCardIds={new Set(CUSTOM_TRANSCENDANCE_CARDS.map((card) => card.id))} />);
     fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
     const dialog = screen.getByRole("dialog");
-    const article = screen.getByText("??? · Carte Transcendance").closest("article")!;
+    const article = screen.getByText("Personnage secret").closest("article")!;
     expect(article.querySelector(".premium-energy-frame")).toBeTruthy();
-    expect(article.querySelector(".transcendance-sparkles-overlay")).toBeNull();
-    expect(article.querySelector("img")).toBeNull();
-    expect(dialog.innerHTML).not.toContain("Personnage secret");
-    expect(dialog.innerHTML).not.toContain("Série secrète");
-    expect(dialog.innerHTML).not.toContain("secret-portrait.png");
-    expect(dialog.innerHTML).not.toContain("SECRET-001");
+    expect(article.querySelector(".transcendance-sparkles-overlay")).toBeTruthy();
+    expect(article.querySelector("img")).toHaveAttribute("src", "/secret-portrait.png");
+    expect(dialog).toHaveTextContent("Personnage secret");
     expect(screen.getByText("Héros")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Ajouter une carte Transcendance mystère aux favoris" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter Personnage secret aux favoris" }));
     fireEvent.click(screen.getByRole("button", { name: "★ Mes favoris (1)" }));
-    expect(screen.getByText("??? · Carte Transcendance")).toBeTruthy();
-    expect(dialog.innerHTML).not.toContain("Personnage secret");
+    expect(screen.getByText("Personnage secret")).toBeTruthy();
+    expect(dialog).toHaveTextContent("Personnage secret");
   });
 
-  it("reveals only the owned Transcendance and hides it again when ownership is unknown", () => {
+  it("preserves Transcendance visibility when ownership is unknown", () => {
     const exclusive: CustomTranscendanceCard = {
       id: "exclusive", name: "Carte acquise", anime: "Anime",
       image_url: "/acquise.png", pack_ids: ["shonen"], rarity: "Transcendance", series_number: "OWN-001",
@@ -363,11 +360,9 @@ describe("booster content preview", () => {
     const { rerender } = render(<PreviewHarness customCards={[exclusive]} ownedCardIds={new Set(["exclusive"])} />);
     fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
     expect(screen.getByRole("img", { name: "Carte acquise" })).toHaveAttribute("src", "/acquise.png");
-    const hiddenBefore = screen.getAllByText("??? · Carte Transcendance").length;
     rerender(<PreviewHarness customCards={[exclusive]} ownedCardIds={null} />);
-    expect(screen.getAllByText("??? · Carte Transcendance")).toHaveLength(hiddenBefore + 1);
-    expect(screen.queryByText("Carte acquise")).toBeNull();
-    expect(screen.queryByRole("img", { name: "Carte acquise" })).toBeNull();
+    expect(screen.getByText("Carte acquise")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Carte acquise" })).toHaveAttribute("src", "/acquise.png");
     expect(screen.getByRole("status")).toHaveTextContent("Vérification de ta collection");
   });
 
@@ -595,6 +590,17 @@ describe("booster content preview", () => {
     expect(screen.getByText("Rival")).toBeTruthy();
     expect(screen.queryByText("Héros")).toBeNull();
     expect(screen.queryByText("Goku Ultra Instinct")).toBeNull();
+  });
+
+  it("preserves distinct Transcendance forms of the same character", () => {
+    const forms: CustomTranscendanceCard[] = [
+      { id: "test-form-1", name: "Test (Forme Alpha)", anime: "Anime Test", image_url: "/alpha.png", pack_ids: ["shonen"], rarity: "Transcendance", series_number: "TEST-001-TR" },
+      { id: "test-form-2", name: "Test (Forme Omega)", anime: "Anime Test", image_url: "/omega.png", pack_ids: ["shonen"], rarity: "Transcendance", series_number: "TEST-002-TR" },
+    ];
+    render(<PreviewHarness customCards={forms} ownedCardIds={new Set()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
+    expect(screen.getByRole("img", { name: "Test (Forme Alpha)" })).toHaveAttribute("src", "/alpha.png");
+    expect(screen.getByRole("img", { name: "Test (Forme Omega)" })).toHaveAttribute("src", "/omega.png");
   });
 
   it("uses the single configured Goku card for Shonen Mix by default", () => {

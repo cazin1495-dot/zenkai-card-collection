@@ -128,6 +128,7 @@ function checkedPrice(price: number) {
 function npcOffers(cards: Card[]): MarketListing[] {
   const byRarity = new Map<string, Card>();
   for (const card of cards) {
+    if (isTranscendanceCatalogCard(card)) continue;
     const rarity = card.transcendance_series_number ? "transcendance" : card.rarity;
     if (!byRarity.has(rarity)) byRarity.set(rarity, card);
   }
@@ -170,8 +171,7 @@ export function minimumAuctionBid(item: Pick<MarketListing, "bid" | "price">) {
 export function ensureGuestAuctions(cards: Card[], now = Date.now()) {
   const normal = cards.filter((card) =>
     !isTranscendanceCatalogCard(card) && ["epique", "legendaire", "mythique"].includes(card.rarity));
-  const special = cards.filter(isTranscendanceCatalogCard);
-  const available = normal.length ? normal : special;
+  const available = normal;
   if (!available.length) return;
   const current = getGuestMarket().listings.filter((item) => item.seller === "npc" && item.kind === "auction").length;
   if (current >= 6) return;
@@ -184,8 +184,6 @@ export function ensureGuestAuctions(cards: Card[], now = Date.now()) {
       const desired = ["epique", "legendaire", "mythique"][(index - count) % 3];
       let candidates = remaining.filter((card) => card.rarity === desired);
       if (!candidates.length) candidates = remaining.length ? remaining : available;
-      const specialOffer = index === 5 && normal.length && special.length && Math.random() < 0.25;
-      if (specialOffer) candidates = special;
       const card = candidates[Math.floor(Math.random() * candidates.length)]!;
       const selectedIndex = remaining.indexOf(card);
       if (selectedIndex !== -1) remaining.splice(selectedIndex, 1);
@@ -306,6 +304,7 @@ export function buyGuestListing(id: string, now = Date.now()) {
     const item = market.listings.find((listing) => listing.id === id);
     if (!item || item.kind !== "fixed" || item.seller !== "npc")
       throw new Error("Cette offre n'est plus disponible.");
+    if (item.rarity === "transcendance") throw new Error("Les cartes Transcendance ne sont pas commercialisables.");
     if (state.zen < item.price) throw new Error("Solde de Zen insuffisant.");
     return {
       state: withUnlockedSecrets({
@@ -323,7 +322,8 @@ function purchaseAuction(state: GuestState, market: Market, item: MarketListing,
   if (item.seller !== "npc" || item.kind !== "auction" || item.endAt === null ||
       now >= item.endAt || item.buyoutPrice === null)
     throw new Error("Cet achat immédiat n'est plus disponible.");
-  const reserved = item.bidder === "guest" ? item.bid ?? 0 : 0;
+  if (item.rarity === "transcendance") throw new Error("Les cartes Transcendance ne sont pas commercialisables.");
+    const reserved = item.bidder === "guest" ? item.bid ?? 0 : 0;
   const payable = item.buyoutPrice - reserved;
   if (state.zen < payable) throw new Error("Solde de Zen insuffisant.");
   const zen = state.zen - payable;
@@ -384,6 +384,7 @@ export function bidOnGuestListing(id: string, amount: number, now = Date.now()) 
       now >= item.endAt
     )
       throw new Error("Cette enchère est terminée ou indisponible.");
+    if (item.rarity === "transcendance") throw new Error("Les cartes Transcendance ne sont pas commercialisables.");
     if (item.buyoutPrice !== null && amount >= item.buyoutPrice) {
       return {
         state: purchaseAuction(state, market, item, now),
@@ -418,6 +419,19 @@ export function settleGuestMarket(now = Date.now()) {
     let zen = state.zen;
     const rows = [...state.rows];
     for (const item of market.listings) {
+      if (item.rarity === "transcendance") {
+        if (item.seller === "guest") {
+          if (!item.copy || rows.some(row => row.id === item.copy?.id))
+            throw new Error("Restitution de la Transcendance impossible.");
+          rows.push(item.copy);
+          notices.push(`${item.cardName} : Transcendance rendue à ta collection.`);
+        } else if (item.bidder === "guest") {
+          if (item.bid === null) throw new Error("Enchère réservée invalide.");
+          zen += item.bid;
+          notices.push(`${item.cardName} : enchère annulée, +${item.bid} Zen remboursés.`);
+        }
+        continue;
+      }
       if (item.seller === "guest" && item.npcAt !== null && now >= item.npcAt) {
         if (item.kind === "fixed") {
           zen += item.price;

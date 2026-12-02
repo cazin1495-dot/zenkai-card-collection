@@ -1239,7 +1239,7 @@ body:has(.transcendence-slam-overlay) > header {
 }
 /* Full-art finish: the frame stays on the edge. */
 .reverse-card { background: var(--surface); box-shadow: var(--shadow-reverse-card); }
-.booster-preview-cards *,
+.booster-preview-cards *:not(.transcendance-sparkle-light),
 .booster-preview-cards *::before,
 .booster-preview-cards *::after {
   animation: none !important;

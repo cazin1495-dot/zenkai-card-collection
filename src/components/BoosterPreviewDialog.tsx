@@ -133,7 +133,7 @@ export function BoosterPreviewDialog({
       .trim()
       .toLocaleLowerCase("fr")
       .replace(/ky[uû]bi\s*\(kurama\)/g, "kurama");
-    const rarityNorm = entry.customTranscendance ? "transcendance" : entry.card.rarity; const baseSeries = seriesNorm.startsWith("dragon ball") ? "dragon ball" : seriesNorm; const baseName = nameNorm.replace(/\s*[(\u2022].*$/, "").replace(/^son\s+/, "").trim(); const key = rarityNorm === "transcendance" ? `tr::${baseSeries}::${baseName}` : `${seriesNorm}::${nameNorm}`;
+    const rarityNorm = entry.customTranscendance ? "transcendance" : entry.card.rarity; const baseSeries = seriesNorm.startsWith("dragon ball") ? "dragon ball" : seriesNorm; const baseName = nameNorm.replace(/^son\s+/, "").trim(); const key = rarityNorm === "transcendance" ? `tr::${baseSeries}::${baseName}` : `${seriesNorm}::${nameNorm}`;
     if (seenCharacterKeys.has(key)) return false;
     seenCharacterKeys.add(key);
     return true;
@@ -178,7 +178,6 @@ export function BoosterPreviewDialog({
         : entry.card.rarity === filter
     )) &&
     (!searchTerm || (
-      !(entry.customTranscendance && (ownershipError || !ownedCardIds?.has(entry.card.id))) &&
       [entry.card.name, entry.card.series ?? "", entry.card.title]
         .some((value) => searchKey(value).includes(searchTerm))
     ))
@@ -212,7 +211,7 @@ export function BoosterPreviewDialog({
         {customForPack.length > 0 && ownedCardIds === null && (
           ownershipError ? (
             <p role="alert" className="text-xs text-destructive">
-              Impossible de vérifier ta collection : les Transcendances restent masquées.{" "}
+              Impossible de vérifier ta collection.{" "}
               {onRetryOwnership && <button type="button" className="underline" onClick={onRetryOwnership}>Réessayer</button>}
             </p>
           ) : <p role="status" className="text-xs text-muted-foreground">Vérification de ta collection…</p>
@@ -262,12 +261,11 @@ export function BoosterPreviewDialog({
             {showMystery && <MysteryCard pack={pack} />}
             {visibleEntries.slice(0, visibleCount - Number(showMystery)).map((entry) => {
               const rarity = entry.customTranscendance ? "transcendance" : entry.card.rarity;
-              const concealed = entry.customTranscendance && (ownershipError || !ownedCardIds?.has(entry.card.id));
-              const favoriteName = concealed ? "une carte Transcendance mystère" : entry.card.name;
+              const favoriteName = entry.card.name;
               return (
                 <article key={entry.id} className="mx-auto flex w-full max-w-44 flex-col items-center gap-2">
                   <div className="relative w-full">
-                    {concealed ? <MysteryTranscendanceCard /> : <AnimeCard card={entry.card} customTranscendance={entry.customTranscendance} compact />}
+                    <AnimeCard card={entry.card} customTranscendance={entry.customTranscendance} compact />
                     <button
                       type="button"
                       aria-label={`${favoriteIds.has(entry.card.id) ? "Retirer" : "Ajouter"} ${favoriteName} ${favoriteIds.has(entry.card.id) ? "des" : "aux"} favoris`}

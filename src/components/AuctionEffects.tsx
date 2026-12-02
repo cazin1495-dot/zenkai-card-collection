@@ -40,7 +40,7 @@ export function AuctionEffects() {
             (item) =>
               (item.endAt !== null && now >= item.endAt) ||
               (item.rivalAt !== null && now >= item.rivalAt) ||
-              (item.seller === "guest" && item.npcAt !== null && now >= item.npcAt),
+              item.rarity === "transcendance" || (item.seller === "guest" && item.npcAt !== null && now >= item.npcAt),
           )
         ) {
           settleGuestMarket(now).forEach((message) =>

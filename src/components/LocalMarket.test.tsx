@@ -305,7 +305,9 @@ describe("guest market interface", () => {
     const listing = getGuestMarket().listings.find((item) => item.kind === "auction")!;
     const listings = getGuestMarket().listings.map((item) => item.id === listing.id ? { ...item, buyoutPrice: 200 } : item);
     updateGuestState((state) => ({ state: { ...state, market: { listings } }, result: undefined }));
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+    const { cardsQuery } = await import("@/lib/queries");
+    client.setQueryData(cardsQuery.queryKey, [...cards, { ...cards[0]!, id: "epic-test", name: "Gamma", rarity: "epique" }]);
     render(<QueryClientProvider client={client}><LocalMarket /></QueryClientProvider>);
     await screen.findByText("Alpha");
     fireEvent.click(screen.getByRole("button", { name: "Enchères" }));

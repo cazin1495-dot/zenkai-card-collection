@@ -482,25 +482,25 @@ describe("booster hub", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Solde local indisponible");
   });
 
-  it("updates Transcendance visibility when the guest collection changes", async () => {
+  it("preserves Transcendance visibility when the guest collection changes", async () => {
     const card = CUSTOM_TRANSCENDANCE_CARDS[0]!;
     showPage();
     fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
     await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
-    expect(screen.queryByText(card.name)).toBeNull();
+    expect(screen.getByText(card.name)).toBeTruthy();
     act(() => addGuestCollectionCards([{ userCardId: "owned-exclusive", card: customTranscendanceAsCard(card), customTranscendance: true }]));
     expect(await screen.findByText(card.name)).toBeTruthy();
     act(() => updateGuestState((state) => ({ state: { ...state, rows: [] }, result: undefined })));
-    await waitFor(() => expect(screen.queryByText(card.name)).toBeNull());
+    await waitFor(() => expect(screen.getByText(card.name)).toBeTruthy());
   });
 
-  it("keeps guest Transcendances hidden when local collection data is invalid", async () => {
+  it("keeps guest Transcendances visible when local collection data is invalid", async () => {
     localStorage.setItem("zenkai_guest_collection", "{");
     showPage();
     fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
     expect(await screen.findByText(/Impossible de vérifier ta collection/)).toBeTruthy();
-    expect(screen.queryByText(CUSTOM_TRANSCENDANCE_CARDS[0]!.name)).toBeNull();
-    expect(screen.getAllByText("??? · Carte Transcendance").length).toBeGreaterThan(0);
+    expect(screen.getByText(CUSTOM_TRANSCENDANCE_CARDS[0]!.name)).toBeTruthy();
+    expect(screen.queryByText("??? · Carte Transcendance")).toBeNull();
   });
 
   it("uses the local collection for connected users too", async () => {
