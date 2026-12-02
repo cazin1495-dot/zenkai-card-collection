@@ -29,6 +29,19 @@ export const DUO_CARDS: Card[] = [
     pack_ids: ["duo"],
     image_url: "/duo%20mha.jpg",
   },
+
+  {
+    id: "duo-gojo-sukuna",
+    name: "Gojo & Sukuna",
+    title: "Jujutsu Kaisen · DUO-003",
+    series: "Jujutsu Kaisen",
+    description: "Le plus puissant des exorcistes face au Roi des Fléaux. Deux puissances légendaires qui repoussent les limites de l'énergie occulte.",
+    rarity: "duo",
+    sort_order: 100003,
+    category: "shonen",
+    pack_ids: ["duo"],
+    image_url: "/gojo%20et%20sukuna.png",
+  },
 ];
 
 /** Ajoute les Duo au catalogue sans doublons. */
