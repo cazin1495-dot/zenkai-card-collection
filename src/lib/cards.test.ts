@@ -357,3 +357,72 @@ describe("Historical rarity protection", () => {
     ).toBe("transcendance");
   });
 });
+
+describe("Duo pack catalogue", () => {
+  it("includes every standard rarity across all genres", () => {
+    for (const rarity of ["commune", "non_commune", "rare", "epique", "legendaire", "mythique"] as const) {
+      for (const category of ["shonen", "seinen", "shojo", "sport", null] as const) {
+        expect(inPack({
+          id: "duo-test-standard",
+          name: "Personnage test",
+          title: "Anime test",
+          description: "",
+          sort_order: 1,
+          rarity,
+          category,
+        }, "duo")).toBe(true);
+      }
+    }
+  });
+
+  it("excludes Transcendance even with an explicit Duo assignment", () => {
+    expect(inPack({
+      rarity: "transcendance",
+      pack_ids: ["duo"],
+    } as unknown as Card, "duo")).toBe(false);
+
+    expect(inPack({
+      rarity: "mythique",
+      transcendance_series_number: "ZEN-TEST-TR",
+    } as Card, "duo")).toBe(false);
+  });
+
+  it("uses the exclusive Duo card back", () => {
+    expect(getPackCardBack("duo")).toBe("/carte%20duo.png");
+  });
+});
+
+describe("Duo drop rates", () => {
+  it("uses Zenkai rates for every standard rarity", () => {
+    for (const rarity of [
+      "commune", "non_commune", "rare",
+      "epique", "legendaire", "mythique",
+    ] as const) {
+      expect(effectiveDropRate(rarity, "duo"))
+        .toBe(effectiveDropRate(rarity, "zenkai"));
+    }
+  });
+
+  it("replaces Transcendance with Duo", () => {
+    expect(effectiveDropRate("transcendance", "duo")).toBe(0);
+    expect(effectiveDropRate("duo", "duo")).toBe(0.1);
+  });
+
+  it("keeps Duo exclusive to its own pack", () => {
+    for (const pack of PACKS) {
+      if (pack.id !== "duo") {
+        expect(effectiveDropRate("duo", pack.id)).toBe(0);
+      }
+    }
+  });
+
+  it("has a total drop rate of 100 percent", () => {
+    const total = ([
+      "commune", "non_commune", "rare", "epique",
+      "legendaire", "mythique", "transcendance", "duo",
+    ] as const).reduce(
+      (sum, rarity) => sum + effectiveDropRate(rarity, "duo"), 0
+    );
+    expect(total).toBeCloseTo(100);
+  });
+});

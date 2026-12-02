@@ -563,6 +563,12 @@ export const ZENKAI_DROP_RATES: Record<BaseRarity, number> = {
   mythique: 0.7,
   transcendance: 0.1,
 };
+export const DUO_DROP_RATES: Record<BaseRarity | "duo", number> = {
+  ...ZENKAI_DROP_RATES,
+  transcendance: 0,
+  duo: 0.1,
+};
+
 export const ZENKAI_BOOSTER_COST = 500;
 
 const CARD_BASE_MARKET_PRICES: Record<BaseRarity, number> = {
@@ -624,7 +630,9 @@ export function rarityFromRoll(roll: number, pack?: PackId): BaseRarity {
   return "transcendance";
 }
 
-export function effectiveDropRate(rarity: BaseRarity, pack?: PackId) {
+export function effectiveDropRate(rarity: BaseRarity | "duo", pack?: PackId) {
+  if (pack === "duo") return DUO_DROP_RATES[rarity];
+  if (rarity === "duo") return 0;
   return (pack === "zenkai" ? ZENKAI_DROP_RATES : DROP_RATES)[rarity];
 }
 
@@ -732,6 +740,9 @@ export function customTranscendenceInPack(card: CustomTranscendenceCard, pack: P
 export function inPack(card: Card, pack: PackId | string) {
   if (card.name?.toLowerCase() === "taiyou asano") return false;
   const normalized = pack.trim().toLocaleLowerCase("en").replace(/[\s_-]+/g, "");
+  if (normalized === "duo") {
+    return !isTranscendanceCatalogCard(card) && !card.transcendance_series_number;
+  }
   if (["shonen", "shonenmix", "all", "allstar", "zenkai"].includes(normalized)) return true;
 
   const packIds = Array.isArray(card.pack_ids)

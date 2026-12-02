@@ -1,3 +1,4 @@
+import { DuoFrame } from "@/components/DuoFrame";
 import { preloadImages } from "@/lib/preload-images";
 import { resolveCardIllustration } from "@/components/AnimeCard";
 import { useZenkaiPlus } from "@/hooks/use-zenkai-plus";
@@ -675,6 +676,10 @@ localDraw = sortBoosterCardsByRarity(
                     <p className="text-xs text-muted-foreground">
                       Découvre prochainement les duos emblématiques de Zenkai.
                     </p>
+
+                    <div className="[&>button]:w-full">
+                      <BoosterPreviewDialog cards={cards} pack={pack} packLabel={packInfo.label} open={isPackPreviewOpen} onOpenChange={setIsPackPreviewOpen} ownedCardIds={ownedCardIds} ownershipError={guestCollection.isError} onRetryOwnership={() => { void guestCollection.refetch(); }} />
+                    </div>
                     <Button disabled className="w-full">
                       Disponible prochainement
                     </Button>
@@ -761,6 +766,31 @@ localDraw = sortBoosterCardsByRarity(
                         alt="Pack Duo"
                         className="mx-auto w-40 rounded-xl"
                       />
+                      <div className="space-y-3">
+                        <p className="text-sm font-bold text-emerald-400">
+                          Aperçu du cadre Duo
+                        </p>
+                        <div className="relative mx-auto aspect-[2.5/3.5] w-full max-w-[240px] overflow-hidden rounded-xl bg-black shadow-[0_0_20px_#16a34a66]">
+                          <img
+                            src="/sasuke.jpg"
+                            alt="Illustration de demonstration"
+                            className="absolute inset-0 size-full object-cover"
+                          />
+                          <DuoFrame />
+                        </div>
+                      </div>
+
+                      <Button
+                        type="button"
+                        variant="glass"
+                        className="w-full"
+                        onClick={() => {
+                          setIsPackChoiceOpen(false);
+                          setIsPackPreviewOpen(true);
+                        }}
+                      >
+                        Voir les cartes du pack
+                      </Button>
                       <Button disabled className="w-full">
                         Bientôt disponible
                       </Button>

@@ -167,3 +167,12 @@ it("preserves a natural Transcendance on the last x10 card", () => {
   expect(draw[49]?.customTranscendance).toBe(true);
   });
 });
+
+
+describe("Duo pack preparation", () => {
+  it.each([1, 5, 10])("blocks x%i draws before activation", (count) => {
+    expect(createLocalGuestDraw(
+      cards, "duo", count, CUSTOM_TRANSCENDANCE_CARDS
+    )).toEqual([]);
+  });
+});

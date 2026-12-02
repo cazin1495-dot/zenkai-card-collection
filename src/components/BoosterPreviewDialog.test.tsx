@@ -51,6 +51,38 @@ function showAllPreviewCards() {
 }
 
 describe("booster content preview", () => {
+
+  it("shows standard cards without any Transcendance in Duo", () => {
+    const exclusive: CustomTranscendanceCard = {
+      ...CUSTOM_TRANSCENDANCE_CARDS[0]!,
+      pack_ids: ["duo"],
+    };
+
+    render(<PreviewHarness
+      pack="duo"
+      catalog={[
+        ...cards.slice(0, 3),
+        {
+          ...cards[0]!,
+          id: "duo-forbidden-tr",
+          name: "Forbidden Transcendance",
+          rarity: "transcendance",
+        } as unknown as Card,
+      ]}
+      customCards={[exclusive]}
+    />);
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Voir les cartes du pack",
+    }));
+
+    expect(screen.getByRole("dialog").querySelectorAll("article")).toHaveLength(3);
+    expect(screen.queryByRole("button", {
+      name: /^Transcendance/,
+    })).toBeNull();
+    expect(screen.queryByText("Forbidden Transcendance")).toBeNull();
+  });
+
   afterEach(() => {
     localStorage.removeItem("zenkai:favorite-cards");
     act(() => {

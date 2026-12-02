@@ -90,6 +90,11 @@ export function BoosterPreviewDialog({
   const { session, guest } = useAuth();
   const notificationsScope = notificationScope(session?.user.id ?? null, guest);
   const [filter, setFilter] = useState<RarityFilter>("all");
+  useEffect(() => {
+    if (pack === "duo") {
+      setFilter((current) => current === "transcendance" ? "all" : current);
+    }
+  }, [pack]);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [editing, setEditing] = useState(false);
   const [savingRarity, setSavingRarity] = useState(false);
@@ -128,6 +133,7 @@ export function BoosterPreviewDialog({
 
     const seenCharacterKeys = new Set<string>();
   const dedupedRawEntries = rawEntries.filter((entry) => {
+    if (pack === "duo" && (entry.customTranscendance || !inPack(entry.card, pack))) return false;
     const seriesNorm = (entry.card.series || "").trim().toLocaleLowerCase("fr");
     const nameNorm = entry.card.name
       .trim()
@@ -182,9 +188,9 @@ export function BoosterPreviewDialog({
         .some((value) => searchKey(value).includes(searchTerm))
     ))
   ));
-  const showMystery = !searchTerm && !favoritesOnly && customForPack.length === 0 && (filter === "all" || filter === "transcendance");
+  const showMystery = pack !== "duo" && !searchTerm && !favoritesOnly && customForPack.length === 0 && (filter === "all" || filter === "transcendance");
   const favoriteCount = entries.filter((entry) => favoriteIds.has(entry.card.id)).length;
-  const filters: RarityFilter[] = ["all", ...RARITY_ORDER];
+  const filters: RarityFilter[] = ["all", ...RARITY_ORDER.filter((r) => pack !== "duo" || r !== "transcendance")];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -197,6 +203,11 @@ export function BoosterPreviewDialog({
         <DialogHeader className="pr-8">
           <DialogTitle>Contenu du pack {packLabel}</DialogTitle>
           <DialogDescription>Cartes disponibles et taux de drop par carte.</DialogDescription>
+        {pack === "duo" && (
+          <p className="text-xs font-semibold text-emerald-400">
+            Aucune Transcendance dans ce pack. Rareté Duo : 0,1 % — prochainement.
+          </p>
+        )}
         </DialogHeader>
 
         <div className="flex items-center gap-2">
