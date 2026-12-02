@@ -813,7 +813,7 @@ it("opens ten boosters from the mobile shortcut and tears on a horizontal gestur
     expect(mocks.draw).toHaveBeenCalledWith(expect.anything(), "shojo", 1, undefined, 0);
   });
 
-  it("uses the same selection template and framing for all seven packs", () => {
+  it("uses the same selection template and framing for all eight packs", () => {
     showPage();
     fireEvent.click(screen.getByRole("button", { name: "Tous" }));
     const reference = screen.getByAltText("Booster Shonen Mix");
@@ -827,7 +827,12 @@ it("opens ten boosters from the mobile shortcut and tears on a horizontal gestur
       expect(artwork.parentElement).toHaveClass("aspect-[2/3]", "w-full", "overflow-hidden", "mx-auto");
       fireEvent.click(artwork);
       const dialog = screen.getByRole("dialog", { name: `Ouvrir ${pack.label}` });
-      expect(within(dialog).getByRole("button", { name: /Ouvrir x1 ·/ })).toBeTruthy();
+      if (pack.id === "duo") {
+        expect(within(dialog).getByRole("button", { name: "Bientôt disponible" }).hasAttribute("disabled")).toBe(true);
+        expect(within(dialog).queryByRole("button", { name: /Ouvrir x1 ·/ })).toBeNull();
+      } else {
+        expect(within(dialog).getByRole("button", { name: /Ouvrir x1 ·/ })).toBeTruthy();
+      }
       fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
     }
   });

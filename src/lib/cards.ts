@@ -655,19 +655,25 @@ export const RARITY: Record<Rarity, { label: string; text: string; border: strin
   transcendance: { label: "Transcendance", text: "text-gradient-transcend", border: "border-rarity-transcendance", glow: "glow-transcendance", bg: "bg-rarity-transcendance" },
 };
 
-export type PackId = "shonen" | "seinen" | "shojo" | "sport" | "antagoniste" | "protagoniste" | "zenkai";
+export type PackId = "shonen" | "seinen" | "shojo" | "sport" | "antagoniste" | "protagoniste" | "zenkai" | "duo";
+
+export function isZenPack(pack: string): boolean {
+  return pack === "zenkai" || pack === "duo";
+}
 
 export const PACK_ARTWORK = "/image_c1811ac7.jpg";
 export const PACK_ARTWORK_BY_PACK: Record<PackId, string> = {
   shonen: PACK_ARTWORK, seinen: "/pack-seinen-aligned.png", shojo: "/pack-shojo-aligned.png",
   sport: "/pack-sport-aligned.png", antagoniste: "/pack-antagoniste-aligned.png",
   protagoniste: "/pack-protagoniste.png", zenkai: PACK_ARTWORK,
+  duo: "/pack%20duo.png",
 };
 export const CARD_BACK_BY_PACK: Record<PackId, string> = {
   shonen: "/image_39f4fe98.jpg", seinen: "/card-back-seinen.png",
   shojo: "/card-back-shojo.png", sport: "/carte%20sport.jpg",
   antagoniste: "/card-back-antagoniste.png", protagoniste: "/card-back-protagoniste.png",
   zenkai: "/image_39f4fe98.jpg",
+  duo: "/carte%20duo.png",
 };
 
 export function getPackCardBack(packId: PackId): string {
@@ -682,6 +688,7 @@ export const PACKS: { id: PackId; label: string; hint: string; accent: string }[
   { id: "antagoniste", label: "Antagoniste", hint: "Les méchants de toutes les sagas", accent: "var(--pack-antagoniste)" },
   { id: "protagoniste", label: "Protagoniste", hint: "Les héros principaux", accent: "var(--pack-protagoniste)" },
   { id: "zenkai", label: "Booster Zenkai", hint: "Tout le catalogue avec des taux boostés", accent: "#c084fc" },
+  { id: "duo", label: "Pack Duo", hint: "Les duos emblématiques de l'univers anime", accent: "#22d3ee" },
 ];
 
 /** Does a card belong to a booster pack / collection filter? */

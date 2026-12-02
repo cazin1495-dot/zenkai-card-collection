@@ -244,7 +244,7 @@ describe("packs", () => {
       expect(getPackCardBack(pack)).toBe("/image_39f4fe98.jpg");
     }
   });
-  it("keeps the six original packs alongside the Zenkai pack", () => {
+  it("keeps the six original packs alongside Zenkai and Duo", () => {
     expect(PACKS.map((pack) => pack.id)).toEqual([
       "shonen",
       "seinen",
@@ -253,6 +253,7 @@ describe("packs", () => {
       "antagoniste",
       "protagoniste",
       "zenkai",
+      "duo",
     ]);
   });
   it("includes all categories and roles in both universal packs", () => {

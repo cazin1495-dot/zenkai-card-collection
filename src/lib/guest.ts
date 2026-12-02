@@ -9,6 +9,10 @@ export function createLocalGuestDraw(
   customTranscendanceCards: readonly CustomTranscendanceCard[] = CUSTOM_TRANSCENDANCE_CARDS,
   initialPity = 0,
 ): PulledCard[] {
+
+  // Le Pack Duo reste indisponible avant la creation de son catalogue.
+  if (pack === "duo") return [];
+
   const candidates = [...new Map(cards.filter((card) => !isTranscendanceCatalogCard(card) && inPack(card, pack)).map((card) => [card.id, card])).values()];
   if (candidates.length < CARDS_PER_BOOSTER) return [];
 
