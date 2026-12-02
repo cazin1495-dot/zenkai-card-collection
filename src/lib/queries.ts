@@ -2,6 +2,7 @@ import { queryOptions, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { DEMON_SLAYER_MYTHIC_CARDS, inPack, isDemonSlayerMythicCardId, isTranscendanceCatalogCard, normalizeCatalogCard, type Card, type CatalogRarity, type PackId } from "./cards";
 import { getCards } from "./cards.functions";
+import { withDuoCards } from "./duo-cards";
 import { getUserRarityOverrides } from "./cards";
 export { CUSTOM_RARITY } from "./cards";
 
@@ -230,7 +231,7 @@ export const cardsQuery = queryOptions({
   initialData: () => {
     try {
       const r = localStorage.getItem(CARDS_LS_KEY);
-      if (r) { const d = JSON.parse(r); if (Array.isArray(d) && d.length > 50) return d; }
+      if (r) { const d = JSON.parse(r); if (Array.isArray(d) && d.length > 50) return withDuoCards(d); }
     } catch {}
     return undefined;
   },
@@ -238,7 +239,7 @@ queryKey: ["cards-v116"],
   queryFn: async () => {
     try {
       const r = localStorage.getItem(CARDS_LS_KEY);
-      if (r) { const d = JSON.parse(r); if (Array.isArray(d) && d.length > 50) return d; }
+      if (r) { const d = JSON.parse(r); if (Array.isArray(d) && d.length > 50) return withDuoCards(d); }
     } catch {}
     const base = await getCards().catch((error) => {
   if (!import.meta.env.DEV) throw error;
@@ -337,8 +338,10 @@ const uniqueCards = allCatalogCards
     return false;
   });
 
-return uniqueCards.map((card) =>
-  normalizeCatalogCard(card, overrides)
+return withDuoCards(
+  uniqueCards.map((card) =>
+    normalizeCatalogCard(card, overrides)
+  )
 );
 
     },
