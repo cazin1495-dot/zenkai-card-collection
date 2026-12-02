@@ -243,6 +243,15 @@ export function BoostersPage() {
     );
   }, [pack, cardBack]);
 
+  // Precharger la pochette Duo avant sa selection.
+  useEffect(() => {
+    preloadImages(
+      [PACK_ARTWORK_BY_PACK.duo],
+      "high",
+    );
+  }, []);
+
+
   useEffect(() => {
     if (phase !== "opening" && phase !== "tearing") return;
 
@@ -766,19 +775,7 @@ localDraw = sortBoosterCardsByRarity(
                         alt="Pack Duo"
                         className="mx-auto w-40 rounded-xl"
                       />
-                      <div className="space-y-3">
-                        <p className="text-sm font-bold text-emerald-400">
-                          Aperçu du cadre Duo
-                        </p>
-                        <div className="relative mx-auto aspect-[2.5/3.5] w-full max-w-[240px] overflow-hidden rounded-xl bg-black shadow-[0_0_20px_#16a34a66]">
-                          <img
-                            src="/sasuke.jpg"
-                            alt="Illustration de demonstration"
-                            className="absolute inset-0 size-full object-cover"
-                          />
-                          <DuoFrame />
-                        </div>
-                      </div>
+
 
                       <Button
                         type="button"
@@ -866,7 +863,12 @@ function PackOption({ info, selected, onSelect }: { info: (typeof PACKS)[number]
     <button type="button" role="radio" aria-label={info.label} aria-checked={selected} onClick={onSelect}
       className="group min-w-0 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
       <div className={cn("relative mx-auto aspect-[2/3] w-full overflow-hidden rounded-xl transition-transform duration-300 motion-safe:group-hover:[transform:perspective(900px)_rotateY(-4deg)_translateY(-4px)]", selected && "ring-2 ring-amber-400 shadow-[0_0_24px_-8px_rgba(251,191,36,0.7)]")}>
-        <BoosterArtwork src={PACK_ARTWORK_BY_PACK[info.id]} alt={`Booster ${info.label}`} className="rounded-xl" />
+        <BoosterArtwork
+          src={PACK_ARTWORK_BY_PACK[info.id]}
+          alt={`Booster ${info.label}`}
+          priority={info.id === "duo"}
+          className="rounded-xl"
+        />
         <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-2 pb-3 pt-8 text-sm font-bold text-white">{info.label}</span>
       </div>
       <span className={cn("mt-3 block text-xs font-semibold", exclusive ? "text-amber-400" : "text-muted-foreground")}>{info.id === "duo" ? "Bientôt disponible" : exclusive ? "500 Zen" : "Gratuit"}</span>
