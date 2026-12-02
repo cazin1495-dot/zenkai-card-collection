@@ -1,4 +1,5 @@
 import { DuoFrame } from "@/components/DuoFrame";
+import { DuoAstralEffect } from "@/components/DuoAstralEffect";
 import { CUSTOM_TRANSCENDANCE_CARDS } from "@/lib/transcendance-cards";
 import { useRef, useState, type PointerEvent } from "react";
 import { Star } from "lucide-react";
@@ -307,6 +308,7 @@ export function AnimeCard({ card, backTheme, flipped = true, className, count, l
             <div className="holo-sheen pointer-events-none absolute inset-0 animate-sheen" />
           )}
           {rarity === "transcendance" && !locked && <TranscendFrame />}
+          {rarity === "duo" && !locked && flipped && !staticEffects && <DuoAstralEffect cardId={card.id} />}
           {rarity === "duo" && !locked && <DuoFrame />}
           <div className={cn(
             "absolute inset-x-0 top-0 flex items-start justify-between gap-1",
