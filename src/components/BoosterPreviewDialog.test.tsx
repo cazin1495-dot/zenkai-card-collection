@@ -332,7 +332,7 @@ describe("booster content preview", () => {
       screen.getByRole("dialog").querySelectorAll("article");
 
     expect(articles()).toHaveLength(24);
-    expect(Array.from(articles()).filter(article => article.querySelector(".premium-energy-frame"))).toHaveLength(Math.min(24, CUSTOM_TRANSCENDANCE_CARDS.length));
+    expect(Array.from(articles()).filter(article => article.querySelector("svg[data-transcend-frame]"))).toHaveLength(Math.min(24, CUSTOM_TRANSCENDANCE_CARDS.length));
 
     while (articles().length < expectedTotal) {
       const previousCount = articles().length;
@@ -347,7 +347,7 @@ describe("booster content preview", () => {
     }
 
     expect(articles()).toHaveLength(expectedTotal);
-    expect(screen.getByRole("dialog").querySelectorAll(".premium-energy-frame")).toHaveLength(CUSTOM_TRANSCENDANCE_CARDS.length);
+    expect(screen.getByRole("dialog").querySelectorAll("svg[data-transcend-frame]")).toHaveLength(CUSTOM_TRANSCENDANCE_CARDS.length);
 
     expect(screen.queryByRole("button", {
       name: "Afficher plus (+24)",
@@ -387,7 +387,7 @@ describe("booster content preview", () => {
     showAllPreviewCards();
     const dialog = screen.getByRole("dialog");
     const article = screen.getByText("Personnage secret").closest("article")!;
-    expect(article.querySelector(".premium-energy-frame")).toBeTruthy();
+    expect(article.querySelector("svg[data-transcend-frame]")).toBeTruthy();
     expect(article.querySelector(".transcendance-sparkles-overlay")).toBeTruthy();
     expect(article.querySelector("img")).toHaveAttribute("src", "/secret-portrait.png");
     expect(dialog).toHaveTextContent("Personnage secret");
@@ -504,9 +504,9 @@ describe("booster content preview", () => {
     expect(article?.querySelector(".premium-awakened-aura")).toBeTruthy();
     expect(article?.querySelector(".holo-interactive")).toBeTruthy();
     expect(article?.closest(".booster-preview-cards")).toBeTruthy();
-    expect(article?.querySelector(".tcg-inner-frame")).toBeTruthy();
+    expect(article?.querySelectorAll("svg[data-transcend-frame] [data-transcend-ring]")).toHaveLength(4);
     expect(article?.querySelector(".relic-seal")).toBeTruthy();
-    expect(article?.querySelector(".premium-energy-frame")).toBeTruthy();
+    expect(article?.querySelector("svg[data-transcend-frame]")).toBeTruthy();
     expect(article?.querySelector(".holo-prism")).toBeNull();
     expect(article?.querySelector(".tcg-collector-number")).toHaveTextContent("ZEN-008-TR");
     expect(screen.getByRole("img", { name })).toHaveAttribute("src", "/gon%20adulte.webp");
@@ -518,7 +518,7 @@ describe("booster content preview", () => {
     const name = "Izuku Midoriya · Vigilante";
     const article = screen.getByText(name).closest("article");
     expect(article).toHaveTextContent("Transcendance");
-    expect(article?.querySelector(".premium-energy-frame")).toBeTruthy();
+    expect(article?.querySelector("svg[data-transcend-frame]")).toBeTruthy();
     expect(article?.querySelector(".transcendance-sparkles-overlay")).toBeTruthy();
     expect(screen.getByRole("img", { name })).toHaveAttribute("src", "/deku%20vigilante.jpg");
   });
@@ -529,7 +529,7 @@ describe("booster content preview", () => {
     const name = "Katsuki Bakugo · Dynamight";
     const article = screen.getByText(name).closest("article");
     expect(article).toHaveTextContent("Transcendance");
-    expect(article?.querySelector(".premium-energy-frame")).toBeTruthy();
+    expect(article?.querySelector("svg[data-transcend-frame]")).toBeTruthy();
     expect(article?.querySelector(".transcendance-sparkles-overlay")).toBeTruthy();
     expect(screen.getByRole("img", { name })).toHaveAttribute("src", "/katchan.jpg");
     expect(screen.getByRole("img", { name })).toHaveClass("object-cover");
@@ -542,7 +542,7 @@ describe("booster content preview", () => {
     const name = "Shigaraki Transcendant";
     const article = screen.getByText(name).closest("article");
     expect(article).toHaveTextContent("Transcendance");
-    expect(article?.querySelector(".premium-energy-frame")).toBeTruthy();
+    expect(article?.querySelector("svg[data-transcend-frame]")).toBeTruthy();
     expect(article?.querySelector(".transcendance-sparkles-overlay")).toBeTruthy();
     expect(screen.getByRole("img", { name })).toHaveAttribute("src", "/shigaraki.jpg");
   });
@@ -556,7 +556,7 @@ describe("booster content preview", () => {
     for (const name of names) {
       const article = screen.getByText(name).closest("article");
       expect(article).toHaveTextContent("Mythique");
-      expect(article?.querySelector(".premium-energy-frame")).toBeNull();
+      expect(article?.querySelector("svg[data-transcend-frame]")).toBeNull();
     }
     fireEvent.click(screen.getByRole("button", { name: /Légendaire.*%/ }));
     for (const name of legendary) {

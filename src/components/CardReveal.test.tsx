@@ -26,7 +26,7 @@ describe("booster reveal one card at a time", () => {
     expect(container.querySelector(".card-reveal-transcendence")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Retourner la carte" }));
     expect(screen.getByRole("img", { name: gon.name })).toHaveAttribute("src", "/gon%20adulte.webp");
-    expect(container.querySelector(".premium-energy-frame")).toBeTruthy();
+    expect(container.querySelector("svg[data-transcend-frame]")).toBeTruthy();
     expect(container.querySelector(".zenkai-transcendance-card")).toBeTruthy();
     expect(container.querySelector(".zenkai-transcendance-holo")).toBeNull();
     expect(container.querySelectorAll(".transcendance-sparkles-overlay")).toHaveLength(1);
@@ -41,7 +41,7 @@ describe("booster reveal one card at a time", () => {
     fireEvent.click(screen.getByRole("button", { name: "Retourner la carte" }));
     expect(screen.getByRole("status", { name: "Révélation Transcendance" })).toBeTruthy();
     expect(screen.getByRole("img", { name: deku.name })).toHaveAttribute("src", "/deku%20vigilante.jpg");
-    expect(container.querySelector(".premium-energy-frame")).toBeTruthy();
+    expect(container.querySelector("svg[data-transcend-frame]")).toBeTruthy();
     expect(container.querySelector(".transcendance-sparkles-overlay")).toBeTruthy();
   });
   it("reveals Bakugo with the Transcendance cinematic and centered portrait", () => {
@@ -53,7 +53,7 @@ describe("booster reveal one card at a time", () => {
     expect(screen.getByRole("status", { name: "Révélation Transcendance" })).toBeTruthy();
     expect(screen.getByRole("img", { name: bakugo.name })).toHaveAttribute("src", "/katchan.jpg");
     expect(screen.getByRole("img", { name: bakugo.name })).toHaveStyle({ objectPosition: "center", transform: "scale(0.92)" });
-    expect(container.querySelector(".premium-energy-frame")).toBeTruthy();
+    expect(container.querySelector("svg[data-transcend-frame]")).toBeTruthy();
     expect(container.querySelector(".transcendance-sparkles-overlay")).toBeTruthy();
   });
   it("reveals Shigaraki with the Transcendance cinematic", () => {
@@ -63,7 +63,7 @@ describe("booster reveal one card at a time", () => {
     fireEvent.click(screen.getByRole("button", { name: "Retourner la carte" }));
     expect(screen.getByRole("status", { name: "Révélation Transcendance" })).toBeTruthy();
     expect(screen.getByRole("img", { name: shigaraki.name })).toHaveAttribute("src", "/shigaraki.jpg");
-    expect(container.querySelector(".premium-energy-frame")).toBeTruthy();
+    expect(container.querySelector("svg[data-transcend-frame]")).toBeTruthy();
     expect(container.querySelector(".transcendance-sparkles-overlay")).toBeTruthy();
   });
   it("recognizes a catalog Transcendance and places its reveal burst behind the card", () => {

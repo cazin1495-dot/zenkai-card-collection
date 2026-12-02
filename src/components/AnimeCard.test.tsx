@@ -24,7 +24,7 @@ describe("AnimeCard illustration", () => {
       expect(image).toHaveClass("object-cover");
       expect(image).toHaveStyle({ objectPosition: "center", transform: "scale(0.92)" });
       expect(container.querySelector(".flip-front")).toHaveClass("glow-mythique");
-      expect(container.querySelector(".premium-energy-frame")).toBeNull();
+      expect(container.querySelector("svg[data-transcend-frame]")).toBeNull();
       expect(container.querySelector(".transcendance-sparkles-overlay")).toBeNull();
       expect(screen.getByText("Mythique")).toBeTruthy();
       unmount();
@@ -41,8 +41,8 @@ describe("AnimeCard illustration", () => {
     expect(image).toHaveAttribute("src", "/shigaraki.jpg");
     expect(image).toHaveClass("object-cover");
     expect(image).toHaveStyle({ objectPosition: "center", transform: "scale(0.92)" });
-    for (const selector of [".flip-scene", ".holo-tilt", ".flip-front", ".premium-energy-frame", ".premium-awakened-aura", ".tcg-inner-frame", ".premium-glass-label", ".transcendance-sparkles-overlay"]) {
-      expect(container.querySelector(selector)).toHaveClass(...Array.from(reference.querySelector(selector)!.classList));
+    for (const selector of [".flip-scene", ".holo-tilt", ".flip-front", "svg[data-transcend-frame]", ".premium-awakened-aura", "[data-transcend-ring]", ".premium-glass-label", ".transcendance-sparkles-overlay"]) {
+      expect(Array.from((container.querySelector(selector))!.classList).sort()).toEqual([...Array.from(reference.querySelector(selector)!.classList)].sort());
     }
     expect(container.querySelector(".flip-front")).toHaveAttribute("data-transcendence-id", "trans-shigaraki");
   });
@@ -56,15 +56,15 @@ describe("AnimeCard illustration", () => {
     const { container: reference } = render(<InspectableCard card={customTranscendanceAsCard(goku)} customTranscendance />);
     expect(screen.getByRole("img", { name: gon.name })).toHaveAttribute("src", "/gon%20adulte.webp");
     for (const selector of [
-      ".flip-scene", ".holo-tilt", ".flip-front", ".zenkai-transcendance-card", ".premium-energy-frame",
+      ".flip-scene", ".holo-tilt", ".flip-front", ".zenkai-transcendance-card", "svg[data-transcend-frame]",
       ".transcendance-sparkles-overlay",
-      ".premium-awakened-aura", ".tcg-inner-frame", ".premium-glass-label",
+      ".premium-awakened-aura", "[data-transcend-ring]", ".premium-glass-label",
     ]) {
       const actual = container.querySelector(selector);
       const expected = reference.querySelector(selector);
       expect(actual, selector).toBeTruthy();
       expect(expected, selector).toBeTruthy();
-      expect(actual?.className, selector).toBe(expected?.className);
+      expect(actual?.getAttribute("class"), selector).toBe(expected?.getAttribute("class"));
     }
     const scene = container.querySelector(".flip-scene");
     const tilt = container.querySelector(".holo-tilt");
@@ -169,10 +169,21 @@ describe("AnimeCard illustration", () => {
     const tilt = container.querySelector(".holo-tilt");
     const artwork = container.querySelector("img.reverse-art");
 
-    expect(container.querySelector(".premium-energy-frame")).toBeTruthy();
+    expect(container.querySelector("svg[data-transcend-frame]")).toBeTruthy();
     expect(container.querySelector(".zenkai-transcendance-holo, .holo-prism, .holo-glitter, .reverse-foil, .tcg-light-sweep, .transcendence-cosmic-bg, .transcendence-prismatic-surround")).toBeNull();
-    expect(container.querySelector(".premium-energy-frame")).toHaveClass("z-30", "pointer-events-none");
-    expect(container.querySelector(".tcg-inner-frame")).toHaveClass("z-30", "pointer-events-none");
+    expect(container.querySelector("svg[data-transcend-frame]")).toHaveClass("z-30", "pointer-events-none");
+    const rings = container.querySelectorAll(
+      "svg[data-transcend-frame] [data-transcend-ring]"
+    );
+
+    expect(rings).toHaveLength(4);
+
+    for (const ring of rings) {
+      expect(ring.querySelectorAll("path")).toHaveLength(4);
+      expect(ring.closest("svg")).toHaveClass(
+        "z-30", "pointer-events-none"
+      );
+    }
     expect(artwork).toHaveClass("z-20", "h-full", "w-full", "object-cover", "mix-blend-normal", "opacity-100");
     const sparkles = container.querySelector(".transcendance-sparkles-overlay");
     expect(sparkles).toHaveAttribute("aria-hidden", "true");
@@ -210,7 +221,7 @@ describe("AnimeCard illustration", () => {
     expect(tilt).toHaveAttribute("data-active", "true");
 
     const { container: regularContainer } = render(<AnimeCard card={card} />);
-    expect(regularContainer.querySelector(".premium-energy-frame")).toBeNull();
+    expect(regularContainer.querySelector("svg[data-transcend-frame]")).toBeNull();
     expect(regularContainer.querySelector(".holo-prism")).toBeNull();
     expect(regularContainer.querySelector(".zenkai-transcendance-card")).toBeNull();
     expect(regularContainer.querySelector(".zenkai-transcendance-holo")).toBeNull();
@@ -230,8 +241,8 @@ describe("AnimeCard illustration", () => {
   it("applies the rainbow frame, sparkles and collector seal to every exclusive", () => {
     for (const exclusive of CUSTOM_TRANSCENDANCE_CARDS) {
       const { container, unmount } = render(<AnimeCard card={customTranscendanceAsCard(exclusive)} />);
-      expect(container.querySelector(".premium-energy-frame")).toBeTruthy();
-      expect(container.querySelector(".tcg-inner-frame")).toBeTruthy();
+      expect(container.querySelector("svg[data-transcend-frame]")).toBeTruthy();
+      expect(container.querySelectorAll("[data-transcend-ring]")).toHaveLength(4);
       expect(container.querySelector(".zenkai-transcendance-holo, .holo-prism, .reverse-foil")).toBeNull();
       expect(container.querySelector(".transcendance-sparkles-overlay")).toBeTruthy();
       expect(container.querySelector(".premium-glass-label .relic-seal")).toHaveTextContent("✦ TRANSCENDANCE ✦");
@@ -244,15 +255,15 @@ describe("AnimeCard illustration", () => {
     const { container } = render(<AnimeCard card={card} transcended comparisonForm="awakened" />);
     expect(container.querySelector(".form-portrait-stack")).toHaveClass("z-20");
     expect(container.querySelector(".premium-rarity-badge")).toBeTruthy();
-    expect(container.querySelector(".premium-energy-frame")).toBeTruthy();
-    expect(container.querySelector(".tcg-inner-frame")).toBeTruthy();
+    expect(container.querySelector("svg[data-transcend-frame]")).toBeTruthy();
+    expect(container.querySelectorAll("[data-transcend-ring]")).toHaveLength(4);
     expect(container.querySelectorAll(".form-portrait.object-cover")).toHaveLength(2);
     expect(container.querySelector(".zenkai-transcendance-holo")).toBeNull();
     expect(container.querySelector(".transcendance-sparkles-overlay")).toBeTruthy();
     expect(container.querySelector(".relic-seal")).toBeTruthy();
 
     const { container: locked } = render(<AnimeCard card={card} transcended locked />);
-    expect(locked.querySelector(".premium-energy-frame")).toBeNull();
+    expect(locked.querySelector("svg[data-transcend-frame]")).toBeNull();
     expect(locked.querySelector(".premium-energy-spark")).toBeNull();
     expect(locked.querySelector(".zenkai-transcendance-card")).toBeNull();
     expect(locked.querySelector(".zenkai-transcendance-holo")).toBeNull();

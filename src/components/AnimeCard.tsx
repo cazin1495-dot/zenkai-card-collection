@@ -1,3 +1,4 @@
+import { useId as useTranscendFrameId } from "react";
 import { DuoFrame } from "@/components/DuoFrame";
 import { DuoAstralEffect } from "@/components/DuoAstralEffect";
 import { CUSTOM_TRANSCENDANCE_CARDS } from "@/lib/transcendance-cards";
@@ -160,10 +161,141 @@ export function TranscendanceSparklesOverlay() {
 
 /** Rainbow frame shared by all Transcendance cards. */
 export function TranscendFrame() {
-  return <>
-    <div aria-hidden className="premium-energy-frame pointer-events-none absolute inset-0 z-30" />
-    <div aria-hidden className="tcg-inner-frame pointer-events-none absolute z-30" />
-  </>;
+  const uid = useTranscendFrameId();
+
+  const gradients = [
+    {
+      name: "top",
+      vertical: false,
+      stops: [
+        [0, "#4333df"],
+        [.18, "#425cf1"],
+        [.32, "#35d9ff"],
+        [.43, "#35ef9b"],
+        [.50, "#74e82b"],
+        [.61, "#f4f32a"],
+        [.72, "#ff7356"],
+        [.84, "#f72bd5"],
+        [1, "#bd37f3"],
+      ],
+    },
+    {
+      name: "right",
+      vertical: true,
+      stops: [
+        [0, "#bd37f3"],
+        [.13, "#6325e9"],
+        [.25, "#3457ff"],
+        [.36, "#2dd8ff"],
+        [.48, "#35ed8e"],
+        [.56, "#8af22b"],
+        [.65, "#fcf332"],
+        [.74, "#ff694e"],
+        [.81, "#ed38bd"],
+        [.92, "#892ce9"],
+        [1, "#5925e9"],
+      ],
+    },
+    {
+      name: "bottom",
+      vertical: false,
+      stops: [
+        [0, "#305df1"],
+        [.17, "#28bcf9"],
+        [.31, "#27ee9b"],
+        [.44, "#84ec2a"],
+        [.58, "#ffef24"],
+        [.69, "#ff684d"],
+        [.80, "#f333be"],
+        [.93, "#8b29ee"],
+        [1, "#5925e9"],
+      ],
+    },
+    {
+      name: "left",
+      vertical: true,
+      stops: [
+        [0, "#4333df"],
+        [.16, "#3859ef"],
+        [.31, "#34e2ff"],
+        [.40, "#48ed83"],
+        [.49, "#f7ed35"],
+        [.58, "#ff4f8e"],
+        [.69, "#de36d8"],
+        [.82, "#6631e7"],
+        [1, "#305df1"],
+      ],
+    },
+  ] as const;
+
+  const color = (side: string) =>
+    `url(#${uid}-${side})`;
+
+  return (
+    <svg
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-30 h-full w-full"
+      data-transcend-frame="v2"
+      viewBox="4 6 262 358"
+      preserveAspectRatio="none"
+    >
+      <defs>
+        {gradients.map(({ name, vertical, stops }) => (
+          <linearGradient
+            key={name}
+            id={`${uid}-${name}`}
+            gradientUnits="userSpaceOnUse"
+            x1={vertical ? 0 : 10}
+            y1={vertical ? 10 : 0}
+            x2={vertical ? 0 : 260}
+            y2={vertical ? 360 : 0}
+          >
+            {stops.map(([offset, shade]) => (
+              <stop
+                key={offset}
+                offset={offset}
+                stopColor={shade}
+              />
+            ))}
+          </linearGradient>
+        ))}
+      </defs>
+
+      <path
+        d="M20 6 H250 Q253 6 256 9 L264 17 Q266 19 266 23 V347 Q266 350 263 353 L255 361 Q252 364 248 364 H22 Q18 364 15 361 L7 353 Q4 350 4 347 V23 Q4 19 7 16 L15 9 Q17 6 20 6Z M24 18 H246 L254 26 V344 L246 352 H24 L16 344 V26Z"
+        fill="#292049"
+        fillRule="evenodd"
+      />
+
+      {[0, 2.8, 5.6, 8.4].map((d) => (
+        <g
+          key={d}
+          data-transcend-ring={d}
+          fill="none"
+          strokeWidth={2}
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        >
+          <path
+            d={`M${5.5+d} ${21+d*.4} L${20+d*.4} ${7.5+d} H${250-d*.4} L${264.5-d} ${21+d*.4}`}
+            stroke={color("top")}
+          />
+          <path
+            d={`M${264.5-d} ${21+d*.4} V${349-d*.4}`}
+            stroke={color("right")}
+          />
+          <path
+            d={`M${264.5-d} ${349-d*.4} L${250-d*.4} ${362.5-d} H${20+d*.4} L${5.5+d} ${349-d*.4}`}
+            stroke={color("bottom")}
+          />
+          <path
+            d={`M${5.5+d} ${349-d*.4} V${21+d*.4}`}
+            stroke={color("left")}
+          />
+        </g>
+      ))}
+    </svg>
+  );
 }
 
 /** Trading card with a flip animation and a rarity-coloured frame. */
