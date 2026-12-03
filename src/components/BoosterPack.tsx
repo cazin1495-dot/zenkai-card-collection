@@ -30,6 +30,8 @@ export function BoosterPack({
   className,
   onTear,
   ultimate = false,
+  showEffects = true,
+  cleanPack = !showEffects,
 }: {
   state?: PackState;
   accent?: string;
@@ -40,6 +42,8 @@ export function BoosterPack({
   className?: string;
   onTear?: () => void;
   ultimate?: boolean;
+  showEffects?: boolean;
+  cleanPack?: boolean;
 }) {
   const startX = useRef<number | null>(null);
   const swiped = useRef(false);
@@ -61,7 +65,7 @@ export function BoosterPack({
         src={artwork}
         priority={state !== "idle"}
         alt=""
-        className="pack-art-image rounded-xl drop-shadow-[0_15px_35px_rgba(168,85,247,0.35)]"
+        className={cn("pack-art-image rounded-xl", showEffects && "drop-shadow-[0_15px_35px_rgba(168,85,247,0.35)]")}
       />
     </div>
   );
@@ -70,7 +74,8 @@ export function BoosterPack({
     <div
       data-rarity={rarity}
       data-state={state}
-      data-celestial={ultimate && state !== "idle" ? "true" : undefined}
+      data-clean-pack={cleanPack ? "true" : undefined}
+      data-celestial={showEffects && ultimate && state !== "idle" ? "true" : undefined}
       role={state === "opening" && onTear ? "button" : undefined}
       tabIndex={state === "opening" && onTear ? 0 : undefined}
       aria-label={state === "opening" && onTear ? "Déchirer le booster" : undefined}
@@ -106,9 +111,9 @@ export function BoosterPack({
       className={cn("pack-opening-scene rarity-opening relative touch-pan-y overflow-visible", className)}
       style={style}
     >
-      <div aria-hidden className="pack-dynamic-aura pointer-events-none absolute" />
+      {showEffects && <div aria-hidden className="pack-dynamic-aura pointer-events-none absolute" />}
       <span className="pack-category-badge mt-6">{category}</span>
-      {tearing && (
+      {showEffects && tearing && (
         <>
           <div aria-hidden className="pack-reflection pointer-events-none absolute" />
         </>
@@ -116,13 +121,13 @@ export function BoosterPack({
       <div
         className={cn(
           "pack-body relative mx-auto h-80 w-48 overflow-visible",
-          beam && state === "opening" && "pack-rarity-vibration",
+          showEffects && beam && state === "opening" && "pack-rarity-vibration",
         )}
       >
-        {state !== "idle" && (
+        {showEffects && state !== "idle" && (
           <PackAura tearing={tearing} ultimate={ultimate} />
         )}
-        {ultimate && state !== "idle" && (
+        {showEffects && ultimate && state !== "idle" && (
           <div aria-hidden className="celestial-energy pointer-events-none">
             <div className="celestial-halo" />
             <div className="celestial-ring" />
@@ -143,6 +148,9 @@ export function BoosterPack({
         )}
         {tearing ? (
           <>
+            {!showEffects && (
+              <div aria-hidden className="pack-rarity-beam pointer-events-none" />
+            )}
             <div aria-hidden className="pack-first-card absolute left-1/2 top-1/2 mx-auto h-[268px] w-48 -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl bg-transparent">
               <img loading="eager" decoding="sync" fetchPriority="high"
                 src={backImage}
@@ -173,7 +181,7 @@ export function BoosterPack({
                 {packArt()}
               </div>
             </div>
-            <div aria-hidden className="pack-seal-light pointer-events-none absolute" />
+            {showEffects && <div aria-hidden className="pack-seal-light pointer-events-none absolute" />}
             <div aria-hidden className="pack-foil-debris">
               {Array.from({ length: 22 }, (_, i) => (
                 <span
@@ -189,6 +197,8 @@ export function BoosterPack({
                 />
               ))}
             </div>
+            {showEffects && (
+              <>
             <div aria-hidden className="pack-seam-effects pointer-events-none absolute">
               {Array.from({ length: effects.sparks }, (_, i) => (
                 <span
@@ -205,13 +215,15 @@ export function BoosterPack({
                 />
               ))}
             </div>
-            <div
+              </>
+            )}
+            {showEffects && (<div
               aria-hidden
               className={cn(
                 "pack-tear-flash pointer-events-none absolute inset-0",
                 effects.jackpot && "pack-tear-flash-jackpot",
               )}
-            />
+            />)}
           </>
         ) : (
           packArt()

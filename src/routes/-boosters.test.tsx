@@ -852,7 +852,7 @@ it("opens ten boosters from the mobile shortcut and tears on a horizontal gestur
     }
     if (pack === "Protagoniste") {
       const artwork = screen.getByAltText("Booster Protagoniste");
-      expect(artwork).toHaveAttribute("src", "/pack-protagoniste.png");
+      expect(artwork).toHaveAttribute("src", "/pack-protagoniste-v2.webp");
       expect(artwork).toHaveClass("h-full", "w-full", "object-cover", "object-center");
       expect(artwork.parentElement).toHaveClass("aspect-[2/3]", "overflow-hidden");
       expect(artwork.parentElement?.className).toBe(screen.getByAltText("Booster Seinen").parentElement?.className);
@@ -860,7 +860,7 @@ it("opens ten boosters from the mobile shortcut and tears on a horizontal gestur
     fireEvent.click(screen.getByRole("radio", { name: pack }));
     fireEvent.click(within(screen.getByRole("dialog", { name: `Ouvrir ${pack}` })).getByRole("button", { name: "Close" }));
     if (pack === "Protagoniste") {
-      expect(screen.getByAltText("Pochette Protagoniste")).toHaveAttribute("src", "/pack-protagoniste.png");
+      expect(screen.getByAltText("Pochette Protagoniste")).toHaveAttribute("src", "/pack-protagoniste-v2.webp");
       expect(screen.getByAltText("Pochette Protagoniste")).toHaveClass("h-full", "w-full", "object-cover", "object-center");
     }
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir · Gratuit" }));
@@ -882,7 +882,7 @@ it("opens ten boosters from the mobile shortcut and tears on a horizontal gestur
       const images = container.querySelectorAll(".pack-art-image");
       expect(images).toHaveLength(2);
       images.forEach((artwork) => {
-        expect(artwork).toHaveAttribute("src", "/pack-protagoniste.png");
+        expect(artwork).toHaveAttribute("src", "/pack-protagoniste-v2.webp");
         expect(artwork).toHaveClass("h-full", "w-full", "object-cover", "object-center");
       });
       const back = container.querySelector(".pack-first-card img");

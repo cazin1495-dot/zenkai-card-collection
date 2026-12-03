@@ -462,12 +462,47 @@ export function AnimeCard({ card, backTheme, flipped = true, className, count, l
               <span className="shrink-0 rounded-full bg-gradient-primary px-1.5 py-0.5 text-[9px] font-bold text-primary-foreground">×{count}</span>
             ) : null}
           </div>
+
+          {rarity === "duo" && !locked ? (
+            <div
+              data-duo-nameplate="v2"
+              className="duo-card-label pointer-events-none absolute inset-x-[7%] bottom-[10.7%] z-20 text-center"
+              style={{
+                containerType: "inline-size",
+                padding: "1% 2%",
+                borderRadius: "7px",
+                background: "linear-gradient(180deg, rgba(15,10,35,.08), rgba(15,10,35,.35))",
+                borderBottom: "1px solid rgba(216,180,254,.90)",
+                boxShadow: "0 2px 6px rgba(168,85,247,.28)",
+              }}
+            >
+              <span
+                className="block italic font-semibold text-white"
+                style={{
+                  fontFamily: "Georgia, Times New Roman, serif",
+                  fontSize: identity.name.length > 20
+                    ? "clamp(6px, 5.8cqw, 20px)"
+                    : "clamp(7px, 6.6cqw, 23px)",
+                  lineHeight: 1.15,
+                  letterSpacing: ".01em",
+                  overflowWrap: "anywhere",
+                  textShadow: "0 1px 3px #000, 0 0 7px rgba(192,132,252,.45)",
+                }}
+              >
+                {identity.name}
+              </span>
+            </div>
+          ) : (
           <div className={cn(
-            "premium-glass-label absolute inset-x-0 bottom-0",
-            rarity === "transcendance" && !locked ? "z-30" : "z-10",
-            rarity === "transcendance" && !locked
-              ? compact ? "p-1" : "px-2 py-1.5"
-              : compact ? "p-1.5 pt-4" : "p-3 pt-6",
+            rarity === "duo" && !locked
+              ? "duo-card-label absolute bottom-[12%] inset-x-[6%] z-20 text-center bg-gradient-to-t from-black/85 via-black/55 to-transparent rounded-md [&_.truncate]:whitespace-normal [&_.truncate]:break-words [&_.truncate]:overflow-visible [&_.truncate]:text-clip"
+              : "premium-glass-label absolute inset-x-0 bottom-0",
+            rarity === "transcendance" && !locked ? "z-30" : rarity === "duo" && !locked ? "z-20" : "z-10",
+            rarity === "duo" && !locked
+              ? compact ? "px-1 py-1" : "px-2 py-2"
+              : rarity === "transcendance" && !locked
+                ? compact ? "p-1" : "px-2 py-1.5"
+                : compact ? "p-1.5 pt-4" : "p-3 pt-6",
           )}>
             <p className={cn(
               "font-bold leading-tight",
@@ -492,6 +527,8 @@ export function AnimeCard({ card, backTheme, flipped = true, className, count, l
               </div>
             )}
           </div>
+          )}
+
         </div>
       </div>
       {comparisonForm === "awakened" && transformationKey > 0 && <div key={transformationKey} aria-hidden className="form-energy-transition pointer-events-none absolute inset-0 z-20">

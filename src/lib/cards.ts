@@ -683,7 +683,7 @@ export const PACK_ARTWORK = "/image_c1811ac7.jpg";
 export const PACK_ARTWORK_BY_PACK: Record<PackId, string> = {
   shonen: PACK_ARTWORK, seinen: "/pack-seinen-aligned.png", shojo: "/pack-shojo-aligned.png",
   sport: "/pack-sport-aligned.png", antagoniste: "/pack-antagoniste-aligned.png",
-  protagoniste: "/pack-protagoniste.png", zenkai: PACK_ARTWORK,
+  protagoniste: "/pack-protagoniste-v2.webp", zenkai: PACK_ARTWORK,
   duo: "/pack%20duo.webp",
 };
 export const CARD_BACK_BY_PACK: Record<PackId, string> = {

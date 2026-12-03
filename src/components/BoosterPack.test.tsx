@@ -119,7 +119,7 @@ describe("BoosterPack tearing animation", () => {
     const images = container.querySelectorAll(".pack-art-image");
     expect(images).toHaveLength(2);
     images.forEach((image) => {
-      expect(image).toHaveAttribute("src", "/pack-protagoniste.png");
+      expect(image).toHaveAttribute("src", "/pack-protagoniste-v2.webp");
       expect(image).toHaveClass("h-full", "w-full", "object-cover", "object-center");
       expect(image.closest(".pack-art")).toHaveClass("overflow-hidden", "w-48", "h-80");
     });
@@ -137,8 +137,53 @@ describe("BoosterPack tearing animation", () => {
     });
   });
 
+   it("uses a valid WebP artwork for Protagoniste", () => {
+     const image = readFileSync(`public${PACK_ARTWORK_BY_PACK.protagoniste}`);
+
+     expect(PACK_ARTWORK_BY_PACK.protagoniste).toBe("/pack-protagoniste-v2.webp");
+     expect(image.toString("ascii", 0, 4)).toBe("RIFF");
+     expect(image.toString("ascii", 8, 12)).toBe("WEBP");
+     expect(image.readUInt32LE(4) + 8).toBe(image.length);
+   });
+
+   it("preserves tear without permanent booster effects", () => {
+     const { container, rerender } = render(
+       <BoosterPack state="opening" showEffects={false} ultimate />
+     );
+
+     expect(container.querySelector(".pack-dynamic-aura")).toBeNull();
+     expect(container.querySelector(".celestial-energy")).toBeNull();
+     expect(container.querySelector(".pack-body")).not.toBeNull();
+
+     rerender(
+       <BoosterPack state="tearing" showEffects={false} ultimate />
+     );
+
+     for (const effect of [
+
+       ".celestial-energy",
+       ".pack-reflection",
+       ".pack-seal-light",
+       ".pack-seam-effects",
+     ]) {
+       expect(container.querySelector(effect)).toBeNull();
+     }
+
+     expect(container.querySelector(".pack-dynamic-aura")).toBeNull();
+    expect(container.querySelector(".pack-tear-flash")).toBeNull();
+    expect(container.querySelector(".pack-rarity-beam")).not.toBeNull();
+    expect(container.querySelector(".pack-cap")).not.toBeNull();
+     expect(container.querySelector(".pack-sleeve")).not.toBeNull();
+     expect(container.querySelector(".pack-first-card")).not.toBeNull();
+
+     rerender(<BoosterPack state="opening" showEffects ultimate />);
+
+     expect(container.querySelector(".pack-dynamic-aura")).not.toBeNull();
+     expect(container.querySelector(".celestial-energy")).not.toBeNull();
+   });
+
    it("keeps the aligned artwork canvases at the Shonen reference dimensions", () => {
-    for (const pack of ["seinen", "shojo", "sport", "antagoniste", "protagoniste"] as const) {
+    for (const pack of ["seinen", "shojo", "sport", "antagoniste"] as const) {
       const image = readFileSync(`public${PACK_ARTWORK_BY_PACK[pack]}`);
       expect(image.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
       expect(image.readUInt32BE(16)).toBe(720);

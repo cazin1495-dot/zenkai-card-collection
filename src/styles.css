@@ -2071,3 +2071,138 @@ button, a, input, select {
 :root {
   --opening-duo: #10b981;
 }
+
+
+/* Aligner visuellement le Pack Duo sur le Booster Zenkai. */
+/* Pack Zenkai : masquer le fond de l'illustration. */
+[data-pack-option="zenkai"] > img {
+  clip-path: inset(7% 12% 5.5% 11.5%);
+}
+
+/* Pack Duo : conserver la taille et masquer les marges. */
+[data-pack-option="duo"] > img {
+  transform: translateY(1%) scaleX(0.91);
+  clip-path: inset(5.5% 8% 6% 8%);
+}
+
+/* Supprimer le fond rectangulaire des deux boosters. */
+[data-pack-option="zenkai"],
+[data-pack-option="duo"] {
+  background: transparent;
+}
+
+/* Conserver les noms sans bandeau noir. */
+[data-pack-option="zenkai"] > span,
+[data-pack-option="duo"] > span {
+  background: transparent;
+  text-shadow: 0 1px 3px #000, 0 2px 6px #000;
+}
+
+
+/* Pack Duo : supprimer les marges dans la fenetre d'ouverture. */
+[role="dialog"] img[src="/pack%20duo.webp"] {
+  clip-path: inset(4% 7.5% 5% 7.5%);
+  background: transparent;
+}
+
+
+/* Fonds transparents des boosters gratuits. */
+[data-pack-option]:not([data-pack-option="duo"]):not([data-pack-option="zenkai"]) {
+  background: transparent;
+}
+
+[data-pack-option]:not([data-pack-option="duo"]):not([data-pack-option="zenkai"]) > img {
+  clip-path: inset(6.8% 12% 5.8% 12%);
+  background: transparent;
+}
+
+[data-pack-option]:not([data-pack-option="duo"]):not([data-pack-option="zenkai"]) > span {
+  background: transparent;
+  text-shadow: 0 1px 3px #000, 0 2px 6px #000;
+}
+
+
+
+
+
+/* Nouvelle pochette Protagoniste V2 transparente. */
+[data-pack-option="protagoniste"] > img {
+  clip-path: none;
+  object-fit: contain;
+  background: transparent;
+}
+
+img[src="/pack-protagoniste-v2.webp"] {
+  object-fit: contain;
+}
+
+
+/* Retirer les marges parasites pendant l'ouverture gratuite. */
+.pack-opening-scene[data-clean-pack="true"] .pack-art,
+.pack-opening-scene[data-clean-pack="true"] .pack-art-image {
+  background: transparent;
+  box-shadow: none;
+  filter: none;
+}
+
+.pack-opening-scene[data-clean-pack="true"] .pack-art-image:not([src="/pack-protagoniste-v2.webp"]) {
+  clip-path: inset(6.8% 8% 4% 8%);
+}
+
+.pack-opening-scene[data-clean-pack="true"] .pack-art-image[src="/pack-protagoniste-v2.webp"] {
+  clip-path: none;
+}
+
+
+/* Faisceau de rarete sortant du booster ouvert. */
+.pack-rarity-beam {
+  position: absolute;
+  left: 6%;
+  width: 88%;
+  bottom: calc(100% - var(--tear-position));
+  height: clamp(180px, 38vh, 380px);
+  z-index: 0;
+  background: linear-gradient(
+    to top,
+    color-mix(in oklab, var(--beam) 95%, transparent) 0%,
+    color-mix(in oklab, var(--beam) 75%, transparent) 35%,
+    color-mix(in oklab, var(--beam) 35%, transparent) 80%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black 18%,
+    black 82%,
+    transparent
+  );
+  filter: blur(9px);
+  transform-origin: bottom center;
+  animation: pack-rarity-beam-rise 1800ms ease-out both;
+}
+
+@keyframes pack-rarity-beam-rise {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.15);
+  }
+  12% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  75% {
+    opacity: 0.9;
+    transform: scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleY(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pack-rarity-beam {
+    animation: none;
+    opacity: 0.65;
+  }
+}

@@ -31,10 +31,10 @@ describe("BoosterArtwork fallback", () => {
   it("reports a failed Protagoniste image without replacing it with another pack", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
-      const { getByRole } = render(<BoosterArtwork src="/pack-protagoniste.png" alt="Booster Protagoniste" />);
+      const { getByRole } = render(<BoosterArtwork src="/pack-protagoniste-v2.webp" alt="Booster Protagoniste" />);
       fireEvent.error(getByRole("img"));
-      expect(getByRole("img")).toHaveAttribute("src", "/pack-protagoniste.png");
-      expect(error).toHaveBeenCalledWith("Impossible de charger la pochette Protagoniste :", "/pack-protagoniste.png");
+      expect(getByRole("img")).toHaveAttribute("src", "/pack-protagoniste-v2.webp");
+      expect(error).toHaveBeenCalledWith("Impossible de charger la pochette Protagoniste :", "/pack-protagoniste-v2.webp");
     } finally {
       error.mockRestore();
     }

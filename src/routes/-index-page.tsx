@@ -18,7 +18,6 @@ import { BoosterPack, PACK_TEAR_DURATION_MS } from "@/components/BoosterPack";
 import { BoosterArtwork } from "@/components/BoosterArtwork";
 import { BoosterPreviewDialog } from "@/components/BoosterPreviewDialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { OpeningAura } from "@/components/OpeningAura";
 import { CardReveal, NewCardBadge } from "@/components/CardReveal";
 import { InspectableCard } from "@/components/Transcendance";
 import { gameQuery } from "@/lib/game";
@@ -817,7 +816,7 @@ localDraw = sortBoosterCardsByRarity(
 
       {phase !== "idle" && <p className="text-center text-xs text-muted-foreground">Tirage local sauvegardé dans ta collection.</p>}
       {phase !== "idle" && <section className={cn("opening-stage flex min-h-[350px] w-full items-center justify-center", phase === "opening" || phase === "tearing" ? "fixed inset-0 z-[1000] overflow-y-auto bg-background px-4" : "relative mt-0 bg-transparent")}>
-        {phase === "tearing" && <OpeningAura rarity={tearBeam} stage={phase} ultimate={celestialOpening} />}
+
         {phase === "reveal" ? (
           <CardReveal
             cards={displayedPulled}
@@ -839,6 +838,8 @@ localDraw = sortBoosterCardsByRarity(
         ) : (
           <div className="flex flex-col items-center gap-3">
               <BoosterPack
+                showEffects={false}
+                cleanPack={!isZenPack(pack)}
                 ultimate={celestialOpening}
                 state={phase === "tearing" ? "tearing" : "opening"}
                 accent={packInfo.accent}
@@ -862,7 +863,7 @@ function PackOption({ info, selected, onSelect }: { info: (typeof PACKS)[number]
   return (
     <button type="button" role="radio" aria-label={info.label} aria-checked={selected} onClick={onSelect}
       className="group min-w-0 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
-      <div className={cn("relative mx-auto aspect-[2/3] w-full overflow-hidden rounded-xl transition-transform duration-300 motion-safe:group-hover:[transform:perspective(900px)_rotateY(-4deg)_translateY(-4px)]", selected && "ring-2 ring-amber-400 shadow-[0_0_24px_-8px_rgba(251,191,36,0.7)]")}>
+      <div data-pack-option={info.id} className={cn("relative mx-auto aspect-[2/3] w-full overflow-hidden rounded-xl transition-transform duration-300 motion-safe:group-hover:[transform:perspective(900px)_rotateY(-4deg)_translateY(-4px)]", selected && "ring-2 ring-amber-400 shadow-[0_0_24px_-8px_rgba(251,191,36,0.7)]")}>
         <BoosterArtwork
           src={PACK_ARTWORK_BY_PACK[info.id]}
           alt={`Booster ${info.label}`}
