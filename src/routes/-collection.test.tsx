@@ -204,7 +204,7 @@ describe("collection filters and sorting", () => {
     render(<CollectionPage />);
     const common = screen.getByText("Common").parentElement!.parentElement!;
     expect(within(common).getByText("Populaire 🔥")).toBeTruthy();
-    expect(within(common).getByText("Valeur locale : 15 Zen")).toBeTruthy();
+    expect(within(common).getByText("Estimation locale : 15 Zen")).toBeTruthy();
     expect(within(common).getByText("Recyclage local : 6 Zen")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Trier la collection"), { target: { value: "value" } });
     expect(screen.getAllByTestId("collection-card").map((element) => element.textContent)).toEqual([

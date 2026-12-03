@@ -1,3 +1,5 @@
+import { useMarketQuoteIndex, marketQuoteKey } from "@/lib/market-quotes";
+import { getMarketReferencePrice } from "@/lib/market-reference";
 import { Card, getCardMarketPrice, isTranscendanceCatalogCard } from "@/lib/cards";
 
 import { useMemo, useState } from "react";
@@ -38,23 +40,64 @@ export function MarketSaleDialog({
   onPublished,
 }: Props) {
   const queryClient = useQueryClient();
-  const byId = useMemo(() => new Map(cards.map((card) => [card.id, card])), [cards]);
-   const selectable = copies.filter((copy) => {
-    const card = byId.get(copy.card_id);
+  const quotes = useMarketQuoteIndex();
 
-    return (
-      !!card &&
-      !copy.transcended &&
-      !copy.customTranscendance &&
-      !isTranscendanceCatalogCard(card)
-    );
-  });
+  const byId = useMemo(() => new Map(cards.map((card) => [card.id, card])), [cards]);
+  const selectable = copies.filter(
+    copy => byId.has(copy.card_id)
+  );
+
+  function saleRarity(copy: GuestOwnedRow, card: Card) {
+    return copy.transcended ||
+      copy.customTranscendance ||
+      isTranscendanceCatalogCard(card)
+      ? "transcendance" : card.rarity;
+  }
+
   function suggestedPrices(id: string, mode: "fixed" | "auction") {
     const copy = selectable.find((item) => item.id === id);
     const card = copy ? byId.get(copy.card_id) : undefined;
     if (!card || !copy) return { price: "", buyout: "" };
+
+    const quote = quotes.data?.get(
+      marketQuoteKey(
+        card,
+        copy.transcended,
+        copy.customTranscendance,
+      )
+    );
+
+    if (quote) {
+      const current = quote.current_price;
+
+      return {
+        price: String(mode === "auction"
+          ? Math.max(1, Math.round(current * 0.8))
+          : current),
+        buyout: String(Math.ceil(current * 1.2)),
+      };
+    }
+
     const rarity = copy.transcended || copy.customTranscendance || isTranscendanceCatalogCard(card)
       ? "transcendance" : card.rarity;
+    if (rarity === "duo" || rarity === "transcendance") {
+      const reference = getMarketReferencePrice(card, {
+        catalog: cards,
+        transcended: rarity === "transcendance",
+      });
+
+      if (reference === null) {
+        return { price: "", buyout: "" };
+      }
+
+      return {
+        price: String(mode === "auction"
+          ? Math.max(1, Math.round(reference * 0.8))
+          : reference),
+        buyout: String(Math.ceil(reference * 1.2)),
+      };
+    }
+
     const suggestion = AUCTION_PRICE_SUGGESTIONS[rarity];
     return {
       price: String(mode === "auction" ? suggestion.start : getCardMarketPrice({ ...card, rarity })),
@@ -63,8 +106,12 @@ export function MarketSaleDialog({
   }
   const [copyId, setCopyId] = useState(initialCopyId);
   const [kind, setKind] = useState<"fixed" | "auction">(initialKind);
-  const [price, setPrice] = useState(() => suggestedPrices(initialCopyId, initialKind).price);
-  const [buyoutPrice, setBuyoutPrice] = useState(() => suggestedPrices(initialCopyId, initialKind).buyout);
+  const [manualPrice, setPrice] = useState<string | null>(null);
+  const [manualBuyout, setBuyoutPrice] = useState<string | null>(null);
+
+  const suggestions = suggestedPrices(copyId, kind);
+  const price = manualPrice ?? suggestions.price;
+  const buyoutPrice = manualBuyout ?? suggestions.buyout;
   const [pickerOpen, setPickerOpen] = useState(false);
   const [duration, setDuration] = useState("1440");
   const selected = selectable.find((copy) => copy.id === copyId);
@@ -89,7 +136,19 @@ export function MarketSaleDialog({
       )
         return;
       if (getGuestState().market === undefined) initializeGuestMarket(cards);
-      const listing = listGuestCopy(copy.id, card, kind, amount, Number(duration), Date.now(), buyout);
+      const officialQuote = quotes.data?.get(
+        marketQuoteKey(
+          card,
+          copy.transcended,
+          copy.customTranscendance,
+        )
+      )?.current_price ?? null;
+
+      const listing = listGuestCopy(
+        copy.id, card, kind, amount,
+        Number(duration), Date.now(),
+        buyout, cards, officialQuote
+      );
       void queryClient.invalidateQueries({ queryKey: ["guest-collection"] });
       onClose();
       onPublished(listing);
@@ -100,7 +159,18 @@ export function MarketSaleDialog({
   }
 
   const selectedCard = selected ? byId.get(selected.card_id) : undefined;
-  const sellableCount = selected ? selectable.filter((item) => item.card_id === selected.card_id).length : 0;
+
+  const selectedQuote = selected && selectedCard
+    ? quotes.data?.get(
+        marketQuoteKey(
+          selectedCard,
+          selected.transcended,
+          selected.customTranscendance,
+        )
+      )
+    : undefined;
+
+  const sellableCount = selected ? selectable.filter((item) => sameForm(item, selected)).length : 0;
   const medianPrice = selected ? Number(suggestedPrices(selected.id, "fixed").price) : 0;
 
 
@@ -111,6 +181,14 @@ export function MarketSaleDialog({
           <DialogTitle className="text-xl font-extrabold tracking-tight text-white">Mettre en vente</DialogTitle>
           <DialogDescription className="text-sm text-zinc-400">
             Choisissez le personnage à lister, le mode de vente et le prix en Zen.
+            {selected && (
+              <span className="mt-1 block text-amber-400">
+                {selectedQuote
+                  ? "Suggestions basées sur la cote officielle."
+                  : "Suggestions basées sur une estimation locale."}
+              </span>
+            )}
+
           </DialogDescription>
         </DialogHeader>
 
@@ -126,7 +204,7 @@ export function MarketSaleDialog({
               className="flex w-full items-center justify-between rounded-xl border border-white/10 bg-[#191d28] px-3.5 py-2.5 text-left text-sm font-semibold text-white transition hover:border-amber-500/60"
             >
               <span className="truncate">
-                {selectedCard ? `${selectedCard.name} · ${selectedCard.rarity}` : "Choisir un personnage"}
+                {selectedCard ? `${selectedCard.name} · ${selected ? saleRarity(selected, selectedCard) : selectedCard.rarity}` : "Choisir un personnage"}
               </span>
               <span className="ml-2 text-xs text-zinc-400">{pickerOpen ? "▲" : "▼"}</span>
             </button>
@@ -135,7 +213,7 @@ export function MarketSaleDialog({
               <div className="mt-1.5 max-h-52 overflow-y-auto max-sm:max-h-[28dvh] rounded-xl border border-white/10 bg-[#191d28] p-1 shadow-xl">
                 {selectable.map((copy) => {
                   const c = byId.get(copy.card_id);
-                  const count = selectable.filter((item) => item.card_id === copy.card_id).length;
+                  const count = selectable.filter((item) => sameForm(item, copy)).length;
                   const active = copy.id === copyId;
                   return (
                     <button
@@ -143,9 +221,8 @@ export function MarketSaleDialog({
                       type="button"
                       onClick={() => {
                         setCopyId(copy.id);
-                        const suggested = suggestedPrices(copy.id, kind);
-                        setPrice(suggested.price);
-                        setBuyoutPrice(suggested.buyout);
+                        setPrice(null);
+                        setBuyoutPrice(null);
                         setPickerOpen(false);
                       }}
                       className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition max-sm:min-h-11 ${
@@ -155,7 +232,7 @@ export function MarketSaleDialog({
                       }`}
                     >
                       <span className="truncate">
-                        {c?.name ?? "Carte"} · <span className="text-xs text-zinc-400">{c?.rarity ?? ""}</span>
+                        {c?.name ?? "Carte"} · <span className="text-xs text-zinc-400">{c ? saleRarity(copy, c) : ""}</span>
                       </span>
                       {count > 1 && (
                         <span className="ml-2 shrink-0 text-xs text-zinc-400">({count} copies)</span>
@@ -179,7 +256,7 @@ export function MarketSaleDialog({
             <div className="min-w-0 flex-1">
               <div className="truncate text-base font-extrabold text-white">{selectedCard.name}</div>
               <div className="mt-0.5 text-xs font-semibold text-amber-400">
-                {selectedCard.rarity} · {sellableCount} copie{sellableCount > 1 ? "s" : ""} vendable{sellableCount > 1 ? "s" : ""}
+                {saleRarity(selected, selectedCard)} · {sellableCount} copie{sellableCount > 1 ? "s" : ""} vendable{sellableCount > 1 ? "s" : ""}
               </div>
             </div>
           </div>
@@ -187,7 +264,10 @@ export function MarketSaleDialog({
 
         {/* Encart Médiane style Kyara */}
         <div className="flex items-center justify-between rounded-xl border border-white/10 bg-[#181c27] px-3.5 py-2.5">
-          <span className="text-xs font-medium text-zinc-400">Médiane</span>
+          <span className="text-xs font-medium text-zinc-400">{selected && selectedCard &&
+            ["duo", "transcendance"].includes(
+              saleRarity(selected, selectedCard)
+            ) ? "Prix de référence" : "Médiane"}</span>
           <button
             type="button"
             onClick={() => medianPrice > 0 && setPrice(String(medianPrice))}
@@ -294,6 +374,13 @@ export function MarketSaleDialog({
           </div>
         </div>
 
+        {selected && medianPrice <= 0 && (
+          <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+            Prix de référence indisponible.
+            Cette carte ne peut pas encore être mise en vente.
+          </p>
+        )}
+
         {last && (
           <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
             Attention : dernier exemplaire de ce personnage dans votre collection.
@@ -304,7 +391,7 @@ export function MarketSaleDialog({
         <Button
           variant="hero"
           className="mt-1 w-full rounded-xl py-5 text-sm font-extrabold max-sm:min-h-12"
-          disabled={!selected || !price}
+          disabled={!selected || !price || medianPrice <= 0}
           onClick={publish}
         >
           Mettre en vente

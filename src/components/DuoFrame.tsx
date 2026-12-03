@@ -8,6 +8,9 @@ export function DuoFrame() {
       aria-hidden="true"
       focusable="false"
       className="pointer-events-none absolute inset-0 z-30 size-full"
+      data-duo-frame="true"
+      width="100%"
+      height="100%"
       viewBox="0 0 250 350"
       preserveAspectRatio="none"
     >

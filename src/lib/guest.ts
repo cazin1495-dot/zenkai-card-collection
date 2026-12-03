@@ -1,3 +1,4 @@
+import { divineRarityFromRoll, type DivineBooster } from "./divine-boosters";
 import { PITY_LIMIT, CARDS_PER_BOOSTER, inPack, isTranscendanceCatalogCard, rarityFromRoll, type Card, type PackId, type PulledCard } from "./cards";
 import { CUSTOM_TRANSCENDANCE_CARDS, customTranscendanceAsCard, customTranscendanceInPack, type CustomTranscendanceCard } from "./transcendance-cards";
 
@@ -8,14 +9,13 @@ export function createLocalGuestDraw(
   boosterCount: number,
   customTranscendanceCards: readonly CustomTranscendanceCard[] = CUSTOM_TRANSCENDANCE_CARDS,
   initialPity = 0,
+  divineBooster?: DivineBooster,
 ): PulledCard[] {
 
-  // Le Pack Duo reste indisponible avant la creation de son catalogue.
-  if (pack === "duo") return [];
 
   return drawPackCards(
     cards, pack, boosterCount,
-    customTranscendanceCards, initialPity
+    customTranscendanceCards, initialPity, divineBooster
   );
 }
 
@@ -26,6 +26,7 @@ export function drawPackCards(
   boosterCount: number,
   customTranscendanceCards: readonly CustomTranscendanceCard[] = CUSTOM_TRANSCENDANCE_CARDS,
   initialPity = 0,
+  divineBooster?: DivineBooster,
 ): PulledCard[] {
 
   const candidates = [...new Map(cards.filter((card) => !isTranscendanceCatalogCard(card) && inPack(card, pack)).map((card) => [card.id, card])).values()];
@@ -43,7 +44,9 @@ export function drawPackCards(
     const remaining = [...candidates];
     return Array.from({ length: CARDS_PER_BOOSTER }, (_, cardIndex) => {
       const roll = Math.random() * 100;
-      let rarity = rarityFromRoll(roll, pack);
+      let rarity = divineBooster && pack !== "duo"
+        ? divineRarityFromRoll(roll, divineBooster)
+        : rarityFromRoll(roll, pack);
      if (
   boosterCount === 10 &&
   boosterIndex === 9 &&

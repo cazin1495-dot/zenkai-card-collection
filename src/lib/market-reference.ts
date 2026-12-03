@@ -1,0 +1,144 @@
+import {
+  resolveTranscendanceMember,
+  TRANSCENDANCE_MARKET_MEMBERS,
+} from "./transcendance-market-members";
+import { resolveDuoMembers } from "./duo-market-members";
+import {
+  getCardMarketPrice,
+  getCardPopularityFactor,
+  isTranscendanceCatalogCard,
+  type Card,
+} from "./cards";
+
+import { duoPopularity } from "./market-valuation";
+
+export const PREMIUM_MARKET_RANGES = {
+  duo: { min: 4000, max: 24000 },
+  transcendance: { min: 5000, max: 30000 },
+} as const;
+
+const BASE_RARITIES = [
+  "commune",
+  "non_commune",
+  "rare",
+  "epique",
+  "legendaire",
+  "mythique",
+] as const;
+
+/** Convertit la popularite existante en score de 0 a 100. */
+
+/** Correspondances avec les personnages iconiques. */
+const MARKET_POPULARITY_ALIASES: Readonly<
+  Record<string, string | undefined>
+> = {
+  "al-40": "Monkey D. Luffy",
+  "al-62": "Roronoa Zoro",
+  "al-127691": "Satoru Gojo",
+  "al-88892": "Katsuki Bakugo",
+};
+
+export function marketPopularityScore(card: Card): number | null {
+  const factor = getCardPopularityFactor({
+    ...card,
+    name: MARKET_POPULARITY_ALIASES[card.id] ?? card.name,
+    rarity: "commune",
+  });
+
+  // Ne pas inventer une popularite si elle est inconnue.
+  if (!card.popularity && factor === 1) return null;
+  if (!Number.isFinite(factor)) return null;
+
+  return Math.min(100, Math.max(
+    0, (factor - 1) / 1.4 * 100
+  ));
+}
+
+function premiumPrice(
+  rarity: "duo" | "transcendance",
+  score: number,
+): number {
+  const { min, max } = PREMIUM_MARKET_RANGES[rarity];
+
+  return Math.round(
+    (min + (max - min) * score / 100) / 5
+  ) * 5;
+}
+
+export type MarketReferenceOptions = {
+  transcended?: boolean;
+  character?: Card;
+  duoMembers?: readonly [Card, Card];
+  catalog?: readonly Card[];
+};
+
+/**
+ * Prix de lancement avant application de la rarete
+ * reelle dans les collections.
+ *
+ * null = metadonnees de popularite manquantes.
+ */
+export function getMarketReferencePrice(
+  card: Card,
+  options: MarketReferenceOptions = {},
+): number | null {
+  if (card.rarity === "duo") {
+    const members = options.duoMembers ??
+      resolveDuoMembers(
+        card.id,
+        options.catalog ?? []
+      );
+
+    if (!members) return null;
+
+    const [first, second] = members;
+
+    if (first.id === second.id) return null;
+
+    const a = marketPopularityScore(first);
+    const b = marketPopularityScore(second);
+
+    if (a === null || b === null) return null;
+
+    return premiumPrice("duo", duoPopularity(a, b));
+  }
+
+  if (
+    options.transcended ||
+    isTranscendanceCatalogCard(card)
+  ) {
+    const member = options.character ??
+      resolveTranscendanceMember(
+        card.id,
+        options.catalog ?? []
+      );
+
+    if (
+      TRANSCENDANCE_MARKET_MEMBERS[card.id] &&
+      !member
+    ) return null;
+
+    const score = marketPopularityScore(
+      member ?? card
+    );
+
+    if (score === null) return null;
+
+    const rank = BASE_RARITIES.findIndex(
+      rarity => rarity === card.rarity
+    );
+
+    // Pour une evolution classique :
+    // 80 % popularite et 20 % rarete d'origine.
+    const combined = options.transcended &&
+      !isTranscendanceCatalogCard(card) &&
+      rank >= 0
+      ? score * 0.8 + (rank / 5 * 100) * 0.2
+      : score;
+
+    return premiumPrice("transcendance", combined);
+  }
+
+  // Economie classique conservee.
+  return getCardMarketPrice(card);
+}

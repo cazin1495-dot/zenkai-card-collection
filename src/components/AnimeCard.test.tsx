@@ -176,7 +176,12 @@ describe("AnimeCard illustration", () => {
       "svg[data-transcend-frame] [data-transcend-ring]"
     );
 
-    expect(rings).toHaveLength(4);
+    expect(rings).toHaveLength(8);
+    const frames = Array.from(container.querySelectorAll("svg[data-transcend-frame]"));
+    expect(frames).toHaveLength(2);
+    for (const frame of frames) {
+      expect(frame.querySelectorAll("[data-transcend-ring]")).toHaveLength(4);
+    }
 
     for (const ring of rings) {
       expect(ring.querySelectorAll("path")).toHaveLength(4);
@@ -242,7 +247,10 @@ describe("AnimeCard illustration", () => {
     for (const exclusive of CUSTOM_TRANSCENDANCE_CARDS) {
       const { container, unmount } = render(<AnimeCard card={customTranscendanceAsCard(exclusive)} />);
       expect(container.querySelector("svg[data-transcend-frame]")).toBeTruthy();
-      expect(container.querySelectorAll("[data-transcend-ring]")).toHaveLength(4);
+      expect(container.querySelectorAll("[data-transcend-ring]")).toHaveLength(8);
+      expect(Array.from(
+        container.querySelectorAll("svg[data-transcend-frame]")
+      ).map(frame => frame.querySelectorAll("[data-transcend-ring]").length)).toEqual([4, 4]);
       expect(container.querySelector(".zenkai-transcendance-holo, .holo-prism, .reverse-foil")).toBeNull();
       expect(container.querySelector(".transcendance-sparkles-overlay")).toBeTruthy();
       expect(container.querySelector(".premium-glass-label .relic-seal")).toHaveTextContent("✦ TRANSCENDANCE ✦");
@@ -256,7 +264,10 @@ describe("AnimeCard illustration", () => {
     expect(container.querySelector(".form-portrait-stack")).toHaveClass("z-20");
     expect(container.querySelector(".premium-rarity-badge")).toBeTruthy();
     expect(container.querySelector("svg[data-transcend-frame]")).toBeTruthy();
-    expect(container.querySelectorAll("[data-transcend-ring]")).toHaveLength(4);
+    expect(container.querySelectorAll("[data-transcend-ring]")).toHaveLength(8);
+      expect(Array.from(
+        container.querySelectorAll("svg[data-transcend-frame]")
+      ).map(frame => frame.querySelectorAll("[data-transcend-ring]").length)).toEqual([4, 4]);
     expect(container.querySelectorAll(".form-portrait.object-cover")).toHaveLength(2);
     expect(container.querySelector(".zenkai-transcendance-holo")).toBeNull();
     expect(container.querySelector(".transcendance-sparkles-overlay")).toBeTruthy();

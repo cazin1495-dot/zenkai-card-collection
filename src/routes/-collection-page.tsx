@@ -1,6 +1,8 @@
+import { useMarketQuoteIndex, marketQuoteKey } from "@/lib/market-quotes";
+import { getMarketReferencePrice } from "@/lib/market-reference";
 import { SUBSCRIPTION_TIERS, type SubscriptionTier } from "@/lib/subscription-tiers";
 import { getSubscriptionTier } from "@/lib/subscription";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -102,7 +104,7 @@ export function CollectionPage() {
   const [sort, setSort] = useState<CollectionSort>("owned-rarest");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const { favoriteCardIds } = useFavoriteCards();
-  const favoriteIds = new Set(favoriteCardIds);
+  const favoriteIds = useMemo(() => new Set(favoriteCardIds), [favoriteCardIds]);
 
   const catalog = useMemo(() => [
     ...(cards.data ?? []),
@@ -142,26 +144,24 @@ export function CollectionPage() {
     guestOwned.data ?? [], cards.data ?? [], localBonus,
   ), [guestOwned.data, cards.data, localBonus]);
   const duplicateCount = [...recycleGroups.values()].reduce((sum, group) => sum + group.copies.length, 0);
-  const catalogIds = new Set((cards.data ?? []).map((card) => card.id));
+  // ZENKAI - Reconnaissance des Transcendances personnalisees.
+  const catalogIds = useMemo(() => new Set([
+    ...(cards.data ?? []).map((card) => card.id),
+    ...CUSTOM_TRANSCENDANCE_CARDS.map((card) => card.id),
+  ]), [cards.data]);
   const missingMetadata = !!guestOwned.data?.some((row) =>
     !row.transcended && !row.customTranscendance && !catalogIds.has(row.card_id),
   );
   const recycleAvailable = localCollection && !!cards.data && !!guestOwned.data && !!plus.data &&
     !cards.isError && !guestOwned.isError && !plus.isError && (!session || (!!accountPlus.state && !accountPlus.error)) && !missingMetadata;
-    function sellCopy(card: Card, transcended: boolean) {
-    if (card.rarity === "duo") {
-      toast.error("Les cartes Duo ne sont pas encore vendables.");
-      return;
-    }
-    if (transcended || isTranscendanceCatalogCard(card)) {
-      toast.error("Les cartes Transcendance ne sont pas vendables.");
-      return;
-    }
-
+  function sellCopy(card: Card, transcended: boolean) {
     const copy = guestOwned.data?.filter((row) =>
       row.card_id === card.id &&
-      !row.transcended &&
-      !row.customTranscendance
+      Boolean(
+        row.transcended ||
+        row.customTranscendance ||
+        isTranscendanceCatalogCard(card)
+      ) === transcended
     ).sort((a, b) =>
       Date.parse(b.obtained_at) - Date.parse(a.obtained_at) ||
       b.id.localeCompare(a.id)
@@ -317,17 +317,17 @@ export function CollectionPage() {
       )}
 
       <div className="mt-8 grid grid-cols-2 gap-2.5 max-sm:mt-4 sm:grid-cols-4 sm:gap-4 lg:grid-cols-6">
-        {list.slice(0, visibleCount).map((entry) => {
+        {list.slice(0, visibleCount).map((entry, index) => {
           const { card, count, rarity } = entry;
           const evolved = rarity === "transcendance";
           return <div key={`${card.id}-${rarity}`} className="flex flex-col items-center gap-2">
-            <div className="relative w-full">
+            <CollectionArtwork immediate={index < 12}>
               <InspectableCard card={card} count={count || undefined} locked={!!session && !count} transcended={entry.transcended} customTranscendance={entry.customTranscendance} />
               {favoriteIds.has(card.id) && <span role="img" aria-label="Carte favorite" className="pointer-events-none absolute right-2 top-2 z-40 rounded-full bg-background/80 p-1.5"><Heart aria-hidden className="size-4 fill-amber-400 text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.7)]" /></span>}
-            </div>
-            <CardValues entry={entry} bonus={localCollection ? localBonus : "free"} />
+            </CollectionArtwork>
+            <CardValues catalog={catalog} entry={entry} bonus={localCollection ? localBonus : "free"} />
             {!!count && <Button variant="glass" size="sm" aria-label={`Détails ${card.name}${evolved ? " transcendée" : ""}`} onClick={() => setDetail(entry)} className="w-full">Détails</Button>}
-{localCollection && !!count && !evolved && card.rarity !== "duo" && !isTranscendanceCatalogCard(card) && <Button variant="hero" size="sm" aria-label={`Vendre ${card.name}`} onClick={() => sellCopy(card, false)} className="w-full">Vendre</Button>}
+{localCollection && !!count && <Button variant="hero" size="sm" aria-label={`Vendre ${card.name}${entry.rarity === "transcendance" ? " transcendée" : ""}`} onClick={() => sellCopy(card, entry.rarity === "transcendance")} className="w-full">Vendre</Button>}
             {count > 1 && !evolved && card.rarity !== "duo" && <Button variant="glass" size="sm" disabled={!!recycling || !plus.data || plus.isError || (!!session && (!accountPlus.state || accountPlus.error))} onClick={() => recycle(card)} className="h-auto w-full whitespace-normal text-[10px]"><Recycle className="size-3" /> Recycler · +{getCardRecycleValue(card) + plusRecycleBonus(getCardRecycleValue(card), localBonus)} Zen locaux</Button>}
           </div>;
         })}
@@ -340,8 +340,8 @@ export function CollectionPage() {
             <DialogDescription>{detail.card.description || RARITY[detail.rarity].label} · ×{detail.count}</DialogDescription>
           </DialogHeader>
           <div className="mx-auto w-36"><InspectableCard card={detail.card} transcended={detail.transcended} customTranscendance={detail.customTranscendance} count={detail.count} /></div>
-          <CardValues entry={detail} bonus={localCollection ? localBonus : "free"} />
-          {localCollection && detail.count > 0 && detail.rarity !== "transcendance" && detail.rarity !== "duo" && !isTranscendanceCatalogCard(detail.card) && <Button variant="hero" onClick={() => { setDetail(null); sellCopy(detail.card, false); }}>Vendre</Button>}
+          <CardValues catalog={catalog} entry={detail} bonus={localCollection ? localBonus : "free"} />
+          {localCollection && detail.count > 0 && <Button variant="hero" onClick={() => { setDetail(null); sellCopy(detail.card, detail.rarity === "transcendance"); }}>Vendre</Button>}
         </DialogContent>
       </Dialog>}
       {recycleOpen && recycleAvailable && cards.data && guestOwned.data && plus.data && <RecycleDialog
@@ -434,13 +434,46 @@ function RecycleDialog({ cards, copies, active, userId, onClose }: {
   </Dialog>;
 }
 
-function CardValues({ entry, bonus }: { entry: CollectionEntry; bonus: SubscriptionTier }) {
+function CardValues({ entry, bonus, catalog }: {
+  entry: CollectionEntry;
+  bonus: SubscriptionTier;
+  catalog: readonly Card[];
+}) {
+  const premium =
+    entry.rarity === "duo" ||
+    entry.rarity === "transcendance";
+
+  const quotes = useMarketQuoteIndex();
+
+  const quote = quotes.data?.get(
+    marketQuoteKey(
+      entry.card,
+      entry.rarity === "transcendance",
+    )
+  );
+
+
+  const reference = quote?.current_price ?? (premium
+    ? getMarketReferencePrice(entry.card, {
+        catalog,
+        transcended: entry.rarity === "transcendance",
+      })
+    : getCardMarketPrice({
+        ...entry.card,
+        rarity: entry.rarity,
+      }));
   const priced = { ...entry.card, rarity: entry.rarity };
   const recycle = getCardRecycleValue(priced);
   const value = recycle + plusRecycleBonus(recycle, bonus);
   return <div className="w-full text-center text-xs">
     {getCardPopularityFactor(entry.card) >= 1.4 && <span className="inline-block rounded-full bg-amber-400/15 px-2 py-0.5 font-semibold text-amber-400">Populaire 🔥</span>}
-    {entry.rarity === "transcendance" ? <p className="mt-1 font-semibold text-amber-300">Non vendable • Non échangeable</p> : <p className="mt-1 font-bold text-primary">Valeur locale : {getCardMarketPrice(priced).toLocaleString("fr-FR")} Zen</p>}
+    <p className="mt-1 font-bold text-primary">
+      {quote ? "Cote officielle" : "Estimation locale"} : {
+        reference === null
+          ? "Indisponible"
+          : `${reference.toLocaleString("fr-FR")} Zen`
+      }
+    </p>
     <p className="text-muted-foreground">Recyclage local : {value.toLocaleString("fr-FR")} Zen{entry.rarity === "transcendance" ? " · non recyclable" : bonus !== "free" ? ` · ${SUBSCRIPTION_TIERS[bonus].name}` : ""}</p>
   </div>;
 }
@@ -449,6 +482,62 @@ function Progress({ value, total, className }: { value: number; total: number; c
   return (
     <div className={cn("h-2 w-full overflow-hidden rounded-full bg-muted", className)}>
       <div className="h-full bg-gradient-primary transition-all" style={{ width: total ? `${(value / total) * 100}%` : "0%" }} />
+    </div>
+  );
+}
+
+
+/** ZENKAI - Chargement progressif de la collection. */
+function CollectionArtwork({
+  immediate,
+  children,
+}: {
+  immediate: boolean;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [loaded, setLoaded] = useState(immediate);
+
+  useEffect(() => {
+    if (loaded) return;
+
+    if (
+      immediate ||
+      typeof IntersectionObserver === "undefined"
+    ) {
+      setLoaded(true);
+      return;
+    }
+
+    const element = ref.current;
+    if (!element) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setLoaded(true);
+          observer.disconnect();
+        }
+      },
+      {
+        rootMargin: "400px 0px",
+        threshold: 0,
+      }
+    );
+
+    observer.observe(element);
+
+    return () => observer.disconnect();
+  }, [immediate, loaded]);
+
+  return (
+    <div ref={ref} className="relative w-full">
+      {loaded || immediate ? children : (
+        <div
+          aria-hidden="true"
+          className="aspect-[5/7] w-full rounded-2xl border border-white/5 bg-surface-raised"
+        />
+      )}
     </div>
   );
 }

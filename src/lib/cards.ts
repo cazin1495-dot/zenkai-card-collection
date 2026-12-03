@@ -530,7 +530,7 @@ export const STOCK_CAP = 15;
 export const STOCK_REGEN_MINUTES = 10;
 export const STOCK_REGEN_MS = STOCK_REGEN_MINUTES * 60 * 1000;
 export const OPEN_COUNTS = [1, 5, 10] as const;
-export const TRANSCEND_CHANCE_PERCENT = 0.05;
+export const TRANSCEND_CHANCE_PERCENT = 0.02;
 export const TRANSCEND_CHANCE_LABEL = `${TRANSCEND_CHANCE_PERCENT} %`;
 export const GOKU_CARD_ID = "al-246";
 
@@ -546,13 +546,13 @@ export function cardIdentity(card: Card, transcended = false) {
 
 /** Drop chance per card, in percent (mirrors the SQL thresholds). */
 export const DROP_RATES: Record<BaseRarity, number> = {
-  commune: 44,
+  commune: 44.03,
   non_commune: 31.5,
   rare: 17.5,
   epique: 5,
   legendaire: 1.6,
   mythique: 0.35,
-  transcendance: 0.05,
+  transcendance: 0.02,
   duo: 0,
 };
 
@@ -624,12 +624,12 @@ export function rarityFromRoll(roll: number, pack?: PackId): BaseRarity {
     return pack === "duo" ? "duo" : "transcendance";
   }
 
-  if (roll < 44) return "commune";
-  if (roll < 75.5) return "non_commune";
-  if (roll < 93) return "rare";
-  if (roll < 98) return "epique";
-  if (roll < 99.6) return "legendaire";
-  if (roll < 99.95) return "mythique";
+  if (roll < 44.03) return "commune";
+  if (roll < 75.53) return "non_commune";
+  if (roll < 93.03) return "rare";
+  if (roll < 98.03) return "epique";
+  if (roll < 99.63) return "legendaire";
+  if (roll < 99.98) return "mythique";
   return "transcendance";
 }
 

@@ -347,7 +347,15 @@ describe("booster content preview", () => {
     }
 
     expect(articles()).toHaveLength(expectedTotal);
-    expect(screen.getByRole("dialog").querySelectorAll("svg[data-transcend-frame]")).toHaveLength(CUSTOM_TRANSCENDANCE_CARDS.length);
+    const frontFrames = screen.getByRole("dialog").querySelectorAll(
+      ".flip-front svg[data-transcend-frame]"
+    );
+    const backFrames = screen.getByRole("dialog").querySelectorAll(
+      ".flip-face:not(.flip-front) svg[data-transcend-frame]"
+    );
+
+    expect(frontFrames).toHaveLength(CUSTOM_TRANSCENDANCE_CARDS.length);
+    expect(backFrames).toHaveLength(CUSTOM_TRANSCENDANCE_CARDS.length);
 
     expect(screen.queryByRole("button", {
       name: "Afficher plus (+24)",
@@ -504,7 +512,21 @@ describe("booster content preview", () => {
     expect(article?.querySelector(".premium-awakened-aura")).toBeTruthy();
     expect(article?.querySelector(".holo-interactive")).toBeTruthy();
     expect(article?.closest(".booster-preview-cards")).toBeTruthy();
-    expect(article?.querySelectorAll("svg[data-transcend-frame] [data-transcend-ring]")).toHaveLength(4);
+    expect(article?.querySelectorAll(
+      ".flip-front svg[data-transcend-frame]"
+    )).toHaveLength(1);
+
+    expect(article?.querySelectorAll(
+      ".flip-face:not(.flip-front) svg[data-transcend-frame]"
+    )).toHaveLength(1);
+
+    expect(article?.querySelectorAll(
+      ".flip-front svg[data-transcend-frame] [data-transcend-ring]"
+    )).toHaveLength(4);
+
+    expect(article?.querySelectorAll(
+      ".flip-face:not(.flip-front) svg[data-transcend-frame] [data-transcend-ring]"
+    )).toHaveLength(4);
     expect(article?.querySelector(".relic-seal")).toBeTruthy();
     expect(article?.querySelector("svg[data-transcend-frame]")).toBeTruthy();
     expect(article?.querySelector(".holo-prism")).toBeNull();

@@ -234,7 +234,7 @@ export function TranscendFrame() {
   return (
     <svg
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-30 h-full w-full"
+      className="pointer-events-none absolute inset-0 z-30 size-full"
       data-transcend-frame="v2"
       viewBox="4 6 262 358"
       preserveAspectRatio="none"
@@ -260,6 +260,12 @@ export function TranscendFrame() {
           </linearGradient>
         ))}
       </defs>
+
+      {/* ZENKAI - Coins prismatiques */}
+      <path d="M4 6 H24 L4 26 Z" fill={color("top")} />
+      <path d="M246 6 H266 V26 Z" fill={color("top")} />
+      <path d="M4 344 L24 364 H4 Z" fill={color("bottom")} />
+      <path d="M266 344 V364 H246 Z" fill={color("bottom")} />
 
       <path
         d="M20 6 H250 Q253 6 256 9 L264 17 Q266 19 266 23 V347 Q266 350 263 353 L255 361 Q252 364 248 364 H22 Q18 364 15 361 L7 353 Q4 350 4 347 V23 Q4 19 7 16 L15 9 Q17 6 20 6Z M24 18 H246 L254 26 V344 L246 352 H24 L16 344 V26Z"
@@ -390,6 +396,7 @@ export function AnimeCard({ card, backTheme, flipped = true, className, count, l
           ) : (
             <span className={cn("font-display font-bold tracking-[0.3em] text-foreground/70", compact ? "text-[10px]" : "text-xl")}>ZENKAI</span>
           )}
+          {rarity === "transcendance" && !locked && <TranscendFrame />}
         </div>
 
         <div

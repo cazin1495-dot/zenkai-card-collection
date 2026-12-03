@@ -1,0 +1,100 @@
+import { useEffect, useState } from "react";
+import { Gift, Package } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { getGuestState } from "@/lib/guest-collection";
+import type { RewardBooster } from "@/lib/level-rewards";
+import { DIVINE_TRANSCEND_RATES } from "@/lib/divine-boosters";
+import { DROP_RATES } from "@/lib/cards";
+
+const REWARDS = [
+  { id: "classique", label: "Booster classique", rate: DROP_RATES.transcendance, color: "text-slate-300" },
+  { id: "divin_1", label: "Booster Divin I", rate: DIVINE_TRANSCEND_RATES.divin_1, color: "text-amber-400" },
+  { id: "divin_2", label: "Booster Divin II", rate: DIVINE_TRANSCEND_RATES.divin_2, color: "text-sky-400" },
+  { id: "divin_3", label: "Booster Divin III", rate: DIVINE_TRANSCEND_RATES.divin_3, color: "text-violet-400" },
+  { id: "divin_ultime", label: "Booster Divin Ultime", rate: DIVINE_TRANSCEND_RATES.divin_ultime, color: "text-fuchsia-400" },
+] as const;
+
+type Props = {
+  disabled?: boolean;
+  onOpen: (booster: RewardBooster) => void;
+};
+
+export function RewardBoosters({ disabled, onOpen }: Props) {
+  const [inventory, setInventory] = useState<Partial<Record<RewardBooster, number>>>({});
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    function refresh() {
+      try {
+        setInventory(getGuestState().levelRewards?.boosters ?? {});
+        setError(false);
+      } catch {
+        setError(true);
+      }
+    }
+
+    refresh();
+
+    window.addEventListener("zenkai:guest-updated", refresh);
+    window.addEventListener("storage", refresh);
+
+    return () => {
+      window.removeEventListener("zenkai:guest-updated", refresh);
+      window.removeEventListener("storage", refresh);
+    };
+  }, []);
+
+  if (error) {
+    return <p role="alert" className="mt-4 text-sm text-destructive">
+      Inventaire des récompenses indisponible.
+    </p>;
+  }
+
+  const available = REWARDS.filter(
+    (reward) => (inventory[reward.id] ?? 0) > 0
+  );
+
+  if (!available.length) return null;
+
+  return (
+    <section aria-label="Boosters de récompense" className="mt-8 rounded-2xl border border-amber-400/25 bg-surface p-4">
+      <h2 className="flex items-center gap-2 text-xl font-black text-amber-300">
+        <Gift className="size-5" />
+        Boosters de récompense
+      </h2>
+
+      <p className="mt-1 text-xs text-muted-foreground">
+        Boosters gagnés grâce à ta progression.
+        Aucun Zen ni booster gratuit consommé.
+      </p>
+
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        {available.map((reward) => (
+          <div key={reward.id} className="rounded-xl border border-white/10 bg-white/5 p-3">
+            <div className="flex items-center gap-3">
+              <Package className={`size-7 shrink-0 ${reward.color}`} />
+              <div className="min-w-0 flex-1">
+                <h3 className={`text-sm font-bold ${reward.color}`}>
+                  {reward.label}
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  {reward.rate.toFixed(2).replace(".", ",")} % Transcendance par carte
+                </p>
+              </div>
+              <strong>×{inventory[reward.id]}</strong>
+            </div>
+
+            <Button
+              variant="hero"
+              className="mt-3 min-h-11 w-full"
+              disabled={disabled}
+              onClick={() => onOpen(reward.id)}
+            >
+              Ouvrir gratuitement
+            </Button>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}

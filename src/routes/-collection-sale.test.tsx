@@ -64,6 +64,24 @@ describe("selling from collection", () => {
       defaultOptions: { queries: { retry: false } },
     });
 
+
+    client.setQueryData(["zenkai-market-quotes"], [
+      {
+        card_id: "c",
+        form: "base",
+        current_price: 100,
+        previous_price: 100,
+        unique_owners: 0,
+        circulating_copies: 0,
+        calculated_at: new Date().toISOString(),
+        reference: {
+          name: "Alpha",
+          rarity: "commune",
+          reference_price: 10,
+        },
+      },
+    ]);
+
     render(
       <QueryClientProvider client={client}>
         <CollectionPage />
@@ -76,14 +94,14 @@ describe("selling from collection", () => {
 
     let dialog = screen.getByRole("dialog");
 
-    expect(within(dialog).getByLabelText(/Prix de vente/)).toHaveValue(10);
+    expect(within(dialog).getByLabelText(/Prix de vente/)).toHaveValue(100);
     expect(within(dialog).queryByText(/Dernier exemplaire/i)).toBeNull();
 
     fireEvent.click(within(dialog).getByRole("button", {
       name: "Enchère",
     }));
 
-    expect(within(dialog).getByLabelText(/Mise de départ/)).toHaveValue(50);
+    expect(within(dialog).getByLabelText(/Mise de départ/)).toHaveValue(80);
     expect(within(dialog).getByLabelText(/Achat immédiat/)).toHaveValue(120);
 
     fireEvent.change(within(dialog).getByLabelText(/Achat immédiat/), {
@@ -109,6 +127,8 @@ describe("selling from collection", () => {
     expect(listing.kind).toBe("auction");
     expect(listing.copy?.id).toBe("newer");
     expect(listing.buyoutPrice).toBe(333);
+    expect(listing.npcPriceCeiling).toBe(100);
+    expect(listing.price).toBe(80);
     expect(listing.endAt! - listing.npcAt!).toBe(12 * 3_600_000 - 30_000);
     expect(readNotifications("guest")).toEqual([]);
     expect(mocks.success).toHaveBeenCalledWith(
@@ -140,7 +160,7 @@ describe("selling from collection", () => {
     confirm.mockRestore();
   });
 
-    it("prevents selling transcended copies from collection and details", async () => {
+    it("distinguishes evolved copies and blocks sales without a reference", async () => {
     addGuestCollectionCards([
       { userCardId: "base", card: cards[0]! },
       { userCardId: "awakened", card: cards[0]!, transcended: true },
@@ -160,9 +180,9 @@ describe("selling from collection", () => {
       name: "Vendre Alpha",
     })).toBeEnabled();
 
-    expect(screen.queryByRole("button", {
+    expect(screen.getByRole("button", {
       name: "Vendre Alpha transcendée",
-    })).toBeNull();
+    })).toBeEnabled();
 
     fireEvent.click(screen.getByRole("button", {
       name: "Détails Alpha transcendée",
@@ -170,9 +190,21 @@ describe("selling from collection", () => {
 
     const dialog = screen.getByRole("dialog");
 
-    expect(within(dialog).queryByRole("button", {
+    fireEvent.click(within(dialog).getByRole("button", {
       name: "Vendre",
-    })).toBeNull();
+    }));
+
+    const saleDialog = await screen.findByRole("dialog", {
+      name: "Mettre en vente",
+    });
+
+    expect(within(saleDialog).getByLabelText(
+      /Prix de vente/
+    )).toHaveValue(null);
+
+    expect(within(saleDialog).getByRole("button", {
+      name: /^Mettre en vente$/,
+    })).toBeDisabled();
 
     expect(getGuestCollection()).toHaveLength(2);
   });
@@ -184,7 +216,7 @@ describe("selling from collection", () => {
     render(<QueryClientProvider client={client}><CollectionPage /></QueryClientProvider>);
     fireEvent.click(await screen.findByRole("button", { name: "Détails Alpha" }));
     let dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByText("Valeur locale : 10 Zen")).toBeTruthy();
+    expect(within(dialog).getByText("Estimation locale : 10 Zen")).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Vendre" }));
     dialog = screen.getByRole("dialog");
         expect(within(dialog).getByText("Alpha")).toBeTruthy();

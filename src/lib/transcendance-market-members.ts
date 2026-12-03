@@ -1,0 +1,45 @@
+import type { Card } from "./cards";
+
+/** Personnage d'origine de chaque Transcendance. */
+export const TRANSCENDANCE_MARKET_MEMBERS: Readonly<
+  Record<string, string | undefined>
+> = {
+  "goku-ui-transcendance": "al-246",
+  "goku-black-rose-transcendance": "al-126199",
+  "naruto-baryon-transcendance": "al-17",
+  "borushiki-transcendance": "al-121439",
+  "ichigo-bankai-transcendance": "al-5",
+  "sukuna-fuga-transcendance": "al-133701",
+  "luffy-gear-5-transcendance": "al-40",
+  "trans-gon": "al-30",
+  "trans-deku": "al-89028",
+  "trans-bakugo": "al-88892",
+  "trans-shigaraki": "al-89226",
+  "trans-meliodas": "sds-meliodas",
+  "gojo-satoru-TR": "al-127691",
+  "escanor-TR": "sds-escanor",
+  "kirua-TR": "al-27",
+  "sanji-ifrit-TR": "al-305",
+  "eren-originel-TR": "al-40882",
+  "all-for-one-TR": "al-125956",
+  "sasuke-TR": "al-13",
+  "shinra-TR": "ff-shinra",
+  "vegeta-ultra-ego-TR": "al-913",
+  "all-might-armored-TR": "al-89224",
+  "zoro-TR": "al-62",
+  "kawaki-TR": "al-130426",
+  "sung-jinwoo-TR": "sl-jinwoo",
+};
+
+export function resolveTranscendanceMember(
+  id: string,
+  catalog: readonly Card[],
+): Card | undefined {
+  const memberId = TRANSCENDANCE_MARKET_MEMBERS[id];
+
+  if (!memberId) return undefined;
+
+  return catalog.find(card =>
+    card.id === memberId && card.rarity !== "duo"
+  );
+}

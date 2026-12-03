@@ -437,8 +437,8 @@ describe("booster hub", () => {
     expect(screen.getByRole("button", { name: "Gratuits" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getAllByText("Gratuit")).toHaveLength(6);
     const inspector = screen.getByRole("complementary", { name: "Détails du booster" });
-    expect(within(inspector).getByText("44 %")).toBeTruthy();
-    expect(within(inspector).getByText("0,05 %")).toBeTruthy();
+    expect(within(inspector).getByText("44,03 %")).toBeTruthy();
+    expect(within(inspector).getByText("0,02 %")).toBeTruthy();
     expect(screen.queryByRole("radio", { name: "Booster Zenkai" })).toBeNull();
     const artwork = screen.getByAltText("Booster Seinen");
     expect(artwork).toHaveClass("h-full", "w-full", "object-cover");
@@ -448,7 +448,7 @@ describe("booster hub", () => {
     expect(screen.getAllByRole("radio", { name: "Booster Zenkai" })).toHaveLength(1);
     expect(screen.queryByRole("radio", { name: "Seinen" })).toBeNull();
     expect(within(inspector).getByText("0,7 %")).toBeTruthy();
-    expect(within(inspector).getByText("0,1 %")).toBeTruthy();
+    expect(within(inspector).getAllByText("0,1 %")).toHaveLength(2);
     fireEvent.click(within(inspector).getByRole("radio", { name: "5x" }));
     const purchase = within(inspector).getByRole("button", { name: /Acheter et ouvrir/ });
     expect(purchase.textContent).toMatch(/2[\s\u202f]500 Zen/);
@@ -468,7 +468,8 @@ describe("booster hub", () => {
     showPage();
     fireEvent.click(screen.getByRole("button", { name: "Boosters Zen" }));
     expect(screen.getByText("500 Zen disponibles (local)")).toBeTruthy();
-    expect(screen.getByText("boosters en stock")).toBeTruthy();
+    expect(screen.getByText("prix par booster")).toBeTruthy();
+    expect(screen.queryByText("boosters en stock")).toBeNull();
     act(() => updateGuestState((state) => ({ state: { ...state, zen: 1250 }, result: undefined })));
     expect(screen.getByText(/1[\s\u202f]250 Zen disponibles \(local\)/)).toBeTruthy();
     localStorage.setItem("zenkai_guest_collection", JSON.stringify({ rows: [], zen: 0 }));
@@ -480,7 +481,8 @@ describe("booster hub", () => {
     localStorage.setItem("zenkai_guest_collection", "{");
     showPage();
     fireEvent.click(screen.getByRole("button", { name: "Boosters Zen" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("Solde local indisponible");
+    expect(screen.getByText("Solde local indisponible")).toHaveAttribute("role", "alert");
+    expect(screen.getByText("Inventaire des récompenses indisponible.")).toHaveAttribute("role", "alert");
   });
 
   it("preserves Transcendance visibility when the guest collection changes", async () => {
@@ -712,7 +714,7 @@ it("rejects Zenkai purchases with insufficient Zen", () => {
   expect(mocks.draw).not.toHaveBeenCalled();
   expect(getGuestState().zen).toBe(0);
   expect(getGuestCollection()).toHaveLength(0);
-  expect(screen.getAllByText("15/15", { selector: "strong" })).toHaveLength(2);
+  expect(screen.getAllByText("15/15", { selector: "strong" })).toHaveLength(1);
   expect(mocks.error).toHaveBeenCalledWith(
     expect.stringMatching(/Il te faut 500 Zen/)
   );
@@ -828,8 +830,16 @@ it("opens ten boosters from the mobile shortcut and tears on a horizontal gestur
       fireEvent.click(artwork);
       const dialog = screen.getByRole("dialog", { name: `Ouvrir ${pack.label}` });
       if (pack.id === "duo") {
-        expect(within(dialog).getByRole("button", { name: "Bientôt disponible" }).hasAttribute("disabled")).toBe(true);
-        expect(within(dialog).queryByRole("button", { name: /Ouvrir x1 ·/ })).toBeNull();
+        for (const count of [1, 5, 10]) {
+          const price = (count * 250).toLocaleString("fr-FR");
+          const button = within(dialog).getByRole("button", {
+            name: `Ouvrir x${count} · ${price} Zen`,
+          });
+          expect(button.hasAttribute("disabled")).toBe(false);
+        }
+        expect(within(dialog).queryByRole("button", {
+          name: "Bientôt disponible",
+        })).toBeNull();
       } else {
         expect(within(dialog).getByRole("button", { name: /Ouvrir x1 ·/ })).toBeTruthy();
       }

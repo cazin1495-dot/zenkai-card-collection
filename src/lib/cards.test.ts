@@ -81,14 +81,14 @@ describe("card identity", () => {
 
 describe("booster content", () => {
   const rates = {
-      commune: 44,
+      commune: 44.03,
       duo: 0,
       non_commune: 31.5,
       rare: 17.5,
       epique: 5,
       legendaire: 1.6,
       mythique: 0.35,
-      transcendance: 0.05,
+      transcendance: 0.02,
     } as const;
   it("uses the requested per-card rates and totals 100%", () => {
     expect(DROP_RATES).toEqual(rates);
@@ -102,18 +102,18 @@ describe("booster content", () => {
   });
   it.each([
     [0, "commune"],
-[43.9999, "commune"],
-[44, "non_commune"],
-[75.4999, "non_commune"],
-[75.5, "rare"],
-[92.9999, "rare"],
-[93, "epique"],
-[97.9999, "epique"],
-[98, "legendaire"],
-[99.5999, "legendaire"],
-[99.6, "mythique"],
-[99.9499, "mythique"],
-[99.95, "transcendance"],
+[44.0299, "commune"],
+[44.03, "non_commune"],
+[75.5299, "non_commune"],
+[75.53, "rare"],
+[93.0299, "rare"],
+[93.03, "epique"],
+[98.0299, "epique"],
+[98.03, "legendaire"],
+[99.6299, "legendaire"],
+[99.63, "mythique"],
+[99.9799, "mythique"],
+[99.98, "transcendance"],
   ] as const)("maps roll %s to %s", (roll, rarity) => {
     expect(rarityFromRoll(roll)).toBe(rarity);
   });
@@ -135,9 +135,9 @@ it.each([
   expect(rarityFromRoll(roll, "zenkai")).toBe(rarity);
 });
   it("keeps the Mythique pity limit at 250 boosters", () => expect(PITY_LIMIT).toBe(250));
-  it("uses the dedicated 0.05% Transcendance drop rate", () => {
-    expect(TRANSCEND_CHANCE_PERCENT).toBe(0.05);
-    expect(TRANSCEND_CHANCE_LABEL).toBe("0.05 %");
+  it("uses the dedicated 0.02% Transcendance drop rate", () => {
+    expect(TRANSCEND_CHANCE_PERCENT).toBe(0.02);
+    expect(TRANSCEND_CHANCE_LABEL).toBe("0.02 %");
   });
   it("filters Transcendance rarity and TR-suffixed codes from the standard catalog", () => {
     expect(isTranscendanceCatalogCard({ id: "al-123", rarity: "Transcendance" })).toBe(true);

@@ -1,3 +1,4 @@
+import { settleGuestMarketWithQuotes } from "@/lib/market-settlement";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Gavel, Gem, Plus, ShoppingBag } from "lucide-react";
@@ -25,7 +26,6 @@ import {
   initializeGuestMarket,
   minimumAuctionBid,
   restockGuestMarket,
-  settleGuestMarket,
   type MarketListing,
 } from "@/lib/guest-market";
 
@@ -96,11 +96,16 @@ export function LocalMarket() {
       (item) =>
         (item.endAt !== null && now >= item.endAt) ||
         (item.rivalAt !== null && now >= item.rivalAt) ||
-        item.rarity === "transcendance" || (item.seller === "guest" && item.npcAt !== null && now >= item.npcAt),
+        (item.rarity === "transcendance" &&
+          (item.seller === "npc" ||
+            item.premiumReferencePrice === undefined)) ||
+        (item.seller === "guest" && item.npcAt !== null && now >= item.npcAt),
     );
     if (!due || error) return;
     try {
-      settleGuestMarket(now).forEach((message) =>
+      const messages = settleGuestMarketWithQuotes(queryClient, now);
+      if (messages === null) return;
+      messages.forEach((message) =>
         message.includes(" a surenchéri sur ") ? notifyGameInfo(notificationsScope, "marche", message) : notifyGameSuccess(notificationsScope, "marche", message),
       );
       if (catalog.length) ensureGuestAuctions(catalog, now);
@@ -108,7 +113,7 @@ export function LocalMarket() {
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Clôture du marché impossible.");
     }
-  }, [snapshot, now, error, refresh, catalog, notificationsScope]);
+  }, [snapshot, now, error, refresh, catalog, notificationsScope, queryClient]);
 
   useEffect(() => {
     if (!snapshot || error || !catalog.length ||
@@ -263,7 +268,7 @@ export function LocalMarket() {
                 key={item.id}
                 className="flex min-w-0 flex-col rounded-xl border border-amber-400/25 bg-gradient-to-b from-violet-950/50 to-surface p-2 sm:p-3"
               >
-                {card && (item.kind === "auction" || item.rarity === "transcendance") ? (
+                {card && (item.kind === "auction" || item.rarity === "transcendance" || item.rarity === "duo") ? (
                   <AnimeCard card={card} transcended={item.copy?.transcended} customTranscendance={item.rarity === "transcendance" && !item.copy?.transcended} compact />
                 ) : card?.image_url && (
                   <img loading="lazy" decoding="async"
@@ -300,7 +305,7 @@ export function LocalMarket() {
                 )}
                 <div className="mt-auto min-w-0 pt-3 max-sm:pt-2 max-sm:[&_button]:h-auto max-sm:[&_button]:min-h-11 max-sm:[&_button]:max-w-full max-sm:[&_button]:whitespace-normal max-sm:[&_button]:px-2 max-sm:[&_button]:text-xs max-sm:[&_input]:min-w-0 max-sm:[&_input]:text-base">
                   {expired ? (
-                    <Button variant="glass" size="sm" className="w-full" disabled={!!error} onClick={() => run(() => settleGuestMarket().forEach((message) => notifyGameSuccess(notificationsScope, "marche", message)))}>
+                    <Button variant="glass" size="sm" className="w-full" disabled={!!error} onClick={() => run(() => settleGuestMarketWithQuotes(queryClient)?.forEach((message) => notifyGameSuccess(notificationsScope, "marche", message)))}>
                       Clôturer / Réclamer
                     </Button>
                   ) : item.seller === "guest" ? (

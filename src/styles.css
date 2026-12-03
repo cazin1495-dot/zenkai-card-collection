@@ -2154,55 +2154,1206 @@ img[src="/pack-protagoniste-v2.webp"] {
 }
 
 
-/* Faisceau de rarete sortant du booster ouvert. */
-.pack-rarity-beam {
-  position: absolute;
-  left: 6%;
-  width: 88%;
-  bottom: calc(100% - var(--tear-position));
-  height: clamp(180px, 38vh, 380px);
-  z-index: 0;
-  background: linear-gradient(
-    to top,
-    color-mix(in oklab, var(--beam) 95%, transparent) 0%,
-    color-mix(in oklab, var(--beam) 75%, transparent) 35%,
-    color-mix(in oklab, var(--beam) 35%, transparent) 80%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to right,
-    transparent,
-    black 18%,
-    black 82%,
-    transparent
-  );
-  filter: blur(9px);
-  transform-origin: bottom center;
-  animation: pack-rarity-beam-rise 1800ms ease-out both;
+/* OUVERTURE PROPRE DES HUIT BOOSTERS */
+
+.pack-opening-scene[data-clean-pack="true"] .pack-art-css::before,
+.pack-opening-scene[data-clean-pack="true"] .pack-art-css::after {
+  content: none !important;
+  display: none !important;
 }
 
-@keyframes pack-rarity-beam-rise {
+/* Supprimer les reflets artificiels avant la dechirure. */
+.pack-opening-scene[data-clean-pack="true"][data-state="opening"] .pack-art-css {
+  animation: none;
+  transform: none;
+}
+
+/* Masquer les debris dans le mode simple. */
+.pack-foil-debris[hidden] {
+  display: none !important;
+}
+
+/* Aligner les marges sur la selection des boosters. */
+.pack-opening-scene[data-clean-pack="true"] .pack-art-image:not([src="/pack-protagoniste-v2.webp"]) {
+  clip-path: inset(6.8% 12% 5.8% 12%);
+}
+
+.pack-opening-scene[data-clean-pack="true"] .pack-art-image[src="/pack%20duo.webp"] {
+  clip-path: inset(5.5% 8% 6% 8%);
+}
+
+/* Ordre des calques pendant la dechirure. */
+.pack-opening-scene[data-clean-pack="true"] .pack-body {
+  overflow: visible;
+  isolation: isolate;
+}
+
+.pack-opening-scene[data-clean-pack="true"] .pack-first-card {
+  z-index: 1;
+}
+
+.pack-opening-scene[data-clean-pack="true"] .pack-sleeve {
+  z-index: 3;
+}
+
+.pack-opening-scene[data-clean-pack="true"] .pack-cap {
+  z-index: 4;
+}
+
+
+/* ZENKAI - Ouverture lumineuse V5 */
+
+.pack-opening-scene[data-clean-pack="true"] .pack-body {
+  isolation: isolate;
+  overflow: visible;
+}
+
+
+/* VERSION B - Diffusion cinema validee */
+
+.pack-opening-scene[data-clean-pack="true"] .pack-rarity-beam {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - var(--tear-position) - 6px);
+  width: 91.2%;
+  height: 110dvh;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--beam) 24%, transparent) 17%,
+    color-mix(in srgb, var(--beam) 65%, transparent) 38%,
+    color-mix(in srgb, var(--beam) 65%, transparent) 62%,
+    color-mix(in srgb, var(--beam) 24%, transparent) 83%,
+    transparent
+  );
+  mask-image: linear-gradient(to top, #000 20%, #0009 100%);
+  filter: blur(17px);
+  transform: translateX(-50%);
+  animation: zenkai-cinema-b 2000ms ease-in-out both;
+}
+
+.pack-rarity-beam::after {
+  content: none;
+}
+
+/* Diffusion a la sortie du booster. */
+.pack-rarity-mouth {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--tear-position) - 24px);
+  width: 83%;
+  height: 54px;
+  transform: translateX(-50%);
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse,
+    color-mix(in srgb, var(--beam) 62%, transparent),
+    transparent 72%
+  );
+  filter: blur(9px);
+  animation: zenkai-cinema-mouth 2000ms ease-in-out both;
+}
+
+@keyframes zenkai-cinema-b {
+  0%, 1.1% { opacity: 0; }
+  8.5%, 29.5% { opacity: 1; }
+  49.3% { opacity: .63; }
+  69%, 100% { opacity: 0; }
+}
+
+@keyframes zenkai-cinema-mouth {
+  0%, 1.1% { opacity: 0; }
+  10%, 40.7% { opacity: 1; }
+  63%, 100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pack-rarity-mouth {
+    animation: none;
+    opacity: .5;
+  }
+}
+
+/* Diffusion lumineuse douce autour des cartes. */
+.pack-opening-scene[data-clean-pack="true"][data-state="tearing"] .pack-first-card {
+  z-index: 2;
+  translate: -50% -50%;
+  border-radius: 12px;
+
+  box-shadow:
+    0 0 14px 3px color-mix(in srgb, var(--beam) 45%, transparent),
+    0 0 30px 9px color-mix(in srgb, var(--beam) 28%, transparent),
+    0 0 60px 12px color-mix(in srgb, var(--beam) 12%, transparent);
+
+  animation: zenkai-natural-card-rise
+    1150ms cubic-bezier(.22,.55,.3,1)
+    650ms both;
+}
+
+/* Sortie progressive des cartes. */
+@keyframes zenkai-natural-card-rise {
   0% {
     opacity: 0;
-    transform: scaleY(0.15);
+    transform: translateY(28px) scale(.72);
   }
-  12% {
+  15% {
     opacity: 1;
-    transform: scaleY(1);
+    transform: translateY(0) scale(.72);
   }
-  75% {
-    opacity: 0.9;
-    transform: scaleY(1);
+  65% {
+    opacity: 1;
+    transform: translateY(-68%) scale(.72);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(-90%) scale(.72);
+  }
+}
+
+/* Retrait de la pochette vide. */
+.pack-opening-scene[data-clean-pack="true"][data-state="tearing"] .pack-sleeve {
+  z-index: 3;
+
+  animation: zenkai-natural-empty-pack
+    650ms cubic-bezier(.4,.1,.8,1)
+    1250ms both;
+}
+
+@keyframes zenkai-natural-empty-pack {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  65% {
+    opacity: .8;
+    transform: translateY(100px);
   }
   100% {
     opacity: 0;
-    transform: scaleY(1);
+    transform: translateY(220px);
+  }
+}
+
+.pack-opening-scene[data-clean-pack="true"] .pack-cap {
+  z-index: 4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pack-opening-scene[data-clean-pack="true"] .pack-rarity-beam {
+    animation: none;
+    opacity: .65;
+  }
+
+  .pack-opening-scene[data-clean-pack="true"][data-state="tearing"] .pack-first-card {
+    animation: none;
+    opacity: 1;
+    transform: scale(.72);
+  }
+
+  .pack-opening-scene[data-clean-pack="true"][data-state="tearing"] .pack-sleeve {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+
+/* ZENKAI - Contours individuels pendant la revelation */
+
+.card-reveal-flip {
+  position: relative;
+}
+
+.card-opening-rarity-outline {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  border-radius: 12px;
+  pointer-events: none;
+
+  --outline-color: #94a3b8;
+  --outline-intensity: 15%;
+
+  border: 1.5px solid var(--outline-color);
+
+  box-shadow:
+    0 0 6px color-mix(in srgb, var(--outline-color) var(--outline-intensity), transparent),
+    0 0 18px color-mix(in srgb, var(--outline-color) var(--outline-intensity), transparent);
+}
+
+.card-opening-rarity-outline[data-card-rarity="commune"] {
+  border-color: rgba(148,163,184,.35);
+  box-shadow: none;
+}
+
+.card-opening-rarity-outline[data-card-rarity="non_commune"] {
+  --outline-color: #22c55e;
+  --outline-intensity: 35%;
+}
+
+.card-opening-rarity-outline[data-card-rarity="rare"] {
+  --outline-color: #3b82f6;
+  --outline-intensity: 55%;
+}
+
+.card-opening-rarity-outline[data-card-rarity="epique"] {
+  --outline-color: #a855f7;
+  --outline-intensity: 65%;
+}
+
+.card-opening-rarity-outline[data-card-rarity="legendaire"] {
+  --outline-color: #fbbf24;
+  --outline-intensity: 75%;
+}
+
+.card-opening-rarity-outline[data-card-rarity="mythique"] {
+  --outline-color: #ef4444;
+  --outline-intensity: 80%;
+}
+
+/* Cadre prismatique Transcendance. */
+.card-opening-rarity-outline[data-card-rarity="transcendance"] {
+  --outline-gradient: linear-gradient(
+    135deg,
+    #ff4567,
+    #fbbf24,
+    #22d3ee,
+    #818cf8,
+    #d946ef,
+    #ff4567
+  );
+
+  border: none;
+
+  box-shadow:
+    -3px -3px 14px rgba(251,191,36,.40),
+    3px 3px 14px rgba(168,85,247,.40),
+    0 0 24px rgba(34,211,238,.18);
+}
+
+/* Cadre astral Duo. */
+.card-opening-rarity-outline[data-card-rarity="duo"] {
+  --outline-gradient: linear-gradient(
+    135deg,
+    #22d3ee,
+    #818cf8,
+    #ec4899
+  );
+
+  border: none;
+
+  box-shadow:
+    -3px 0 16px rgba(34,211,238,.40),
+    3px 0 16px rgba(236,72,153,.40);
+}
+
+.card-opening-rarity-outline[data-card-rarity="duo"]::before,
+.card-opening-rarity-outline[data-card-rarity="transcendance"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  background: var(--outline-gradient);
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+
+
+/* ZENKAI - Mythique rouge et contours renforces */
+
+/* Mythique : supprimer totalement la lueur arc-en-ciel. */
+[data-rarity="mythique"] .rarity-glow-layer {
+  --rarity-glow-color: #ff2020 !important;
+}
+
+[data-rarity="mythique"] .rarity-glow-layer .rarity-glow-secondary {
+  background: radial-gradient(
+    ellipse,
+    rgba(255, 25, 25, .85),
+    rgba(220, 0, 0, .45) 45%,
+    transparent 75%
+  );
+  mix-blend-mode: normal;
+  filter: blur(25px);
+}
+
+[data-rarity="mythique"] .rarity-glow-layer .rarity-glow-particle {
+  background: #ff3030;
+  box-shadow: 0 0 12px 3px #ff2020;
+}
+
+.card-opening-rarity-outline[data-card-rarity="mythique"] {
+  --outline-color: #ff2020;
+  --outline-intensity: 95%;
+}
+
+/* Renforcer les contours apres retournement. */
+[data-revealed="true"] .card-opening-rarity-outline {
+  inset: -2px;
+  border-width: 3px;
+  box-shadow:
+    0 0 5px var(--outline-color),
+    0 0 12px color-mix(
+      in srgb, var(--outline-color) 85%, transparent
+    ),
+    0 0 24px color-mix(
+      in srgb, var(--outline-color) 40%, transparent
+    );
+}
+
+/* Commune : conserver une finition sobre. */
+[data-revealed="true"] .card-opening-rarity-outline[data-card-rarity="commune"] {
+  border-width: 1.5px;
+  box-shadow: none;
+}
+
+/* Transcendance : contour prismatique renforce. */
+[data-revealed="true"] .card-opening-rarity-outline[data-card-rarity="transcendance"] {
+  border: none;
+  box-shadow:
+    -3px -3px 12px rgba(251,191,36,.65),
+    3px 3px 12px rgba(168,85,247,.65),
+    0 0 20px rgba(34,211,238,.35);
+}
+
+/* Duo : contour cyan et rose renforce. */
+[data-revealed="true"] .card-opening-rarity-outline[data-card-rarity="duo"] {
+  border: none;
+  box-shadow:
+    -3px 0 14px rgba(34,211,238,.75),
+    3px 0 14px rgba(236,72,153,.75);
+}
+
+[data-revealed="true"] .card-opening-rarity-outline[data-card-rarity="transcendance"]::before,
+[data-revealed="true"] .card-opening-rarity-outline[data-card-rarity="duo"]::before {
+  padding: 3px;
+}
+
+
+/* ZENKAI - Lueur astrale Duo */
+
+[data-rarity="duo"] .rarity-glow-layer {
+  --rarity-glow-color: #818cf8 !important;
+}
+
+[data-rarity="duo"] .rarity-glow-layer .rarity-glow-blur {
+  background: linear-gradient(
+    115deg,
+    #22d3ee 0%,
+    #818cf8 50%,
+    #ec4899 100%
+  );
+  opacity: .65;
+  filter: blur(28px);
+  mix-blend-mode: normal;
+}
+
+[data-rarity="duo"] .rarity-glow-layer .rarity-glow-secondary {
+  display: none;
+}
+
+
+/* ZENKAI - Contours haute visibilite */
+
+.card-opening-rarity-outline:not([data-card-rarity="commune"]),
+[data-revealed="true"] .card-opening-rarity-outline:not([data-card-rarity="commune"]) {
+  inset: -4px;
+  z-index: 35;
+  border-width: 4px;
+  border-radius: 15px;
+
+  box-shadow:
+    0 0 5px var(--outline-color),
+    0 0 12px var(--outline-color),
+    0 0 25px color-mix(
+      in srgb, var(--outline-color) 75%, transparent
+    ),
+    0 0 38px color-mix(
+      in srgb, var(--outline-color) 30%, transparent
+    );
+}
+
+/* Contours plus lumineux apres retournement. */
+[data-revealed="true"] .card-opening-rarity-outline:not([data-card-rarity="commune"]) {
+  border-width: 5px;
+  inset: -5px;
+}
+
+/* Transcendance : contour arc-en-ciel intense. */
+.card-opening-rarity-outline[data-card-rarity="transcendance"],
+[data-revealed="true"] .card-opening-rarity-outline[data-card-rarity="transcendance"] {
+  border: none;
+  box-shadow:
+    -4px -4px 18px rgba(251,191,36,.85),
+    4px 4px 18px rgba(168,85,247,.85),
+    0 0 30px rgba(34,211,238,.55);
+}
+
+/* Duo : contour astral intense. */
+.card-opening-rarity-outline[data-card-rarity="duo"],
+[data-revealed="true"] .card-opening-rarity-outline[data-card-rarity="duo"] {
+  border: none;
+  box-shadow:
+    -4px 0 20px rgba(34,211,238,.9),
+    4px 0 20px rgba(236,72,153,.9);
+}
+
+.card-opening-rarity-outline[data-card-rarity="duo"]::before,
+.card-opening-rarity-outline[data-card-rarity="transcendance"]::before {
+  padding: 4px;
+}
+
+[data-revealed="true"] .card-opening-rarity-outline[data-card-rarity="duo"]::before,
+[data-revealed="true"] .card-opening-rarity-outline[data-card-rarity="transcendance"]::before {
+  padding: 5px;
+}
+
+
+/* ZENKAI - Ouverture prismatique Transcendance */
+
+.pack-opening-scene[data-clean-pack="true"][data-rarity="transcendance"] .pack-rarity-beam {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255,45,95,.65) 12%,
+    rgba(255,160,40,.85) 25%,
+    rgba(255,225,65,.85) 38%,
+    rgba(45,235,150,.85) 49%,
+    rgba(35,210,255,.85) 60%,
+    rgba(80,110,255,.85) 72%,
+    rgba(185,65,255,.85) 84%,
+    rgba(255,65,190,.65) 92%,
+    transparent 100%
+  );
+
+  filter: blur(17px) saturate(1.35);
+}
+
+/* Diffusion multicolore a la sortie du booster. */
+.pack-opening-scene[data-clean-pack="true"][data-rarity="transcendance"] .pack-rarity-mouth {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #ff4567,
+    #fbbf24,
+    #34d399,
+    #22d3ee,
+    #818cf8,
+    #d946ef,
+    transparent
+  );
+
+  mask-image: radial-gradient(
+    ellipse,
+    #000 10%,
+    transparent 75%
+  );
+
+  filter: blur(9px) saturate(1.35);
+}
+
+/* Lueur prismatique pendant la sortie des cartes. */
+.pack-opening-scene[data-clean-pack="true"][data-rarity="transcendance"][data-state="tearing"] .pack-first-card {
+  box-shadow:
+    -5px -5px 15px rgba(255,65,95,.65),
+    5px -5px 18px rgba(251,191,36,.65),
+    -5px 5px 20px rgba(34,211,238,.65),
+    5px 5px 20px rgba(168,85,247,.65),
+    0 0 35px rgba(217,70,239,.35);
+}
+
+
+/* ZENKAI - Barre Skip fixe responsive */
+
+.card-reveal-skip-dock {
+  position: fixed;
+  left: 50%;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  pointer-events: none;
+}
+
+.card-reveal-skip-dock button {
+  pointer-events: auto;
+  min-height: 44px;
+  padding-inline: 16px;
+  border-radius: 999px;
+  white-space: normal;
+  max-width: 100%;
+  height: auto;
+  padding-block: 10px;
+  backdrop-filter: blur(12px);
+}
+
+.card-reveal-skip-dock button:last-child {
+  background-color: rgba(15, 23, 42, .94);
+  color: white;
+  border: 1px solid rgba(255,255,255,.25);
+}
+
+.card-reveal-skip-spacer {
+  flex-shrink: 0;
+  height: calc(76px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 640px) {
+  .card-reveal-skip-dock {
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    max-width: calc(100vw - 16px);
+    gap: 6px;
+  }
+
+  .card-reveal-skip-dock button {
+    font-size: 12px;
+    padding-inline: 12px;
+  }
+
+  .card-reveal-skip-spacer {
+    height: calc(112px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+
+/* ZENKAI - Correction SVG cadre Transcendance */
+
+svg[data-transcend-frame="v2"] {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 100% !important;
+  min-height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  display: block !important;
+  flex-shrink: 0 !important;
+  z-index: 30 !important;
+  opacity: 1 !important;
+  pointer-events: none !important;
+}
+
+/* Protection contre les dimensions SVG des boutons. */
+.card-reveal-flip svg[data-transcend-frame="v2"] {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+
+/* ZENKAI - Lumiere astrale Duo V2 */
+
+/* Faisceau lumineux a l'ouverture du booster. */
+.pack-opening-scene[data-clean-pack="true"][data-rarity="duo"] .pack-rarity-beam {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(0,221,255,.55) 14%,
+    rgba(0,190,255,.95) 30%,
+    rgba(80,100,255,.85) 45%,
+    rgba(160,70,255,.85) 55%,
+    rgba(235,35,210,.95) 70%,
+    rgba(255,40,130,.65) 86%,
+    transparent 100%
+  );
+  filter: blur(17px) saturate(1.4);
+}
+
+/* Lumiere a la sortie du pack. */
+.pack-opening-scene[data-clean-pack="true"][data-rarity="duo"] .pack-rarity-mouth {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #00ddff,
+    #3486ff,
+    #9b5cff,
+    #e629d9,
+    #ff408c,
+    transparent
+  );
+  mask-image: radial-gradient(
+    ellipse,
+    #000 15%,
+    transparent 75%
+  );
+  filter: blur(9px) saturate(1.4);
+}
+
+/* Lueur autour de la carte sortant du booster. */
+.pack-opening-scene[data-clean-pack="true"][data-rarity="duo"][data-state="tearing"] .pack-first-card {
+  box-shadow:
+    -8px 0 20px rgba(0,221,255,.85),
+    8px 0 20px rgba(255,40,150,.85),
+    0 0 40px rgba(150,70,255,.45);
+}
+
+/* Halo astral derriere la carte Duo. */
+[data-rarity="duo"] .rarity-glow-layer {
+  --rarity-glow-color: #9b5cff !important;
+}
+
+[data-rarity="duo"] .rarity-glow-layer .rarity-glow-blur {
+  inset: 5%;
+  background: linear-gradient(
+    90deg,
+    #00ddff 0%,
+    #3486ff 25%,
+    #9b5cff 50%,
+    #e629d9 75%,
+    #ff408c 100%
+  );
+  filter: blur(30px) saturate(1.3);
+  opacity: .85;
+  mix-blend-mode: normal;
+}
+
+/* Deux sources lumineuses distinctes. */
+[data-rarity="duo"] .rarity-glow-layer .rarity-glow-secondary {
+  display: block;
+  background:
+    radial-gradient(
+      ellipse at 20% 50%,
+      rgba(0,221,255,.85),
+      transparent 65%
+    ),
+    radial-gradient(
+      ellipse at 80% 50%,
+      rgba(255,40,150,.85),
+      transparent 65%
+    );
+  opacity: .75;
+  filter: blur(25px);
+  mix-blend-mode: normal;
+}
+
+/* Contour astral avant et apres retournement. */
+.card-opening-rarity-outline[data-card-rarity="duo"],
+[data-revealed="true"] .card-opening-rarity-outline[data-card-rarity="duo"] {
+  --outline-gradient: linear-gradient(
+    90deg,
+    #00ddff,
+    #3486ff,
+    #9b5cff,
+    #e629d9,
+    #ff408c
+  );
+  border: none;
+  box-shadow:
+    -5px 0 18px rgba(0,221,255,.95),
+    5px 0 18px rgba(255,40,150,.95),
+    0 0 30px rgba(155,92,255,.55);
+}
+
+
+/* ZENKAI - Cinematique Collision Duo V1 */
+
+.duo-cinematic {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  overflow: hidden;
+  isolation: isolate;
+  background: #05060e;
+  animation: duo-cinema-screen 3400ms ease both;
+}
+
+.duo-cinematic-visual {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 50% 46%,
+    #18112d 0%,
+    #080a16 48%,
+    #05060e 80%
+  );
+}
+
+.duo-cinematic-stars {
+  position: absolute;
+  inset: 0;
+  opacity: .35;
+  background-image:
+    radial-gradient(circle, #00ddff 1px, transparent 1.5px),
+    radial-gradient(circle, #ff36b7 1px, transparent 1.5px);
+  background-size: 87px 73px, 63px 107px;
+  background-position: 12px 24px, 35px 9px;
+}
+
+/* Deux energies opposees. */
+.duo-cinematic-energy {
+  position: absolute;
+  top: 46%;
+  width: 50%;
+  height: clamp(100px, 30dvh, 300px);
+  opacity: 0;
+  filter: drop-shadow(0 0 20px var(--duo-energy));
+}
+
+.duo-cinematic-energy-left {
+  left: 0;
+  --duo-energy: #00ddff;
+  animation: duo-energy-left 3400ms ease both;
+}
+
+.duo-cinematic-energy-right {
+  right: 0;
+  --duo-energy: #ff36b7;
+  animation: duo-energy-right 3400ms ease both;
+}
+
+.duo-cinematic-energy::before,
+.duo-cinematic-energy::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.duo-cinematic-energy::before {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--duo-energy)
+  );
+  clip-path: polygon(
+    0 5%, 68% 35%, 46% 41%,
+    100% 50%, 49% 59%, 73% 65%, 0 95%
+  );
+}
+
+.duo-cinematic-energy::after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #e0dfff 85%,
+    var(--duo-energy)
+  );
+  clip-path: polygon(
+    0 30%, 64% 45%, 40% 47%,
+    100% 50%, 44% 53%, 67% 55%, 0 70%
+  );
+}
+
+.duo-cinematic-energy-right::before,
+.duo-cinematic-energy-right::after {
+  transform: scaleX(-1);
+}
+
+/* Carte centrale et halo astral. */
+.duo-cinematic-card {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  z-index: 5;
+  width: min(310px, 72vw, 39dvh);
+  transform: translate(-50%, -50%);
+  animation: duo-cinema-card 3400ms ease both;
+}
+
+.duo-cinematic-halo {
+  position: absolute;
+  inset: -14px;
+  border-radius: 22px;
+  background: linear-gradient(
+    90deg, #00ddff, #7861ff, #ff36b7
+  );
+  filter: blur(28px);
+  animation: duo-cinema-halo 3400ms ease both;
+}
+
+/* Impact et ondes de choc. */
+.duo-cinematic-impact {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  width: min(85vw, 440px);
+  aspect-ratio: 1;
+  background: radial-gradient(
+    circle,
+    #d8c6ff 0%,
+    #9c5cff99 20%,
+    #00ddff33 43%,
+    transparent 70%
+  );
+  animation: duo-cinema-impact 3400ms ease-out both;
+}
+
+.duo-cinematic-wave {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  width: min(65vw, 340px);
+  aspect-ratio: 1;
+  border: 3px solid #bca3ff;
+  border-left-color: #00ddff;
+  border-right-color: #ff36b7;
+  border-radius: 50%;
+  box-shadow:
+    -8px 0 25px #00ddff88,
+    8px 0 25px #ff36b788;
+  animation: duo-cinema-wave 3400ms ease-out both;
+}
+
+.duo-cinematic-wave-second {
+  animation-delay: 130ms;
+  border-width: 1px;
+}
+
+/* Particules projetees lors de la collision. */
+.duo-cinematic-particles {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  z-index: 6;
+}
+
+.duo-cinematic-particles span {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--duo-color);
+  box-shadow: 0 0 12px var(--duo-color);
+  animation: duo-cinema-particle 3400ms ease-out both;
+}
+
+/* Titre de rarete. */
+.duo-cinematic-title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(65px, 8dvh);
+  text-align: center;
+  z-index: 7;
+  animation: duo-cinema-title 3400ms ease both;
+}
+
+.duo-cinematic-title strong {
+  display: block;
+  padding-left: .35em;
+  font-size: clamp(36px, 7vw, 68px);
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: .35em;
+  background: linear-gradient(
+    90deg, #00ddff 30%, #c4a4ff 50%, #ff36b7 70%
+  );
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 14px #9b5cffaa);
+}
+
+.duo-cinematic-title span {
+  display: block;
+  margin-top: 6px;
+  color: #d6c5ff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .25em;
+}
+
+.duo-cinematic-skip {
+  position: absolute;
+  right: 20px;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  min-height: 44px;
+  z-index: 20;
+}
+
+/* Chronologie : 3,4 secondes. */
+@keyframes duo-cinema-screen {
+  0% { opacity: 0; }
+  12%, 92% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes duo-energy-left {
+  0%, 18% {
+    opacity: 0;
+    transform: translate(-110%, -50%);
+  }
+  28% { opacity: 1; }
+  43% {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+  65%, 100% {
+    opacity: 0;
+    transform: translate(10%, -50%);
+  }
+}
+
+@keyframes duo-energy-right {
+  0%, 18% {
+    opacity: 0;
+    transform: translate(110%, -50%);
+  }
+  28% { opacity: 1; }
+  43% {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+  65%, 100% {
+    opacity: 0;
+    transform: translate(-10%, -50%);
+  }
+}
+
+@keyframes duo-cinema-card {
+  0% {
+    transform: translate(-50%, -50%) scale(.94);
+  }
+  40% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  43% {
+    transform: translate(-52%, -50%) rotate(-1deg);
+  }
+  46% {
+    transform: translate(-48%, -50%) rotate(1deg);
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.05);
+  }
+  75%, 100% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes duo-cinema-halo {
+  0%, 32% { opacity: .12; }
+  48% { opacity: .95; }
+  75%, 100% { opacity: .65; }
+}
+
+@keyframes duo-cinema-impact {
+  0%, 41% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(.2);
+  }
+  45% {
+    opacity: .8;
+    transform: translate(-50%, -50%) scale(.85);
+  }
+  75%, 100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.6);
+  }
+}
+
+@keyframes duo-cinema-wave {
+  0%, 41% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(.2);
+  }
+  45% { opacity: .9; }
+  80%, 100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.2);
+  }
+}
+
+@keyframes duo-cinema-particle {
+  0%, 42% {
+    opacity: 0;
+    transform: translate(0, 0) scale(.5);
+  }
+  48% { opacity: 1; }
+  80% { opacity: .7; }
+  100% {
+    opacity: 0;
+    transform: translate(var(--duo-x), var(--duo-y)) scale(.2);
+  }
+}
+
+@keyframes duo-cinema-title {
+  0%, 66% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  85%, 100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 640px) {
+  .duo-cinematic-card {
+    width: min(260px, 70vw, 39dvh);
+  }
+
+  .duo-cinematic-title strong {
+    font-size: 40px;
+  }
+
+  .duo-cinematic-skip {
+    right: 12px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pack-rarity-beam {
-    animation: none;
-    opacity: 0.65;
+  .duo-cinematic,
+  .duo-cinematic * {
+    animation-duration: .01ms !important;
+    animation-delay: 0ms !important;
   }
+}
+
+
+/* ZENKAI - Collision Duo V2 - Lumieres diffuses */
+
+.duo-cinematic-energy {
+  width: min(52vw, 620px);
+  height: clamp(180px, 42dvh, 480px);
+  filter: none;
+  mix-blend-mode: screen;
+}
+
+.duo-cinematic-energy::before,
+.duo-cinematic-energy::after {
+  clip-path: none;
+  transform: none;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse,
+    var(--duo-energy) 0%,
+    transparent 72%
+  );
+  filter: blur(35px);
+}
+
+.duo-cinematic-energy::after {
+  inset: 20%;
+  filter: blur(24px);
+  opacity: .8;
+}
+
+.duo-cinematic-energy-left {
+  left: 8%;
+  animation: duo-soft-left 3400ms ease both;
+}
+
+.duo-cinematic-energy-right {
+  right: 8%;
+  animation: duo-soft-right 3400ms ease both;
+}
+
+@keyframes duo-soft-left {
+  0%, 15% {
+    opacity: 0;
+    transform: translate(-100%, -50%) scale(.6);
+  }
+  43% {
+    opacity: 1;
+    transform: translate(35%, -50%) scale(1.3);
+  }
+  100% {
+    opacity: .15;
+    transform: translate(0, -50%);
+  }
+}
+
+@keyframes duo-soft-right {
+  0%, 15% {
+    opacity: 0;
+    transform: translate(100%, -50%) scale(.6);
+  }
+  43% {
+    opacity: 1;
+    transform: translate(-35%, -50%) scale(1.3);
+  }
+  100% {
+    opacity: .15;
+    transform: translate(0, -50%);
+  }
+}
+
+.duo-cinematic-impact {
+  filter: blur(22px);
+}
+
+@media (max-width: 640px) {
+  .duo-cinematic-energy {
+    width: 65vw;
+    height: 32dvh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .duo-cinematic-energy {
+    animation-duration: .01ms !important;
+  }
+}
+
+
+/* ZENKAI - Finition cadre et gemme Duo */
+
+/* Restaurer les dimensions du cadre original. */
+svg[data-duo-frame="true"] {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 100% !important;
+  min-height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  display: block !important;
+  flex-shrink: 0 !important;
+  z-index: 30 !important;
+  opacity: 1 !important;
+  pointer-events: none !important;
+}
+
+/* Eviter le double cadre apres retournement. */
+[data-rarity="duo"][data-revealed="true"]
+.card-opening-rarity-outline[data-card-rarity="duo"] {
+  display: none;
+}
+
+/* Contour du verso plus fin. */
+[data-rarity="duo"][data-revealed="false"]
+.card-opening-rarity-outline[data-card-rarity="duo"] {
+  inset: -2px;
+  border-radius: 14px;
+  box-shadow:
+    -2px 0 9px rgba(0,221,255,.55),
+    2px 0 9px rgba(255,40,150,.55);
+}
+
+[data-rarity="duo"][data-revealed="false"]
+.card-opening-rarity-outline[data-card-rarity="duo"]::before {
+  padding: 2px;
+}
+
+/* Aura exterieure precise et progressive. */
+[data-rarity="duo"] .rarity-glow-layer .rarity-glow-blur {
+  inset: -4px;
+  border-radius: 18px;
+  background: linear-gradient(
+    90deg,
+    #00ddff 0%,
+    #3486ff 25%,
+    #9b5cff 50%,
+    #e629d9 75%,
+    #ff408c 100%
+  );
+  filter: blur(16px);
+  opacity: .48 !important;
+}
+
+/* Supprimer la seconde couche excessive. */
+[data-rarity="duo"] .rarity-glow-layer .rarity-glow-secondary {
+  display: none;
 }

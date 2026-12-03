@@ -1,3 +1,4 @@
+import { getMarketReferencePrice } from "./market-reference";
 import { isTranscendenceCatalogCard } from "@/lib/cards";
 import { z } from "zod";
 import { characterRarity, getCardMarketPrice, isLegacyDemonSlayerTranscendanceCardId, isTranscendanceCatalogCard, rarityRank, type Card, type Rarity } from "./cards";
@@ -28,9 +29,9 @@ const listingSchema = z.object({
     "mythique",
     "transcendance",
     "duo",
-  ]).refine((rarity): boolean => rarity !== "duo", {
-    message: "Les cartes Duo ne sont pas encore autorisees sur le marche.",
-  }),
+  ]),
+  premiumReferencePrice: z.number().int().positive().safe().optional(),
+  npcPriceCeiling: z.number().int().positive().safe().nullable().optional(),
   copy: rowSchema.nullable(),
   price: z.number().int().positive().safe(),
   endAt: z.number().finite().nullable(),
@@ -80,7 +81,10 @@ function readMarket(raw: unknown): Market {
         bidCount: Math.max(item.bidCount, item.bid === null ? 0 : 1),
         rarity: copy?.transcended || copy?.customTranscendance
           ? "transcendance"
-          : characterRarity(item.cardName, rarity, item.cardId),
+           : item.premiumReferencePrice !== undefined &&
+            (rarity === "duo" || rarity === "transcendance")
+            ? rarity
+            : characterRarity(item.cardName, rarity, item.cardId),
       };
     }),
   };
@@ -245,7 +249,10 @@ export function listGuestCopy(
   duration: number,
   now = Date.now(),
   buyoutPrice: number | null = null,
+  catalog: readonly Card[] = [],
+  officialQuote: number | null = null,
 ) {
+  if (officialQuote !== null) checkedPrice(officialQuote);
   checkedPrice(price);
   if (buyoutPrice !== null) {
     checkedPrice(buyoutPrice);
@@ -258,11 +265,26 @@ export function listGuestCopy(
     const market = readMarket(state.market);
     const copy = state.rows.find((row) => row.id === copyId && row.card_id === card.id);
     if (!copy) throw new Error("Cette copie n'est plus dans ta collection.");
-        if (card.rarity === "duo") {
-          throw new Error("Les cartes Duo ne sont pas encore vendables.");
-        }
-        if (copy.transcended || copy.customTranscendance || isTranscendanceCatalogCard(card)) {
-      throw new Error("Les cartes Transcendance ne sont ni vendables ni échangeables.");
+        const transcendence = Boolean(
+      copy.transcended ||
+      copy.customTranscendance ||
+      isTranscendanceCatalogCard(card)
+    );
+
+    const premium =
+      transcendence || card.rarity === "duo";
+
+    const premiumReferencePrice = premium
+      ? getMarketReferencePrice(card, {
+          catalog,
+          transcended: transcendence,
+        })
+      : null;
+
+    if (premium && premiumReferencePrice === null) {
+      throw new Error(
+        "Prix de reference premium indisponible."
+      );
     }
     const listing: MarketListing = {
       id: crypto.randomUUID(),
@@ -273,9 +295,15 @@ export function listGuestCopy(
       cardName: card.name,
       rarity: copy.transcended || copy.customTranscendance || isTranscendanceCatalogCard(card) ? "transcendance" : card.rarity,
       copy,
+      ...(premiumReferencePrice !== null
+        ? { premiumReferencePrice }
+        : {}),
       price,
       endAt: kind === "auction" ? now + duration * 60_000 : null,
-      npcAt: now + 30_000,
+      npcPriceCeiling: officialQuote,
+      npcAt: officialQuote !== null && price <= officialQuote
+        ? now + 30_000
+        : null,
       bid: null,
       bidder: null,
       bidCount: 0,
@@ -360,8 +388,7 @@ export function cancelGuestListing(id: string, now = Date.now()) {
       item.seller !== "guest" ||
       !item.copy ||
       (item.endAt !== null && now >= item.endAt) ||
-      (item.kind === "auction" && item.bid !== null) ||
-      (item.npcAt !== null && now >= item.npcAt)
+      (item.kind === "auction" && item.bid !== null)
     ) {
       throw new Error("Cette annonce ne peut plus être annulée.");
     }
@@ -418,7 +445,10 @@ export function bidOnGuestListing(id: string, amount: number, now = Date.now()) 
   });
 }
 
-export function settleGuestMarket(now = Date.now()) {
+export function settleGuestMarket(
+  now = Date.now(),
+  resolveNpcQuote: (item: MarketListing) => number | null = () => null,
+) {
   return updateGuestState((state) => {
     const market = readMarket(state.market);
     const notices: string[] = [];
@@ -426,7 +456,9 @@ export function settleGuestMarket(now = Date.now()) {
     let zen = state.zen;
     const rows = [...state.rows];
     for (const item of market.listings) {
-      if (item.rarity === "transcendance") {
+      if (item.rarity === "transcendance" &&
+          (item.seller === "npc" ||
+            item.premiumReferencePrice === undefined)) {
         if (item.seller === "guest") {
           if (!item.copy || rows.some(row => row.id === item.copy?.id))
             throw new Error("Restitution de la Transcendance impossible.");
@@ -439,13 +471,44 @@ export function settleGuestMarket(now = Date.now()) {
         }
         continue;
       }
-      if (item.seller === "guest" && item.npcAt !== null && now >= item.npcAt) {
+      if (
+        item.seller === "guest" &&
+        item.npcAt !== null &&
+        (item.npcPriceCeiling == null ||
+          item.price > item.npcPriceCeiling)
+      ) {
+        item.npcAt = null;
+      }
+
+      const npcDue =
+        item.seller === "guest" &&
+        item.npcAt !== null &&
+        now >= item.npcAt;
+
+      const liveQuote = npcDue ? resolveNpcQuote(item) : null;
+
+      const currentCeiling =
+        liveQuote !== null &&
+        Number.isSafeInteger(liveQuote) &&
+        liveQuote > 0
+          ? liveQuote
+          : null;
+
+      if (npcDue && currentCeiling !== null &&
+          item.price > currentCeiling) {
+        item.npcAt = null;
+      }
+
+      if (npcDue && currentCeiling !== null &&
+          item.price <= currentCeiling) {
         if (item.kind === "fixed") {
           zen += item.price;
           notices.push(`${item.cardName} achetée par un marchand fictif · +${item.price} Zen`);
           continue;
         }
-        if (item.buyoutPrice !== null && item.buyoutPrice <= AUCTION_PRICE_SUGGESTIONS[item.rarity].buyout &&
+        if (item.buyoutPrice !== null && item.buyoutPrice <= (
+            currentCeiling
+          ) &&
             Math.random() < 0.5) {
           zen += item.buyoutPrice;
           notices.push(`Vente immédiate réalisée : ${item.cardName} vendue pour ${item.buyoutPrice} Zen !`);

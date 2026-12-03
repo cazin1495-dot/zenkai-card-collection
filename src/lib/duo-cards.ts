@@ -97,6 +97,92 @@ export const DUO_CARDS: Card[] = [
     pack_ids: ["duo"],
     image_url: "/duo-kaneki-rize-v2.webp",
   },
+
+  {
+    id: "duo-escanor-merlin",
+    name: "Escanor & Merlin",
+    title: "Seven Deadly Sins · DUO-008",
+    series: "Seven Deadly Sins",
+    description: "Le Lion de l'Orgueil et la plus grande magicienne de Britannia. La puissance solaire rencontre la magie infinie.",
+    rarity: "duo",
+    sort_order: 100008,
+    category: "shonen",
+    role: "protagoniste",
+    pack_ids: ["duo"],
+    image_url: "/duo-escanor-merlin.webp",
+  },
+
+
+  {
+    id: "duo-tohru-kyo",
+    name: "Tohru & Kyo",
+    title: "Fruits Basket · DUO-009",
+    series: "Fruits Basket",
+    description: "Une rencontre qui transforme leurs destins. La douceur de Tohru et le courage de Kyo donnent naissance à un lien capable de surmonter la malédiction des Soma.",
+    rarity: "duo",
+    sort_order: 100009,
+    category: "shojo",
+    role: "protagoniste",
+    pack_ids: ["duo"],
+    image_url: "/duo-tohru-kyo.webp",
+  },
+
+  {
+    id: "duo-goku-vegeta",
+    name: "Goku & Vegeta",
+    title: "Dragon Ball Super · DUO-010",
+    series: "Dragon Ball Super",
+    description: "Deux rivaux éternels ayant transcendé leurs limites. L'Ultra Instinct de Goku rencontre l'Ultra Ego de Vegeta, unissant la maîtrise divine et la puissance de destruction.",
+    rarity: "duo",
+    sort_order: 100010,
+    category: "shonen",
+    role: "protagoniste",
+    pack_ids: ["duo"],
+    image_url: "/duo-goku-vegeta.webp",
+  },
+
+  {
+    id: "duo-naruto-sasuke",
+    name: "Naruto & Sasuke",
+    title: "Naruto Shippuden · DUO-011",
+    series: "Naruto Shippuden",
+    description: "Deux rivaux liés par le destin. Malgré leurs chemins opposés, Naruto et Sasuke unissent leurs forces lorsque le monde ninja en a le plus besoin.",
+    rarity: "duo",
+    sort_order: 100011,
+    category: "shonen",
+    role: "protagoniste",
+    pack_ids: ["duo"],
+    image_url: "/duo-naruto-sasuke.webp",
+  },
+
+  {
+    id: "duo-tanjiro-nezuko",
+    name: "Tanjiro & Nezuko",
+    title: "Demon Slayer · DUO-012",
+    series: "Demon Slayer",
+    description: "Un frère et une sœur unis par un lien indestructible. Malgré la malédiction démoniaque, leur amour familial triomphe des ténèbres.",
+    rarity: "duo",
+    sort_order: 100012,
+    category: "shonen",
+    role: "protagoniste",
+    pack_ids: ["duo"],
+    image_url: "/duo-tanjiro-nezuko.webp",
+  },
+
+  {
+    id: "duo-luffy-zoro",
+    name: "Luffy & Zoro",
+    title: "One Piece · DUO-013",
+    series: "One Piece",
+    description: "Le futur Roi des Pirates et son fidèle bras droit. La liberté du Gear 5 rencontre la puissance du Roi des Enfers, unis par une loyauté inébranlable.",
+    rarity: "duo",
+    sort_order: 100013,
+    category: "shonen",
+    role: "protagoniste",
+    pack_ids: ["duo"],
+    image_url: "/duo-luffy-zoro.webp",
+  },
+
 ];
 
 /** Ajoute les Duo au catalogue sans doublons. */

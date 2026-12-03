@@ -26,7 +26,7 @@ export const RARITY_GLOW_CONFIG: Record<OpeningRarity, RarityGlowConfig> = {
     shake: false,
   },
   non_commune: {
-    color: "#94a3b8",
+    color: "#22c55e",
     effect: "neutral",
     flash: false,
     particles: 0,

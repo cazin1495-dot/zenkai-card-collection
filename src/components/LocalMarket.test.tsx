@@ -1,3 +1,4 @@
+import { settleGuestMarketWithQuotes } from "@/lib/market-settlement";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,7 +10,7 @@ import {
   updateGuestState,
 } from "@/lib/guest-collection";
 import { LocalMarket } from "./LocalMarket";
-import { getGuestMarket, initializeGuestMarket, listGuestCopy, settleGuestMarket } from "@/lib/guest-market";
+import { getGuestMarket, initializeGuestMarket, listGuestCopy } from "@/lib/guest-market";
 import { CUSTOM_TRANSCENDANCE_CARDS, customTranscendanceAsCard } from "@/lib/transcendance-cards";
 import { seedLegacyAuction } from "@/test/legacy-market";
 
@@ -166,7 +167,7 @@ describe("guest market interface", () => {
     expect(within(offer).getByText("10 Zen")).toBeTruthy();
   });
 
-    it("prevents selling exclusive and evolved Transcendance cards", () => {
+    it("requires a reference and allows valid Transcendance sales", () => {
     const gon = CUSTOM_TRANSCENDANCE_CARDS.find((entry) => entry.id === "trans-gon");
     if (!gon) throw new Error("Gon Transcendance absent.");
 
@@ -191,15 +192,45 @@ describe("guest market interface", () => {
 
     expect(() =>
       listGuestCopy("exclusive", exclusive, "fixed", 100, 2),
-    ).toThrow(/Transcendance/);
-
-    expect(() =>
-      listGuestCopy("evolved", base, "fixed", 100, 2),
-    ).toThrow(/Transcendance/);
+    ).toThrow(/Prix de reference premium indisponible/);
 
     expect(getGuestCollection()).toEqual(collectionBefore);
     expect(getGuestBalance()).toBe(balanceBefore);
     expect(getGuestMarket().listings).toEqual(listingsBefore);
+
+    const catalog = [...cards, base, exclusive];
+    const now = Date.now();
+
+    const exclusiveListing = listGuestCopy(
+      "exclusive", exclusive, "fixed",
+      20000, 60, now, null, catalog
+    );
+
+    const evolvedListing = listGuestCopy(
+      "evolved", base, "fixed",
+      15000, 60, now, null, catalog
+    );
+
+    expect(exclusiveListing.rarity).toBe("transcendance");
+    expect(evolvedListing.rarity).toBe("transcendance");
+
+    expect(exclusiveListing.copy)
+      .toMatchObject({ customTranscendance: true });
+
+    expect(evolvedListing.copy)
+      .toMatchObject({ transcended: true });
+
+    expect(exclusiveListing.premiumReferencePrice)
+      .toBeGreaterThan(0);
+
+    expect(evolvedListing.premiumReferencePrice)
+      .toBeGreaterThan(0);
+
+    expect(getGuestCollection()).toEqual([]);
+    expect(getGuestBalance()).toBe(balanceBefore);
+
+    expect(getGuestMarket().listings)
+      .toHaveLength(listingsBefore.length + 2);
   });
 
   it("opens the auction tab when arriving from an auction publication", async () => {
@@ -233,6 +264,24 @@ describe("guest market interface", () => {
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
+
+
+    client.setQueryData(["zenkai-market-quotes"], [
+      {
+        card_id: "c",
+        form: "base",
+        current_price: 100,
+        previous_price: 100,
+        unique_owners: 0,
+        circulating_copies: 0,
+        calculated_at: new Date().toISOString(),
+        reference: {
+          name: "Alpha",
+          rarity: "commune",
+          reference_price: 10,
+        },
+      },
+    ]);
 
     render(
       <QueryClientProvider client={client}>
@@ -280,6 +329,7 @@ describe("guest market interface", () => {
     expect(listing).toBeDefined();
     expect(listing.kind).toBe("auction");
     expect(listing.buyoutPrice).toBeNull();
+    expect(listing.npcPriceCeiling).toBe(100);
     expect(listing.endAt! - listing.npcAt!).toBe(
       6 * 3_600_000 - 30_000,
     );
@@ -289,7 +339,24 @@ describe("guest market interface", () => {
     expect(getGuestBalance()).toBe(500);
 
     act(() => {
-      settleGuestMarket(listing.endAt!);
+      client.setQueryData(["zenkai-market-quotes"], [
+        {
+          card_id: "c",
+          form: "base",
+          current_price: 100,
+          previous_price: 100,
+          unique_owners: 0,
+          circulating_copies: 0,
+          calculated_at: new Date(listing.endAt!).toISOString(),
+          reference: {
+            name: "Alpha",
+            rarity: "commune",
+            reference_price: 10,
+          },
+        },
+      ], { updatedAt: listing.endAt! });
+
+      settleGuestMarketWithQuotes(client, listing.endAt!);
     });
 
     expect(getGuestBalance()).toBe(590);

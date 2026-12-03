@@ -80,8 +80,61 @@ const baseConfig = defineViteConfig(async (env) => {
   };
 });
 
+
+// ZENKAI - Actualisation automatique en developpement.
+const codespaceHost = process.env["CODESPACE_NAME"]
+  ? `${process.env["CODESPACE_NAME"]}-4180.${process.env["GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN"] || "app.github.dev"}`
+  : undefined;
+
+const zenkaiDevReload: Plugin = {
+  name: "zenkai-dev-auto-reload",
+  apply: "serve",
+
+  configureServer(server) {
+    let timer: ReturnType<typeof setTimeout>;
+
+    server.watcher.on("all", (event, file) => {
+      if (!["add", "change", "unlink"].includes(event)) return;
+
+      const path = file.replace(/\\/g, "/");
+
+      const catalogue =
+        /\/src\/lib\/(duo-cards|cards|cards\.functions|queries)\.ts$/.test(path);
+
+      const artwork =
+        /\/public\/.*\.(webp|png|jpg|jpeg|svg|avif|gif)$/i.test(path);
+
+      if (!catalogue && !artwork) return;
+
+      clearTimeout(timer);
+
+      timer = setTimeout(() => {
+        server.ws.send({
+          type: "full-reload",
+          path: "*",
+        });
+
+        console.log("[ZENKAI] Actualisation automatique");
+      }, 400);
+    });
+  },
+};
+
 export default defineViteConfig(async (env) =>
   mergeConfig(await baseConfig(env), {
+    plugins: [zenkaiDevReload],
+    ...(env.command === "serve" ? {
+      server: {
+        ...(codespaceHost ? {
+          ws: {
+            protocol: "wss" as const,
+            host: codespaceHost,
+            clientPort: 443,
+          },
+        } : {}),
+      },
+    } : {}),
+
     environments: { client: { build: { rolldownOptions: {
       output: { codeSplitting: { groups: [
         { name: "zod", test: /node_modules\/zod\// }

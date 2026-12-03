@@ -11,6 +11,8 @@ import { useFavoriteCards } from "@/lib/favorites";
 
 const SWIPE_DISTANCE = 50;
 const TRANSCENDANCE_REVEAL_MS = 3000;
+const DUO_REVEAL_MS = 3400;
+const DUO_FLIP_MS = 1700;
 
 export function NewCardBadge({ inRow = false }: { inRow?: boolean }) {
   return <span className={cn("rounded-full bg-amber-400 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider text-black shadow-md", !inRow && "absolute right-0 top-0 z-30")}>NOUVEAU</span>;
@@ -37,6 +39,8 @@ export function CardReveal({
   const [flipped, setFlipped] = useState(false);
   const [dragX, setDragX] = useState(0);
   const [revealSequence, setRevealSequence] = useState(false);
+  const [sequenceKind, setSequenceKind] =
+    useState<"transcendance" | "duo">("transcendance");
   const [impactOrigin, setImpactOrigin] = useState<{ x: number; y: number } | null>(null);
   const { favoriteCardIds } = useFavoriteCards();
   const cardScene = useRef<HTMLDivElement | null>(null);
@@ -47,6 +51,7 @@ export function CardReveal({
     if (!revealSequence) return;
     const finish = () => {
       swiped.current = false;
+      if (sequenceKind === "duo") setFlipped(true);
       setRevealSequence(false);
     };
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -55,7 +60,13 @@ export function CardReveal({
       const bounds = cardScene.current?.getBoundingClientRect();
       if (bounds) setImpactOrigin({ x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 });
     };
-    const timer = window.setTimeout(finish, TRANSCENDANCE_REVEAL_MS);
+    const timer = window.setTimeout(
+      finish,
+      sequenceKind === "duo" ? DUO_REVEAL_MS : TRANSCENDANCE_REVEAL_MS
+    );
+    const duoFlipTimer = sequenceKind === "duo"
+      ? window.setTimeout(() => setFlipped(true), DUO_FLIP_MS)
+      : undefined;
     motion.addEventListener("change", onMotionChange);
     window.addEventListener("resize", updateOrigin);
     window.addEventListener("scroll", updateOrigin, true);
@@ -63,11 +74,12 @@ export function CardReveal({
     if (motion.matches) finish();
     return () => {
       window.clearTimeout(timer);
+      if (duoFlipTimer !== undefined) window.clearTimeout(duoFlipTimer);
       motion.removeEventListener("change", onMotionChange);
       window.removeEventListener("resize", updateOrigin);
       window.removeEventListener("scroll", updateOrigin, true);
     };
-  }, [revealSequence]);
+  }, [revealSequence, sequenceKind]);
 
   function getEffectiveRarity(candidate: PulledCard) {
     return displayRarity(candidate.card, awakened[candidate.userCardId] === "transcended" || candidate.transcended, candidate.customTranscendance);
@@ -107,9 +119,19 @@ export function CardReveal({
 
   function flip() {
     if (flipped || revealSequence) return;
-    setFlipped(true);
-    if (isTranscendence && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    if (rarity === "duo" && !reducedMotion) {
+      setSequenceKind("duo");
       setRevealSequence(true);
+    } else {
+      setFlipped(true);
+      if (isTranscendence && !reducedMotion) {
+        setSequenceKind("transcendance");
+        setRevealSequence(true);
+      }
     }
     setDragX(0);
   }
@@ -177,13 +199,81 @@ export function CardReveal({
   }
 
   function fullSkip() {
+    if (revealSequence && sequenceKind === "duo") setFlipped(true);
     setRevealSequence(false);
     onDone();
   }
 
   return (
     <div className="flex w-full flex-col items-center bg-transparent">
-      {revealSequence && createPortal(
+      {revealSequence && sequenceKind === "duo" && createPortal(
+        <div className="duo-cinematic">
+          <div
+            role="status"
+            aria-label="Révélation Duo"
+            className="duo-cinematic-visual"
+          >
+            <div aria-hidden="true">
+              <div className="duo-cinematic-stars" />
+
+              <div className="duo-cinematic-energy duo-cinematic-energy-left" />
+              <div className="duo-cinematic-energy duo-cinematic-energy-right" />
+
+              <div className="duo-cinematic-impact" />
+              <div className="duo-cinematic-wave" />
+              <div className="duo-cinematic-wave duo-cinematic-wave-second" />
+
+              <div className="duo-cinematic-particles">
+                {Array.from({ length: 32 }, (_, i) => {
+                  const angle = i * Math.PI * 2 / 32;
+                  const distance = 100 + (i % 5) * 25;
+                  return (
+                    <span
+                      key={i}
+                      style={{
+                        "--duo-x": `${Math.cos(angle) * distance}px`,
+                        "--duo-y": `${Math.sin(angle) * distance}px`,
+                        "--duo-color": i % 2 ? "#ff36b7" : "#00ddff",
+                      } as CSSProperties}
+                    />
+                  );
+                })}
+              </div>
+
+              <div className="duo-cinematic-card">
+                <div className="duo-cinematic-halo" />
+                <div className="relative z-10">
+                  <AnimeCard
+                    priority
+                    card={card}
+                    flipped={flipped}
+                    transcended={transcended}
+                    customTranscendance={customTranscendance}
+                    backTheme={backTheme}
+                  />
+                </div>
+              </div>
+
+              <div className="duo-cinematic-title">
+                <strong>DUO</strong>
+                <span>LIEN EXCEPTIONNEL</span>
+              </div>
+            </div>
+          </div>
+
+          <Button
+            variant="glass"
+            size="sm"
+            onClick={fullSkip}
+            className="duo-cinematic-skip"
+          >
+            Full Skip
+          </Button>
+        </div>,
+        document.body
+      )}
+
+      {revealSequence && sequenceKind === "transcendance" && createPortal(
         <>
         <div className="transcendence-blackout fixed inset-0 z-[100] grid place-items-center overflow-hidden">
           <div role="status" aria-label="Révélation Transcendance" className="transcendence-blackout-content pointer-events-none relative grid w-full place-items-center">
@@ -304,6 +394,13 @@ export function CardReveal({
           >
             <div className={cn("card-reveal-flip bg-transparent", isTranscendence && !flipped && "transcendence-card-anticipation")}>
               <AnimeCard priority card={card} flipped={flipped} transcended={transcended} customTranscendance={customTranscendance} backTheme={backTheme} />
+              {!isTranscendence && (
+                <div
+                  aria-hidden
+                  className="card-opening-rarity-outline pointer-events-none"
+                  data-card-rarity={rarity}
+                />
+              )}
             </div>
           </Button>
           {flipped && (item.isNew || favoriteCardIds.includes(card.id)) && (
@@ -334,7 +431,9 @@ export function CardReveal({
           </p>
         )}
       </div>
-      <div className="flex flex-wrap justify-center gap-2">
+      <div aria-hidden className="card-reveal-skip-spacer" />
+      {typeof document !== "undefined" && createPortal(
+      <div className="card-reveal-skip-dock">
         {nextRareRarity && (
           <Button variant="ghost" size="sm" onClick={skipToNextRare} disabled={revealSequence} className={cn(
             nextRareRarity === "transcendance"
@@ -349,7 +448,9 @@ export function CardReveal({
           </Button>
         )}
         {!revealSequence && <Button variant="glass" size="sm" onClick={fullSkip}>Full Skip</Button>}
-      </div>
+      </div>,
+      document.body
+      )}
     </div>
   );
 }

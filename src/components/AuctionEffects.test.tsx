@@ -30,6 +30,26 @@ vi.mock("@/lib/queries", () => ({
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), info: vi.fn(), error: vi.fn() } }));
 
+
+function seedOfficialQuote(client: QueryClient, price: number) {
+  client.setQueryData(["zenkai-market-quotes"], [
+    {
+      card_id: "c",
+      form: "base",
+      current_price: price,
+      previous_price: price,
+      unique_owners: 0,
+      circulating_copies: 0,
+      calculated_at: new Date().toISOString(),
+      reference: {
+        name: "Alpha",
+        rarity: "commune",
+        reference_price: 10,
+      },
+    },
+  ]);
+}
+
 beforeEach(() => {
   localStorage.clear();
   vi.clearAllMocks();
@@ -49,7 +69,7 @@ it("règle les enchères sur tout le site et remplit la salle après échéance"
   const auction = getGuestMarket().listings.find((item) => item.kind === "auction")!;
   bidOnGuestListing(auction.id, 100, now);
   addGuestCollectionCards([{ userCardId: "copy", card: cards[0]! }]);
-  listGuestCopy("copy", cards[0]!, "auction", 80, 60, now);
+  listGuestCopy("copy", cards[0]!, "auction", 80, 60, now, null, cards, 80);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   client.setQueryData(["auction-effects-cards"], [...cards, { ...cards[0]!, id: "epic", name: "Gamma", rarity: "epique" }]);
   render(
@@ -59,6 +79,7 @@ it("règle les enchères sur tout le site et remplit la salle après échéance"
   );
   act(() => {
     vi.setSystemTime(now + 3_600_000);
+    seedOfficialQuote(client, 80);
     window.dispatchEvent(new Event("focus"));
   });
   expect(getGuestBalance()).toBe(480);
@@ -95,10 +116,11 @@ it("rattrape l'achat immédiat virtuel d'une enchère longue après une absence"
   const now = Date.now();
   initializeGuestMarket(cards, now);
   addGuestCollectionCards([{ userCardId: "copy", card: cards[0]! }]);
-  listGuestCopy("copy", cards[0]!, "auction", 50, 1440, now, 120);
+  listGuestCopy("copy", cards[0]!, "auction", 50, 1440, now, 120, cards, 120);
   vi.setSystemTime(now + 2 * 24 * 3_600_000);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   client.setQueryData(["auction-effects-cards"], cards);
+  seedOfficialQuote(client, 120);
   render(
     <QueryClientProvider client={client}>
       <AuctionEffects />

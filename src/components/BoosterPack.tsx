@@ -149,7 +149,10 @@ export function BoosterPack({
         {tearing ? (
           <>
             {!showEffects && (
-              <div aria-hidden className="pack-rarity-beam pointer-events-none" />
+              <>
+                <div aria-hidden className="pack-rarity-beam pointer-events-none" />
+                <div aria-hidden className="pack-rarity-mouth pointer-events-none" />
+              </>
             )}
             <div aria-hidden className="pack-first-card absolute left-1/2 top-1/2 mx-auto h-[268px] w-48 -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl bg-transparent">
               <img loading="eager" decoding="sync" fetchPriority="high"
@@ -182,7 +185,7 @@ export function BoosterPack({
               </div>
             </div>
             {showEffects && <div aria-hidden className="pack-seal-light pointer-events-none absolute" />}
-            <div aria-hidden className="pack-foil-debris">
+            <div aria-hidden className="pack-foil-debris" hidden={!showEffects}>
               {Array.from({ length: 22 }, (_, i) => (
                 <span
                   key={i}

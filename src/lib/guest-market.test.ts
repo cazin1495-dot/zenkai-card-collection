@@ -108,13 +108,13 @@ describe("guest market", () => {
   it("escrows and restores the exact copy, or credits a simulated sale once", () => {
     addGuestCollectionCards([{ userCardId: "copy", card: cards[0]! }]);
     const saved = getGuestCollection()[0];
-    const listing = listGuestCopy("copy", cards[0]!, "fixed", 80, 2, now);
+    const listing = listGuestCopy("copy", cards[0]!, "fixed", 80, 2, now, null, cards, 80);
     expect(getGuestCollection()).toEqual([]);
     cancelGuestListing(listing.id, now + 1);
     expect(getGuestCollection()[0]).toEqual(saved);
-    listGuestCopy("copy", cards[0]!, "fixed", 80, 2, now);
-    expect(settleGuestMarket(now + 30_000)).toHaveLength(1);
-    expect(settleGuestMarket(now + 30_000)).toEqual([]);
+    listGuestCopy("copy", cards[0]!, "fixed", 80, 2, now, null, cards, 80);
+    expect(settleGuestMarket(now + 30_000, () => 80)).toHaveLength(1);
+    expect(settleGuestMarket(now + 30_000, () => 80)).toEqual([]);
     expect(getGuestBalance()).toBe(580);
     expect(getGuestCollection()).toEqual([]);
   });
@@ -280,27 +280,92 @@ describe("guest market", () => {
   it("crédite une vente immédiate fictive attractive à 30 secondes et ne la crédite qu'une fois", () => {
     vi.spyOn(Math, "random").mockReturnValue(0.2);
     addGuestCollectionCards([{ userCardId: "copy", card: cards[0]! }]);
-    const item = listGuestCopy("copy", cards[0]!, "auction", 50, 60, now, 120);
+    const item = listGuestCopy("copy", cards[0]!, "auction", 50, 60, now, 120, cards, 120);
     expect(() => buyoutGuestAuction(item.id, now)).toThrow();
-    expect(settleGuestMarket(now + 29_999)).toEqual([]);
-    expect(settleGuestMarket(now + 30_000)).toEqual(["Vente immédiate réalisée : Commune vendue pour 120 Zen !"]);
+    expect(settleGuestMarket(now + 29_999, () => 120)).toEqual([]);
+    expect(settleGuestMarket(now + 30_000, () => 120)).toEqual(["Vente immédiate réalisée : Commune vendue pour 120 Zen !"]);
     expect(getGuestBalance()).toBe(620);
     expect(getGuestCollection()).toHaveLength(0);
-    expect(settleGuestMarket(now + 120_000)).toEqual([]);
+    expect(settleGuestMarket(now + 120_000, () => 120)).toEqual([]);
     expect(getGuestBalance()).toBe(620);
   });
 
   it("laisse les offres non attractives ou ignorées se terminer normalement", () => {
     const random = vi.spyOn(Math, "random").mockReturnValue(0.9);
     addGuestCollectionCards([{ userCardId: "a", card: cards[0]! }, { userCardId: "b", card: cards[0]! }]);
-    const expensive = listGuestCopy("a", cards[0]!, "auction", 50, 60, now, 121);
-    const declined = listGuestCopy("b", cards[0]!, "auction", 50, 60, now, 120);
-    settleGuestMarket(now + 30_000);
+    const expensive = listGuestCopy("a", cards[0]!, "auction", 50, 60, now, 121, cards, 120);
+    const declined = listGuestCopy("b", cards[0]!, "auction", 50, 60, now, 120, cards, 120);
+    settleGuestMarket(now + 30_000, () => 120);
     expect(getGuestMarket().listings.filter((item) => [expensive.id, declined.id].includes(item.id)).map((item) => item.bid)).toEqual([50, 50]);
     expect(getGuestBalance()).toBe(500);
     random.mockReturnValue(0.2);
-    settleGuestMarket(now + 3_600_000);
+    settleGuestMarket(now + 3_600_000, () => 120);
     expect(getGuestBalance()).toBe(600);
+  });
+
+
+  it("bloque un rachat PNJ au-dessus de la cote", () => {
+    addGuestCollectionCards([
+      { userCardId: "copy", card: cards[0]! }
+    ]);
+
+    const original = getGuestCollection()[0];
+
+    const listing = listGuestCopy(
+      "copy", cards[0]!, "fixed",
+      1000, 60, now, null, cards, 80
+    );
+
+    expect(listing.npcAt).toBeNull();
+    settleGuestMarket(now + 60_000);
+    expect(getGuestBalance()).toBe(500);
+
+    cancelGuestListing(listing.id, now + 60_001);
+    expect(getGuestCollection()[0]).toEqual(original);
+  });
+
+  it("bloque un rachat PNJ sans cote officielle", () => {
+    addGuestCollectionCards([
+      { userCardId: "copy", card: cards[0]! }
+    ]);
+
+    const listing = listGuestCopy(
+      "copy", cards[0]!, "fixed",
+      10, 60, now, null, cards, null
+    );
+
+    expect(listing.npcAt).toBeNull();
+    settleGuestMarket(now + 60_000);
+    expect(getGuestBalance()).toBe(500);
+
+    cancelGuestListing(listing.id, now + 60_001);
+    expect(getGuestCollection()).toHaveLength(1);
+  });
+
+  it("interdit un achat immediat superieur a la cote", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.1);
+
+    addGuestCollectionCards([
+      { userCardId: "copy", card: cards[0]! }
+    ]);
+
+    const listing = listGuestCopy(
+      "copy", cards[0]!, "auction",
+      50, 60, now, 121, cards, 120
+    );
+
+    settleGuestMarket(now + 30_000, () => 120);
+    expect(getGuestBalance()).toBe(500);
+
+    expect(getGuestMarket().listings.find(
+      item => item.id === listing.id
+    )?.bid).toBe(50);
+
+    settleGuestMarket(now + 3_600_000, () => 120);
+    expect(getGuestBalance()).toBe(550);
+
+    settleGuestMarket(now + 3_600_001, () => 120);
+    expect(getGuestBalance()).toBe(550);
   });
 
   it("maintient six enchères variées, avec échéance et stockage dédié", () => {
@@ -382,27 +447,27 @@ describe("guest market", () => {
 
   it("settles a player's auction and survives failed storage writes without losing a copy", () => {
     addGuestCollectionCards([{ userCardId: "copy", card: cards[0]! }]);
-    const listing = listGuestCopy("copy", cards[0]!, "auction", 60, 60, now);
+    const listing = listGuestCopy("copy", cards[0]!, "auction", 60, 60, now, null, cards, 60);
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("storage full");
     });
-    expect(() => settleGuestMarket(listing.endAt!)).toThrow("storage full");
+    expect(() => settleGuestMarket(listing.endAt!, () => 60)).toThrow("storage full");
     expect(getGuestMarket().listings.some((item) => item.id === listing.id)).toBe(true);
     expect(getGuestBalance()).toBe(500);
     vi.restoreAllMocks();
-    settleGuestMarket(listing.endAt!);
+    settleGuestMarket(listing.endAt!, () => 60);
     expect(getGuestBalance()).toBe(560);
     expect(getGuestCollection()).toEqual([]);
   });
 
   it("refuse l'annulation après l'offre d'un rival et crédite une vente d'une heure une seule fois", () => {
     addGuestCollectionCards([{ userCardId: "copy", card: cards[0]! }]);
-    const listing = listGuestCopy("copy", cards[0]!, "auction", 60, 60, now);
-    settleGuestMarket(now + 30_000);
+    const listing = listGuestCopy("copy", cards[0]!, "auction", 60, 60, now, null, cards, 60);
+    settleGuestMarket(now + 30_000, () => 60);
     expect(() => cancelGuestListing(listing.id, now + 30_001)).toThrow();
     expect(getGuestBalance()).toBe(500);
-    settleGuestMarket(listing.endAt!);
-    settleGuestMarket(listing.endAt!);
+    settleGuestMarket(listing.endAt!, () => 60);
+    settleGuestMarket(listing.endAt!, () => 60);
     expect(getGuestBalance()).toBe(560);
     expect(getGuestCollection()).toEqual([]);
   });
@@ -443,7 +508,7 @@ describe("guest market", () => {
 
     expect(() =>
       listGuestCopy("awake", nami, "fixed", 90, 2, now)
-    ).toThrow(/Transcendance/);
+    ).toThrow(/Prix de reference premium indisponible/);
 
     const listings = getGuestMarket().listings;
 
@@ -489,7 +554,7 @@ describe("guest market", () => {
 
     expect(() =>
       listGuestCopy("awake", card, "fixed", 90, 2, now)
-    ).toThrow(/Transcendance/);
+    ).toThrow(/Prix de reference premium indisponible/);
 
     CUSTOM_RARITY["test"] = "mythique";
 
@@ -518,7 +583,7 @@ describe("guest market", () => {
 
     expect(() =>
       listGuestCopy("awake", card, "fixed", 90, 2, now)
-    ).toThrow(/Transcendance/);
+    ).toThrow(/Prix de reference premium indisponible/);
 
     applyRemoteRarityOverrides({ "test-id": "mythique" });
 

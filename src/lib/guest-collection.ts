@@ -1,3 +1,5 @@
+import { MAX_LEVEL } from "./economy";
+import type { RewardBooster } from "./level-rewards";
 import { canUseSubscriptionAvatar } from "./subscription-avatars";
 import { FREE_STOCK_CAP, isSubscriptionStockCap, getSubscriptionStockCap } from "./subscription-tiers";
 import { SUBSCRIPTION_TIERS, resolveSubscriptionTier, resolveWelcomeZen, type SubscriptionTier } from "./subscription-tiers";
@@ -45,7 +47,15 @@ export type GuestBoosterStock = {
   updatedAt: number;
 };
 
+export type GuestLevelRewards = {
+  lastRewardedLevel: number;
+  boosters: Partial<Record<RewardBooster, number>>;
+  cosmetics: string[];
+  showcaseSlots: number;
+};
+
 export type GuestState = {
+  levelRewards?: GuestLevelRewards;
   rows: GuestOwnedRow[];
   zen: number;
   xp: number;
@@ -58,6 +68,37 @@ export type GuestState = {
   pityByAccount?: Record<string, number>;
 };
 const DEFAULT_PLUS: GuestPlus = { active: false, avatar: null, welcomeClaimed: false };
+
+function isGuestLevelRewards(value: unknown): value is GuestLevelRewards {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+
+  const data = value as GuestLevelRewards;
+
+  const validBoosters = [
+    "classique", "rare", "epique", "legendaire",
+    "sceau_mythique", "divin_1", "divin_2",
+    "divin_3", "divin_ultime",
+  ];
+
+  return (
+    Number.isSafeInteger(data.lastRewardedLevel) &&
+    data.lastRewardedLevel >= 1 &&
+    data.lastRewardedLevel <= MAX_LEVEL &&
+    !!data.boosters &&
+    typeof data.boosters === "object" &&
+    !Array.isArray(data.boosters) &&
+    Object.entries(data.boosters).every(([key, count]) =>
+      validBoosters.includes(key) &&
+      Number.isSafeInteger(count) &&
+      count >= 0
+    ) &&
+    Array.isArray(data.cosmetics) &&
+    data.cosmetics.every((id) => typeof id === "string" && id.length > 0) &&
+    Number.isSafeInteger(data.showcaseSlots) &&
+    data.showcaseSlots >= 0 &&
+    data.showcaseSlots <= 4
+  );
+}
 
 function isValidPity(value: unknown): value is number {
   return (
@@ -163,6 +204,12 @@ function readState(): GuestState {
     throw new Error("Compteurs Mythiques locaux invalides.");
   }
 
+  const levelRewards = candidate["levelRewards"];
+
+  if (levelRewards !== undefined && !isGuestLevelRewards(levelRewards)) {
+    throw new Error("Recompenses de niveau invalides.");
+  }
+
   const boosterStock = candidate["boosterStock"];
 
   if (boosterStock !== undefined && !isBoosterStock(boosterStock)) {
@@ -196,6 +243,7 @@ function readState(): GuestState {
     zen,
     xp,
     market: candidate["market"],
+    ...(levelRewards !== undefined ? { levelRewards: levelRewards as GuestLevelRewards } : {}),
     quests: candidate["quests"],
     secrets: candidate["secrets"],
     ...(pityByAccount !== undefined ? { pityByAccount: pityByAccount as Record<string, number> } : {}),
@@ -468,6 +516,7 @@ export function addGuestCollectionCards(
     pityUpdate?: { account: string; counter: number },
   openedBoosters = 0,
     stockCapacity?: number,
+  rewardBooster?: RewardBooster,
 ) {
    if (!Number.isSafeInteger(zenCost) || zenCost < 0) {
     throw new Error("Coût Zen invalide.");
@@ -485,6 +534,32 @@ export function addGuestCollectionCards(
 
 
   updateGuestState((state) => {
+    let levelRewards = state.levelRewards;
+
+    if (rewardBooster !== undefined) {
+      if (zenCost !== 0 || boosterCost !== 0) {
+        throw new Error("Un booster de recompense ne doit avoir aucun autre cout.");
+      }
+
+      if (!Number.isSafeInteger(openedBoosters) || openedBoosters < 1) {
+        throw new Error("Nombre de boosters de recompense invalide.");
+      }
+
+      const available = levelRewards?.boosters[rewardBooster] ?? 0;
+
+      if (!levelRewards || available < openedBoosters) {
+        throw new Error("Stock de boosters de recompense insuffisant.");
+      }
+
+      levelRewards = {
+        ...levelRewards,
+        boosters: {
+          ...levelRewards.boosters,
+          [rewardBooster]: available - openedBoosters,
+        },
+      };
+    }
+
        if (state.zen < zenCost) {
       throw new Error("Solde Zen insuffisant.");
     }
@@ -543,6 +618,8 @@ export function addGuestCollectionCards(
       rows: [...state.rows, ...added],
       zen: state.zen - zenCost,
       boosterStock: nextStock,
+      ...(levelRewards !== undefined ? { levelRewards } : {}),
+
       ...(pityUpdate ? {
         pityByAccount: {
           ...state.pityByAccount,

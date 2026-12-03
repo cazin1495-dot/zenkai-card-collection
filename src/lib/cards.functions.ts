@@ -88,7 +88,7 @@ export const getCards = createServerFn({ method: "GET" }).handler(async (): Prom
   if (error) throw new Error(error.message);
 
   const baseCards = (data ?? [])
-    .filter(card => !isTranscendanceCatalogCard(card))
+    .filter(card => !isTranscendanceCatalogCard(card) && card.id !== "al-7407")
     .map(card => ({
       ...card,
       voiceAudioUrl: card.voice_audio_url,

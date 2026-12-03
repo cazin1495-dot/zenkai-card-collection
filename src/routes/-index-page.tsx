@@ -1,3 +1,8 @@
+import { RewardBoosters } from "@/components/RewardBoosters";
+import type { DivineBooster } from "@/lib/divine-boosters";
+import type { RewardBooster } from "@/lib/level-rewards";
+import { isTranscendenceCatalogCard as heroIsTranscendence } from "@/lib/cards";
+import { previewPopularity, hasReferencePopularity, heroCategoryRank } from "@/lib/featured-popularity";
 import { DuoFrame } from "@/components/DuoFrame";
 import { preloadImages } from "@/lib/preload-images";
 import { resolveCardIllustration } from "@/components/AnimeCard";
@@ -44,12 +49,12 @@ import {
   rarityRank,
   PITY_LIMIT,
   ZENKAI_BOOSTER_COST,
-  isZenPack,
   type Card,
   type PackId,
   type PulledCard,
   type Rarity,
 } from "@/lib/cards";
+import { inPack as heroCardInPack } from "@/lib/cards";
 import { cn } from "@/lib/utils";
 import { bestOpeningRarity } from "@/lib/pack-opening";
 
@@ -187,12 +192,34 @@ export function BoostersPage() {
     phase === "tearing" ||
     phase === "reveal" ||
     returningToBoosters;
-  const featuredMythics = useMemo(() => {
-    const all = cards.map((c) => normalizeCatalogCard(c, rarityOverrides)).sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0) || a.id.localeCompare(b.id));
-    const norm = heroPack.trim().toLowerCase().replace(/[\s_-]+/g, "");
-    const matchesPack = (c: Card) => ["shonen", "shonenmix", "all", "allstar", "zenkai"].includes(norm) ? true : (norm === "antagoniste" || norm === "protagoniste") ? c.role === norm : c.category === norm;
-    const packMythics = all.filter((c) => c.rarity === "mythique" && Boolean(c.image_url) && matchesPack(c));
-    return (packMythics.length >= 3 ? packMythics : all.filter((c) => c.rarity === "mythique" && c.image_url)).slice(0, 3);
+  const featuredPopularCards = useMemo(() => {
+    return cards
+      .map((c) => normalizeCatalogCard(c, rarityOverrides))
+      .filter((c) => {
+        if (!c.image_url?.trim()) return false;
+        if (heroIsTranscendence(c) || c.transcendance_series_number) return false;
+        if (
+          (heroPack === "shonen" || heroPack === "zenkai")
+          && c.rarity !== "mythique"
+        ) return false;
+        if (heroPack === "duo") return c.rarity === "duo";
+        if (c.rarity === "duo") return false;
+        if (heroPack === "zenkai" || heroPack === "shonen") return true;
+        if (heroPack === "antagoniste" || heroPack === "protagoniste") {
+          return heroCardInPack(c, heroPack);
+        }
+        const category = (c.category ?? "")
+          .trim().toLowerCase().replace(/[\s_-]+/g, "");
+        return category === heroPack;
+      })
+      .sort((a, b) =>
+        heroCategoryRank(a, heroPack) - heroCategoryRank(b, heroPack)
+        || Number(hasReferencePopularity(b))
+        - Number(hasReferencePopularity(a))
+        || previewPopularity(b) - previewPopularity(a)
+        || a.id.localeCompare(b.id)
+      )
+      .slice(0, 3);
   }, [cards, heroPack, rarityOverrides]);
   const dailyLogin = useMemo(() => { try { return getDailyLogin(); } catch { return { day: 1 }; } }, []);
   const readyQuests = useMemo(() => { try { return availableQuestCount(getQuestState(userId ?? null)); } catch { return 0; } }, [userId, opened]);
@@ -362,8 +389,37 @@ export function BoostersPage() {
     };
   }, [userId, guest]);
 
+  // ZENKAI - Restauration du defilement
+  const boosterSelectionScroll = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (phase !== "idle" || returningToBoosters) return;
+
+    const saved = boosterSelectionScroll.current;
+    if (saved === null) return;
+
+    let secondFrame = 0;
+
+    const firstFrame = window.requestAnimationFrame(() => {
+      secondFrame = window.requestAnimationFrame(() => {
+        window.scrollTo({
+          top: saved,
+          behavior: "instant",
+        });
+        boosterSelectionScroll.current = null;
+      });
+    });
+
+    return () => {
+      window.cancelAnimationFrame(firstFrame);
+      window.cancelAnimationFrame(secondFrame);
+    };
+  }, [phase, returningToBoosters]);
+
   async function open(count: number, category: string = pack) {
     if (busy) return;
+
+    const selectionScrollY = window.scrollY;
         let currentPity: number;
 
     try {
@@ -393,18 +449,40 @@ export function BoostersPage() {
       return;
     }
 
-    if (category === "duo") {
-      toast.info("Le Pack Duo sera bientôt disponible.");
+    const rewardType = category.startsWith("local-reward:")
+      ? category.slice("local-reward:".length)
+      : undefined;
+
+    const supportedRewards = [
+      "classique", "divin_1", "divin_2",
+      "divin_3", "divin_ultime",
+    ];
+
+    if (rewardType && !supportedRewards.includes(rewardType)) {
+      toast.error("Ce booster de recompense n'est pas encore disponible.");
       return;
     }
-    const isZenkaiPack = category === "zenkai";
-    const zenkaiCost = count * ZENKAI_BOOSTER_COST;
-    if (isZenkaiPack) {
-      if (getGuestState().zen < zenkaiCost) {
-        toast.error(`Il te faut ${zenkaiCost.toLocaleString("fr-FR")} Zen pour ouvrir x${count} Booster Zenkai.`);
+
+    const rewardBooster = rewardType as RewardBooster | undefined;
+
+    if (rewardBooster) {
+      const available = getGuestState().levelRewards?.boosters[rewardBooster] ?? 0;
+
+      if (available < count) {
+        toast.error("Stock de boosters de recompense insuffisant.");
         return;
       }
-    } else if (betaBoosters < count) {
+    }
+
+    const unitPrice = rewardBooster ? 0 : boosterZenPrice(category);
+    const isPaidPack = unitPrice > 0;
+    const zenCost = count * unitPrice;
+    if (isPaidPack) {
+      if (getGuestState().zen < zenCost) {
+        toast.error(`Il te faut ${zenCost.toLocaleString("fr-FR")} Zen pour ouvrir x${count} Booster ${category === "duo" ? "Duo" : "Zenkai"}.`);
+        return;
+      }
+    } else if (!rewardBooster && betaBoosters < count) {
       toast.error(`Stock insuffisant (${betaBoosters} / ${MAX_BETA_BOOSTERS} boosters). Attends le timer !`);
       return;
     }
@@ -412,7 +490,7 @@ export function BoostersPage() {
       navigate({ to: "/auth" });
       return;
     }
-    const localPack = PACKS.find((item) => item.id === category);
+    const localPack = PACKS.find((item) => item.id === (rewardBooster ? "shonen" : category));
     if (!localPack) {
       toast.error("Ce type de booster n’est pas disponible.");
       return;
@@ -422,9 +500,14 @@ let rawDraw: PulledCard[];
     let ownedIdsBeforeOpen: string[];
     try {
       ownedIdsBeforeOpen = getGuestCollection().map((row) => row.card_id);
-      rawDraw = createLocalGuestDraw(
-  cards, localPack.id, count, undefined, currentPity
-);
+      rawDraw = rewardBooster?.startsWith("divin_")
+        ? createLocalGuestDraw(
+            cards, localPack.id, count, undefined,
+            currentPity, rewardBooster as DivineBooster
+          )
+        : createLocalGuestDraw(
+            cards, localPack.id, count, undefined, currentPity
+          );
 
 localDraw = sortBoosterCardsByRarity(
   markNewBoosterCards([...rawDraw], ownedIdsBeforeOpen)
@@ -456,14 +539,15 @@ localDraw = sortBoosterCardsByRarity(
     try {
            addGuestCollectionCards(
         localDraw,
-        isZenkaiPack ? zenkaiCost : 0,
-        isZenkaiPack ? 0 : count,
+        isPaidPack ? zenCost : 0,
+        isPaidPack || rewardBooster ? 0 : count,
         {
           account: userId || "guest",
           counter: nextPity,
         },
         count,
-        getSubscriptionStockCap(getSubscriptionTier(getPlus(userId ?? null, guest)))
+        getSubscriptionStockCap(getSubscriptionTier(getPlus(userId ?? null, guest))),
+        rewardBooster
       );
     } catch (error) {
       toast.error(error instanceof Error
@@ -477,6 +561,7 @@ localDraw = sortBoosterCardsByRarity(
 
 
 
+    boosterSelectionScroll.current = selectionScrollY;
     tearRequested.current = false;
     setPhase("opening");
 
@@ -542,7 +627,7 @@ localDraw = sortBoosterCardsByRarity(
   function selectFilter(filter: PackFilter) {
     setPackFilter(filter);
     if (filter === "zen") setPack("zenkai");
-    if (filter === "free" && isZenPack(pack)) setPack("shonen");
+    if (filter === "free" && boosterZenPrice(pack)) setPack("shonen");
   }
 
   return (
@@ -555,7 +640,7 @@ localDraw = sortBoosterCardsByRarity(
         <div className="grid items-center gap-8 max-sm:gap-3 lg:grid-cols-[1.15fr_0.85fr]">
           <div>
             <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-amber-300">
-              {isZenPack(heroPack) ? "Booster Premium • Zen" : "Catégorie de pack • Gratuit"}
+              {boosterZenPrice(heroPack) ? "Booster Premium • Zen" : "Catégorie de pack • Gratuit"}
             </p>
             <h1 className="mt-2 max-sm:mt-1 font-display text-3xl max-sm:text-2xl font-black tracking-tight sm:text-5xl lg:text-6xl">
               {heroPackInfo.label}
@@ -564,8 +649,8 @@ localDraw = sortBoosterCardsByRarity(
              {heroPackInfo.hint} — 5 cartes par ouverture, Épique garantie
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-3 max-sm:mt-3 max-sm:grid max-sm:grid-cols-2 max-sm:gap-2">
-              <Button variant="hero" size="lg" className="w-full rounded-full px-7 font-bold shadow-lg max-sm:h-auto max-sm:min-h-11 max-sm:whitespace-normal max-sm:px-2 max-sm:text-xs sm:w-auto" onClick={() => { setPack(heroPack); void open(1, heroPack); }} disabled={phase !== "idle" || heroPack === "duo" || (!isZenPack(heroPack) && betaBoosters <= 0)}>
-                {heroPack === "duo" ? "Bientôt disponible" : heroPack === "zenkai" ? `Ouvrir le pack (${ZENKAI_BOOSTER_COST} Zen)` : betaBoosters > 0 ? "Ouvrir le pack" : "Stock vide"}
+              <Button variant="hero" size="lg" className="w-full rounded-full px-7 font-bold shadow-lg max-sm:h-auto max-sm:min-h-11 max-sm:whitespace-normal max-sm:px-2 max-sm:text-xs sm:w-auto" onClick={() => { setPack(heroPack); void open(1, heroPack); }} disabled={phase !== "idle" || (!boosterZenPrice(heroPack) && betaBoosters <= 0)}>
+                {boosterZenPrice(heroPack) > 0 ? `Ouvrir le pack (${boosterZenPrice(heroPack)} Zen)` : betaBoosters > 0 ? "Ouvrir le pack" : "Stock vide"}
               </Button>
               <Button variant="glass" size="lg" className="w-full rounded-full px-6 max-sm:h-auto max-sm:min-h-11 max-sm:px-2 max-sm:text-xs sm:w-auto" onClick={() => { setPack(heroPack); setIsPackPreviewOpen(true); }}>
                 Voir le booster
@@ -588,7 +673,7 @@ localDraw = sortBoosterCardsByRarity(
           </div>
           <div className="flex items-center justify-center py-2 max-sm:py-0">
             <div className="relative flex h-44 w-64 max-sm:h-32 max-sm:w-56 items-center justify-center sm:h-56 sm:w-80">
-              {featuredMythics.map((card, idx) => (
+              {featuredPopularCards.map((card, idx) => (
                 <button
                   key={card.id}
                   type="button"
@@ -658,13 +743,19 @@ localDraw = sortBoosterCardsByRarity(
                     packFilter === "zen" && "max-sm:grid-cols-2",
                   )}
                 >
-                  {PACKS.filter((p) => packFilter === "all" || (packFilter === "zen" ? isZenPack(p.id) : !isZenPack(p.id))).map((p) => (
+                  {PACKS.filter((p) => packFilter === "all" || (packFilter === "zen" ? boosterZenPrice(p.id) : !boosterZenPrice(p.id))).map((p) => (
                     <PackOption key={p.id} info={p} selected={pack === p.id} onSelect={() => {
                       setPack(p.id);
                       setIsPackChoiceOpen(true);
                     }} />
                   ))}
                 </div>
+                <RewardBoosters
+                  disabled={!ready || busy}
+                  onOpen={(booster) => {
+                    void open(1, `local-reward:${booster}`);
+                  }}
+                />
               </section>
               <aside aria-label="Détails du booster" className="h-fit min-w-0 rounded-2xl border border-amber-400/15 bg-surface p-4 shadow-xl lg:sticky lg:top-24">
                 <div className="flex items-center gap-3">
@@ -673,31 +764,28 @@ localDraw = sortBoosterCardsByRarity(
                   </div>
                   <div className="min-w-0"><h2 className="font-bold">{packInfo.label}</h2><p className="mt-1 text-xs text-muted-foreground">{packInfo.hint}</p></div>
                 </div>
-                {pack === "duo" ? (
-                  <div className="mt-5 space-y-4 rounded-xl border border-cyan-400/30 bg-cyan-400/5 p-4 text-center">
-                    <img
-                      src="/carte%20duo.webp"
-                      alt="Dos exclusif des cartes Duo"
-                      className="mx-auto w-28 rounded-xl shadow-lg shadow-cyan-400/20"
-                    />
-                    <p className="font-bold text-cyan-300">Bientôt disponible</p>
-                    <p className="text-xs text-muted-foreground">
-                      Découvre prochainement les duos emblématiques de Zenkai.
-                    </p>
-
-                    <div className="[&>button]:w-full">
-                      <BoosterPreviewDialog cards={cards} pack={pack} packLabel={packInfo.label} open={isPackPreviewOpen} onOpenChange={setIsPackPreviewOpen} ownedCardIds={ownedCardIds} ownershipError={guestCollection.isError} onRetryOwnership={() => { void guestCollection.refetch(); }} />
-                    </div>
-                    <Button disabled className="w-full">
-                      Disponible prochainement
-                    </Button>
-                  </div>
-                ) : (
-                <>
                 <div className="mt-4 grid grid-cols-2 gap-2">
                   <div className="rounded-xl border border-white/5 bg-black/20 p-3"><strong>{CARDS_PER_BOOSTER}</strong><p className="text-[10px] text-muted-foreground">cartes par booster</p></div>
-                  <div className="rounded-xl border border-white/5 bg-black/20 p-3"><strong>{pack === "zenkai" ? "Taux ×2" : "Taux standard"}</strong><p className="text-[10px] text-muted-foreground">{pack === "zenkai" ? "Chances doublées" : "par carte"}</p></div>
-                  <div className="rounded-xl border border-white/5 bg-black/20 p-3">
+                  <div className="rounded-xl border border-white/5 bg-black/20 p-3"><strong>{boosterZenPrice(pack) ? "Taux boostés" : "Taux standard"}</strong><p className="text-[10px] text-muted-foreground">{"par carte"}</p></div>
+
+{boosterZenPrice(pack) ? (
+  <>
+    <div className="rounded-xl border border-white/5 bg-black/20 p-3">
+      <strong>{String(effectiveDropRate(pack === "duo" ? "duo" : "transcendance", pack)).replace(".", ",")} %</strong>
+      <p className="text-[10px] text-muted-foreground">
+        chance {pack === "duo" ? "Duo" : "Transcendance"} par carte
+      </p>
+    </div>
+    <div className="rounded-xl border border-white/5 bg-black/20 p-3">
+      <strong>{boosterZenPrice(pack).toLocaleString("fr-FR")} Zen</strong>
+      <p className="text-[10px] text-muted-foreground">
+        prix par booster
+      </p>
+    </div>
+  </>
+) : (
+  <>
+<div className="rounded-xl border border-white/5 bg-black/20 p-3">
 
                     <strong>
   {Math.max(0, PITY_LIMIT - (pityCount ?? 0))} boosters
@@ -724,89 +812,66 @@ localDraw = sortBoosterCardsByRarity(
                     <p className="text-[10px] text-muted-foreground">boosters en stock</p>
                     {betaBoosters < MAX_BETA_BOOSTERS && <p className="mt-1 text-[10px] text-muted-foreground">+1 dans {formatCountdown(nextBoosterSec * 1000)}</p>}
                   </div>
-                </div>
+  </>
+)}
+</div>
                 <div className="mt-4 [&>button]:w-full">
                   <BoosterPreviewDialog cards={cards} pack={pack} packLabel={packInfo.label} open={isPackPreviewOpen} onOpenChange={setIsPackPreviewOpen} ownedCardIds={ownedCardIds} ownershipError={guestCollection.isError} onRetryOwnership={() => { void guestCollection.refetch(); }} />
                 </div>
-                <div className="mt-5">
-                  <h3 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Chance par booster <span className="font-normal normal-case tracking-normal">· par carte</span></h3>
-                  <ul className="mt-3 space-y-2">
-                    {(["commune", "non_commune", "rare", "epique", "legendaire", "mythique", "transcendance"] as const).map((rarity) => {
-                      const rate = effectiveDropRate(rarity, pack);
-                      return <li key={rarity} className="grid grid-cols-[minmax(0,1fr)_minmax(40px,1fr)_auto] items-center gap-2 text-[10px]">
-                        <span className="truncate text-muted-foreground">{RARITY[rarity].label}</span>
-                        <span aria-hidden className="h-1 overflow-hidden rounded-full bg-white/10"><span className={cn("block h-full min-w-px rounded-full", RARITY[rarity].bg)} style={{ width: `${rate}%` }} /></span>
-                        <span className="tabular-nums">{String(rate).replace(".", ",")} %</span>
-                      </li>;
-                    })}
-                  </ul>
-                </div>
+                <BoosterDropRates pack={pack} />
                 <div role="radiogroup" aria-label="Quantité de boosters" className="mt-4 flex gap-2">
                   {OPEN_COUNTS.map((n) => (
                     <Button key={n} role="radio" aria-checked={quantity === n} variant={quantity === n ? "hero" : "glass"} className="min-w-0 flex-1 px-1" onClick={() => setQuantity(n)}>{n}x</Button>
                   ))}
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-2 sm:hidden">
-                  {[1, 10].map((count) => <Button key={count} size="lg" className="h-auto min-h-11 whitespace-normal px-2" disabled={!ready || busy} onClick={() => open(count)}>{pack === "zenkai" ? `Acheter x${count}` : `Ouvrir x${count}`}</Button>)}
+                  {[1, 10].map((count) => <Button key={count} size="lg" className="h-auto min-h-11 whitespace-normal px-2" disabled={!ready || busy} onClick={() => open(count)}>{boosterZenPrice(pack) ? `Acheter x${count}` : `Ouvrir x${count}`}</Button>)}
                 </div>
                 <Button size="lg" className={cn("mt-3 h-auto min-h-11 w-full whitespace-normal rounded-full bg-amber-400 px-3 text-center font-bold text-black hover:bg-amber-300 sm:flex", quantity === 5 ? "flex" : "hidden")} disabled={!ready || busy} onClick={() => open(quantity)}>
-                  {pack === "zenkai" ? `Acheter et ouvrir · ${(quantity * ZENKAI_BOOSTER_COST).toLocaleString("fr-FR")} Zen` : `Ouvrir · Gratuit${profile.data ? ` (${betaBoosters} restants)` : ""}`}
+                  {boosterZenPrice(pack) ? `Acheter et ouvrir · ${(quantity * boosterZenPrice(pack)).toLocaleString("fr-FR")} Zen` : `Ouvrir · Gratuit${profile.data ? ` (${betaBoosters} restants)` : ""}`}
                 </Button>
-                {profile.data && <p className="mt-2 text-center text-xs text-muted-foreground"><Clock className="mr-1 inline size-3" />{betaBoosters >= MAX_BETA_BOOSTERS ? "Stock plein" : `Prochain gratuit dans ${formatCountdown(nextBoosterSec * 1000)}`} · {game.data?.bonus_boosters ?? 0} bonus</p>}
-                {game.data && Object.entries(game.data.reward_packs).filter(([, count]) => count > 0).map(([key, count]) => <Button key={key} variant="transcend" className="mt-2 w-full" disabled={busy} onClick={() => open(1, `reward:${key}`)}><Package /> {REWARD_LABELS[key]} ×{count}</Button>)}
+                {!boosterZenPrice(pack) && profile.data && <p className="mt-2 text-center text-xs text-muted-foreground"><Clock className="mr-1 inline size-3" />{betaBoosters >= MAX_BETA_BOOSTERS ? "Stock plein" : `Prochain gratuit dans ${formatCountdown(nextBoosterSec * 1000)}`} · {game.data?.bonus_boosters ?? 0} bonus</p>}
+                {!boosterZenPrice(pack) && game.data && Object.entries(game.data.reward_packs).filter(([, count]) => count > 0).map(([key, count]) => <Button key={key} variant="transcend" className="mt-2 w-full" disabled={busy} onClick={() => open(1, `reward:${key}`)}><Package /> {REWARD_LABELS[key]} ×{count}</Button>)}
                 {pack === "zenkai" && <p className="mt-2 text-xs text-muted-foreground">Achat indisponible : les règles Zen doivent être ajoutées au serveur.</p>}
                 {guest && <p className="mt-2 text-xs text-muted-foreground">Mode invité : tirages simulés, cartes sauvegardées dans la collection locale.</p>}
-              </>
-                )}
               </aside>
               <Dialog open={isPackChoiceOpen} onOpenChange={setIsPackChoiceOpen}>
                 <DialogContent className="z-[999] border-amber-400/30 bg-slate-950">
                   <DialogHeader className="pr-8">
                     <DialogTitle>Ouvrir {packInfo.label}</DialogTitle>
                     <DialogDescription>
-                      {pack === "duo" ? "Un booster exclusif disponible prochainement contre des Zen." : !ready ? "Chargement de la session…" : pack === "zenkai" ? "Taux doublés sur tout le catalogue · Paiement en Zen." : "Tirages locaux sauvegardés dans cette collection."}
+                      {pack === "duo" ? "Booster exclusif Duo · Paiement en Zen." : !ready ? "Chargement de la session…" : pack === "zenkai" ? "Taux doublés sur tout le catalogue · Paiement en Zen." : "Tirages locaux sauvegardés dans cette collection."}
                     </DialogDescription>
                   </DialogHeader>
-                  {pack === "duo" ? (
-                    <div className="space-y-4 text-center">
-                      <img
-                        src="/pack%20duo.webp"
-                        alt="Pack Duo"
-                        className="mx-auto w-40 rounded-xl"
-                      />
-
-
-                      <Button
-                        type="button"
-                        variant="glass"
-                        className="w-full"
-                        onClick={() => {
-                          setIsPackChoiceOpen(false);
-                          setIsPackPreviewOpen(true);
-                        }}
-                      >
-                        Voir les cartes du pack
-                      </Button>
-                      <Button disabled className="w-full">
-                        Bientôt disponible
-                      </Button>
-                    </div>
-                  ) : (
                   <div className="grid gap-3">
                     {[1, 5, 10].map((count) => (
-                      <Button key={count} variant="hero" className="min-h-12" disabled={!ready || busy} onClick={() => {
-                        setIsPackChoiceOpen(false);
-                        void open(count);
-                      }}>
-                        Ouvrir x{count} · {pack === "zenkai" ? `${(count * ZENKAI_BOOSTER_COST).toLocaleString("fr-FR")} Zen` : "Gratuit"}
+                      <Button
+                        key={count}
+                        variant="hero"
+                        className="min-h-12"
+                        disabled={!ready || busy}
+                        onClick={() => {
+                          setIsPackChoiceOpen(false);
+                          void open(count);
+                        }}
+                      >
+                        Ouvrir x{count} · {boosterZenPrice(pack) > 0
+                          ? `${(count * boosterZenPrice(pack)).toLocaleString("fr-FR")} Zen`
+                          : "Gratuit"}
                       </Button>
                     ))}
-                    <Button type="button" variant="link" className="min-h-11" onClick={() => {
-                      setIsPackChoiceOpen(false);
-                      setIsPackPreviewOpen(true);
-                    }}>Voir les cartes du pack</Button>
+                    <Button
+                      type="button"
+                      variant="link"
+                      className="min-h-11"
+                      onClick={() => {
+                        setIsPackChoiceOpen(false);
+                        setIsPackPreviewOpen(true);
+                      }}
+                    >
+                      Voir les cartes du pack
+                    </Button>
                   </div>
-                )}
                 </DialogContent>
               </Dialog>
             </div>
@@ -839,7 +904,7 @@ localDraw = sortBoosterCardsByRarity(
           <div className="flex flex-col items-center gap-3">
               <BoosterPack
                 showEffects={false}
-                cleanPack={!isZenPack(pack)}
+                cleanPack={true}
                 ultimate={celestialOpening}
                 state={phase === "tearing" ? "tearing" : "opening"}
                 accent={packInfo.accent}
@@ -859,7 +924,7 @@ localDraw = sortBoosterCardsByRarity(
 }
 
 function PackOption({ info, selected, onSelect }: { info: (typeof PACKS)[number]; selected: boolean; onSelect: () => void }) {
-  const exclusive = isZenPack(info.id);
+  const exclusive = boosterZenPrice(info.id);
   return (
     <button type="button" role="radio" aria-label={info.label} aria-checked={selected} onClick={onSelect}
       className="group min-w-0 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
@@ -872,9 +937,19 @@ function PackOption({ info, selected, onSelect }: { info: (typeof PACKS)[number]
         />
         <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-2 pb-3 pt-8 text-sm font-bold text-white">{info.label}</span>
       </div>
-      <span className={cn("mt-3 block text-xs font-semibold", exclusive ? "text-amber-400" : "text-muted-foreground")}>{info.id === "duo" ? "Bientôt disponible" : exclusive ? "500 Zen" : "Gratuit"}</span>
+      <span className={cn("mt-3 block text-xs font-semibold", exclusive ? "text-amber-400" : "text-muted-foreground")}>{exclusive ? `${boosterZenPrice(info.id)} Zen` : "Gratuit"}</span>
     </button>
   );
+}
+
+const DUO_BOOSTER_COST = 250;
+
+function boosterZenPrice(pack: string): number {
+  return pack === "duo"
+    ? DUO_BOOSTER_COST
+    : pack === "zenkai"
+      ? ZENKAI_BOOSTER_COST
+      : 0;
 }
 
 function Summary({
@@ -928,6 +1003,30 @@ function SummaryCard({ item, delay, state, onAwaken }: { item: PulledCard; delay
     <div className="relative flex animate-card-in flex-col items-center gap-2" style={{ animationDelay: `${delay}ms` }}>
       <InspectableCard card={card} transcended={state === "transcended" || item.transcended === true} customTranscendance={item.customTranscendance === true} />
       {item.isNew && <NewCardBadge />}
+    </div>
+  );
+}
+
+
+/** Affichage commun des probabilites par carte. */
+function BoosterDropRates({
+  pack,
+}: {
+  pack: Parameters<typeof effectiveDropRate>[1];
+}) {
+  return (
+    <div className="mt-5 text-left">
+      <h3 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Chance par booster <span className="font-normal normal-case tracking-normal">· par carte</span></h3>
+      <ul className="mt-3 space-y-2">
+        {(["commune", "non_commune", "rare", "epique", "legendaire", "mythique", pack === "duo" ? "duo" : "transcendance"] as const).map((rarity) => {
+          const rate = effectiveDropRate(rarity, pack);
+          return <li key={rarity} className="grid grid-cols-[minmax(0,1fr)_minmax(40px,1fr)_auto] items-center gap-2 text-[10px]">
+            <span className="truncate text-muted-foreground">{RARITY[rarity].label}</span>
+            <span aria-hidden className="h-1 overflow-hidden rounded-full bg-white/10"><span className={cn("block h-full min-w-px rounded-full", RARITY[rarity].bg)} style={{ width: `${rate}%` }} /></span>
+            <span className="tabular-nums">{String(rate).replace(".", ",")} %</span>
+          </li>;
+        })}
+      </ul>
     </div>
   );
 }

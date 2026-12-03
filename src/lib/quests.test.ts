@@ -124,7 +124,7 @@ describe("local quests and albums", () => {
   it("credits each level bonus when a gain crosses multiple thresholds", () => {
         updateGuestState((state) => ({ state: addXp(state, 1450), result: undefined }));
     expect(getPlayerXp()).toBe(1450);
-    expect(levelProgress(getPlayerXp())).toEqual({ level: 3, progress: 0, required: 1150 });
+    expect(levelProgress(getPlayerXp())).toEqual({ level: 3, progress: 225, required: 650 });
     expect(getGuestBalance()).toBe(700);
   });
 

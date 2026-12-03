@@ -58,11 +58,11 @@ describe("guest Zenkai+ recycling", () => {
     const { container } = render(<QueryClientProvider client={client}><CollectionPage /></QueryClientProvider>);
     const details = await screen.findByRole("button", { name: `Détails ${gon.name} transcendée` });
     expect(container.querySelectorAll(".transcendance-sparkles-overlay")).toHaveLength(1);
-    expect(container.querySelectorAll("svg[data-transcend-frame]")).toHaveLength(1);
+    expect(container.querySelectorAll("svg[data-transcend-frame]")).toHaveLength(2);
     fireEvent.click(details);
     const dialog = screen.getByRole("dialog");
     expect(dialog.querySelectorAll(".transcendance-sparkles-overlay")).toHaveLength(1);
-    expect(dialog.querySelectorAll("svg[data-transcend-frame]")).toHaveLength(1);
+    expect(dialog.querySelectorAll("svg[data-transcend-frame]")).toHaveLength(2);
   });
 
   it("displays an owned local Gon exclusive as a Transcendance card", async () => {

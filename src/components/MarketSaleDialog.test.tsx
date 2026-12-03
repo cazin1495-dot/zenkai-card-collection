@@ -56,12 +56,12 @@ it("propose les prix par rareté effective et accepte la suppression du prix imm
       name: /▼/,
     }));
 
-    expect(screen.queryByRole("button", {
+    expect(screen.getByRole("button", {
       name: /transcendance/i,
-    })).toBeNull();
+    })).toBeEnabled();
 
     fireEvent.click(screen.getByRole("button", {
-      name: new RegExp("^" + id + "\\b"),
+      name: new RegExp("^" + id + "\\s*·\\s*" + id + "$"),
     }));
 
     expect(start).toHaveValue(price);
@@ -70,4 +70,26 @@ it("propose les prix par rareté effective et accepte la suppression du prix imm
 
   fireEvent.change(buyout, { target: { value: "" } });
   expect(buyout).toHaveValue(null);
+
+  fireEvent.click(screen.getByRole("button", {
+    name: /▼/,
+  }));
+
+  fireEvent.click(screen.getByRole("button", {
+    name: /commune.*transcendance/i,
+  }));
+
+  expect(start).toHaveValue(null);
+
+  fireEvent.change(start, {
+    target: { value: "5000" },
+  });
+
+  expect(screen.getByRole("button", {
+    name: /^Mettre en vente$/,
+  })).toBeDisabled();
+
+  expect(screen.getByText(
+    /Cette carte ne peut pas encore/
+  )).toBeTruthy();
 }, 15000);

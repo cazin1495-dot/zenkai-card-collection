@@ -231,7 +231,7 @@ export const cardsQuery = queryOptions({
   initialData: () => {
     try {
       const r = localStorage.getItem(CARDS_LS_KEY);
-      if (r) { const d = JSON.parse(r); if (Array.isArray(d) && d.length > 50) return withDuoCards(d); }
+      if (r) { const d = JSON.parse(r); if (Array.isArray(d) && d.length > 50) return withDuoCards(d).filter(card => card.id !== "al-7407"); }
     } catch {}
     return undefined;
   },
@@ -239,7 +239,7 @@ queryKey: ["cards-v116"],
   queryFn: async () => {
     try {
       const r = localStorage.getItem(CARDS_LS_KEY);
-      if (r) { const d = JSON.parse(r); if (Array.isArray(d) && d.length > 50) return withDuoCards(d); }
+      if (r) { const d = JSON.parse(r); if (Array.isArray(d) && d.length > 50) return withDuoCards(d).filter(card => card.id !== "al-7407"); }
     } catch {}
     const base = await getCards().catch((error) => {
   if (!import.meta.env.DEV) throw error;
@@ -305,7 +305,7 @@ queryKey: ["cards-v116"],
       ...inazuma.filter((card) => !existingIds.has(card.id)),
       ...drStone.filter((card) => !existingIds.has(card.id)),
       ...STATIC_TR_MEWMEW_CARDS.filter((card) => !existingIds.has(card.id)),
-  ];
+  ].filter(card => card.id !== "al-7407");
 
 const overrides = { ...getUserRarityOverrides() };
 
@@ -473,4 +473,28 @@ export function useUserCards(userId?: string | null) {
 
 export function useProfile(userId?: string | null) {
   return useQuery({ ...profileQuery(userId ?? ""), enabled: !!userId });
+}
+
+
+// ZENKAI - Cache HMR
+// Invalide uniquement le cache du catalogue avant
+// une actualisation automatique en developpement.
+if (import.meta.hot && typeof window !== "undefined") {
+  const clearCatalogueCache = () => {
+    try {
+      localStorage.removeItem(CARDS_LS_KEY);
+    } catch {}
+  };
+
+  import.meta.hot.on(
+    "vite:beforeFullReload",
+    clearCatalogueCache
+  );
+
+  import.meta.hot.dispose(() => {
+    import.meta.hot?.off(
+      "vite:beforeFullReload",
+      clearCatalogueCache
+    );
+  });
 }
