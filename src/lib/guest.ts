@@ -1,3 +1,4 @@
+import { isDrawableCard } from "./drawable-cards";
 import {
   GUARANTEED_RARITIES,
   meetsRewardGuarantee,
@@ -36,7 +37,7 @@ export function drawPackCards(
   guaranteedBooster?: GuaranteedBooster,
 ): PulledCard[] {
 
-  const candidates = [...new Map(cards.filter((card) => !isTranscendanceCatalogCard(card) && inPack(card, pack)).map((card) => [card.id, card])).values()];
+  const candidates = [...new Map(cards.filter((card) => isDrawableCard(card) && !isTranscendanceCatalogCard(card) && inPack(card, pack)).map((card) => [card.id, card])).values()];
   if (
     candidates.filter((card) => card.rarity !== "duo").length < CARDS_PER_BOOSTER
   ) return [];
@@ -90,7 +91,7 @@ export function drawPackCards(
           customTranscendance = true;
         } else {
           const mythicPool = remaining.filter((candidate) => candidate.rarity === "mythique");
-          const safeMythicPool = mythicPool.length > 0 ? mythicPool : remaining.length > 0 ? remaining : cards;
+          const safeMythicPool = mythicPool.length > 0 ? mythicPool : remaining;
       card = safeMythicPool[Math.floor(Math.random() * safeMythicPool.length)];
         }
       } else {

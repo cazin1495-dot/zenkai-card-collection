@@ -1,3 +1,4 @@
+import { isDrawableCard } from "@/lib/drawable-cards";
 import { previewPopularity } from "@/lib/featured-popularity";
 import { CATALOG_RARITIES, Card, PackId, Rarity, applyRemoteRarityOverrides, effectiveDropRate, getUserRarityOverrides, inPack, isCatalogRarity, normalizeCatalogCard } from "@/lib/cards";
 import { RARITY } from "@/lib/cards";
@@ -114,7 +115,7 @@ export function BoosterPreviewDialog({
       card: customTranscendanceAsCard(card),
       customTranscendance: true,
     })),
-    ...cards.filter((card) => inPack(card, pack)).map((card) => ({
+    ...cards.filter((card) => isDrawableCard(card) && inPack(card, pack)).map((card) => ({
       id: card.id,
       card: normalizeCatalogCard(card, overrides),
       customTranscendance: false,
