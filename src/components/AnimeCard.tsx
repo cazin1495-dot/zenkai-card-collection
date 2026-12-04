@@ -324,7 +324,7 @@ export function resolveCardIllustration(
       )
     : undefined;
 
-  const art = cname.includes("black") && rarity === "transcendance"
+  const art = cid === "goku-black-rose-transcendance" && rarity === "transcendance"
     ? "/blackj%20goku%20rose.jpg"
     : (rawArt || fbTr?.image_url || "");
   return art;

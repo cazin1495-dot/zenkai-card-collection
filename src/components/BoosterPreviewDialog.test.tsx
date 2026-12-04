@@ -1,3 +1,9 @@
+
+import { resolveCardIllustration } from "./AnimeCard";
+import {
+  customTranscendanceAsCard,
+  customTranscendanceInPack,
+} from "@/lib/transcendance-cards";
 import { useState } from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -289,6 +295,78 @@ describe("booster content preview", () => {
     fireEvent.click(screen.getByRole("button", { name: "Effacer la recherche" }));
     expect(articles()).toHaveLength(24);
   }, 15000);
+
+  it.each(CUSTOM_TRANSCENDANCE_CARDS)(
+    "preserves the original illustration of $name",
+    (entry) => {
+      const card = customTranscendanceAsCard(entry);
+      expect(resolveCardIllustration(card, false, true))
+        .toBe(entry.image_url);
+    }
+  );
+
+  it("preserves pack assignments for the five new Transcendances", () => {
+    const ids = [
+      "okarun-turbo-granny-transcendance",
+      "kaneki-kakuja-transcendance",
+      "asta-black-asta-transcendance",
+      "guts-berserker-transcendance",
+      "rimuru-roi-demon-transcendance",
+    ];
+
+    for (const id of ids) {
+      const entry = CUSTOM_TRANSCENDANCE_CARDS.find(c => c.id === id);
+      if (!entry) throw new Error(id);
+
+      for (const pack of ["shonen", "protagoniste", "zenkai"] as const) {
+        expect(customTranscendanceInPack(entry, pack)).toBe(true);
+      }
+
+      for (const pack of ["duo", "antagoniste", "shojo", "sport"] as const) {
+        expect(customTranscendanceInPack(entry, pack)).toBe(false);
+      }
+
+      expect(customTranscendanceInPack(entry, "seinen")).toBe(
+        id.includes("kaneki") || id.includes("guts")
+      );
+    }
+  });
+
+  it("displays the three new Transcendances", () => {
+    render(<PreviewHarness
+      pack="shonen"
+      customCards={[]}
+      ownedCardIds={new Set()}
+    />);
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Voir les cartes du pack",
+    }));
+
+    fireEvent.click(screen.getByRole("button", {
+      name: /^Transcendance/i,
+    }));
+
+    for (const name of [
+      "Okarun (Turbo Granny)",
+      "Ken Kaneki · Kakuja",
+      "Asta · Black Asta",
+    ]) {
+      const search = screen.getByLabelText(
+        "Rechercher un personnage ou un anime"
+      );
+
+      fireEvent.change(search, {
+        target: { value: name },
+      });
+
+      const card = screen.getByText(name).closest("article");
+
+      expect(card).toBeTruthy();
+      expect(card).toHaveTextContent("Transcendance");
+      expect(card?.querySelector(".flip-front svg[data-transcend-frame]")).toBeTruthy();
+    }
+  });
 
   it("finds unowned Transcendances through search results", () => {
     const hidden: CustomTranscendanceCard = {

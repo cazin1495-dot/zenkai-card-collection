@@ -29,6 +29,11 @@ export const TRANSCENDANCE_MARKET_MEMBERS: Readonly<
   "zoro-TR": "al-62",
   "kawaki-TR": "al-130426",
   "sung-jinwoo-TR": "sl-jinwoo",
+  "okarun-turbo-granny-transcendance": "ddd-okarun",
+  "asta-black-asta-transcendance": "bc-asta",
+  "rimuru-roi-demon-transcendance": "slime-rimuru-tempest",
+  "guts-berserker-transcendance": "al-422",
+  "kaneki-kakuja-transcendance": "al-87275",
 };
 
 export function resolveTranscendanceMember(

@@ -262,7 +262,7 @@ export function BoosterPreviewDialog({
         ) : (
           <div className="booster-preview-cards grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5">
             {showMystery && <MysteryCard pack={pack} />}
-            {visibleEntries.slice(0, visibleCount - Number(showMystery)).map((entry) => {
+            {visibleEntries.slice(0, filter === "transcendance" ? visibleEntries.length : visibleCount - Number(showMystery)).map((entry) => {
               const rarity = entry.customTranscendance ? "transcendance" : entry.card.rarity;
               const favoriteName = entry.card.name;
               return (
@@ -324,7 +324,7 @@ export function BoosterPreviewDialog({
             })}
           </div>
         )}
-        {visibleEntries.length + Number(showMystery) > visibleCount && (
+        {filter !== "transcendance" && visibleEntries.length + Number(showMystery) > visibleCount && (
           <Button type="button" variant="glass" onClick={() => setPagination({
             pack, filter, favoritesOnly, open, search, count: visibleCount + PREVIEW_PAGE_SIZE,
           })}>
