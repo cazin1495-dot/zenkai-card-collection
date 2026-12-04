@@ -435,10 +435,10 @@ describe("booster reveal one card at a time", () => {
     expect(shockwaves).toHaveLength(2);
     for (const wave of shockwaves) expect(wave).toHaveStyle({ left: "200px", top: "190px" });
     expect(document.querySelector(".transcendence-blackout-title")).toHaveTextContent("✦ TRANSCENDANCE ✦");
-    expect(document.querySelector(".transcendence-blackout-subtitle")).toHaveTextContent("ÉVEIL ULTIME · 0,05 %");
+    expect(document.querySelector(".transcendence-blackout-subtitle")).toHaveTextContent("ÉVEIL ULTIME · 0,02 %");
     expect(container.querySelector(".transcendence-card-arrival .zenkai-transcendance-card")).toBeTruthy();
     expect(container.querySelector(".transcendence-divine-rays")).toBeTruthy();
-    expect(container.querySelector(".transcendence-ultimate-seal")).toHaveTextContent("✦ TRANSCENDANCE ULTIME · 0,05 % ✦");
+    expect(container.querySelector(".transcendence-ultimate-seal")).toHaveTextContent("✦ TRANSCENDANCE ULTIME · 0,02 % ✦");
     expect(container.querySelector(".transcendence-ultimate-seal")).toHaveTextContent("TAUX STANDARD");
     expect(container.querySelectorAll(".transcendence-arrival-stars span")).toHaveLength(12);
     expect(screen.getByRole("button", { name: /Carte suivante/ })).toBeDisabled();
@@ -503,4 +503,75 @@ describe("booster reveal one card at a time", () => {
     expect(screen.queryByRole("status", { name: "Révélation Transcendance" })).toBeNull();
     expect(screen.getByRole("button", { name: "Riku Tanaka, Transcendance" })).toBeEnabled();
   });
+});
+
+describe("Dynamic Transcendance reveal rates", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    [0.02, "0,02 %", "TAUX STANDARD"],
+    [0.1, "0,10 %", "TAUX BOOSTER ZENKAI"],
+    [0.1, "0,10 %", "TAUX BOOSTER DIVIN I"],
+    [0.2, "0,20 %", "TAUX BOOSTER DIVIN II"],
+    [0.5, "0,50 %", "TAUX BOOSTER DIVIN III"],
+    [1, "1,00 %", "TAUX BOOSTER DIVIN ULTIME"],
+  ] as const)(
+    "displays rate %s with label %s and note %s",
+    (rate, label, note) => {
+      vi.useFakeTimers();
+
+      const { container } = render(
+        <CardReveal
+          cards={[
+            {
+              ...cards[0]!,
+              customTranscendance: true,
+            },
+          ]}
+          transcendRate={rate}
+          transcendRateNote={note}
+          onDone={() => {}}
+        />
+      );
+
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: "Retourner la carte",
+        })
+      );
+
+      expect(
+        document.querySelector(".transcendence-blackout-subtitle")
+      ).toHaveTextContent(`ÉVEIL ULTIME · ${label}`);
+
+      expect(
+        document.querySelector(".transcendence-blackout-rate-note")
+      ).toHaveTextContent(note);
+
+      expect(
+        container.querySelector(".transcendence-ultimate-seal")
+      ).toHaveTextContent(
+        `✦ TRANSCENDANCE ULTIME · ${label} ✦`
+      );
+
+      expect(
+        container.querySelector(".transcendence-ultimate-seal")
+      ).toHaveTextContent(note);
+
+      act(() => vi.advanceTimersByTime(3000));
+
+      expect(
+        screen.queryByRole("status", {
+          name: "Révélation Transcendance",
+        })
+      ).toBeNull();
+
+      expect(
+        container.querySelector(".transcendence-ultimate-seal")
+      ).toHaveTextContent(label);
+    }
+  );
 });

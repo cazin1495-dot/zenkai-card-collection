@@ -1,3 +1,9 @@
+import {
+  XP_REWARDS,
+  cardDiscoveryXp,
+  type OpeningXpBreakdown,
+} from "./xp-rewards";
+import type { BaseRarity } from "./cards";
 import { getGuestState, updateGuestState, type GuestState } from "./guest-collection";
 import { isTranscendanceCatalogCard, type Card, type PulledCard } from "./cards";
 import { addXp } from "./level";
@@ -230,6 +236,28 @@ function read(quests: unknown, userId: string | null): QuestState {
   return state.day === today() ? state : { ...state, day: today(), boosters: 0, recycled: 0, dailyClaimed: [] };
 }
 
+function allDiscoveredCards(quests: unknown): Set<string> {
+  const discovered = new Set<string>();
+
+  if (!quests || typeof quests !== "object" || Array.isArray(quests)) {
+    return discovered;
+  }
+
+  for (const value of Object.values(quests)) {
+    if (!value || typeof value !== "object") continue;
+
+    const history = (value as Record<string, unknown>)["discovered"];
+
+    if (!Array.isArray(history)) continue;
+
+    for (const id of history) {
+      if (typeof id === "string") discovered.add(id);
+    }
+  }
+
+  return discovered;
+}
+
 export function getQuestState(userId: string | null) {
   return read(getGuestState().quests, userId);
 }
@@ -253,7 +281,7 @@ export function withQuestActivity(
 
   let withXp = addXp(
     guest,
-    count * (activity === "boosters" ? 25 : 5)
+    count * (activity === "boosters" ? XP_REWARDS.booster : XP_REWARDS.recycle)
   );
 
   if (activity === "recycled") {
@@ -305,6 +333,8 @@ export function withBoosterOpen(
   previouslyOwned: Iterable<string>,
   drawn: Iterable<string>,
   openedAt = new Date(),
+  drawnCards?: readonly PulledCard[],
+  breakdown?: OpeningXpBreakdown,
 ): GuestState {
   if (!Number.isSafeInteger(count) || count <= 0) {
     throw new Error("Progression invalide.");
@@ -312,16 +342,33 @@ export function withBoosterOpen(
 
   const state = read(guest.quests, userId);
   const known = new Set([
+    ...allDiscoveredCards(guest.quests),
     ...(state.discovered ?? []),
     ...previouslyOwned,
   ]);
 
-  let newCards = 0;
+  let discoveryXp = 0;
+
+  const xpById = new Map<string, BaseRarity>();
+  const discoveries: OpeningXpBreakdown["discoveries"] = {};
+
+  for (const item of drawnCards ?? []) {
+    const rarity = item.customTranscendance
+      || item.transcended
+      || isTranscendanceCatalogCard(item.card)
+      ? "transcendance"
+      : item.card.rarity;
+
+    xpById.set(item.card.id, rarity);
+  }
 
   for (const id of drawn) {
     if (!known.has(id)) {
       known.add(id);
-      newCards++;
+      const rarity = xpById.get(id) ?? "commune";
+
+      discoveryXp += cardDiscoveryXp(rarity);
+      discoveries[rarity] = (discoveries[rarity] ?? 0) + 1;
     }
   }
 
@@ -340,9 +387,15 @@ export function withBoosterOpen(
   }
 
   const withXp = withUnlockedSecrets(
-    addXp(guest, count * 25 + newCards * 40),
+    addXp(guest, count * XP_REWARDS.booster + discoveryXp),
     ids
   );
+
+  if (breakdown) {
+    breakdown.boosterXp = count * XP_REWARDS.booster;
+    breakdown.discoveryXp = discoveryXp;
+    breakdown.discoveries = discoveries;
+  }
 
   return {
     ...withXp,
@@ -405,12 +458,41 @@ export function observeQuestCollection(userId: string | null, cards: Card[], cop
       secretIds.every((id) => secrets.unlocked.includes(id))) return;
   updateGuestState((guest) => {
     const state = read(guest.quests, userId);
-    const known = new Set(state.discovered ?? []);
-    let newlyDiscovered = 0;
+    const known = new Set([
+      ...allDiscoveredCards(guest.quests),
+      ...(state.discovered ?? []),
+    ]);
+    let discoveryXp = 0;
+
     for (const id of ids) {
-      if (!known.has(id)) { known.add(id); if (state.discovered) newlyDiscovered++; }
+      if (known.has(id)) continue;
+
+      known.add(id);
+
+      if (!state.discovered) continue;
+
+      const card = byId.get(id);
+      if (!card) {
+        discoveryXp += cardDiscoveryXp("commune");
+        continue;
+      }
+
+      const isTranscendance =
+        isTranscendanceCatalogCard(card) ||
+        copies.some((copy) =>
+          copy.card_id === id &&
+          (copy.transcended || copy.customTranscendance)
+        );
+
+      discoveryXp += cardDiscoveryXp(
+        isTranscendance ? "transcendance" : card.rarity
+      );
     }
-    const withXp = withUnlockedSecrets(addXp(guest, newlyDiscovered * 40), secretIds);
+
+    const withXp = withUnlockedSecrets(
+      addXp(guest, discoveryXp),
+      secretIds
+    );
     return {
       state: { ...withXp, quests: { ...(guest.quests as Record<string, unknown> | undefined), [key(userId)]: {
         ...state, discovered: [...known], unique: Math.max(state.unique, unique),
@@ -490,8 +572,9 @@ export function claimAlbum(userId: string | null, series: string, cards: Card[],
   return updateGuestState((guest) => {
     const state = read(guest.quests, userId);
     if (state.albums.includes(series)) throw new Error("Récompense déjà réclamée.");
+    const withXp = addXp(guest, XP_REWARDS.album);
     return {
-      state: { ...guest, zen: guest.zen + 500, quests: { ...(guest.quests as Record<string, unknown> | undefined), [key(userId)]: { ...state, albums: [...state.albums, series] } } },
+      state: { ...withXp, zen: withXp.zen + 500, quests: { ...(guest.quests as Record<string, unknown> | undefined), [key(userId)]: { ...state, albums: [...state.albums, series] } } },
       result: 500,
     };
   });

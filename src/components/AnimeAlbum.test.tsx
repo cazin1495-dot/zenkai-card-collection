@@ -65,7 +65,7 @@ describe("anime album", () => {
       />,
     );
     fireEvent.click(within(series).getByRole("button"));
-    expect(getGuestBalance()).toBe(1000);
+    expect(getGuestBalance()).toBe(1100);
     expect(within(series).getByRole("button")).toBeDisabled();
     unmount();
     render(

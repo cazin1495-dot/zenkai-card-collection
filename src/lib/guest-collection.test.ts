@@ -52,7 +52,7 @@ describe("guest collection", () => {
       ).toBe(88);
     expect(getGuestCollection().map((row) => row.id)).toEqual(["first"]);
         expect(getGuestBalance()).toBe(588);
-    expect(getGuestState().xp).toBe(10);
+    expect(getGuestState().xp).toBe(20);
     expect(getQuestState(null).recycled).toBe(2);
   });
 

@@ -649,7 +649,7 @@ describe("booster content preview", () => {
     })).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", {
-      name: /Transcendance.*0,05/,
+      name: /Transcendance.*0,02/,
     }));
 
     expect(screen.getByText("Goku Ultra Instinct")).toBeTruthy();

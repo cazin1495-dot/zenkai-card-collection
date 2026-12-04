@@ -8,6 +8,20 @@ export function xpRequiredForLevel(level: number): number {
   const l = Math.max(1, Math.min(MAX_LEVEL, Math.floor(level)));
   return 600
     + Math.max(0, Math.min(l, 25) - 1) * 25
+    + Math.max(0, Math.min(l, 50) - 25) * 30
+    + Math.max(0, Math.min(l, 100) - 50) * 35
+    + Math.max(0, Math.min(l, 150) - 100) * 40
+    + Math.max(0, Math.min(l, 200) - 150) * 45
+    + Math.max(0, Math.min(l, 250) - 200) * 50
+    + Math.max(0, Math.min(l, 300) - 250) * 55
+    + Math.max(0, l - 300) * 60;
+}
+
+export function legacyXpRequiredForLevel(level: number): number {
+  const l = Math.max(1, Math.min(MAX_LEVEL, Math.floor(level)));
+
+  return 600
+    + Math.max(0, Math.min(l, 25) - 1) * 25
     + Math.max(0, Math.min(l, 50) - 25) * 50
     + Math.max(0, Math.min(l, 100) - 50) * 75
     + Math.max(0, Math.min(l, 150) - 100) * 100
@@ -15,6 +29,22 @@ export function xpRequiredForLevel(level: number): number {
     + Math.max(0, Math.min(l, 250) - 200) * 150
     + Math.max(0, Math.min(l, 300) - 250) * 175
     + Math.max(0, l - 300) * 200;
+}
+
+export function legacyLevelForXp(xp: number): number {
+  let level = 1;
+  let remaining = xp;
+
+  while (level < MAX_LEVEL) {
+    const required = legacyXpRequiredForLevel(level);
+
+    if (remaining < required) break;
+
+    remaining -= required;
+    level++;
+  }
+
+  return level;
 }
 
 export function levelProgress(xp: number) {
@@ -45,11 +75,10 @@ export function addXp(state: GuestState, amount: number): GuestState {
     throw new Error("XP locale invalide.");
   }
 
-  const from = levelProgress(state.xp).level;
   const to = levelProgress(xp).level;
 
   const previous = state.levelRewards ?? {
-    lastRewardedLevel: from,
+    lastRewardedLevel: legacyLevelForXp(state.xp),
     boosters: {},
     cosmetics: [],
     showcaseSlots: 0,
@@ -63,7 +92,7 @@ export function addXp(state: GuestState, amount: number): GuestState {
   let showcaseSlots = previous.showcaseSlots;
   let zen = state.zen;
 
-  const first = Math.max(from, previous.lastRewardedLevel) + 1;
+  const first = previous.lastRewardedLevel + 1;
 
   for (let level = first; level <= to; level++) {
     const reward = getLevelReward(level);

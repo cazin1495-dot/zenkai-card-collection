@@ -9,7 +9,10 @@ const second: Card = { ...card, id: "two", rarity: "commune" };
 
 describe("local quests and albums", () => {
   beforeEach(() => { localStorage.clear(); vi.useFakeTimers(); vi.setSystemTime(new Date(2026, 0, 1, 12)); });
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
 
   it("tracks daily actions, claims atomically once, and resets at local midnight", () => {
     recordQuestActivity(null, "boosters", 3);
@@ -22,7 +25,7 @@ describe("local quests and albums", () => {
     recordQuestActivity(null, "boosters", 10);
     expect(claimQuest(null, "open3")).toBe(120);
     expect(claimQuest(null, "open10")).toBe(220);
-    expect(getGuestBalance()).toBe(940);
+    expect(getGuestBalance()).toBe(1040);
   });
   it("rotates recycling missions across three consecutive days", () => {
     const targets: number[] = [];
@@ -62,7 +65,8 @@ describe("local quests and albums", () => {
     copies.push({ card_id: "two", transcended: false });
     expect(claimAlbum(null, "Anime", [card, second], copies)).toBe(500);
     expect(getQuestState(null).albums).toEqual(["Anime"]);
-    expect(getGuestBalance()).toBe(1000);
+    expect(getGuestBalance()).toBe(1100);
+    expect(getPlayerXp()).toBe(1000);
     expect(() => claimAlbum(null, "Anime", [card, second], copies)).toThrow("déjà");
   });
 
@@ -99,22 +103,22 @@ describe("local quests and albums", () => {
 
   it("awards booster and unique discovery XP once, including repeat guest simulations", () => {
     recordBoosterOpen(null, 10, ["old"], ["old", "new", "new", "new2"]);
-    expect(getPlayerXp()).toBe(330);
-    expect(localStorage.getItem(PLAYER_XP_KEY)).toBe("330");
-    expect(levelProgress(getPlayerXp())).toEqual({ level: 1, progress: 330, required: 600 });
+    expect(getPlayerXp()).toBe(580);
+    expect(localStorage.getItem(PLAYER_XP_KEY)).toBe("580");
+    expect(levelProgress(getPlayerXp())).toEqual({ level: 1, progress: 580, required: 600 });
     expect(getGuestBalance()).toBe(500);
     recordBoosterOpen(null, 1, [], ["new", "new2"]);
-    expect(getPlayerXp()).toBe(355);
-    expect(getGuestBalance()).toBe(500);
+    expect(getPlayerXp()).toBe(630);
+    expect(getGuestBalance()).toBe(600);
   });
 
   it("awards each level bonus and emits a level-up after the atomic claim", () => {
     const listener = vi.fn();
     window.addEventListener("zenkai:level-up", listener);
-    recordQuestActivity(null, "boosters", 24);
-    expect(getGuestBalance()).toBe(600);
+    recordQuestActivity(null, "boosters", 11);
+    expect(getGuestBalance()).toBe(500);
        expect(claimQuest(null, "open10")).toBe(280);
-    expect(getPlayerXp()).toBe(690);
+    expect(getPlayerXp()).toBe(640);
     expect(getGuestBalance()).toBe(880);
     expect(listener).toHaveBeenCalledOnce();
     expect(listener.mock.calls[0]?.[0].detail).toEqual({ from: 1, to: 2 });
@@ -137,7 +141,7 @@ describe("local quests and albums", () => {
     observeQuestCollection(null, [card, second], [...first, { card_id: "two", transcended: false }]);
     expect(getPlayerXp()).toBe(40);
     recordQuestActivity(null, "recycled", 5);
-    expect(getPlayerXp()).toBe(65);
+    expect(getPlayerXp()).toBe(90);
   });
 
   it("rolls back the XP key if committing the associated reward fails", () => {
@@ -148,8 +152,8 @@ describe("local quests and albums", () => {
       return original.call(this, key, value);
     });
     expect(() => claimQuest(null, "open10")).toThrow("storage full");
-    expect(getPlayerXp()).toBe(250);
-    expect(localStorage.getItem(PLAYER_XP_KEY)).toBe("250");
+    expect(getPlayerXp()).toBe(500);
+    expect(localStorage.getItem(PLAYER_XP_KEY)).toBe("500");
     expect(getGuestBalance()).toBe(500);
     expect(getQuestState(null).dailyClaimed).toEqual([]);
     vi.restoreAllMocks();

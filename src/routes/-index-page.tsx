@@ -1,5 +1,8 @@
+import type { OpeningXpBreakdown } from "@/lib/xp-rewards";
 import { RewardBoosters } from "@/components/RewardBoosters";
-import type { DivineBooster } from "@/lib/divine-boosters";
+import { OpeningXpSummary, type OpeningXpResult } from "@/components/OpeningXpSummary";
+
+import { DIVINE_TRANSCEND_RATES, type DivineBooster } from "@/lib/divine-boosters";
 import type { RewardBooster } from "@/lib/level-rewards";
 import { isTranscendenceCatalogCard as heroIsTranscendence } from "@/lib/cards";
 import { previewPopularity, hasReferencePopularity, heroCategoryRank } from "@/lib/featured-popularity";
@@ -119,6 +122,8 @@ export function BoostersPage() {
     }, [userId, pity.data, pity.isError]);
 
   const [phase, setPhase] = useState<Phase>("idle");
+  const [openingTranscendRate, setOpeningTranscendRate] = useState<number | undefined>();
+  const [openingRateNote, setOpeningRateNote] = useState("TAUX STANDARD");
   const [pack, setPack] = useState<PackId>("shonen");
   const [heroPack, setHeroPack] = useState<PackId>("shonen");
   const [heroRestart, setHeroRestart] = useState(0);
@@ -127,6 +132,8 @@ export function BoostersPage() {
   const [isPackChoiceOpen, setIsPackChoiceOpen] = useState(false);
   const [showAllPacks, setShowAllPacks] = useState(false);
   const [pulled, setPulled] = useState<PulledCard[]>([]);
+  const [xpResult, setXpResult] = useState<OpeningXpResult | null>(null);
+
   const [opened, setOpened] = useState(1);
   const [awake, setAwake] = useState<Awake>({});
   const [returningToBoosters, setReturningToBoosters] = useState(false);
@@ -536,8 +543,13 @@ localDraw = sortBoosterCardsByRarity(
         : Math.min(PITY_LIMIT, nextPity + 1);
     }
 
+    let beforeOpening: ReturnType<typeof getGuestState>;
+    let breakdown: OpeningXpBreakdown;
+
     try {
-           addGuestCollectionCards(
+      beforeOpening = getGuestState();
+
+      breakdown = addGuestCollectionCards(
         localDraw,
         isPaidPack ? zenCost : 0,
         isPaidPack || rewardBooster ? 0 : count,
@@ -555,6 +567,47 @@ localDraw = sortBoosterCardsByRarity(
         : "Sauvegarde de la collection impossible.");
       return;
     }
+
+    try {
+      const afterOpening = getGuestState();
+
+      setXpResult({
+        before: beforeOpening,
+        after: afterOpening,
+        breakdown,
+        zenCost: isPaidPack ? zenCost : 0,
+        ...(rewardBooster ? { consumedReward: rewardBooster } : {}),
+        opened: count,
+      });
+    } catch (error) {
+      setXpResult(null);
+      console.error("Bilan XP indisponible :", error);
+    }
+
+    const divine = rewardBooster?.startsWith("divin_")
+      ? rewardBooster as DivineBooster
+      : undefined;
+
+    setOpeningTranscendRate(
+      divine
+        ? DIVINE_TRANSCEND_RATES[divine]
+        : effectiveDropRate("transcendance", localPack.id)
+    );
+
+    const divineLabels: Record<DivineBooster, string> = {
+      divin_1: "DIVIN I",
+      divin_2: "DIVIN II",
+      divin_3: "DIVIN III",
+      divin_ultime: "DIVIN ULTIME",
+    };
+
+    setOpeningRateNote(
+      divine
+        ? `TAUX BOOSTER ${divineLabels[divine]}`
+        : localPack.id === "zenkai"
+          ? "TAUX BOOSTER ZENKAI"
+          : "TAUX STANDARD"
+    );
 
     setLocalPity(nextPity);
 
@@ -594,6 +647,7 @@ localDraw = sortBoosterCardsByRarity(
   }
 
   async function returnToBoosterSelection() {
+    setXpResult(null);
     setPulled([]);
     setAwake({});
     setOpened(1);
@@ -880,10 +934,16 @@ localDraw = sortBoosterCardsByRarity(
       )}
 
       {phase !== "idle" && <p className="text-center text-xs text-muted-foreground">Tirage local sauvegardé dans ta collection.</p>}
+      {phase === "summary" && xpResult && (
+        <OpeningXpSummary result={xpResult} />
+      )}
+
       {phase !== "idle" && <section className={cn("opening-stage flex min-h-[350px] w-full items-center justify-center", phase === "opening" || phase === "tearing" ? "fixed inset-0 z-[1000] overflow-y-auto bg-background px-4" : "relative mt-0 bg-transparent")}>
 
         {phase === "reveal" ? (
           <CardReveal
+            transcendRate={openingTranscendRate}
+            transcendRateNote={openingRateNote}
             cards={displayedPulled}
             awakened={awake}
             onAwaken={onAwaken}

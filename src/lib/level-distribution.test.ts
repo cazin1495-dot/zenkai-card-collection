@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addXp, xpRequiredForLevel } from "./level";
+import { addXp, xpRequiredForLevel, levelProgress } from "./level";
 import type { GuestState } from "./guest-collection";
 
 function xpAtLevel(level: number): number {
@@ -14,6 +14,12 @@ function initialState(xp = 0): GuestState {
     rows: [],
     zen: 500,
     xp,
+    levelRewards: {
+      lastRewardedLevel: levelProgress(xp).level,
+      boosters: {},
+      cosmetics: [],
+      showcaseSlots: 0,
+    },
     plus: {
       active: false,
       avatar: null,
@@ -78,7 +84,7 @@ describe("Level reward distribution", () => {
     expect(next.levelRewards).toEqual(state.levelRewards);
   });
 
-  it("does not duplicate previous rewards for legacy players", () => {
+  it("does not duplicate previous rewards for migrated players", () => {
     const state = initialState(xpAtLevel(150));
     const next = addXp(state, 0);
     expect(next.zen).toBe(500);

@@ -692,7 +692,10 @@ describe("booster hub", () => {
 const buyButton = within(dialog).getByRole("button", { name: "Ouvrir x1 · 500 Zen" });
 expect(buyButton).toBeEnabled();
 fireEvent.click(buyButton);
-expect(getGuestState().zen).toBe(0);
+expect(getGuestState().zen).toBe(200);
+expect(getGuestState().xp).toBe(1250);
+expect(getGuestState().levelRewards?.lastRewardedLevel).toBe(3);
+expect(getGuestState().levelRewards?.boosters.classique).toBe(2);
 expect(getGuestCollection()).toHaveLength(5);
 expect(screen.getByText("15/15", { selector: "strong" })).toBeTruthy();
   });
@@ -1006,7 +1009,25 @@ it("opens ten boosters from the mobile shortcut and tears on a horizontal gestur
     fireEvent.click(screen.getByRole("button", { name: /Ouvrir · Gratuit/ }));
     await screen.findByRole("button", { name: "Full Skip" }, { timeout: 5000 });
     expect(getGuestCollection()).toHaveLength(5);
-    expect(getGuestState().xp).toBe(225);
+    expect(getGuestState().xp).toBe(1250);
+    expect(getGuestState().zen).toBe(700);
+    expect(getGuestState().levelRewards?.lastRewardedLevel).toBe(3);
+    expect(getGuestState().levelRewards?.boosters.classique).toBe(2);
+
+    const beforeSummary = getGuestState();
+
+    fireEvent.click(screen.getByRole("button", { name: "Full Skip" }));
+
+    const xpSummary = await screen.findByRole("region", {
+      name: "Bilan XP de l'ouverture",
+    });
+
+    expect(within(xpSummary).getByText(/1\s250 XP/)).toBeTruthy();
+    expect(within(xpSummary).getByText("Niveau 1 → 3")).toBeTruthy();
+    expect(within(xpSummary).getByText("+200 Zen")).toBeTruthy();
+    expect(within(xpSummary).getByText("+2 × Booster classique")).toBeTruthy();
+
+    expect(getGuestState()).toEqual(beforeSummary);
     expect(getQuestState(null).boosters).toBe(1);
     expect(getQuestState("player").boosters).toBe(0);
     expect(mocks.rpc).not.toHaveBeenCalled();

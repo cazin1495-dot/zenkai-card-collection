@@ -138,8 +138,8 @@ describe("Zenkai+ in the header", () => {
     fireEvent.click(screen.getByLabelText("Espace joueur"));
     expect(screen.getAllByText(/Niveau 2/).length).toBeGreaterThan(0);
     for (const progress of screen.getAllByRole("progressbar", { name: "Progression XP locale" })) {
-      expect(progress).toHaveAttribute("aria-valuenow", "0");
-      expect(progress).toHaveAttribute("aria-valuemax", "850");
+      expect(progress).toHaveAttribute("aria-valuenow", "600");
+      expect(progress).toHaveAttribute("aria-valuemax", "625");
     }
     expect(success).toHaveBeenCalledWith("Niveau 2 atteint ! +100 Zen offerts ★");
     const bell = screen.getByLabelText("Notifications").closest("details")!;

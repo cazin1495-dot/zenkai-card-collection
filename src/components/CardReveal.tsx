@@ -25,6 +25,8 @@ type Props = {
   awakened?: Record<string, "transcended" | "failed">;
   onAwaken?: (userCardId: string, r: "transcended" | "failed") => void;
   backTheme?: CardBackTheme;
+  transcendRate?: number | undefined;
+  transcendRateNote?: string;
 };
 
 /** Tap once to reveal, tap again to advance; swipe reveals without also advancing. */
@@ -34,7 +36,16 @@ export function CardReveal({
   awakened = {},
   onAwaken,
   backTheme,
+  transcendRate,
+  transcendRateNote = "TAUX STANDARD",
 }: Props) {
+  const transcendRateLabel = transcendRate === undefined
+    ? TRANSCEND_CHANCE_LABEL.replace(".", ",")
+    : `${transcendRate.toLocaleString("fr-FR", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })} %`;
+
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [dragX, setDragX] = useState(0);
@@ -289,8 +300,8 @@ export function CardReveal({
                   <span key={index} className="transcendence-blackout-letter" style={{ animationDelay: `${0.5 + index * 0.06}s, 0s` }}>{letter === " " ? "\u00a0" : letter}</span>
                 ))}
               </p>
-              <p className="transcendence-blackout-subtitle">ÉVEIL ULTIME · {TRANSCEND_CHANCE_LABEL.replace(".", ",")}</p>
-              <p className="transcendence-blackout-rate-note">TAUX STANDARD</p>
+              <p className="transcendence-blackout-subtitle">ÉVEIL ULTIME · {transcendRateLabel}</p>
+              <p className="transcendence-blackout-rate-note">{transcendRateNote}</p>
             </div>
           </div>
           <div aria-hidden className="transcendence-blackout-flash pointer-events-none absolute inset-0" />
@@ -354,8 +365,8 @@ export function CardReveal({
         {isTranscendence && flipped && <>
           <div aria-hidden className="transcendence-divine-rays pointer-events-none" />
           <div className="transcendence-ultimate-seal pointer-events-none">
-            <span>✦ TRANSCENDANCE ULTIME · {TRANSCEND_CHANCE_LABEL.replace(".", ",")} ✦</span>
-            <small>TAUX STANDARD</small>
+            <span>✦ TRANSCENDANCE ULTIME · {transcendRateLabel} ✦</span>
+            <small>{transcendRateNote}</small>
           </div>
         </>}
         {isTranscendence && flipped && <div aria-hidden className="transcendence-arrival-stars pointer-events-none">

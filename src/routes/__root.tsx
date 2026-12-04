@@ -10,6 +10,7 @@ import {
   redirect,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import { migrateGuestLevelRewards } from "@/lib/guest-collection";
 
 import appCss from "../styles.css?url";
 import { AuthProvider } from "@/hooks/use-auth";
@@ -141,6 +142,15 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
   useSyncRarityOverrides(queryClient);
+
+  useEffect(() => {
+    try {
+      migrateGuestLevelRewards();
+    } catch (error) {
+      console.error("Migration des récompenses XP impossible :", error);
+    }
+  }, []);
+
   useEffect(() => {
     const onErr = (ev: ErrorEvent | PromiseRejectionEvent) => {
       const msg = String("reason" in ev ? ev.reason : ev.message ?? "");

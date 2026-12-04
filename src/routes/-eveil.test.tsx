@@ -146,7 +146,7 @@ describe("réclamation groupée des missions", () => {
     mount();
     fireEvent.click(await screen.findByRole("button", { name: "Tout réclamer (2)" }));
     await waitFor(() =>
-      expect(mocks.success).toHaveBeenCalledWith("Missions réclamées : +380 Zen · +130 XP"),
+      expect(mocks.success).toHaveBeenCalledWith("Missions réclamées : +480 Zen · +130 XP"),
     );
     expect(readNotifications("account:alice")).toEqual([]);
     expect(readNotifications("guest")).toEqual([]);

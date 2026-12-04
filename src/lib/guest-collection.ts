@@ -1,3 +1,4 @@
+import type { OpeningXpBreakdown } from "./xp-rewards";
 import { MAX_LEVEL } from "./economy";
 import type { RewardBooster } from "./level-rewards";
 import { canUseSubscriptionAvatar } from "./subscription-avatars";
@@ -14,7 +15,7 @@ import {
   type PulledCard,
 } from "./cards";
 import { GUEST_ZEN_KEY, INITIAL_ZEN } from "./shards";
-import { levelProgress } from "./level";
+import { addXp, levelProgress } from "./level";
 import {
   readSecretQuests,
   withBoosterOpen,
@@ -411,6 +412,31 @@ export function getGuestPity(account: string): number | undefined {
 }
 
 
+export function migrateGuestLevelRewards(): boolean {
+  if (typeof window === "undefined") return false;
+
+  const state = readState();
+
+  if (state.xp === 0 && !state.levelRewards) {
+    return false;
+  }
+
+  const level = levelProgress(state.xp).level;
+
+  if (
+    state.levelRewards &&
+    state.levelRewards.lastRewardedLevel >= level
+  ) {
+    return false;
+  }
+
+  const migrated = addXp(state, 0);
+
+  writeState(migrated);
+
+  return true;
+}
+
 export function getGuestState(): GuestState {
   return readState();
 }
@@ -533,7 +559,13 @@ export function addGuestCollectionCards(
   }
 
 
-  updateGuestState((state) => {
+  const breakdown: OpeningXpBreakdown = {
+    boosterXp: 0,
+    discoveryXp: 0,
+    discoveries: {},
+  };
+
+  return updateGuestState((state) => {
     let levelRewards = state.levelRewards;
 
     if (rewardBooster !== undefined) {
@@ -634,7 +666,10 @@ export function addGuestCollectionCards(
         null,
         openedBoosters,
         state.rows.map((row) => row.card_id),
-        cards.map((item) => item.card.id)
+        cards.map((item) => item.card.id),
+        new Date(),
+        cards,
+        breakdown
       );
 
       nextState = withSecretDraw(
@@ -646,7 +681,7 @@ export function addGuestCollectionCards(
 
     return {
       state: nextState,
-      result: undefined,
+      result: breakdown,
     };
   });
 }

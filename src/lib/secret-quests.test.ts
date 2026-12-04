@@ -59,7 +59,7 @@ describe("succès secrets locaux", () => {
   it("débloque simultanément les deux succès à minuit", () => {
     const listener = vi.fn(() => {
       expect(getSecretQuests().claimed).toEqual(["night", "mirror"]);
-      expect(getPlayerXp()).toBe(675);
+      expect(getPlayerXp()).toBe(700);
       expect(getGuestBalance()).toBe(2211);
     });
     window.addEventListener("zenkai:secret-unlocked", listener);
@@ -80,8 +80,8 @@ describe("succès secrets locaux", () => {
       unlocked: ["recycle"],
       claimed: ["recycle"],
     });
-    expect(getGuestBalance()).toBe(800);
-    expect(getPlayerXp()).toBe(400);
+    expect(getGuestBalance()).toBe(900);
+    expect(getPlayerXp()).toBe(650);
   });
 
   it("compte les cartes mythiques et les copies transcendées uniquement dans un x10", () => {
