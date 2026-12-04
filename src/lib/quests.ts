@@ -410,6 +410,50 @@ export function withBoosterOpen(
   };
 }
 
+export function withMythicSealDiscovery(
+  guest: GuestState,
+  previouslyOwned: Iterable<string>,
+  item: PulledCard,
+  breakdown: OpeningXpBreakdown,
+): GuestState {
+  const state = read(guest.quests, null);
+
+  const known = new Set([
+    ...allDiscoveredCards(guest.quests),
+    ...(state.discovered ?? []),
+    ...previouslyOwned,
+  ]);
+
+  const isNew = !known.has(item.card.id);
+
+  known.add(item.card.id);
+
+  const discoveryXp = isNew
+    ? cardDiscoveryXp("mythique")
+    : 0;
+
+  breakdown.boosterXp = 0;
+  breakdown.discoveryXp = discoveryXp;
+  breakdown.discoveries = isNew
+    ? { mythique: 1 }
+    : {};
+
+  const withXp = discoveryXp > 0
+    ? addXp(guest, discoveryXp)
+    : guest;
+
+  return {
+    ...withXp,
+    quests: {
+      ...(withXp.quests as Record<string, unknown> | undefined),
+      [key(null)]: {
+        ...state,
+        discovered: [...known],
+      },
+    },
+  };
+}
+
 export function recordBoosterOpen(
   userId: string | null,
   count: number,

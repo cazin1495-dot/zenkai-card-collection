@@ -19,6 +19,7 @@ import { addXp, levelProgress } from "./level";
 import {
   readSecretQuests,
   withBoosterOpen,
+  withMythicSealDiscovery,
   withSecretDraw,
   withQuestActivity,
 } from "./quests";
@@ -568,6 +569,12 @@ export function addGuestCollectionCards(
   return updateGuestState((state) => {
     let levelRewards = state.levelRewards;
 
+    if (rewardBooster === "sceau_mythique") {
+      throw new Error(
+        "Un Sceau Mythique doit etre active separement."
+      );
+    }
+
     if (rewardBooster !== undefined) {
       if (zenCost !== 0 || boosterCost !== 0) {
         throw new Error("Un booster de recompense ne doit avoir aucun autre cout.");
@@ -681,6 +688,74 @@ export function addGuestCollectionCards(
 
     return {
       state: nextState,
+      result: breakdown,
+    };
+  });
+}
+
+
+export function redeemMythicSeal(
+  item: PulledCard
+): OpeningXpBreakdown {
+  if (
+    item.card.rarity !== "mythique" ||
+    item.transcended ||
+    item.customTranscendance ||
+    isTranscendanceCatalogCard(item.card)
+  ) {
+    throw new Error("Carte invalide pour un Sceau Mythique.");
+  }
+
+  return updateGuestState((state) => {
+    const rewards = state.levelRewards;
+    const available = rewards?.boosters.sceau_mythique ?? 0;
+
+    if (!rewards || available < 1) {
+      throw new Error("Stock de Sceaux Mythiques insuffisant.");
+    }
+
+    if (
+      !item.userCardId.trim() ||
+      state.rows.some(row => row.id === item.userCardId)
+    ) {
+      throw new Error("Identifiant de copie invalide ou deja utilise.");
+    }
+
+    const breakdown: OpeningXpBreakdown = {
+      boosterXp: 0,
+      discoveryXp: 0,
+      discoveries: {},
+    };
+
+    const nextState: GuestState = {
+      ...state,
+      rows: [
+        ...state.rows,
+        {
+          id: item.userCardId,
+          card_id: item.card.id,
+          obtained_at: new Date().toISOString(),
+          transcended: false,
+          awaken_attempted: false,
+          customTranscendance: false,
+        },
+      ],
+      levelRewards: {
+        ...rewards,
+        boosters: {
+          ...rewards.boosters,
+          sceau_mythique: available - 1,
+        },
+      },
+    };
+
+    return {
+      state: withMythicSealDiscovery(
+        nextState,
+        state.rows.map(row => row.card_id),
+        item,
+        breakdown
+      ),
       result: breakdown,
     };
   });

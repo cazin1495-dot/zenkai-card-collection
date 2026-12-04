@@ -1,3 +1,6 @@
+import { drawMythicSeal } from "@/lib/mythic-seal";
+import { redeemMythicSeal } from "@/lib/guest-collection";
+import { isGuaranteedBooster } from "@/lib/reward-boosters";
 import type { OpeningXpBreakdown } from "@/lib/xp-rewards";
 import { RewardBoosters } from "@/components/RewardBoosters";
 import { OpeningXpSummary, type OpeningXpResult } from "@/components/OpeningXpSummary";
@@ -461,7 +464,8 @@ export function BoostersPage() {
       : undefined;
 
     const supportedRewards = [
-      "classique", "divin_1", "divin_2",
+      "classique", "rare", "epique", "legendaire",
+      "divin_1", "divin_2",
       "divin_3", "divin_ultime",
     ];
 
@@ -512,9 +516,14 @@ let rawDraw: PulledCard[];
             cards, localPack.id, count, undefined,
             currentPity, rewardBooster as DivineBooster
           )
-        : createLocalGuestDraw(
-            cards, localPack.id, count, undefined, currentPity
-          );
+        : isGuaranteedBooster(rewardBooster)
+          ? createLocalGuestDraw(
+              cards, localPack.id, count, undefined,
+              currentPity, undefined, rewardBooster
+            )
+          : createLocalGuestDraw(
+              cards, localPack.id, count, undefined, currentPity
+            );
 
 localDraw = sortBoosterCardsByRarity(
   markNewBoosterCards([...rawDraw], ownedIdsBeforeOpen)
@@ -640,6 +649,64 @@ localDraw = sortBoosterCardsByRarity(
     localStorage.setItem("zenkai_beta_opened", String(prevOp + count));
     window.scrollTo({ top: 0, behavior: "smooth" });
     await revealAfterOpening();
+  }
+
+  function activateMythicSeal() {
+    if (busy) return;
+
+    if (!session && !guest) {
+      navigate({ to: "/auth" });
+      return;
+    }
+
+    try {
+      const before = getGuestState();
+
+      if ((before.levelRewards?.boosters.sceau_mythique ?? 0) < 1) {
+        throw new Error("Aucun Sceau Mythique disponible.");
+      }
+
+      const item = drawMythicSeal(cards);
+
+      const revealed = markNewBoosterCards(
+        [item],
+        before.rows.map(row => row.card_id)
+      );
+
+      const breakdown = redeemMythicSeal(item);
+      const after = getGuestState();
+
+      setXpResult({
+        before,
+        after,
+        breakdown,
+        zenCost: 0,
+        consumedReward: "sceau_mythique",
+        opened: 1,
+      });
+
+      boosterSelectionScroll.current = window.scrollY;
+
+      setOpeningTranscendRate(0);
+      setOpeningRateNote("SCEAU MYTHIQUE");
+
+      setPulled(revealed);
+      setAwake({});
+      setOpened(1);
+      setPhase("reveal");
+
+      void queryClient.invalidateQueries({
+        queryKey: ["guest-collection"],
+      });
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Activation du Sceau Mythique impossible."
+      );
+    }
   }
 
   async function handleOpen(count: number = 1) {
@@ -807,7 +874,11 @@ localDraw = sortBoosterCardsByRarity(
                 <RewardBoosters
                   disabled={!ready || busy}
                   onOpen={(booster) => {
-                    void open(1, `local-reward:${booster}`);
+                    if (booster === "sceau_mythique") {
+                      activateMythicSeal();
+                    } else {
+                      void open(1, `local-reward:${booster}`);
+                    }
                   }}
                 />
               </section>

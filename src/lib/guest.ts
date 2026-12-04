@@ -1,3 +1,8 @@
+import {
+  GUARANTEED_RARITIES,
+  meetsRewardGuarantee,
+  type GuaranteedBooster,
+} from "./reward-boosters";
 import { divineRarityFromRoll, type DivineBooster } from "./divine-boosters";
 import { PITY_LIMIT, CARDS_PER_BOOSTER, inPack, isTranscendanceCatalogCard, rarityFromRoll, type Card, type PackId, type PulledCard } from "./cards";
 import { CUSTOM_TRANSCENDANCE_CARDS, customTranscendanceAsCard, customTranscendanceInPack, type CustomTranscendanceCard } from "./transcendance-cards";
@@ -10,12 +15,13 @@ export function createLocalGuestDraw(
   customTranscendanceCards: readonly CustomTranscendanceCard[] = CUSTOM_TRANSCENDANCE_CARDS,
   initialPity = 0,
   divineBooster?: DivineBooster,
+  guaranteedBooster?: GuaranteedBooster,
 ): PulledCard[] {
 
 
   return drawPackCards(
     cards, pack, boosterCount,
-    customTranscendanceCards, initialPity, divineBooster
+    customTranscendanceCards, initialPity, divineBooster, guaranteedBooster
   );
 }
 
@@ -27,6 +33,7 @@ export function drawPackCards(
   customTranscendanceCards: readonly CustomTranscendanceCard[] = CUSTOM_TRANSCENDANCE_CARDS,
   initialPity = 0,
   divineBooster?: DivineBooster,
+  guaranteedBooster?: GuaranteedBooster,
 ): PulledCard[] {
 
   const candidates = [...new Map(cards.filter((card) => !isTranscendanceCatalogCard(card) && inPack(card, pack)).map((card) => [card.id, card])).values()];
@@ -41,6 +48,7 @@ export function drawPackCards(
   let pityTracker = Math.max(0, Math.floor(initialPity));
   return Array.from({ length: boosterCount }, (_, boosterIndex) => {
     let boosterHasMythic = false;
+    let boosterMeetsGuarantee = false;
     const remaining = [...candidates];
     return Array.from({ length: CARDS_PER_BOOSTER }, (_, cardIndex) => {
       const roll = Math.random() * 100;
@@ -97,6 +105,40 @@ export function drawPackCards(
   }
   if (!card) throw new Error(`Aucune carte disponible pour le pack ${pack}.`);
 
+  if (
+    guaranteedBooster &&
+    cardIndex === CARDS_PER_BOOSTER - 1 &&
+    !boosterMeetsGuarantee &&
+    !meetsRewardGuarantee(
+      { userCardId: "", card, customTranscendance },
+      guaranteedBooster
+    )
+  ) {
+    const eligible = GUARANTEED_RARITIES[guaranteedBooster];
+
+    let replacement: Card | undefined;
+
+    for (const minimumRarity of eligible) {
+      const pool = remaining.filter(
+        (candidate) => candidate.rarity === minimumRarity
+      );
+
+      if (pool.length > 0) {
+        replacement = pool[Math.floor(Math.random() * pool.length)];
+        break;
+      }
+    }
+
+    if (!replacement) {
+      throw new Error(
+        "Le catalogue ne permet pas de respecter la rareté garantie."
+      );
+    }
+
+    card = replacement;
+    customTranscendance = false;
+  }
+
   // Complete the x10 guarantee using an eligible standard rarity.
   if (
     boosterCount === 10 &&
@@ -150,6 +192,16 @@ if (cardIndex === CARDS_PER_BOOSTER - 1) {
     ? 0
     : Math.min(PITY_LIMIT, pityTracker + 1);
 }
+      if (
+        guaranteedBooster &&
+        meetsRewardGuarantee(
+          { userCardId: "", card, customTranscendance },
+          guaranteedBooster
+        )
+      ) {
+        boosterMeetsGuarantee = true;
+      }
+
       usedIds.add(card.id); ownedSet.add(card.id);
       const standardIndex = remaining.findIndex((candidate) => candidate.id === card.id);
       if (standardIndex >= 0) remaining.splice(standardIndex, 1);

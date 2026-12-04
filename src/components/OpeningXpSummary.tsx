@@ -84,7 +84,9 @@ export function OpeningXpSummary({
     >
       <div className="text-center">
         <p className="text-xs font-bold uppercase tracking-widest text-amber-300">
-          Bilan de l'ouverture
+          {consumedReward === "sceau_mythique"
+            ? "Bilan du Sceau Mythique"
+            : "Bilan de l'ouverture"}
         </p>
 
         <p className="mt-2 text-3xl font-black text-violet-300">
@@ -104,7 +106,9 @@ export function OpeningXpSummary({
 
           <div className="flex justify-between gap-3 text-sm">
             <span className="text-muted-foreground">
-              Ouverture de {opened} booster(s)
+              {consumedReward === "sceau_mythique"
+                ? "Activation du Sceau Mythique"
+                : `Ouverture de ${opened} booster(s)`}
             </span>
             <span className="font-bold tabular-nums">
               +{format(breakdown.boosterXp)} XP

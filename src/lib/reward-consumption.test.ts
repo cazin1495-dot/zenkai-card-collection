@@ -105,3 +105,128 @@ describe("Reward booster consumption", () => {
     expect(getGuestState()).toEqual(before);
   });
 });
+
+describe("Guaranteed booster consumption", () => {
+  beforeEach(() => {
+    localStorage.clear();
+
+    updateGuestState((state) => ({
+      state: {
+        ...state,
+        levelRewards: {
+          lastRewardedLevel: 1,
+          boosters: {
+            rare: 1,
+            epique: 1,
+            legendaire: 1,
+          },
+          cosmetics: [],
+          showcaseSlots: 0,
+        },
+        boosterStock: {
+          count: 10,
+          updatedAt: Date.now(),
+        },
+      },
+      result: undefined,
+    }));
+  });
+
+  it.each(["rare", "epique", "legendaire"] as const)(
+    "consumes exactly one %s reward",
+    (booster) => {
+      vi.spyOn(Date.prototype, "getHours").mockReturnValue(12);
+      vi.spyOn(Date.prototype, "getMinutes").mockReturnValue(30);
+
+      try {
+        const before = getGuestState();
+
+        const cards = pulledCards().map((item, i) =>
+          i === 4
+            ? { ...item, card: { ...item.card, rarity: booster } }
+            : item
+        );
+
+        const result = addGuestCollectionCards(
+          cards, 0, 0, undefined, 1, undefined, booster
+        );
+
+        const after = getGuestState();
+
+        expect(after.levelRewards?.boosters[booster] ?? 0)
+          .toBe(0);
+
+        expect(after.zen).toBe(
+          before.zen + (booster === "legendaire" ? 100 : 0)
+        );
+
+        if (booster === "legendaire") {
+          expect(after.levelRewards?.lastRewardedLevel).toBe(2);
+          expect(after.levelRewards?.boosters.classique).toBe(1);
+        }
+
+        expect(after.boosterStock)
+          .toEqual(before.boosterStock);
+
+        expect(after.rows).toHaveLength(5);
+
+        const expectedXp = {
+          rare: 310,
+          epique: 410,
+          legendaire: 610,
+        }[booster];
+
+        expect(after.xp).toBe(expectedXp);
+        expect(result.discoveries[booster]).toBe(1);
+
+        for (const other of ["rare", "epique", "legendaire"] as const) {
+          if (other !== booster) {
+            expect(after.levelRewards?.boosters[other]).toBe(1);
+          }
+        }
+
+        expect(() => addGuestCollectionCards(
+          cards, 0, 0, undefined, 1, undefined, booster
+        )).toThrow();
+
+        expect(getGuestState()).toEqual(after);
+      } finally {
+        vi.restoreAllMocks();
+      }
+    }
+  );
+
+  it.each(["rare", "epique", "legendaire"] as const)(
+    "preserves the %s reward when saving fails",
+    (booster) => {
+      const before = getGuestState();
+      const original = Storage.prototype.setItem;
+
+      const spy = vi.spyOn(Storage.prototype, "setItem")
+        .mockImplementation(function (
+          this: Storage, key: string, value: string
+        ) {
+          if (key === GUEST_COLLECTION_KEY) {
+            throw new Error("Storage failure");
+          }
+          original.call(this, key, value);
+        });
+
+      try {
+        const cards = pulledCards().map((item, i) =>
+          i === 4
+            ? { ...item, card: { ...item.card, rarity: booster } }
+            : item
+        );
+
+        expect(() => addGuestCollectionCards(
+          cards, 0, 0, undefined, 1, undefined, booster
+        )).toThrow();
+      } finally {
+        spy.mockRestore();
+      }
+
+      expect(getGuestState()).toEqual(before);
+    }
+  );
+});

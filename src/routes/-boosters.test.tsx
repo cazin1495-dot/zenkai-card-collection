@@ -1033,4 +1033,293 @@ it("opens ten boosters from the mobile shortcut and tears on a horizontal gestur
     expect(mocks.rpc).not.toHaveBeenCalled();
     expect(mocks.from).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["rare", "Rare", 310],
+    ["epique", "Épique", 410],
+    ["legendaire", "Légendaire", 610],
+  ] as const)(
+    "opens the %s reward from the inventory",
+    async (booster, label, expectedXp) => {
+      vi.spyOn(Date.prototype, "getHours").mockReturnValue(12);
+      vi.spyOn(Date.prototype, "getMinutes").mockReturnValue(30);
+      vi.spyOn(Math, "random").mockReturnValue(0);
+
+      const realGuest = await vi.importActual<
+        typeof import("@/lib/guest")
+      >("@/lib/guest");
+
+      const rewardCatalog: Card[] = [
+        ...Array.from({ length: 5 }, (_, i): Card => ({
+          id: `common-reward-${i}`,
+          name: `Commune ${i}`,
+          title: "",
+          description: "",
+          rarity: "commune",
+          sort_order: i,
+          category: "shonen",
+        })),
+        {
+          id: `guaranteed-${booster}`,
+          name: `Carte ${label}`,
+          title: "",
+          description: "",
+          rarity: booster,
+          sort_order: 10,
+          category: "shonen",
+        },
+      ];
+
+      mocks.draw.mockImplementation(
+        (...args: Parameters<typeof realGuest.createLocalGuestDraw>) =>
+          realGuest.createLocalGuestDraw(
+            rewardCatalog,
+            args[1],
+            args[2],
+            [],
+            args[4],
+            args[5],
+            args[6]
+          )
+      );
+
+      updateGuestState((state) => ({
+        state: {
+          ...state,
+          levelRewards: {
+            lastRewardedLevel: 1,
+            boosters: { [booster]: 1 },
+            cosmetics: [],
+            showcaseSlots: 0,
+          },
+          boosterStock: {
+            count: 10,
+            updatedAt: Date.now(),
+          },
+        },
+        result: undefined,
+      }));
+
+      showPage();
+
+      const inventory = await screen.findByRole("region", {
+        name: "Boosters de récompense",
+      });
+
+      expect(within(inventory).getByRole("heading", {
+        name: `Booster ${label}`,
+      })).toBeTruthy();
+
+      expect(within(inventory).getByText(
+        `${label} ou supérieure garantie`
+      )).toBeTruthy();
+
+      const before = getGuestState();
+
+      fireEvent.click(within(inventory).getByRole("button", {
+        name: "Ouvrir gratuitement",
+      }));
+
+      await screen.findByRole("button", {
+        name: "Full Skip",
+      }, { timeout: 5000 });
+
+      expect(mocks.draw).toHaveBeenCalledWith(
+        cards, "shonen", 1, undefined,
+        0, undefined, booster
+      );
+
+      const after = getGuestState();
+
+      expect(after.rows).toHaveLength(5);
+      expect(after.rows.some(
+        row => row.card_id === `guaranteed-${booster}`
+      )).toBe(true);
+
+      expect(after.levelRewards?.boosters[booster] ?? 0)
+        .toBe(0);
+
+      expect(after.boosterStock?.count)
+        .toBe(before.boosterStock?.count);
+
+      expect(after.xp - before.xp).toBe(expectedXp);
+
+      expect(after.zen).toBe(
+        before.zen + (booster === "legendaire" ? 100 : 0)
+      );
+
+      fireEvent.click(screen.getByRole("button", {
+        name: "Full Skip",
+      }));
+
+      const summary = await screen.findByRole("region", {
+        name: "Bilan XP de l'ouverture",
+      });
+
+      expect(within(summary).getByText(
+        `+${expectedXp} XP`
+      )).toBeTruthy();
+
+      if (booster === "legendaire") {
+        expect(within(summary).getByText(
+          "Niveau 1 → 2"
+        )).toBeTruthy();
+
+        expect(within(summary).getByText(
+          "+100 Zen"
+        )).toBeTruthy();
+
+        expect(within(summary).getByText(
+          "+1 × Booster classique"
+        )).toBeTruthy();
+      }
+
+      expect(getGuestState()).toEqual(after);
+      expect(mocks.rpc).not.toHaveBeenCalled();
+      expect(mocks.from).not.toHaveBeenCalled();
+    }
+  );
+
+
+  it.each([false, true])(
+    "activates a Mythic seal from the inventory (duplicate: %s)",
+    async (duplicate) => {
+      vi.spyOn(Date.prototype, "getHours").mockReturnValue(12);
+      vi.spyOn(Date.prototype, "getMinutes").mockReturnValue(30);
+      vi.spyOn(Math, "random").mockReturnValue(0);
+
+      const mythic = cards.find(
+        card => card.rarity === "mythique"
+      )!;
+
+      updateGuestState(state => ({
+        state: {
+          ...state,
+          levelRewards: {
+            lastRewardedLevel: 1,
+            boosters: { sceau_mythique: 1 },
+            cosmetics: [],
+            showcaseSlots: 0,
+          },
+          boosterStock: {
+            count: 10,
+            updatedAt: Date.now(),
+          },
+          pityByAccount: {
+            guest: 249,
+          },
+        },
+        result: undefined,
+      }));
+
+      if (duplicate) {
+        addGuestCollectionCards([
+          { userCardId: "existing-mythic", card: mythic },
+        ]);
+      }
+
+      showPage();
+
+      const inventory = await screen.findByRole("region", {
+        name: "Boosters de récompense",
+      });
+
+      expect(within(inventory).getByRole("heading", {
+        name: "Sceau Mythique",
+      })).toBeTruthy();
+
+      expect(within(inventory).getByText(
+        "1 carte Mythique garantie"
+      )).toBeTruthy();
+
+      const before = getGuestState();
+      const questsBefore = getQuestState(null);
+      const secretsBefore = getSecretQuests();
+
+      fireEvent.click(within(inventory).getByRole("button", {
+        name: "Activer le Sceau Mythique",
+      }));
+
+      await screen.findByRole("button", {
+        name: "Full Skip",
+      }, { timeout: 5000 });
+
+      const after = getGuestState();
+
+      expect(after.rows).toHaveLength(
+        before.rows.length + 1
+      );
+
+      expect(after.rows.at(-1)?.card_id).toBe(mythic.id);
+
+      expect(after.levelRewards?.boosters.sceau_mythique ?? 0)
+        .toBe(0);
+
+      expect(after.xp - before.xp)
+        .toBe(duplicate ? 0 : 800);
+
+      expect(after.zen - before.zen)
+        .toBe(duplicate ? 0 : 100);
+
+      expect(after.boosterStock).toEqual(before.boosterStock);
+      expect(after.pityByAccount).toEqual(before.pityByAccount);
+
+      expect(getQuestState(null).boosters)
+        .toBe(questsBefore.boosters);
+
+      expect(getSecretQuests()).toEqual(secretsBefore);
+
+      expect(mocks.draw).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole("button", {
+        name: "Full Skip",
+      }));
+
+      const summary = await screen.findByRole("region", {
+        name: "Bilan XP de l'ouverture",
+      });
+
+      expect(within(summary).getByText(
+        "Bilan du Sceau Mythique"
+      )).toBeTruthy();
+
+      expect(within(summary).getByText(
+        "Activation du Sceau Mythique"
+      )).toBeTruthy();
+
+      expect(within(summary).queryByText(
+        /Ouverture de .* booster/
+      )).toBeNull();
+
+      if (!duplicate) {
+        expect(within(summary).getByText(
+          "Niveau 1 → 2"
+        )).toBeTruthy();
+
+        expect(within(summary).getByText(
+          "+100 Zen"
+        )).toBeTruthy();
+
+        expect(within(summary).getByText(
+          "+1 × Booster classique"
+        )).toBeTruthy();
+      }
+
+      expect(getGuestState()).toEqual(after);
+
+      fireEvent.click(screen.getByRole("button", {
+        name: "Retour aux boosters",
+      }));
+
+      await waitFor(() => {
+        expect(screen.queryByRole("button", {
+          name: "Activer le Sceau Mythique",
+        })).toBeNull();
+      });
+
+      expect(mocks.rpc).not.toHaveBeenCalled();
+      expect(mocks.from).not.toHaveBeenCalled();
+    }
+  );
+
 });

@@ -8,6 +8,10 @@ import { DROP_RATES } from "@/lib/cards";
 
 const REWARDS = [
   { id: "classique", label: "Booster classique", rate: DROP_RATES.transcendance, color: "text-slate-300" },
+  { id: "rare", label: "Booster Rare", rate: DROP_RATES.transcendance, color: "text-blue-400", guarantee: "Rare ou supérieure garantie" },
+  { id: "epique", label: "Booster Épique", rate: DROP_RATES.transcendance, color: "text-purple-400", guarantee: "Épique ou supérieure garantie" },
+  { id: "legendaire", label: "Booster Légendaire", rate: DROP_RATES.transcendance, color: "text-amber-400", guarantee: "Légendaire ou supérieure garantie" },
+  { id: "sceau_mythique", label: "Sceau Mythique", rate: 0, color: "text-violet-400", guarantee: "1 carte Mythique garantie" },
   { id: "divin_1", label: "Booster Divin I", rate: DIVINE_TRANSCEND_RATES.divin_1, color: "text-amber-400" },
   { id: "divin_2", label: "Booster Divin II", rate: DIVINE_TRANSCEND_RATES.divin_2, color: "text-sky-400" },
   { id: "divin_3", label: "Booster Divin III", rate: DIVINE_TRANSCEND_RATES.divin_3, color: "text-violet-400" },
@@ -78,8 +82,15 @@ export function RewardBoosters({ disabled, onOpen }: Props) {
                   {reward.label}
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  {reward.rate.toFixed(2).replace(".", ",")} % Transcendance par carte
+                  {reward.id === "sceau_mythique"
+                    ? "Récompense exclusive de progression"
+                    : `${reward.rate.toFixed(2).replace(".", ",")} % Transcendance par carte`}
                 </p>
+                {"guarantee" in reward && (
+                  <p className={`mt-1 text-xs font-semibold ${reward.color}`}>
+                    {reward.guarantee}
+                  </p>
+                )}
               </div>
               <strong>×{inventory[reward.id]}</strong>
             </div>
@@ -90,7 +101,9 @@ export function RewardBoosters({ disabled, onOpen }: Props) {
               disabled={disabled}
               onClick={() => onOpen(reward.id)}
             >
-              Ouvrir gratuitement
+              {reward.id === "sceau_mythique"
+                ? "Activer le Sceau Mythique"
+                : "Ouvrir gratuitement"}
             </Button>
           </div>
         ))}
