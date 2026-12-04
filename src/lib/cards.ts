@@ -464,11 +464,46 @@ if (defaultOverride) return defaultOverride;
 }
 
 
+export const AUDITED_RARITY_CORRECTIONS: Partial<Record<string, CatalogRarity>> = {
+  "al-46494": "legendaire",
+  "al-46484": "legendaire",
+  "al-46486": "rare",
+  "86-anju-emma": "epique",
+  "c503-kaguya-cg": "commune",
+  "r6-ookusu": "rare",
+  "r3-lucy": "rare",
+  "c35-yukine": "commune",
+  "com-yuri": "commune",
+  "tnk-nagi": "legendaire",
+  "suz-chika": "rare",
+  "kl-naasan": "legendaire",
+  "tot-chutotoro": "epique",
+  "tot-shoutotoro": "epique",
+};
+
 /** Applies global catalog overrides without changing the original rarity. */
 export function normalizeCatalogCard(card: Card, overrides = getUserRarityOverrides()): Card {
   if (card.rarity === "duo") return card;
   if (isTranscendanceCatalogCard(card)) return card;
   const baseRarity = card.serverRarity ?? card.rarity;
+
+  const auditedRarity = AUDITED_RARITY_CORRECTIONS[card.id];
+
+  if (auditedRarity) {
+    const rarity = characterRarity(
+      card.name,
+      auditedRarity,
+      card.id,
+      overrides,
+    );
+
+    return {
+      ...card,
+      serverRarity: baseRarity,
+      rarity: isCatalogRarity(rarity) ? rarity : auditedRarity,
+    };
+  }
+
 
 // Preserve original uncommon cards and their explicit overrides.
 if (baseRarity === "non_commune") {

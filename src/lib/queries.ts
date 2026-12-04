@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { DEMON_SLAYER_MYTHIC_CARDS, inPack, isDemonSlayerMythicCardId, isTranscendanceCatalogCard, normalizeCatalogCard, type Card, type CatalogRarity, type PackId } from "./cards";
 import { getCards } from "./cards.functions";
 import { withDuoCards } from "./duo-cards";
-import { getUserRarityOverrides } from "./cards";
+import { getUserRarityOverrides, AUDITED_RARITY_CORRECTIONS } from "./cards";
 export { CUSTOM_RARITY } from "./cards";
 
 const parseIds = (str: string) => str.split(",").map(Number);
@@ -26,8 +26,8 @@ const FT_MYTHIC_IDS = parseIds("5187,5189,4839,5186,33753,16789");
 const FT_LEGENDARY_IDS = parseIds("4840,7008,16788,7111,13895,21329");
 const FT_ANTAGONIST_IDS = parseIds("33753,16789,21329,39249,47281,66917");
 
-const SNK_MYTHIC_IDS = parseIds("40882,45627,40881,46494,46484,46486");
-const SNK_LEGENDARY_IDS = parseIds("46496,46490,46488,46492,46498,46500");
+const SNK_MYTHIC_IDS = parseIds("40882,45627,40881");
+const SNK_LEGENDARY_IDS = parseIds("46496,46490,46488,46492,46498,46500,46494,46484");
 const SNK_ANTAGONIST_IDS = parseIds("46484,46486,46490,46488,71329");
 
 const YOZAKURA_MYTHIC_IDS = parseIds("154994,154995,154996");
@@ -116,7 +116,9 @@ async function fetchAnimeCharacters(
       const node = edge.node;
       let rarity: CatalogRarity;
 
-      if (mythicIds.includes(node.id)) {
+      if (seriesName === "L'Attaque des Titans" && node.id === 46486) {
+        rarity = "rare";
+      } else if (mythicIds.includes(node.id)) {
         rarity = "mythique";
       } else if (legendaryIds.includes(node.id)) {
         rarity = "legendaire";
@@ -231,7 +233,11 @@ export const cardsQuery = queryOptions({
   initialData: () => {
     try {
       const r = localStorage.getItem(CARDS_LS_KEY);
-      if (r) { const d = JSON.parse(r); if (Array.isArray(d) && d.length > 50) return withDuoCards(d).filter(card => card.id !== "al-7407"); }
+      if (r) { const d = JSON.parse(r); if (Array.isArray(d) && d.length > 50) return withDuoCards(d).filter(card => card.id !== "al-7407").map(card =>
+        Object.hasOwn(AUDITED_RARITY_CORRECTIONS, card.id)
+          ? normalizeCatalogCard(card)
+          : card
+      ); }
     } catch {}
     return undefined;
   },
@@ -239,7 +245,11 @@ queryKey: ["cards-v116"],
   queryFn: async () => {
     try {
       const r = localStorage.getItem(CARDS_LS_KEY);
-      if (r) { const d = JSON.parse(r); if (Array.isArray(d) && d.length > 50) return withDuoCards(d).filter(card => card.id !== "al-7407"); }
+      if (r) { const d = JSON.parse(r); if (Array.isArray(d) && d.length > 50) return withDuoCards(d).filter(card => card.id !== "al-7407").map(card =>
+        Object.hasOwn(AUDITED_RARITY_CORRECTIONS, card.id)
+          ? normalizeCatalogCard(card)
+          : card
+      ); }
     } catch {}
     const base = await getCards().catch((error) => {
   if (!import.meta.env.DEV) throw error;
