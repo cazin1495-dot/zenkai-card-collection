@@ -43,6 +43,27 @@ export const DUO_MARKET_MEMBERS: Readonly<
   "duo-luffy-zoro": [
     "al-40", "al-62",
   ],
+  "duo-akaza-rengoku": [
+    "ds-akaza", "trans-ds-rengoku",
+  ],
+  "duo-maomao-jinshi": [
+    "apo-maomao", "apo-jinshi",
+  ],
+  "duo-isagi-bachira": [
+    "al-140856", "al-162213",
+  ],
+  "duo-david-lucy": [
+    "cp-david", "cp-lucy",
+  ],
+  "duo-light-l": [
+    "dn-light", "dn-l",
+  ],
+
+  "duo-asta-yuno": ["bc-asta", "bc-yuno"],
+  "duo-cloud-zack": ["ff7-cloud", "ff7-zack"],
+  "duo-gabimaru-sagiri": ["jigo-gabimaru", "jigo-sagiri"],
+  "duo-shawn-aiden": ["al-26939", "pc3-atsuya"],
+  "duo-draken-mikey": ["tr-draken", "tr-mikey"],
 };
 
 export function resolveDuoMembers(

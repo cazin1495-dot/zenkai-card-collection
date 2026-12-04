@@ -226,22 +226,32 @@ async function fetchHsrFromBrowser(): Promise<Card[]> {
   }
 }
 
-const CARDS_LS_KEY = "zenkai_cards_cache_v173";
+const CARDS_LS_KEY = "zenkai_cards_cache_v180";
 export const cardsQuery = queryOptions({
   staleTime: Infinity,
   gcTime: 1000 * 60 * 60,
   initialData: () => {
     try {
       const r = localStorage.getItem(CARDS_LS_KEY);
-      if (r) { const d = JSON.parse(r); if (Array.isArray(d) && d.length > 50) return withDuoCards(d).filter(card => card.id !== "al-7407").map(card => applyCatalogRarityLock(card)); }
+      if (r) { const d = JSON.parse(r); if (Array.isArray(d) && d.length > 50) {
+        const overrides = getUserRarityOverrides();
+        return withDuoCards(d)
+          .filter(card => card.id !== "al-7407")
+          .map(card => applyCatalogRarityLock(card, overrides));
+      } }
     } catch {}
     return undefined;
   },
-queryKey: ["cards-v122"],
+queryKey: ["cards-v129"],
   queryFn: async () => {
     try {
       const r = localStorage.getItem(CARDS_LS_KEY);
-      if (r) { const d = JSON.parse(r); if (Array.isArray(d) && d.length > 50) return withDuoCards(d).filter(card => card.id !== "al-7407").map(card => applyCatalogRarityLock(card)); }
+      if (r) { const d = JSON.parse(r); if (Array.isArray(d) && d.length > 50) {
+        const overrides = getUserRarityOverrides();
+        return withDuoCards(d)
+          .filter(card => card.id !== "al-7407")
+          .map(card => applyCatalogRarityLock(card, overrides));
+      } }
     } catch {}
     const base = await getCards().catch((error) => {
   if (!import.meta.env.DEV) throw error;
@@ -318,17 +328,36 @@ const normalize = (value: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
+const cardIdentity = (card: Card) =>
+  JSON.stringify([
+    normalize(card.name),
+    normalize(card.series ?? "")
+  ]);
+
+const manualCardsByIdentity = new Map<string, Card>();
+
+for (const card of allCatalogCards) {
+  if (
+    card.id.startsWith("al-") ||
+    card.transcendance_series_number ||
+    String(card.rarity) === "transcendance"
+  ) continue;
+
+  const key = cardIdentity(card);
+
+  if (!manualCardsByIdentity.has(key)) {
+    manualCardsByIdentity.set(key, card);
+  }
+}
+
 const uniqueCards = allCatalogCards
   .filter((card) => card.id !== "al-36309")
-  .filter((card, _, allCards) => {
+  .filter((card) => {
     if (!card.id.startsWith("al-")) return true;
     if (card.transcendance_series_number || String(card.rarity) === "transcendance") return true;
 
-    const duplicate = allCards.find((other) =>
-      !other.id.startsWith("al-") &&
-      !other.transcendance_series_number && String(other.rarity) !== "transcendance" &&
-      normalize(other.name) === normalize(card.name) &&
-      normalize(other.series ?? "") === normalize(card.series ?? "")
+    const duplicate = manualCardsByIdentity.get(
+      cardIdentity(card)
     );
 
     if (!duplicate) return true;

@@ -7,7 +7,7 @@ import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { InspectableCard } from "@/components/Transcendance";
+import { ZoomableCollectionCard } from "@/components/CardZoom";
 import { toast } from "sonner";
 import { notifyGameSuccess } from "@/lib/game-notify";
 import { notificationScope } from "@/lib/notifications";
@@ -322,7 +322,7 @@ export function CollectionPage() {
           const evolved = rarity === "transcendance";
           return <div key={`${card.id}-${rarity}`} className="flex flex-col items-center gap-2">
             <CollectionArtwork immediate={index < 12}>
-              <InspectableCard card={card} count={count || undefined} locked={!!session && !count} transcended={entry.transcended} customTranscendance={entry.customTranscendance} />
+              <ZoomableCollectionCard card={card} count={count || undefined} locked={!!session && !count} transcended={entry.transcended} customTranscendance={entry.customTranscendance} />
               {favoriteIds.has(card.id) && <span role="img" aria-label="Carte favorite" className="pointer-events-none absolute right-2 top-2 z-40 rounded-full bg-background/80 p-1.5"><Heart aria-hidden className="size-4 fill-amber-400 text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.7)]" /></span>}
             </CollectionArtwork>
             <CardValues catalog={catalog} entry={entry} bonus={localCollection ? localBonus : "free"} />
@@ -339,7 +339,7 @@ export function CollectionPage() {
             <DialogTitle>{cardIdentity(detail.card, detail.transcended).name}</DialogTitle>
             <DialogDescription>{detail.card.description || RARITY[detail.rarity].label} · ×{detail.count}</DialogDescription>
           </DialogHeader>
-          <div className="mx-auto w-36"><InspectableCard card={detail.card} transcended={detail.transcended} customTranscendance={detail.customTranscendance} count={detail.count} /></div>
+          <div className="mx-auto w-36"><ZoomableCollectionCard card={detail.card} transcended={detail.transcended} customTranscendance={detail.customTranscendance} count={detail.count} /></div>
           <CardValues catalog={catalog} entry={detail} bonus={localCollection ? localBonus : "free"} />
           {localCollection && detail.count > 0 && <Button variant="hero" onClick={() => { setDetail(null); sellCopy(detail.card, detail.rarity === "transcendance"); }}>Vendre</Button>}
         </DialogContent>

@@ -183,6 +183,29 @@ export const DUO_CARDS: Card[] = [
     image_url: "/duo-luffy-zoro.webp",
   },
 
+  {"id": "duo-akaza-rengoku", "name": "Akaza & Rengoku", "title": "Demon Slayer · DUO-014", "series": "Demon Slayer", "description": "Le Pilier de la Flamme face à la Troisième Lune Supérieure. Deux volontés opposées dans un affrontement inoubliable.", "rarity": "duo", "sort_order": 100014, "category": "shonen", "role": "antagoniste", "pack_ids": ["duo"], "image_url": "/duo-akaza-rengoku-hd.webp"},
+  {"id": "duo-maomao-jinshi", "name": "Maomao & Jinshi", "title": "Les Carnets de l’Apothicaire · DUO-015", "series": "Les Carnets de l’Apothicaire", "description": "Une apothicaire au génie remarquable et un mystérieux haut fonctionnaire. Sous la lumière de la lune, leurs destins s'entrelacent au cœur des secrets du palais impérial.", "rarity": "duo", "sort_order": 100015, "category": "seinen", "role": "protagoniste", "pack_ids": ["duo"], "image_url": "/duo-maomao-jinshi-hd.webp"},
+  {"id": "duo-isagi-bachira", "name": "Isagi & Bachira", "title": "Blue Lock · DUO-016", "series": "Blue Lock", "description": "La vision tactique d'Isagi rencontre l'instinct monstrueux de Bachira. Deux egoistes unis par leur passion du football.", "rarity": "duo", "sort_order": 100016, "category": "sport", "role": "protagoniste", "pack_ids": ["duo"], "image_url": "/duo-isagi-bachira-hd.webp"},
+  {"id": "duo-david-lucy", "name": "David & Lucy", "title": "Cyberpunk: Edgerunners · DUO-017", "series": "Cyberpunk: Edgerunners", "description": "Deux destins liés au cœur de Night City, un amour plus fort que les néons et un rêve de liberté sous la lumière de la lune.", "rarity": "duo", "sort_order": 100017, "category": "seinen", "role": "protagoniste", "pack_ids": ["duo"], "image_url": "/duo-david-lucy-hd.webp"},
+  {
+    id: "duo-light-l",
+    name: "Light & L",
+    title: "Death Note · DUO-018",
+    series: "Death Note",
+    description: "Kira face au plus grand détective du monde. Deux génies que tout oppose, enfermés dans un duel psychologique aussi brillant que mortel.",
+    rarity: "duo",
+    sort_order: 100018,
+    category: "shonen",
+    role: "antagoniste",
+    pack_ids: ["duo"],
+    image_url: "/duo-light-l-hd.webp",
+  },
+
+  {"id": "duo-asta-yuno", "name": "Asta & Yuno", "title": "Black Clover · DUO-019", "series": "Black Clover", "description": "Deux rivaux unis par un même rêve. L'antimagie d'Asta rencontre la magie du vent et des étoiles de Yuno.", "rarity": "duo", "sort_order": 100019, "category": "shonen", "role": "protagoniste", "pack_ids": ["duo"], "image_url": "/duo-asta-yuno-hd.webp"},
+  {"id": "duo-cloud-zack", "name": "Cloud & Zack", "title": "Final Fantasy VII · DUO-020", "series": "Final Fantasy VII", "description": "Deux guerriers lies par un meme heritage. La determination de Cloud rencontre le courage et les reves de Zack.", "rarity": "duo", "sort_order": 100020, "category": "shonen", "role": "protagoniste", "pack_ids": ["duo"], "image_url": "/duo-cloud-zack-hd.webp"},
+  {"id": "duo-gabimaru-sagiri", "name": "Gabimaru & Sagiri", "title": "Hell's Paradise · DUO-021", "series": "Hell's Paradise", "description": "Un shinobi et une samouraï unis dans leur lutte pour survivre sur une île aux secrets mortels.", "rarity": "duo", "sort_order": 100021, "category": "shonen", "role": "protagoniste", "pack_ids": ["duo"], "image_url": "/duo-gabimaru-sagiri-hd.webp"},
+  {"id": "duo-shawn-aiden", "name": "Shirou & Atsuya", "title": "Inazuma Eleven · DUO-022", "series": "Inazuma Eleven", "description": "Deux frères unis par leur passion du football. La maîtrise glaciale de Shirou rencontre la puissance offensive d'Atsuya.", "rarity": "duo", "sort_order": 100022, "category": "sport", "role": "protagoniste", "pack_ids": ["duo"], "image_url": "/duo-shawn-aiden-hd.webp"},
+  { id: "duo-draken-mikey", name: "Draken & Mikey", title: "Tokyo Revengers · DUO-023", series: "Tokyo Revengers", description: "Deux piliers du Tokyo Manjikai, unis par une amitié indéfectible et une loyauté à toute épreuve.", rarity: "duo", sort_order: 100023, category: "shonen", role: "protagoniste", pack_ids: ["duo"], image_url: "/duo-draken-mikey-hd.webp" },
 ];
 
 /** Ajoute les Duo au catalogue sans doublons. */

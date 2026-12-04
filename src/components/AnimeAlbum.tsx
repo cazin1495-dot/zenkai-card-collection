@@ -6,7 +6,7 @@ import { notificationScope } from "@/lib/notifications";
 import { notifyGameSuccess } from "@/lib/game-notify";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { InspectableCard } from "@/components/Transcendance";
+import { ZoomableCollectionCard } from "@/components/CardZoom";
 import { useQuests } from "@/hooks/use-quests";
 import { isTranscendanceCatalogCard, RARITY, type Card } from "@/lib/cards";
 import { claimAlbum } from "@/lib/quests";
@@ -129,7 +129,7 @@ export function AnimeAlbum({
                 return (
                   <div key={card.id} className="min-w-0">
                     {copy ? (
-                      <InspectableCard
+                      <ZoomableCollectionCard
                         card={card}
                         transcended={copy.transcended}
                         customTranscendance={copy.customTranscendance || custom}

@@ -5,13 +5,14 @@ import { RARITY } from "@/lib/cards";
 import { RARITY_ORDER } from "@/lib/cards";
 
 import { isTranscendenceCatalogCard } from "@/lib/cards";
-import { useEffect, useState } from "react";
+import { memo, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Eye, Heart, LockKeyhole, Pencil, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { notificationScope } from "@/lib/notifications";
 import { notifyGameSuccess } from "@/lib/game-notify";
-import { AnimeCard, TranscendFrame } from "@/components/AnimeCard";
+import { TranscendFrame } from "@/components/AnimeCard";
+import { ZoomableCard } from "@/components/CardZoom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -49,6 +50,7 @@ type Props = {
 type RarityFilter = Rarity | "all";
 
 const PREVIEW_PAGE_SIZE = 24;
+const PreviewAnimeCard = memo(ZoomableCard);
 
 function rateLabel(rarity: Rarity, pack: PackId) {
   return `${String(effectiveDropRate(rarity, pack)).replace(".", ",")} %`;
@@ -90,25 +92,30 @@ export function BoosterPreviewDialog({
   const [editing, setEditing] = useState(false);
   const [savingRarity, setSavingRarity] = useState(false);
   const [search, setSearch] = useState("");
-  const [pagination, setPagination] = useState({ pack, filter, favoritesOnly, open, search, count: PREVIEW_PAGE_SIZE });
+  const deferredSearch = useDeferredValue(search);
+  const [pagination, setPagination] = useState({ pack, filter, favoritesOnly, open, search: deferredSearch, count: PREVIEW_PAGE_SIZE });
   const visibleCount =
     pagination.pack === pack && pagination.filter === filter &&
-    pagination.favoritesOnly === favoritesOnly && pagination.open === open && pagination.search === search
+    pagination.favoritesOnly === favoritesOnly && pagination.open === open && pagination.search === deferredSearch
       ? pagination.count
       : PREVIEW_PAGE_SIZE;
   useEffect(() => {
-    setPagination({ pack, filter, favoritesOnly, open, search, count: PREVIEW_PAGE_SIZE });
-  }, [pack, filter, favoritesOnly, open, search]);
+    setPagination({ pack, filter, favoritesOnly, open, search: deferredSearch, count: PREVIEW_PAGE_SIZE });
+  }, [pack, filter, favoritesOnly, open, deferredSearch]);
   const overrides = useRarityOverrides();
   const { favoriteCardIds, toggleFavorite } = useFavoriteCards();
-  const favoriteIds = new Set(favoriteCardIds);
-  const mergedCustomCards = [
+  const favoriteIds = useMemo(() => new Set(favoriteCardIds), [favoriteCardIds]);
+  const customForPack = useMemo(() => {
+    const mergedCustomCards = [
     ...CUSTOM_TRANSCENDANCE_CARDS,
     ...customCards.filter(
       (c) => !CUSTOM_TRANSCENDANCE_CARDS.some((d) => d.id === c.id || d.name.trim().toLowerCase() === c.name.trim().toLowerCase())
     ),
   ];
-  const customForPack = mergedCustomCards.filter((card) => customTranscendanceInPack(card, pack));
+  return mergedCustomCards.filter((card) => customTranscendanceInPack(card, pack));
+  }, [customCards, pack]);
+
+  const entries = useMemo<PreviewEntry[]>(() => {
     const rawEntries: PreviewEntry[] = [
     ...customForPack.map((card) => ({
       id: `custom-${card.id}`,
@@ -147,7 +154,7 @@ export function BoosterPreviewDialog({
       });
     }
 
-    const entries: PreviewEntry[] = dedupedRawEntries.sort((left, right) => {
+    return dedupedRawEntries.sort((left, right) => {
            const leftRarity = left.customTranscendance ? "transcendance" : left.card.rarity;
       const rightRarity = right.customTranscendance ? "transcendance" : right.card.rarity;
       const rarityDiff = RARITY_ORDER.indexOf(leftRarity) - RARITY_ORDER.indexOf(rightRarity);
@@ -166,21 +173,37 @@ export function BoosterPreviewDialog({
 
       return previewPopularity(right.card) - previewPopularity(left.card) || left.id.localeCompare(right.id);
     });
-  const searchTerm = searchKey(search);
-     const visibleEntries = entries.filter((entry) => (
-    (!favoritesOnly || favoriteIds.has(entry.card.id)) &&
-    (filter === "all" || (
-      entry.customTranscendance
-        ? filter === "transcendance"
-        : entry.card.rarity === filter
-    )) &&
-    (!searchTerm || (
-      [entry.card.name, entry.card.series ?? "", entry.card.title]
-        .some((value) => searchKey(value).includes(searchTerm))
-    ))
-  ));
+  }, [cards, pack, overrides, customForPack]);
+
+  const searchIndex = useMemo(() =>
+    entries.map((entry) => ({
+      entry,
+      keys: [
+        entry.card.name,
+        entry.card.series ?? "",
+        entry.card.title,
+      ].map(searchKey),
+    })),
+    [entries]
+  );
+
+  const searchTerm = searchKey(deferredSearch);
+
+  const visibleEntries = useMemo(() =>
+    searchIndex.filter(({ entry, keys }) => (
+      (!favoritesOnly || favoriteIds.has(entry.card.id)) &&
+      (filter === "all" || (
+        entry.customTranscendance
+          ? filter === "transcendance"
+          : entry.card.rarity === filter
+      )) &&
+      (!searchTerm || keys.some(key => key.includes(searchTerm)))
+    )).map(({ entry }) => entry),
+    [searchIndex, favoritesOnly, favoriteIds, filter, searchTerm]
+  );
+
   const showMystery = pack !== "duo" && !searchTerm && !favoritesOnly && customForPack.length === 0 && (filter === "all" || filter === "transcendance");
-  const favoriteCount = entries.filter((entry) => favoriteIds.has(entry.card.id)).length;
+  const favoriteCount = useMemo(() => entries.filter((entry) => favoriteIds.has(entry.card.id)).length, [entries, favoriteIds]);
   const filters: RarityFilter[] = ["all", ...RARITY_ORDER.filter((r) =>
     pack === "duo" ? r !== "transcendance" : r !== "duo"
   )];
@@ -267,9 +290,9 @@ export function BoosterPreviewDialog({
               const rarity = entry.customTranscendance ? "transcendance" : entry.card.rarity;
               const favoriteName = entry.card.name;
               return (
-                <article key={entry.id} className="mx-auto flex w-full max-w-44 flex-col items-center gap-2">
+                <article key={entry.id} className="mx-auto flex w-full max-w-44 flex-col items-center gap-2" style={{ contentVisibility: "auto", containIntrinsicSize: "auto 260px" }}>
                   <div className="relative w-full">
-                    <AnimeCard card={entry.card} customTranscendance={entry.customTranscendance} compact />
+                    <PreviewAnimeCard card={entry.card} customTranscendance={entry.customTranscendance} compact />
                     <button
                       type="button"
                       aria-label={`${favoriteIds.has(entry.card.id) ? "Retirer" : "Ajouter"} ${favoriteName} ${favoriteIds.has(entry.card.id) ? "des" : "aux"} favoris`}
@@ -327,7 +350,7 @@ export function BoosterPreviewDialog({
         )}
         {filter !== "transcendance" && visibleEntries.length + Number(showMystery) > visibleCount && (
           <Button type="button" variant="glass" onClick={() => setPagination({
-            pack, filter, favoritesOnly, open, search, count: visibleCount + PREVIEW_PAGE_SIZE,
+            pack, filter, favoritesOnly, open, search: deferredSearch, count: visibleCount + PREVIEW_PAGE_SIZE,
           })}>
             Afficher plus (+24)
           </Button>
