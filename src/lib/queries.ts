@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { DEMON_SLAYER_MYTHIC_CARDS, inPack, isDemonSlayerMythicCardId, isTranscendanceCatalogCard, normalizeCatalogCard, type Card, type CatalogRarity, type PackId } from "./cards";
 import { getCards } from "./cards.functions";
 import { withDuoCards } from "./duo-cards";
-import { getUserRarityOverrides, AUDITED_RARITY_CORRECTIONS } from "./cards";
+import { getUserRarityOverrides, applyCatalogRarityLock } from "./cards";
 export { CUSTOM_RARITY } from "./cards";
 
 const parseIds = (str: string) => str.split(",").map(Number);
@@ -233,11 +233,7 @@ export const cardsQuery = queryOptions({
   initialData: () => {
     try {
       const r = localStorage.getItem(CARDS_LS_KEY);
-      if (r) { const d = JSON.parse(r); if (Array.isArray(d) && d.length > 50) return withDuoCards(d).filter(card => card.id !== "al-7407").map(card =>
-        Object.hasOwn(AUDITED_RARITY_CORRECTIONS, card.id)
-          ? normalizeCatalogCard(card)
-          : card
-      ); }
+      if (r) { const d = JSON.parse(r); if (Array.isArray(d) && d.length > 50) return withDuoCards(d).filter(card => card.id !== "al-7407").map(card => applyCatalogRarityLock(card)); }
     } catch {}
     return undefined;
   },
@@ -245,11 +241,7 @@ queryKey: ["cards-v116"],
   queryFn: async () => {
     try {
       const r = localStorage.getItem(CARDS_LS_KEY);
-      if (r) { const d = JSON.parse(r); if (Array.isArray(d) && d.length > 50) return withDuoCards(d).filter(card => card.id !== "al-7407").map(card =>
-        Object.hasOwn(AUDITED_RARITY_CORRECTIONS, card.id)
-          ? normalizeCatalogCard(card)
-          : card
-      ); }
+      if (r) { const d = JSON.parse(r); if (Array.isArray(d) && d.length > 50) return withDuoCards(d).filter(card => card.id !== "al-7407").map(card => applyCatalogRarityLock(card)); }
     } catch {}
     const base = await getCards().catch((error) => {
   if (!import.meta.env.DEV) throw error;

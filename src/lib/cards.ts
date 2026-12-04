@@ -1,3 +1,4 @@
+import catalogRarities from "./catalog-rarities.json";
 import riku from "@/assets/characters/riku.jpg";
 import mei from "@/assets/characters/mei.jpg";
 import taro from "@/assets/characters/taro.jpg";
@@ -482,7 +483,53 @@ export const AUDITED_RARITY_CORRECTIONS: Partial<Record<string, CatalogRarity>> 
 };
 
 /** Applies global catalog overrides without changing the original rarity. */
-export function normalizeCatalogCard(card: Card, overrides = getUserRarityOverrides()): Card {
+export function applyCatalogRarityLock(
+  card: Card,
+  overrides = getUserRarityOverrides(),
+): Card {
+  if (card.rarity === "duo" || isTranscendanceCatalogCard(card)) return card;
+
+  const registry: Readonly<Record<string, string>> = catalogRarities;
+
+  if (!Object.hasOwn(registry, card.id)) return card;
+
+  const locked = registry[card.id];
+  if (!isCatalogRarity(locked)) return card;
+
+  const normalizedName = card.name.trim().toLowerCase();
+  const normalizedKey = normalizedName
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const explicitOverride =
+    (Object.hasOwn(overrides, card.id) ? overrides[card.id] : undefined)
+    ?? overrides["name:" + normalizedKey]
+    ?? overrides[normalizedKey]
+    ?? overrides[normalizedName]
+    ?? Object.entries(overrides).find(
+      ([key]) => key.trim().toLowerCase() === normalizedName
+    )?.[1];
+
+  return {
+    ...card,
+    serverRarity: card.serverRarity ?? card.rarity,
+    rarity: isCatalogRarity(explicitOverride) ? explicitOverride : locked,
+  };
+}
+
+export function normalizeCatalogCard(
+  card: Card,
+  overrides = getUserRarityOverrides(),
+): Card {
+  return applyCatalogRarityLock(
+    normalizeCatalogCardUnrestricted(card, overrides),
+    overrides,
+  );
+}
+
+function normalizeCatalogCardUnrestricted(card: Card, overrides = getUserRarityOverrides()): Card {
   if (card.rarity === "duo") return card;
   if (isTranscendanceCatalogCard(card)) return card;
   const baseRarity = card.serverRarity ?? card.rarity;

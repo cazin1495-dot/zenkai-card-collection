@@ -229,7 +229,7 @@ expect(cards.some((card) => card.id === "al-1")).toBe(false);
     expect(cards.find((card) => card.id === "al-36757")?.rarity).toBe("legendaire");
   });
 
-  it("applies custom rarity to cards from the database, AniList, and HSR", async () => {
+  it("applies custom rarity without overriding locked catalogue rarities", async () => {
     expect(queryCustomRarity).toBe(CUSTOM_RARITY);
     CUSTOM_RARITY["nami"] = "legendaire";
     CUSTOM_RARITY["chousou"] = "mythique";
@@ -243,7 +243,7 @@ expect(cards.some((card) => card.id === "al-1")).toBe(false);
     try {
       const cards = await new QueryClient().fetchQuery(cardsQuery);
       expect(cards.find((card) => card.id === "nami")?.rarity).toBe("legendaire");
-      expect(cards.find((card) => card.id === "pc5-chousou")?.rarity).toBe("mythique");
+      expect(cards.find((card) => card.id === "pc5-chousou")?.rarity).toBe("legendaire");
       expect(cards.find((card) => card.id === "hsr-1")).toMatchObject({
         name: "Firefly",
         rarity: "legendaire",
