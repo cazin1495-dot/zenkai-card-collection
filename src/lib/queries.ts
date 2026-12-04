@@ -226,7 +226,7 @@ async function fetchHsrFromBrowser(): Promise<Card[]> {
   }
 }
 
-const CARDS_LS_KEY = "zenkai_cards_cache_v167";
+const CARDS_LS_KEY = "zenkai_cards_cache_v172";
 export const cardsQuery = queryOptions({
   staleTime: Infinity,
   gcTime: 1000 * 60 * 60,
@@ -237,7 +237,7 @@ export const cardsQuery = queryOptions({
     } catch {}
     return undefined;
   },
-queryKey: ["cards-v116"],
+queryKey: ["cards-v121"],
   queryFn: async () => {
     try {
       const r = localStorage.getItem(CARDS_LS_KEY);
@@ -453,6 +453,11 @@ function loadStaticCatalogue(): Promise<Card[]> {
     import("./static-catalogue/part-2"),
     import("./static-catalogue/part-3"),
     import("./static-catalogue/part-4"),
+    import("./static-catalogue/part-5"),
+    import("./static-catalogue/part-6"),
+    import("./static-catalogue/part-7"),
+    import("./static-catalogue/part-8"),
+    import("./static-catalogue/part-9"),
   ])
     .then((parts) => parts.flatMap((part) => part.default))
     .catch((error) => {
