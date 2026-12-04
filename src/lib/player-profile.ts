@@ -1,3 +1,10 @@
+import { customBannerSchema } from "./profile-banner";
+import {
+  PROFILE_COSMETICS,
+  canEquipCosmetic,
+  getShowcaseCapacity,
+  type CosmeticCategory,
+} from "./profile-cosmetics";
 import { PROFILE_BANNERS, SUBSCRIPTION_TITLES, hasProfileTier } from "./subscription-profile";
 import type { SubscriptionTier } from "./subscription-tiers";
 import { z } from "zod";
@@ -13,6 +20,23 @@ export const PLAYER_PROFILE_KEY = "zenkai_player_profile";
 export const PLAYER_PROFILE_UPDATED = "zenkai:player-profile-updated";
 
 const showcaseSlot = z.string().min(1).nullable();
+
+const cosmeticIds = PROFILE_COSMETICS.map(item => item.id);
+
+const cosmeticIdSchema = z.custom<
+  (typeof PROFILE_COSMETICS)[number]["id"]
+>(value =>
+  typeof value === "string" &&
+  cosmeticIds.some(id => id === value)
+);
+
+const equippedCosmeticsSchema = z.object({
+  frame: cosmeticIdSchema.optional(),
+  aura: cosmeticIdSchema.optional(),
+  crown: cosmeticIdSchema.optional(),
+  banner: cosmeticIdSchema.optional(),
+}).strict();
+
 const profileSchema = z
   .object({
     username: z.string().trim().min(1).max(30),
@@ -21,16 +45,9 @@ const profileSchema = z
     avatarCardId: z.string().min(1).nullable(),
     avatarFrame: z.enum(["steel", "solar", "imperial", "rainbow"]),
     equippedTitle: z.string().min(1).max(200),
-    showcaseCardIds: z.tuple([
-      showcaseSlot,
-      showcaseSlot,
-      showcaseSlot,
-      showcaseSlot,
-      showcaseSlot,
-      showcaseSlot,
-      showcaseSlot,
-      showcaseSlot,
-    ]),
+    showcaseCardIds: z.array(showcaseSlot).min(8).max(12),
+    equippedCosmetics: equippedCosmeticsSchema.optional(),
+    customBanner: customBannerSchema.optional(),
     banner: z.enum(["solar", "imperial", "cosmic", "premium-aura", "premium-nebula", "ultimate-celestial", "ultimate-eclipse"]),
     usernameColor: z.enum(["gold", "violet", "blue", "rose", "emerald", "white"]).optional(),
   })
@@ -138,12 +155,54 @@ export function validatePlayerProfile(
     frames: ReadonlySet<ProfileFrame>;
     titles: ReadonlySet<string>;
     subscriptionTier?: SubscriptionTier;
+    unlockedCosmetics?: readonly string[];
+    extraShowcaseSlots?: number;
+
   },
 ) {
   const parsed = profileSchema.safeParse(profile);
   if (!parsed.success)
     throw new Error("Vérifie le pseudo (1 à 30 caractères) et la bio (160 caractères maximum).");
   const value = parsed.data;
+
+  for (const [category, id] of Object.entries(
+    value.equippedCosmetics ?? {}
+  )) {
+    if (
+      id !== undefined &&
+      !canEquipCosmetic(
+        id,
+        category as CosmeticCategory,
+        allowed.unlockedCosmetics ?? []
+      )
+    ) {
+      throw new Error(
+        "Ce cosmetique de progression n'est pas debloque."
+      );
+    }
+  }
+
+  if (
+    value.customBanner !== undefined &&
+    !(allowed.unlockedCosmetics ?? []).includes(
+      "banniere_personnalisable"
+    )
+  ) {
+    throw new Error(
+      "La banniere personnalisable n'est pas debloquee."
+    );
+  }
+
+  const capacity = getShowcaseCapacity(
+    allowed.extraShowcaseSlots ?? 0
+  );
+
+  if (value.showcaseCardIds.length > capacity) {
+    throw new Error(
+      "Ces emplacements de vitrine ne sont pas debloques."
+    );
+  }
+
   if (value.avatarCardId && !allowed.avatarIds.has(value.avatarCardId))
     throw new Error("L'avatar choisi n'est plus dans le catalogue.");
   if (value.showcaseCardIds.some((id) => id !== null && !allowed.ownedIds.has(id)))

@@ -389,4 +389,642 @@ describe("personnalisation du profil", () => {
     expect(getGuestCollection()).toHaveLength(0);
   });
 
+
+  it("verrouille les cosmetiques non obtenus", async () => {
+    mount();
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Profil",
+    }));
+
+    await screen.findByText("Collection locale sur cet appareil");
+
+    const section = screen.getByRole("region", {
+      name: "Cosmétiques de progression",
+    });
+
+    expect(within(section).getByText(
+      "0 / 18 récompenses débloquées"
+    )).toBeTruthy();
+
+    const options = within(section).getAllByRole("option");
+
+    expect(options).toHaveLength(22);
+
+    for (const option of options) {
+      if ((option as HTMLOptionElement).value) {
+        expect(option).toBeDisabled();
+      }
+    }
+
+    fireEvent.change(
+      within(section).getByLabelText("Cadre de progression"),
+      { target: { value: "cadre_ultime" } }
+    );
+
+    expect(within(section).getByLabelText(
+      "Cadre de progression"
+    )).toHaveValue("");
+
+    expect(document.querySelector(
+      ".profile-frame-cadre_ultime"
+    )).toBeNull();
+  });
+
+  it("equipe et sauvegarde les quatre categories de cosmetiques", async () => {
+    updateGuestState(state => ({
+      state: {
+        ...state,
+        levelRewards: {
+          lastRewardedLevel: 1,
+          boosters: {},
+          cosmetics: [
+            "cadre_or",
+            "aura_cosmique",
+            "couronne",
+            "banniere_divinite",
+          ],
+          showcaseSlots: 0,
+        },
+      },
+      result: undefined,
+    }));
+
+    mount();
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Profil",
+    }));
+
+    await screen.findByText("Collection locale sur cet appareil");
+
+    expect(screen.getByText(
+      "4 / 18 récompenses débloquées"
+    )).toBeTruthy();
+
+    const selections = [
+      ["Cadre de progression", "cadre_or"],
+      ["Aura de progression", "aura_cosmique"],
+      ["Couronne de progression", "couronne"],
+      ["Bannière de progression", "banniere_divinite"],
+    ];
+
+    for (const [label, value] of selections) {
+      fireEvent.change(screen.getByLabelText(label!), {
+        target: { value },
+      });
+    }
+
+    expect(document.querySelector(
+      ".profile-frame-cadre_or"
+    )).toBeTruthy();
+
+    expect(document.querySelector(
+      ".profile-aura-aura_cosmique"
+    )).toBeTruthy();
+
+    expect(document.querySelector(
+      ".profile-crown-couronne"
+    )).toBeTruthy();
+
+    expect(document.querySelector(
+      ".profile-banner-banniere_divinite"
+    )).toBeTruthy();
+
+    expect(getPlayerProfile().equippedCosmetics)
+      .toBeUndefined();
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Enregistrer le profil",
+    }));
+
+    expect(getPlayerProfile().equippedCosmetics).toEqual({
+      frame: "cadre_or",
+      aura: "aura_cosmique",
+      crown: "couronne",
+      banner: "banniere_divinite",
+    });
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Profil",
+    }));
+
+    await screen.findByText("Collection locale sur cet appareil");
+
+    for (const [label, value] of selections) {
+      expect(screen.getByLabelText(label!)).toHaveValue(value);
+    }
+
+    for (const [label] of selections) {
+      fireEvent.change(screen.getByLabelText(label!), {
+        target: { value: "" },
+      });
+    }
+
+    expect(document.querySelector(
+      ".profile-frame-steel"
+    )).toBeTruthy();
+
+    expect(document.querySelector(
+      ".profile-progression-aura"
+    )).toBeNull();
+
+    expect(document.querySelector(
+      ".profile-progression-crown"
+    )).toBeNull();
+
+    expect(document.querySelector(
+      ".profile-progression-banner"
+    )).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Enregistrer le profil",
+    }));
+
+    expect(getPlayerProfile().equippedCosmetics).toEqual({});
+  });
+
+  it.each([0, 1, 2, 3, 4])(
+    "affiche et sauvegarde la vitrine avec %s extensions",
+    async extra => {
+      updateGuestState(state => ({
+        state: {
+          ...state,
+          rows: [row("guest")],
+          levelRewards: {
+            lastRewardedLevel: 1,
+            boosters: {},
+            cosmetics: [],
+            showcaseSlots: extra,
+          },
+        },
+        result: undefined,
+      }));
+
+      mount();
+
+      fireEvent.click(screen.getByRole("button", {
+        name: "Profil",
+      }));
+
+      await screen.findByText("Collection locale sur cet appareil");
+
+      const capacity = 8 + extra;
+
+      expect(screen.getAllByRole("button", {
+        name: /Modifier emplacement/,
+      })).toHaveLength(capacity);
+
+      expect(screen.getByText(
+        `${capacity} / 12 emplacements disponibles`
+      )).toBeTruthy();
+
+      fireEvent.click(screen.getByRole("button", {
+        name: `Modifier emplacement ${capacity}`,
+      }));
+
+      const dialog = screen.getByRole("dialog", {
+        name: "Choisir une carte pour la vitrine",
+      });
+
+      fireEvent.click(within(dialog).getByRole("button", {
+        name: /Carte invitée/,
+      }));
+
+      fireEvent.click(screen.getByRole("button", {
+        name: "Enregistrer le profil",
+      }));
+
+      expect(getPlayerProfile().showcaseCardIds)
+        .toHaveLength(capacity);
+
+      expect(getPlayerProfile().showcaseCardIds.at(-1))
+        .toBe("guest");
+
+      fireEvent.click(screen.getByRole("button", {
+        name: "Profil",
+      }));
+
+      await screen.findByText("Collection locale sur cet appareil");
+
+      expect(screen.getByRole("button", {
+        name: `Retirer carte ${capacity}`,
+      })).toBeTruthy();
+    }
+  );
+
+  it("actualise les recompenses pendant que le profil est ouvert", async () => {
+    mount();
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Profil",
+    }));
+
+    await screen.findByText("Collection locale sur cet appareil");
+
+    expect(screen.getAllByRole("button", {
+      name: /Modifier emplacement/,
+    })).toHaveLength(8);
+
+    act(() => {
+      updateGuestState(state => ({
+        state: {
+          ...state,
+          levelRewards: {
+            lastRewardedLevel: 1,
+            boosters: {},
+            cosmetics: ["cadre_argent"],
+            showcaseSlots: 1,
+          },
+        },
+        result: undefined,
+      }));
+    });
+
+    await waitFor(() => {
+      expect(screen.getAllByRole("button", {
+        name: /Modifier emplacement/,
+      })).toHaveLength(9);
+    });
+
+    const select = screen.getByLabelText("Cadre de progression");
+
+    expect(within(select).getByRole("option", {
+      name: "Cadre Argent",
+    })).toBeEnabled();
+
+    fireEvent.change(select, {
+      target: { value: "cadre_argent" },
+    });
+
+    expect(document.querySelector(
+      ".profile-frame-cadre_argent"
+    )).toBeTruthy();
+  });
+
+
+  it("personnalise la banniere et conserve les choix", async () => {
+    updateGuestState(state => ({
+      state: {
+        ...state,
+        levelRewards: {
+          lastRewardedLevel: 1,
+          boosters: {},
+          cosmetics: [
+            "banniere_personnalisable",
+            "banniere_divinite",
+          ],
+          showcaseSlots: 0,
+        },
+      },
+      result: undefined,
+    }));
+
+    mount();
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Profil",
+    }));
+
+    await screen.findByText("Collection locale sur cet appareil");
+
+    expect(screen.queryByRole("region", {
+      name: "Éditeur de bannière",
+    })).toBeNull();
+
+    fireEvent.change(
+      screen.getByLabelText("Bannière de progression"),
+      { target: { value: "banniere_personnalisable" } }
+    );
+
+    const editor = screen.getByRole("region", {
+      name: "Éditeur de bannière",
+    });
+
+    fireEvent.click(within(editor).getByRole("button", {
+      name: "Couleur principale #065f46",
+    }));
+
+    fireEvent.click(within(editor).getByRole("button", {
+      name: "Couleur secondaire #111111",
+    }));
+
+    fireEvent.change(
+      within(editor).getByLabelText("Direction du dégradé"),
+      { target: { value: "180" } }
+    );
+
+    fireEvent.change(
+      within(editor).getByLabelText("Motif décoratif"),
+      { target: { value: "geometry" } }
+    );
+
+    const banner = document.querySelector<HTMLElement>(
+      ".profile-banner-banniere_personnalisable"
+    );
+
+    expect(banner).toBeTruthy();
+
+    expect(banner?.style.getPropertyValue(
+      "--profile-banner-gradient"
+    )).toBe(
+      "linear-gradient(180deg, #065f46, #111111)"
+    );
+
+    const preview = within(editor).getByLabelText(
+      "Aperçu de la bannière personnalisée"
+    );
+
+    expect(preview.style.getPropertyValue(
+      "--profile-banner-gradient"
+    )).toBe(
+      "linear-gradient(180deg, #065f46, #111111)"
+    );
+
+    expect(banner?.querySelector(
+      ".profile-banner-pattern-geometry"
+    )).toBeTruthy();
+
+    expect(getPlayerProfile().customBanner)
+      .toBeUndefined();
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Enregistrer le profil",
+    }));
+
+    const expected = {
+      primary: "#065f46",
+      secondary: "#111111",
+      angle: 180,
+      pattern: "geometry",
+    };
+
+    expect(getPlayerProfile().customBanner)
+      .toEqual(expected);
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Profil",
+    }));
+
+    await screen.findByText("Collection locale sur cet appareil");
+
+    expect(screen.getByLabelText("Direction du dégradé"))
+      .toHaveValue("180");
+
+    expect(screen.getByLabelText("Motif décoratif"))
+      .toHaveValue("geometry");
+
+    fireEvent.change(
+      screen.getByLabelText("Bannière de progression"),
+      { target: { value: "banniere_divinite" } }
+    );
+
+    expect(screen.queryByRole("region", {
+      name: "Éditeur de bannière",
+    })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Enregistrer le profil",
+    }));
+
+    expect(getPlayerProfile().customBanner)
+      .toEqual(expected);
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Profil",
+    }));
+
+    await screen.findByText("Collection locale sur cet appareil");
+
+    fireEvent.change(
+      screen.getByLabelText("Bannière de progression"),
+      { target: { value: "banniere_personnalisable" } }
+    );
+
+    expect(screen.getByLabelText("Motif décoratif"))
+      .toHaveValue("geometry");
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Réinitialiser la bannière",
+    }));
+
+    expect(screen.getByLabelText("Motif décoratif"))
+      .toHaveValue("stars");
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Enregistrer le profil",
+    }));
+
+    expect(getPlayerProfile().customBanner).toEqual({
+      primary: "#581c87",
+      secondary: "#0f172a",
+      angle: 135,
+      pattern: "stars",
+    });
+  });
+
+
+  it("retire les cosmetiques devenus indisponibles", async () => {
+    localStorage.setItem(
+      "zenkai_player_profile",
+      JSON.stringify({
+        ...getPlayerProfile(),
+        equippedCosmetics: {
+          frame: "cadre_or",
+          aura: "aura_cosmique",
+          crown: "couronne",
+          banner: "banniere_divinite",
+        },
+      })
+    );
+
+    mount();
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Profil",
+    }));
+
+    await screen.findByText("Collection locale sur cet appareil");
+
+    expect(document.querySelector(
+      ".profile-frame-cadre_or"
+    )).toBeNull();
+
+    expect(document.querySelector(
+      ".profile-progression-aura"
+    )).toBeNull();
+
+    expect(document.querySelector(
+      ".profile-progression-crown"
+    )).toBeNull();
+
+    expect(document.querySelector(
+      ".profile-progression-banner"
+    )).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Enregistrer le profil",
+    }));
+
+    expect(getPlayerProfile().equippedCosmetics)
+      .toEqual({});
+  });
+
+  it.each([false, true])(
+    "respecte la confirmation de retrait de vitrine : %s",
+    async accepted => {
+      updateGuestState(state => ({
+        state: {
+          ...state,
+          rows: [row("guest")],
+        },
+        result: undefined,
+      }));
+
+      const original = {
+        ...getPlayerProfile(),
+        showcaseCardIds: [
+          null, null, null, null,
+          null, null, null, null,
+          null, null, null, "guest",
+        ],
+      };
+
+      localStorage.setItem(
+        "zenkai_player_profile",
+        JSON.stringify(original)
+      );
+
+      const confirmation = vi.spyOn(
+        window, "confirm"
+      ).mockReturnValue(accepted);
+
+      mount();
+
+      fireEvent.click(screen.getByRole("button", {
+        name: "Profil",
+      }));
+
+      await screen.findByText("Collection locale sur cet appareil");
+
+      expect(screen.getAllByRole("button", {
+        name: /Modifier emplacement/,
+      })).toHaveLength(8);
+
+      fireEvent.click(screen.getByRole("button", {
+        name: "Modifier emplacement 1",
+      }));
+
+      fireEvent.click(within(screen.getByRole("dialog", {
+        name: "Choisir une carte pour la vitrine",
+      })).getByRole("button", {
+        name: /Carte invitée/,
+      }));
+
+      fireEvent.click(screen.getByRole("button", {
+        name: "Enregistrer le profil",
+      }));
+
+      expect(confirmation).toHaveBeenCalledOnce();
+
+      if (accepted) {
+        expect(getPlayerProfile().showcaseCardIds)
+          .toEqual([
+            "guest", null, null, null,
+            null, null, null, null,
+          ]);
+      } else {
+        expect(getPlayerProfile()).toEqual(original);
+      }
+
+      expect(getGuestCollection()).toHaveLength(1);
+    }
+  );
+
+  it("retire les extensions vides sans confirmation", async () => {
+    localStorage.setItem(
+      "zenkai_player_profile",
+      JSON.stringify({
+        ...getPlayerProfile(),
+        showcaseCardIds: Array(12).fill(null),
+      })
+    );
+
+    const confirmation = vi.spyOn(
+      window, "confirm"
+    ).mockReturnValue(false);
+
+    mount();
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Profil",
+    }));
+
+    await screen.findByText("Collection locale sur cet appareil");
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Enregistrer le profil",
+    }));
+
+    expect(confirmation).not.toHaveBeenCalled();
+
+    expect(getPlayerProfile().showcaseCardIds)
+      .toHaveLength(8);
+  });
+
+  it.each([false, true])(
+    "respecte la confirmation de retrait de personnalisation : %s",
+    async accepted => {
+      const original = {
+        ...getPlayerProfile(),
+        equippedCosmetics: {
+          banner: "banniere_personnalisable",
+        },
+        customBanner: {
+          primary: "#065f46",
+          secondary: "#111111",
+          angle: 180,
+          pattern: "geometry",
+        },
+      };
+
+      localStorage.setItem(
+        "zenkai_player_profile",
+        JSON.stringify(original)
+      );
+
+      const confirmation = vi.spyOn(
+        window, "confirm"
+      ).mockReturnValue(accepted);
+
+      mount();
+
+      fireEvent.click(screen.getByRole("button", {
+        name: "Profil",
+      }));
+
+      await screen.findByText("Collection locale sur cet appareil");
+
+      expect(screen.queryByRole("region", {
+        name: "Éditeur de bannière",
+      })).toBeNull();
+
+      fireEvent.click(screen.getByRole("button", {
+        name: "Enregistrer le profil",
+      }));
+
+      expect(confirmation).toHaveBeenCalledOnce();
+
+      if (accepted) {
+        expect(getPlayerProfile().customBanner)
+          .toBeUndefined();
+
+        expect(getPlayerProfile().equippedCosmetics)
+          .toEqual({});
+      } else {
+        expect(getPlayerProfile()).toEqual(original);
+      }
+    }
+  );
+
 });

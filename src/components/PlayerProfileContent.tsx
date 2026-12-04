@@ -1,9 +1,22 @@
+import type { CSSProperties } from "react";
+import { ProfileBannerEditor } from "@/components/ProfileBannerEditor";
+import {
+  DEFAULT_CUSTOM_BANNER,
+  customBannerGradient,
+} from "@/lib/profile-banner";
+import {
+  canEquipCosmetic,
+  getProfileCosmetic,
+  type CosmeticCategory,
+} from "@/lib/profile-cosmetics";
+import { useProfileRewards, readProfileRewards } from "@/hooks/use-profile-rewards";
+import { ProfileCosmeticSelector } from "@/components/ProfileCosmeticSelector";
 import { useZenkaiPlus } from "@/hooks/use-zenkai-plus";
 import { getSubscriptionTier, PLUS_AVATARS, canUseSubscriptionAvatar, setPlus } from "@/lib/subscription";
 import { PROFILE_BANNERS as BANNERS, SUBSCRIPTION_TITLES, hasProfileTier, USERNAME_COLORS } from "@/lib/subscription-profile";
 import { useEffect, useMemo, useState, type FormEvent, type ReactElement } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Lock, Sparkles, UserRound } from "lucide-react";
+import { Crown, Lock, Sparkles, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { notifyGameSuccess } from "@/lib/game-notify";
 import { notificationScope } from "@/lib/notifications";
@@ -64,6 +77,7 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
   const quests = useQuests(userId);
   const secrets = useSecretQuests();
   const level = useLevel();
+  const profileRewards = useProfileRewards();
   const plus = useZenkaiPlus();
   const subscriptionTier = plus.error ? "free" : getSubscriptionTier(plus.state);
 
@@ -198,15 +212,36 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
     local.isError ||
     quests.error ||
     secrets.error ||
-    level.error;
+    level.error ||
+    profileRewards.error;
   const loading =
-    !ready || !catalog.data || !copies || !quests.state || !secrets.state || level.level === null;
+    !ready || !catalog.data || !copies || !quests.state || !secrets.state || level.level === null || !profileRewards.rewards;
+
+  const showcaseCapacity =
+    profileRewards.rewards?.showcaseCapacity ?? 8;
+
+  const showcaseSlots = Array.from(
+    { length: showcaseCapacity },
+    (_, index) => draft?.showcaseCardIds[index] ?? null
+  );
 
   function choose(id: string) {
     if (!draft || selector === null) return;
+    if (
+      typeof selector === "number" &&
+      (selector < 0 || selector >= showcaseCapacity)
+    ) return;
     if (selector === "avatar") setAvatarChoice(id);
     else {
-      const slots: PlayerProfile["showcaseCardIds"] = [...draft.showcaseCardIds];
+      const slots: PlayerProfile["showcaseCardIds"] = Array.from(
+      {
+        length: Math.max(
+          showcaseCapacity,
+          draft.showcaseCardIds.length
+        ),
+      },
+      (_, index) => draft.showcaseCardIds[index] ?? null
+    );
       slots[selector] = id;
       setDraft({ ...draft, showcaseCardIds: slots });
     }
@@ -214,7 +249,17 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
   }
   function clearSlot(index: number) {
     if (!draft) return;
-    const slots: PlayerProfile["showcaseCardIds"] = [...draft.showcaseCardIds];
+    if (index < 0 || index >= showcaseCapacity) return;
+
+    const slots: PlayerProfile["showcaseCardIds"] = Array.from(
+      {
+        length: Math.max(
+          showcaseCapacity,
+          draft.showcaseCardIds.length
+        ),
+      },
+      (_, index) => draft.showcaseCardIds[index] ?? null
+    );
     slots[index] = null;
     setDraft({ ...draft, showcaseCardIds: slots });
   }
@@ -228,6 +273,74 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
       const next: PlayerProfile = userId
         ? { ...draft, username, lockedUsername: { userId, username } }
         : { ...draft };
+
+      const currentRewards = readProfileRewards();
+
+      const unavailableSlots = next.showcaseCardIds
+        .slice(currentRewards.showcaseCapacity)
+        .filter(id => id !== null);
+
+      const lostCustomBanner =
+        next.customBanner !== undefined &&
+        !currentRewards.unlockedCosmetics.includes(
+          "banniere_personnalisable"
+        );
+
+      const removedSettings: string[] = [];
+
+      if (unavailableSlots.length > 0) {
+        removedSettings.push(
+          `${unavailableSlots.length} emplacement(s) de vitrine occupé(s)`
+        );
+      }
+
+      if (lostCustomBanner) {
+        removedSettings.push(
+          "les réglages de la bannière personnalisable"
+        );
+      }
+
+      if (
+        removedSettings.length > 0 &&
+        !window.confirm(
+          "Certaines récompenses ne sont plus disponibles. Retirer " +
+          removedSettings.join(" et ") +
+          " du profil ? Tes cartes restent dans ta collection."
+        )
+      ) return;
+
+      if (lostCustomBanner) {
+        delete next.customBanner;
+      }
+
+      if (next.equippedCosmetics) {
+        const equipment = { ...next.equippedCosmetics };
+
+        for (const category of [
+          "frame", "aura", "crown", "banner",
+        ] as const) {
+          const id = equipment[category];
+
+          if (id && !canEquipCosmetic(
+            id,
+            category,
+            currentRewards.unlockedCosmetics
+          )) {
+            delete equipment[category];
+          }
+        }
+
+        next.equippedCosmetics = equipment;
+      }
+
+      if (!frameOptions.has(next.avatarFrame)) {
+        next.avatarFrame = "steel";
+      }
+
+      next.showcaseCardIds = Array.from(
+        { length: currentRewards.showcaseCapacity },
+        (_, index) => next.showcaseCardIds[index] ?? null
+      );
 
       const chosenSubscriptionAvatar = avatarChoice && subscriptionAvatarIds.has(avatarChoice)
         ? PLUS_AVATARS.find(avatar => CUSTOM_TRANSCENDANCE_CARDS.some(
@@ -250,7 +363,18 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
 
       if (subscriptionTier !== "ultimate")
         delete next.usernameColor;
-      const allowed = { ownedIds, avatarIds, frames: frameOptions, titles: allowedTitles, subscriptionTier };
+      if (!allowedTitles.has(next.equippedTitle)) {
+        next.equippedTitle = "Novice Zenkai";
+      }
+
+      const allowed = {
+        ownedIds,
+        avatarIds,
+        frames: frameOptions,
+        titles: allowedTitles,
+        subscriptionTier,
+        ...readProfileRewards(),
+      };
       validatePlayerProfile(next, allowed);
       if (userId && !usernameStatus.serverUsername) {
         try {
@@ -271,7 +395,10 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
           authError = reason instanceof Error ? reason.message : "Erreur de connexion.";
         }
       }
-      savePlayerProfile(next, allowed);
+      savePlayerProfile(next, {
+        ...allowed,
+        ...readProfileRewards(),
+      });
       if (avatarChoice !== undefined) {
         if (chosenSubscriptionAvatar || plus.state?.avatar) {
           setPlus(userId, guest, { avatar: chosenSubscriptionAvatar?.id ?? null });
@@ -337,6 +464,31 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
   const avatar = (selectedAvatarId ? avatarById.get(selectedAvatarId) : undefined) ?? owned[0];
   const portrait = avatar ? profilePortrait(avatar) : null;
   const frame = frameOptions.has(draft.avatarFrame) ? draft.avatarFrame : "steel";
+  function activeCosmetic(category: CosmeticCategory) {
+    const id = draft?.equippedCosmetics?.[category];
+
+    if (!id || !canEquipCosmetic(
+      id,
+      category,
+      profileRewards.rewards?.unlockedCosmetics ?? []
+    )) {
+      return undefined;
+    }
+
+    return getProfileCosmetic(id);
+  }
+
+  const progressionFrame = activeCosmetic("frame");
+  const progressionAura = activeCosmetic("aura");
+  const progressionCrown = activeCosmetic("crown");
+  const progressionBanner = activeCosmetic("banner");
+
+  const customBanner =
+    progressionBanner?.id === "banniere_personnalisable"
+      ? draft.customBanner ?? DEFAULT_CUSTOM_BANNER
+      : undefined;
+
+
   const missingAvatar = selectedAvatarId !== null && !avatarById.has(selectedAvatarId);
   const missingSlots = draft.showcaseCardIds.some((id) => id !== null && !byId.has(id));
   const missingCards = [...ownedIds].some((id) => !byId.has(id));
@@ -372,12 +524,43 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
   return (
     <form onSubmit={save} className="space-y-6 max-sm:space-y-4 max-sm:[&_input]:text-base max-sm:[&_select]:text-base max-sm:[&_select]:min-h-11">
       <section
-        className={`rounded-2xl border border-amber-400/30 bg-gradient-to-br p-5 max-sm:p-3 ${visibleBanner.className} ${visibleBanner.tier === "ultimate" ? "ultimate-profile-banner" : ""}`}
+        className={`rounded-2xl border border-amber-400/30 bg-gradient-to-br p-5 max-sm:p-3 ${progressionBanner
+          ? `profile-progression-banner profile-banner-${progressionBanner.id}`
+          : `${visibleBanner.className} ${visibleBanner.tier === "ultimate" ? "ultimate-profile-banner" : ""}`}`}
+        style={customBanner ? {
+          "--profile-banner-gradient": customBannerGradient(customBanner),
+        } as CSSProperties : undefined}
       >
+        {customBanner && (
+          <span
+            aria-hidden="true"
+            className={`profile-banner-pattern profile-banner-pattern-${customBanner.pattern}`}
+          />
+        )}
+
         <div className="flex flex-col items-start gap-4 max-sm:flex-row max-sm:flex-wrap max-sm:items-center max-sm:gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-5">
+          <div className="profile-progression-avatar">
+            {progressionAura && (
+              <div
+                aria-hidden="true"
+                className={`profile-progression-aura profile-aura-${progressionAura.id}`}
+              />
+            )}
+
+            {progressionCrown && (
+              <Crown
+                role="img"
+                aria-label={progressionCrown.name}
+                className={`profile-progression-crown profile-crown-${progressionCrown.id}`}
+              />
+            )}
+
           <div
-            className={`profile-frame profile-frame-${frame}`}
-            aria-label={`Cadre ${PROFILE_FRAMES.find((item) => item.id === frame)?.name}`}
+            className={`profile-frame ${progressionFrame
+              ? `profile-frame-progression profile-frame-${progressionFrame.id}`
+              : `profile-frame-${frame}`}`}
+            aria-label={progressionFrame?.name
+              ?? `Cadre ${PROFILE_FRAMES.find((item) => item.id === frame)?.name}`}
           >
             <div className="profile-frame-image">
               <AvatarPortrait
@@ -386,9 +569,10 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
                 username={displayUsername}
               />
             </div>
-            {frame === "rainbow" && (
+            {!progressionFrame && frame === "rainbow" && (
               <Sparkles aria-hidden className="profile-frame-sparkle size-5" />
             )}
+          </div>
           </div>
           <div className="min-w-0 flex-1">
             <p className="font-display text-xl font-black text-amber-200 max-sm:break-words max-sm:text-lg"
@@ -552,13 +736,64 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
         </fieldset>
       </section>
 
+      {(
+        Object.entries(draft.equippedCosmetics ?? {}).some(
+          ([category, id]) => id !== undefined &&
+            !canEquipCosmetic(
+              id,
+              category as CosmeticCategory,
+              profileRewards.rewards?.unlockedCosmetics ?? []
+            )
+        ) ||
+        draft.showcaseCardIds.length > showcaseCapacity ||
+        (
+          draft.customBanner !== undefined &&
+          !(profileRewards.rewards?.unlockedCosmetics ?? [])
+            .includes("banniere_personnalisable")
+        )
+      ) && (
+        <div
+          role="alert"
+          className="rounded-xl border border-amber-400/30 bg-amber-950/20 p-3 text-sm text-amber-200"
+        >
+          Certaines récompenses de progression ne sont plus disponibles.
+          Ton profil sera adapté lors de son enregistrement.
+          Une confirmation sera demandée avant de retirer des cartes
+          exposées ou des réglages de personnalisation.
+          Ta collection ne sera pas supprimée.
+        </div>
+      )}
+
+      <ProfileCosmeticSelector
+        unlocked={profileRewards.rewards?.unlockedCosmetics ?? []}
+        equipped={draft.equippedCosmetics ?? {}}
+        onChange={equippedCosmetics =>
+          setDraft({ ...draft, equippedCosmetics })
+        }
+      />
+
+      {customBanner && (
+        <ProfileBannerEditor
+          value={customBanner}
+          onChange={value =>
+            setDraft({ ...draft, customBanner: value })
+          }
+        />
+      )}
+
       <section className="space-y-3">
         <div>
           <h3 className="text-lg font-bold text-amber-200">
-            Vitrine de Collection · Mes 8 Cartes Favorites
+            Vitrine de Collection · Mes {showcaseCapacity} Cartes Favorites
           </h3>
           <p className="text-xs text-muted-foreground">
             Choisis des cartes de ta collection active.
+          </p>
+          <p className="mt-1 text-xs font-semibold text-violet-300">
+            {showcaseCapacity} / 12 emplacements disponibles
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Extensions aux niveaux 45, 90, 210 et 315.
           </p>
         </div>
         {missingSlots && (
@@ -574,7 +809,7 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
           </p>
         )}
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          {draft.showcaseCardIds.map((id, index) => {
+          {showcaseSlots.map((id, index) => {
             const item = id ? byId.get(id) : undefined;
             return (
               <div key={index} className="min-w-0 space-y-2">
@@ -617,6 +852,51 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
           })}
         </div>
       </section>
+
+      {showcaseCapacity < 12 && (
+        <section
+          aria-label="Extensions de vitrine"
+          className="rounded-2xl border border-violet-400/20 bg-violet-950/20 p-3"
+        >
+          <h3 className="mb-3 text-sm font-bold text-violet-200">
+            Extensions de Vitrine
+          </h3>
+
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {[45, 90, 210, 315].map((requiredLevel, index) => {
+              const slot = 9 + index;
+              const unlocked = showcaseCapacity >= slot;
+
+              return (
+                <div
+                  key={slot}
+                  className={`rounded-lg border p-3 text-center ${
+                    unlocked
+                      ? "border-emerald-400/30 bg-emerald-950/20"
+                      : "border-white/10 bg-white/5"
+                  }`}
+                >
+                  {unlocked ? (
+                    <Sparkles className="mx-auto mb-2 size-5 text-emerald-400" />
+                  ) : (
+                    <Lock className="mx-auto mb-2 size-5 text-muted-foreground" />
+                  )}
+
+                  <p className="text-xs font-bold">
+                    Emplacement {slot}
+                  </p>
+
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {unlocked
+                      ? "Débloqué"
+                      : `Niveau ${requiredLevel}`}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       <section className="rounded-2xl border border-amber-400/20 bg-violet-950/20 p-4 max-sm:p-3">
         <h3 className="mb-3 font-bold text-amber-200">Statistiques du joueur</h3>

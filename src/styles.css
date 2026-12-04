@@ -3357,3 +3357,245 @@ svg[data-duo-frame="true"] {
 [data-rarity="duo"] .rarity-glow-layer .rarity-glow-secondary {
   display: none;
 }
+
+/* ==================================================
+   ZENKAI — Cosmétiques de progression
+   ================================================== */
+
+.profile-frame-progression {
+  padding: 5px;
+  background-size: 250% 250%;
+}
+
+/* CADRES */
+
+.profile-frame-cadre_argent {
+  background-image: linear-gradient(135deg,
+    #475569, #f8fafc, #94a3b8, #e2e8f0);
+  box-shadow: 0 0 15px #cbd5e180;
+}
+
+.profile-frame-cadre_or {
+  background-image: linear-gradient(135deg,
+    #92400e, #fef08a, #f59e0b, #fde68a);
+  box-shadow: 0 0 20px #fbbf2490;
+}
+
+.profile-frame-cadre_celeste {
+  background-image: linear-gradient(120deg,
+    #0369a1, #67e8f9, #ffffff, #38bdf8);
+  box-shadow: 0 0 24px #67e8f990;
+  animation: profile-frame-shimmer 6s linear infinite;
+}
+
+.profile-frame-cadre_cosmique {
+  background-image: linear-gradient(120deg,
+    #312e81, #c084fc, #f0abfc, #6366f1, #312e81);
+  box-shadow: 0 0 28px #a855f7a0;
+  animation: profile-frame-shimmer 5s linear infinite;
+}
+
+.profile-frame-cadre_ultime {
+  background-image: linear-gradient(120deg,
+    #fbbf24, #fff7ed, #e879f9, #67e8f9, #fbbf24);
+  box-shadow: 0 0 30px #e879f9a0;
+  animation: profile-frame-shimmer 3s linear infinite;
+}
+
+/* AURAS */
+
+.profile-progression-avatar {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+}
+
+.profile-progression-aura {
+  position: absolute;
+  inset: -14px;
+  z-index: -1;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle,
+    var(--profile-aura-color) 0%,
+    transparent 73%);
+  opacity: .7;
+  animation: profile-aura-pulse 4s ease-in-out infinite;
+}
+
+.profile-aura-aura_profil {
+  --profile-aura-color: #a78bfa;
+}
+
+.profile-aura-aura_cosmique {
+  --profile-aura-color: #c084fc;
+  inset: -18px;
+}
+
+.profile-aura-aura_astrale {
+  --profile-aura-color: #818cf8;
+  inset: -21px;
+}
+
+.profile-aura-aura_divine {
+  --profile-aura-color: #fde68a;
+  inset: -24px;
+}
+
+.profile-aura-aura_ultime {
+  --profile-aura-color: #f0abfc;
+  inset: -27px;
+  background: conic-gradient(
+    #fbbf2480, #e879f990,
+    #67e8f980, #fbbf2480);
+  filter: blur(12px);
+}
+
+@keyframes profile-aura-pulse {
+  0%, 100% {
+    opacity: .45;
+    transform: scale(.95);
+  }
+  50% {
+    opacity: .9;
+    transform: scale(1.08);
+  }
+}
+
+/* COURONNES */
+
+.profile-progression-crown {
+  position: absolute;
+  z-index: 3;
+  width: 2rem;
+  height: 2rem;
+  top: -1.15rem;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  stroke-width: 1.5;
+  filter: drop-shadow(0 0 6px currentColor);
+}
+
+.profile-crown-couronne {
+  color: #fbbf24;
+  fill: #92400e;
+}
+
+.profile-crown-couronne_celeste {
+  color: #67e8f9;
+  fill: #075985;
+}
+
+.profile-crown-couronne_ultime {
+  color: #fef08a;
+  fill: #a855f7;
+  width: 2.4rem;
+  height: 2.4rem;
+  top: -1.4rem;
+}
+
+/* BANNIERES */
+
+.profile-progression-banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-size: 220% 220%;
+}
+
+.profile-banner-banniere_personnalisable {
+  background-image: linear-gradient(135deg,
+    #334155, #312e81, #0f172a);
+}
+
+.profile-banner-banniere_divinite {
+  background-image: linear-gradient(135deg,
+    #4c1d95, #581c87, #111827);
+}
+
+.profile-banner-banniere_animee_exclusive {
+  background-image: linear-gradient(125deg,
+    #083344, #155e75, #312e81, #164e63);
+  animation: ultimate-banner-flow 8s ease-in-out infinite;
+}
+
+.profile-banner-banniere_omnipotence {
+  background-image: linear-gradient(125deg,
+    #422006, #854d0e, #312e81, #0f172a);
+  animation: ultimate-banner-flow 7s ease-in-out infinite;
+}
+
+.profile-banner-banniere_zenkai_ultime {
+  background-image: linear-gradient(125deg,
+    #4a044e, #581c87, #854d0e, #164e63);
+  animation: ultimate-banner-flow 5s ease-in-out infinite;
+}
+
+/* Accessibilité : réduction des animations */
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-frame-progression,
+  .profile-progression-aura,
+  .profile-progression-banner {
+    animation: none;
+  }
+}
+
+/* ZENKAI — Bannière personnalisable */
+
+.profile-custom-banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.profile-banner-pattern {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.profile-banner-pattern-none {
+  background-image: none;
+}
+
+.profile-banner-pattern-stars {
+  background-image:
+    radial-gradient(circle, #ffffffa0 1px, transparent 1.5px),
+    radial-gradient(circle, #ffffff60 1px, transparent 1.5px);
+  background-size: 41px 43px, 67px 71px;
+  background-position: 0 0, 17px 23px;
+}
+
+.profile-banner-pattern-energy {
+  background-image: repeating-linear-gradient(
+    115deg,
+    transparent 0px,
+    transparent 22px,
+    #ffffff12 24px,
+    transparent 27px
+  );
+}
+
+.profile-banner-pattern-geometry {
+  background-image:
+    repeating-linear-gradient(
+      45deg, transparent 0 24px,
+      #ffffff12 24px 25px
+    ),
+    repeating-linear-gradient(
+      -45deg, transparent 0 24px,
+      #ffffff12 24px 25px
+    );
+}
+
+/* Dégradé dynamique de la bannière personnalisable */
+.profile-custom-banner,
+.profile-banner-banniere_personnalisable {
+  background-image: var(
+    --profile-banner-gradient,
+    linear-gradient(135deg, #581c87, #0f172a)
+  );
+}
