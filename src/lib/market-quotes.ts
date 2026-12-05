@@ -1,3 +1,4 @@
+import { isEventExclusiveCardId } from "./event-card-policy";
 import { isTranscendanceCatalogCard, type Card } from "./cards";
 import { useQuery } from "@tanstack/react-query";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -87,7 +88,9 @@ async function loadQuotes(): Promise<Quote[]> {
 
     if (!rows.length) break;
 
-    quotes.push(...rows);
+    quotes.push(...rows.filter(
+      row => !isEventExclusiveCardId(row.card_id)
+    ));
     offset += rows.length;
   }
 
@@ -109,7 +112,9 @@ export function useMarketQuotes() {
 
 function indexQuotes(quotes: Quote[]) {
   return new Map(
-    quotes.map(q => [q.card_id + ":" + q.form, q])
+    quotes
+      .filter(q => !isEventExclusiveCardId(q.card_id))
+      .map(q => [q.card_id + ":" + q.form, q])
   );
 }
 

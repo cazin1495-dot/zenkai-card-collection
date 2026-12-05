@@ -56,7 +56,7 @@ describe("anime album", () => {
     const series = screen.getByRole("heading", { name: "Série A" }).closest("section")!;
     expect(within(series).getByText("1 / 2 cartes débloquées")).toBeTruthy();
     expect(within(series).getByText("Mythique · Verrouillée")).toBeTruthy();
-    expect(within(series).getByRole("button")).toBeDisabled();
+    expect(within(series).getByRole("button", { name: /Réclamer la récompense 100 %/ })).toBeDisabled();
     rerender(
       <AnimeAlbum
         cards={cards}
@@ -64,9 +64,9 @@ describe("anime album", () => {
         userId={null}
       />,
     );
-    fireEvent.click(within(series).getByRole("button"));
+    fireEvent.click(within(series).getByRole("button", { name: /Réclamer la récompense 100 %/ }));
     expect(getGuestBalance()).toBe(1100);
-    expect(within(series).getByRole("button")).toBeDisabled();
+    expect(within(series).getByRole("button", { name: "Réclamée · Titre Maître Série A" })).toBeDisabled();
     unmount();
     render(
       <AnimeAlbum

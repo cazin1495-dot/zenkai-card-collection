@@ -52,10 +52,34 @@ describe("Verrouillage permanent des raretes", () => {
     expect(normalizeCatalogCard(fresh, {}).rarity).toBe("rare");
   });
 
-  it("preserve la rarete Duo", () => {
+  it("refuse une fausse rarete Duo sur une carte classique", () => {
     expect(applyCatalogRarityLock({
       ...card,
       rarity: "duo",
-    }, {}).rarity).toBe("duo");
+    }, {}).rarity).toBe("legendaire");
+  });
+
+  it("preserve une veritable carte Duo", () => {
+    const duo: Card = {
+      ...card,
+      id: "duo-goku-vegeta",
+      name: "Goku et Vegeta",
+      rarity: "duo",
+    };
+
+    expect(applyCatalogRarityLock(duo, {}).rarity)
+      .toBe("duo");
+  });
+
+  it("restaure la rarete Duo en cas de changement accidentel", () => {
+    const duo: Card = {
+      ...card,
+      id: "duo-goku-vegeta",
+      name: "Goku et Vegeta",
+      rarity: "legendaire",
+    };
+
+    expect(normalizeCatalogCard(duo, {}).rarity)
+      .toBe("duo");
   });
 });

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { collectionEntries, sortCollectionEntries } from "./collection-view";
-import { normalizeCatalogCard, type Card, type CatalogRarity } from "./cards";
+import { collectionEntries, filterCollectionOwnership, sortCollectionEntries } from "./collection-view";
+import { normalizeCatalogCard, type Card } from "./cards";
 
-function card(id: string, rarity: CatalogRarity): Card {
+function card(id: string, rarity: Card["rarity"]): Card {
   return { id, name: id, title: "", description: "", rarity, sort_order: 0 };
 }
 
@@ -112,5 +112,69 @@ describe("collection view", () => {
     expect(sortCollectionEntries(entries, "value").map((entry) => entry.card.id)).toEqual([
       "evolved", "popular", "less-popular",
     ]);
+  });
+});
+
+describe("Affichage des cartes possedees", () => {
+  const catalogue = [
+    card("noel-001", "mythique"),
+    card("noel-002", "mythique"),
+    card("test-duo", "duo"),
+    card("test-rare", "rare"),
+  ];
+
+  const copies = [
+    {
+      card_id: "noel-001",
+      obtained_at: "2026-12-05",
+      transcended: false,
+    },
+  ];
+
+  const entries = collectionEntries(
+    catalogue, copies, new Set()
+  );
+
+  it("affiche uniquement la carte possedee par defaut", () => {
+    expect(
+      filterCollectionOwnership(entries, false)
+        .map(entry => entry.card.id)
+    ).toEqual(["noel-001"]);
+  });
+
+  it("masque les Duo non possedes", () => {
+    expect(
+      filterCollectionOwnership(
+        entries.filter(entry => entry.rarity === "duo"),
+        false
+      )
+    ).toEqual([]);
+  });
+
+  it("conserve le catalogue complet sur demande", () => {
+    expect(
+      filterCollectionOwnership(entries, true)
+    ).toHaveLength(4);
+  });
+
+  it("conserve les cartes Noel non obtenues dans leur vue", () => {
+    const christmas = entries.filter(entry =>
+      entry.card.id.startsWith("noel-")
+    );
+
+    expect(
+      filterCollectionOwnership(christmas, true)
+        .map(entry => entry.count)
+    ).toEqual([1, 0]);
+  });
+
+  it("affiche une collection vide si aucune carte obtenue", () => {
+    const empty = collectionEntries(
+      catalogue, [], new Set()
+    );
+
+    expect(
+      filterCollectionOwnership(empty, false)
+    ).toEqual([]);
   });
 });

@@ -54,7 +54,7 @@ describe("dedicated Transcendance catalogue", () => {
         id: "sukuna-fuga-transcendance",
         name: "Ryomen Sukuna (Fuga)",
         anime: "Jujutsu Kaisen",
-        image_url: "/sukuna%20eveil%201.jpg",
+        image_url: "/sukuna-fuga-hd.webp",
         pack_ids: ["antagoniste", "shonen"],
         rarity: "Transcendance",
         series_number: "ZEN-006-TR",

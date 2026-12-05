@@ -18,6 +18,11 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: mockFrom } 
 describe("catalog query", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith("zenkai_anilist_source_v1:")) {
+        localStorage.removeItem(key);
+      }
+    }
     applyRemoteRarityOverrides({});
     localStorage.removeItem("zenkai_admin_rarity_overrides");
   });

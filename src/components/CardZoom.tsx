@@ -78,6 +78,7 @@ export function ZoomableCard({
               compact={false}
               staticEffects={false}
               priority={true}
+              preloadImages={false}
             />
           )}
         </div>

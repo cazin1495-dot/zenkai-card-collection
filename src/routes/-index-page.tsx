@@ -37,6 +37,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useRarityOverrides } from "@/hooks/use-rarity-overrides";
 import { cardsQuery, pityQuery, profileQuery } from "@/lib/queries";
 import { createLocalGuestDraw } from "@/lib/guest";
+import { getPackDropRate } from "@/lib/pack-drop-rates";
 import { getGuestState, updateGuestState } from "@/lib/guest-collection";
 import { availableQuestCount, getDailyLogin, getQuestState } from "@/lib/quests";
 import { getGuestBalance, getGuestCollection } from "@/lib/guest-collection";
@@ -45,7 +46,6 @@ import {
   bestRarity,
   CARDS_PER_BOOSTER,
   formatCountdown,
-  effectiveDropRate,
   normalizeCatalogCard,
   OPEN_COUNTS,
   PACK_ARTWORK_BY_PACK,
@@ -61,6 +61,7 @@ import {
   type Rarity,
 } from "@/lib/cards";
 import { inPack as heroCardInPack } from "@/lib/cards";
+import { isDrawableCard } from "@/lib/drawable-cards";
 import { cn } from "@/lib/utils";
 import { bestOpeningRarity } from "@/lib/pack-opening";
 
@@ -206,6 +207,10 @@ export function BoostersPage() {
     return cards
       .map((c) => normalizeCatalogCard(c, rarityOverrides))
       .filter((c) => {
+        // Respecter les restrictions du moteur de tirage.
+        if (!isDrawableCard(c)) return false;
+        if (!heroCardInPack(c, heroPack)) return false;
+
         if (!c.image_url?.trim()) return false;
         if (heroIsTranscendence(c) || c.transcendance_series_number) return false;
         if (
@@ -398,6 +403,16 @@ export function BoostersPage() {
       window.removeEventListener(PLUS_UPDATED, syncTimer);
     };
   }, [userId, guest]);
+
+  // ZENKAI - Ouverture immersive mobile
+  useEffect(() => {
+    if (
+      window.innerWidth < 768 &&
+      (phase === "reveal" || phase === "summary")
+    ) {
+      window.scrollTo(0, 0);
+    }
+  }, [phase]);
 
   // ZENKAI - Restauration du defilement
   const boosterSelectionScroll = useRef<number | null>(null);
@@ -598,9 +613,11 @@ localDraw = sortBoosterCardsByRarity(
       : undefined;
 
     setOpeningTranscendRate(
-      divine
-        ? DIVINE_TRANSCEND_RATES[divine]
-        : effectiveDropRate("transcendance", localPack.id)
+      getPackDropRate("transcendance", localPack.id) === 0
+        ? 0
+        : divine
+          ? DIVINE_TRANSCEND_RATES[divine]
+          : getPackDropRate("transcendance", localPack.id)
     );
 
     const divineLabels: Record<DivineBooster, string> = {
@@ -752,7 +769,7 @@ localDraw = sortBoosterCardsByRarity(
   }
 
   return (
-    <div className="booster-hub mx-auto flex w-full max-w-7xl flex-col items-center px-4 pb-12 pt-6">
+    <div data-opening-phase={phase} className="booster-hub mx-auto flex w-full max-w-7xl flex-col items-center px-4 pb-12 pt-6">
       {(phase === "reveal" || phase === "summary") && <h1 className="sr-only">Ouverture du booster</h1>}
       {(phase === "idle" || phase === "opening" || phase === "tearing") && (
         <>
@@ -896,7 +913,7 @@ localDraw = sortBoosterCardsByRarity(
 {boosterZenPrice(pack) ? (
   <>
     <div className="rounded-xl border border-white/5 bg-black/20 p-3">
-      <strong>{String(effectiveDropRate(pack === "duo" ? "duo" : "transcendance", pack)).replace(".", ",")} %</strong>
+      <strong>{String(getPackDropRate(pack === "duo" ? "duo" : "transcendance", pack)).replace(".", ",")} %</strong>
       <p className="text-[10px] text-muted-foreground">
         chance {pack === "duo" ? "Duo" : "Transcendance"} par carte
       </p>
@@ -1005,6 +1022,17 @@ localDraw = sortBoosterCardsByRarity(
       )}
 
       {phase !== "idle" && <p className="text-center text-xs text-muted-foreground">Tirage local sauvegardé dans ta collection.</p>}
+      {phase === "summary" && (
+        <Button
+          type="button"
+          variant="hero"
+          className="mb-4 mt-2 min-h-11 w-full self-start sm:w-auto"
+          onClick={returnToBoosterSelection}
+        >
+          ← Boosters
+        </Button>
+      )}
+
       {phase === "summary" && xpResult && (
         <OpeningXpSummary result={xpResult} />
       )}
@@ -1096,7 +1124,6 @@ function Summary({
 }) {
   return (
     <div className="relative flex w-full flex-col items-center">
-      <Button variant="glass" className="mb-4 self-start" onClick={onReturnToBoosters}>← Boosters</Button>
       <h2 className="text-xl font-black sm:text-2xl">{opened === 1 ? "Récapitulatif" : `Récapitulatif — ${items.length} cartes`}</h2>
       {best && (
         <p className="mt-1 text-sm text-muted-foreground">
@@ -1141,16 +1168,19 @@ function SummaryCard({ item, delay, state, onAwaken }: { item: PulledCard; delay
 
 /** Affichage commun des probabilites par carte. */
 function BoosterDropRates({
-  pack,
+  pack = "shonen",
 }: {
-  pack: Parameters<typeof effectiveDropRate>[1];
+  pack?: PackId;
 }) {
   return (
     <div className="mt-5 text-left">
       <h3 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Chance par booster <span className="font-normal normal-case tracking-normal">· par carte</span></h3>
       <ul className="mt-3 space-y-2">
-        {(["commune", "non_commune", "rare", "epique", "legendaire", "mythique", pack === "duo" ? "duo" : "transcendance"] as const).map((rarity) => {
-          const rate = effectiveDropRate(rarity, pack);
+        {(["commune", "non_commune", "rare", "epique", "legendaire", "mythique", pack === "duo" ? "duo" : "transcendance"] as const).filter(rarity =>
+          rarity !== "transcendance" ||
+          getPackDropRate(rarity, pack) > 0
+        ).map((rarity) => {
+          const rate = getPackDropRate(rarity, pack);
           return <li key={rarity} className="grid grid-cols-[minmax(0,1fr)_minmax(40px,1fr)_auto] items-center gap-2 text-[10px]">
             <span className="truncate text-muted-foreground">{RARITY[rarity].label}</span>
             <span aria-hidden className="h-1 overflow-hidden rounded-full bg-white/10"><span className={cn("block h-full min-w-px rounded-full", RARITY[rarity].bg)} style={{ width: `${rate}%` }} /></span>

@@ -151,7 +151,7 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
     () => new Set(
       CUSTOM_TRANSCENDANCE_CARDS
         .filter(card => PLUS_AVATARS.some(
-          avatar => avatar.image === card.image_url &&
+          avatar => avatar.cardId === card.id &&
             canUseSubscriptionAvatar(avatar.id, subscriptionTier)
         ))
         .map(card => card.id)
@@ -343,9 +343,7 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
       );
 
       const chosenSubscriptionAvatar = avatarChoice && subscriptionAvatarIds.has(avatarChoice)
-        ? PLUS_AVATARS.find(avatar => CUSTOM_TRANSCENDANCE_CARDS.some(
-            card => card.id === avatarChoice && card.image_url === avatar.image
-          ))
+        ? PLUS_AVATARS.find(avatar => avatar.cardId === avatarChoice)
         : undefined;
 
       if (avatarChoice !== undefined) {
@@ -453,9 +451,7 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
     item => item.id === plus.state?.avatar &&
       canUseSubscriptionAvatar(item.id, subscriptionTier)
   );
-  const activeSubscriptionCardId = CUSTOM_TRANSCENDANCE_CARDS.find(
-    card => activeSubscriptionAvatar && card.image_url === activeSubscriptionAvatar.image
-  )?.id;
+  const activeSubscriptionCardId = activeSubscriptionAvatar?.cardId;
 
   const selectedAvatarId = avatarChoice !== undefined
     ? avatarChoice

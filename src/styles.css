@@ -3599,3 +3599,212 @@ svg[data-duo-frame="true"] {
     linear-gradient(135deg, #581c87, #0f172a)
   );
 }
+
+/* ===== ZENKAI : EDITION NOEL 2026 ===== */
+
+.zenkai-christmas-front {
+  border: 1px solid #d4af37;
+  box-shadow:
+    0 0 12px rgba(212, 175, 55, .42),
+    0 0 22px rgba(21, 128, 61, .22),
+    0 0 32px rgba(185, 28, 50, .18);
+}
+
+.zenkai-christmas-frame {
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.zenkai-christmas-snow {
+  opacity: .7;
+  animation: zenkai-christmas-fall 6s linear infinite;
+}
+
+.zenkai-christmas-twinkle {
+  opacity: .8;
+  animation: zenkai-christmas-twinkle 3s ease-in-out infinite;
+}
+
+.zenkai-christmas-gold-pulse {
+  opacity: .55;
+  animation: zenkai-christmas-gold 3.8s ease-in-out infinite;
+}
+
+@keyframes zenkai-christmas-fall {
+  0% {
+    transform: translateY(-18px);
+    opacity: 0;
+  }
+  20% {
+    opacity: .85;
+  }
+  80% {
+    opacity: .7;
+  }
+  100% {
+    transform: translateY(28px);
+    opacity: 0;
+  }
+}
+
+@keyframes zenkai-christmas-twinkle {
+  0%, 100% { opacity: .2; }
+  50% { opacity: 1; }
+}
+
+@keyframes zenkai-christmas-gold {
+  0%, 100% { opacity: .3; }
+  50% { opacity: .95; }
+}
+
+.zenkai-christmas-frame[data-static="true"] * {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zenkai-christmas-frame * {
+    animation: none !important;
+  }
+}
+
+/* ===== FIN EDITION NOEL ===== */
+
+
+/* ZENKAI - Apercus mobiles optimises */
+@media (max-width: 640px), (hover: none) and (pointer: coarse) {
+
+  /* Les cartes de l'apercu sont deja retournees. */
+  .booster-preview-cards .flip-scene {
+    perspective: none !important;
+  }
+
+  .booster-preview-cards .flip-inner.flipped {
+    transform: none !important;
+    transform-style: flat !important;
+    will-change: auto !important;
+  }
+
+  .booster-preview-cards .flip-inner.flipped
+    > .flip-face:not(.flip-front) {
+    display: none !important;
+  }
+
+  .booster-preview-cards .flip-inner.flipped
+    > .flip-front {
+    transform: none !important;
+    backface-visibility: visible !important;
+    -webkit-backface-visibility: visible !important;
+    will-change: auto !important;
+  }
+
+  .booster-preview-cards .holo-tilt {
+    transform: none !important;
+    will-change: auto !important;
+  }
+
+  /* Rendu des noms sans filtres graphiques couteux. */
+  .booster-preview-cards .premium-glass-label {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    mask-image: none !important;
+    -webkit-mask-image: none !important;
+  }
+
+  .booster-preview-cards .flip-front .backdrop-blur {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  /* Conserver les scintillements sans animation continue. */
+  .booster-preview-cards .transcendance-sparkle-light {
+    animation: none !important;
+    will-change: auto !important;
+  }
+}
+
+
+/* ZENKAI - Mode ouverture immersive mobile */
+@media (max-width: 767px) {
+
+  body:has(.booster-hub[data-opening-phase]:not([data-opening-phase="idle"]))
+    .game-header,
+
+  body:has(.booster-hub[data-opening-phase]:not([data-opening-phase="idle"]))
+    nav[aria-label="Navigation mobile"],
+
+  body:has(.booster-hub[data-opening-phase]:not([data-opening-phase="idle"]))
+    .zenkai-beta-banner {
+    display: none !important;
+  }
+
+  main:has(.booster-hub[data-opening-phase]:not([data-opening-phase="idle"])) {
+    padding-bottom: 0 !important;
+  }
+
+  .booster-hub[data-opening-phase]:not([data-opening-phase="idle"]) {
+    min-height: 100dvh;
+    padding-top: max(1rem, env(safe-area-inset-top));
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+}
+
+
+/* ZENKAI - Centrage revelation mobile */
+@media (max-width: 767px) {
+
+  .booster-hub[data-opening-phase="reveal"] {
+    min-height: 100dvh;
+  }
+
+  .booster-hub[data-opening-phase="reveal"] .opening-stage {
+    flex: 1 0 auto;
+    min-height: 0;
+    align-items: stretch;
+  }
+
+  .booster-hub[data-opening-phase="reveal"]
+    .opening-stage > div:has(> .zenkai-reveal-progress) {
+    display: grid;
+    grid-template-rows:
+      minmax(max-content, 1fr)
+      auto
+      minmax(max-content, 1fr)
+      auto;
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    justify-items: center;
+    align-items: start;
+    gap: 0;
+  }
+
+  .zenkai-reveal-progress {
+    grid-row: 1;
+    align-self: end;
+    margin-bottom: 12px;
+  }
+
+  .zenkai-reveal-scene {
+    grid-row: 2;
+    align-self: center;
+    justify-self: center;
+  }
+
+  .zenkai-reveal-actions {
+    grid-row: 3;
+    align-self: start;
+    margin-top: 16px;
+  }
+
+  .zenkai-reveal-card {
+    max-width: max(
+      120px,
+      calc((100dvh - 300px) * 0.7142857)
+    );
+  }
+
+  .booster-hub[data-opening-phase="reveal"]
+    .card-reveal-skip-spacer {
+    grid-row: 4;
+  }
+}

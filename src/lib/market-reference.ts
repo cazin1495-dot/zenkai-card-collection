@@ -1,3 +1,4 @@
+import { isEventExclusiveCardId } from "./event-card-policy";
 import {
   resolveTranscendanceMember,
   TRANSCENDANCE_MARKET_MEMBERS,
@@ -82,6 +83,8 @@ export function getMarketReferencePrice(
   card: Card,
   options: MarketReferenceOptions = {},
 ): number | null {
+  if (isEventExclusiveCardId(card.id)) return null;
+
   if (card.rarity === "duo") {
     const members = options.duoMembers ??
       resolveDuoMembers(

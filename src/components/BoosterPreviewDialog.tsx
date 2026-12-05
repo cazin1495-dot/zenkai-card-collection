@@ -1,12 +1,13 @@
 import { isDrawableCard } from "@/lib/drawable-cards";
+import { getDrawableTranscendances, getPackDropRate } from "@/lib/pack-drop-rates";
 import { previewPopularity } from "@/lib/featured-popularity";
-import { CATALOG_RARITIES, Card, PackId, Rarity, applyRemoteRarityOverrides, effectiveDropRate, getUserRarityOverrides, inPack, isCatalogRarity, normalizeCatalogCard } from "@/lib/cards";
+import { CATALOG_RARITIES, Card, PackId, Rarity, applyRemoteRarityOverrides, getUserRarityOverrides, inPack, isCatalogRarity, normalizeCatalogCard } from "@/lib/cards";
 import { RARITY } from "@/lib/cards";
 import { RARITY_ORDER } from "@/lib/cards";
 
 import { isTranscendenceCatalogCard } from "@/lib/cards";
-import { memo, useDeferredValue, useEffect, useMemo, useState } from "react";
-import { Eye, Heart, LockKeyhole, Pencil, X } from "lucide-react";
+import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { Eye, Heart, Pencil, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { notificationScope } from "@/lib/notifications";
@@ -18,13 +19,14 @@ import { Input } from "@/components/ui/input";
 import {
   Dialog,
   DialogContent,
+  DialogClose,
   DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { saveRarityOverride } from "@/lib/rarity-overrides";
-import { CUSTOM_TRANSCENDANCE_CARDS, customTranscendanceAsCard, customTranscendanceInPack, type CustomTranscendanceCard } from "@/lib/transcendance-cards";
+import { CUSTOM_TRANSCENDANCE_CARDS, customTranscendanceAsCard, type CustomTranscendanceCard } from "@/lib/transcendance-cards";
 import { useFavoriteCards } from "@/lib/favorites";
 import { cn } from "@/lib/utils";
 import { useRarityOverrides } from "@/hooks/use-rarity-overrides";
@@ -52,8 +54,12 @@ type RarityFilter = Rarity | "all";
 const PREVIEW_PAGE_SIZE = 24;
 const PreviewAnimeCard = memo(ZoomableCard);
 
-function rateLabel(rarity: Rarity, pack: PackId) {
-  return `${String(effectiveDropRate(rarity, pack)).replace(".", ",")} %`;
+function rateLabel(
+  rarity: Rarity,
+  pack: PackId,
+  customCards: readonly CustomTranscendanceCard[],
+) {
+  return `${String(getPackDropRate(rarity, pack, customCards)).replace(".", ",")} %`;
 }
 
 function searchKey(value: string) {
@@ -92,6 +98,7 @@ export function BoosterPreviewDialog({
   const [editing, setEditing] = useState(false);
   const [savingRarity, setSavingRarity] = useState(false);
   const [search, setSearch] = useState("");
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const deferredSearch = useDeferredValue(search);
   const [pagination, setPagination] = useState({ pack, filter, favoritesOnly, open, search: deferredSearch, count: PREVIEW_PAGE_SIZE });
   const visibleCount =
@@ -112,7 +119,7 @@ export function BoosterPreviewDialog({
       (c) => !CUSTOM_TRANSCENDANCE_CARDS.some((d) => d.id === c.id || d.name.trim().toLowerCase() === c.name.trim().toLowerCase())
     ),
   ];
-  return mergedCustomCards.filter((card) => customTranscendanceInPack(card, pack));
+  return getDrawableTranscendances(pack, mergedCustomCards);
   }, [customCards, pack]);
 
   const entries = useMemo<PreviewEntry[]>(() => {
@@ -202,10 +209,23 @@ export function BoosterPreviewDialog({
     [searchIndex, favoritesOnly, favoriteIds, filter, searchTerm]
   );
 
-  const showMystery = pack !== "duo" && !searchTerm && !favoritesOnly && customForPack.length === 0 && (filter === "all" || filter === "transcendance");
+  const hasTranscendance = pack !== "duo" &&
+    entries.some(entry =>
+      entry.customTranscendance ||
+      String(entry.card.rarity) === "transcendance"
+    );
+
+  useEffect(() => {
+    if (!hasTranscendance && filter === "transcendance") {
+      setFilter("all");
+    }
+  }, [hasTranscendance, filter]);
   const favoriteCount = useMemo(() => entries.filter((entry) => favoriteIds.has(entry.card.id)).length, [entries, favoriteIds]);
   const filters: RarityFilter[] = ["all", ...RARITY_ORDER.filter((r) =>
-    pack === "duo" ? r !== "transcendance" : r !== "duo"
+    pack === "duo"
+      ? r !== "transcendance"
+      : r !== "duo" &&
+        (r !== "transcendance" || hasTranscendance)
   )];
 
   return (
@@ -215,9 +235,18 @@ export function BoosterPreviewDialog({
           <Eye aria-hidden /> Voir les cartes du pack
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[88dvh] w-[calc(100vw-2rem)] max-w-5xl overflow-y-auto p-4 sm:p-6">
+      <DialogContent
+        className="flex max-h-[88dvh] w-[calc(100vw-2rem)] max-w-5xl flex-col gap-0 overflow-hidden p-0 sm:p-0"
+        onOpenAutoFocus={event => {
+          event.preventDefault();
+          titleRef.current?.focus({ preventScroll: true });
+        }}
+      >
+        <div className="booster-preview-scroll relative isolate min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-6">
         <DialogHeader className="pr-8">
-          <DialogTitle>Contenu du pack {packLabel}</DialogTitle>
+          <DialogTitle ref={titleRef} tabIndex={-1}>
+            Contenu du pack {packLabel}
+          </DialogTitle>
           <DialogDescription>Cartes disponibles et taux de drop par carte.</DialogDescription>
         {pack === "duo" && (
           <p className="text-xs font-semibold text-emerald-400">
@@ -227,7 +256,7 @@ export function BoosterPreviewDialog({
         </DialogHeader>
 
         <div className="flex items-center gap-2">
-          <Input aria-label="Rechercher un personnage ou un anime" placeholder="Personnage ou anime…" value={search} onChange={(event) => setSearch(event.target.value)} />
+          <Input className="text-base sm:text-sm" aria-label="Rechercher un personnage ou un anime" placeholder="Personnage ou anime…" value={search} onChange={(event) => setSearch(event.target.value)} />
           <Button type="button" variant="glass" size="icon" aria-label="Effacer la recherche" disabled={!search} onClick={() => setSearch("")}>
             <X aria-hidden className="size-4" />
           </Button>
@@ -274,25 +303,24 @@ export function BoosterPreviewDialog({
               {rarity === "all" ? "Toutes" : (
                 <>
                   {RARITY[rarity].label}
-                  <span className="text-[10px] opacity-75">{rateLabel(rarity, pack)}</span>
+                  <span className="text-[10px] opacity-75">{rateLabel(rarity, pack, customForPack)}</span>
                 </>
               )}
             </Button>
           ))}
         </div>
 
-        {visibleEntries.length === 0 && !showMystery ? (
+        {visibleEntries.length === 0 ? (
           <p className="py-10 text-center text-sm text-muted-foreground">{searchTerm ? "Aucune carte ne correspond à cette recherche et à ces filtres." : favoritesOnly ? "Aucune carte favorite ne correspond à ces filtres dans ce pack." : "Aucune carte de cette rareté dans ce pack."}</p>
         ) : (
           <div className="booster-preview-cards grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5">
-            {showMystery && <MysteryCard pack={pack} />}
-            {visibleEntries.slice(0, filter === "transcendance" ? visibleEntries.length : visibleCount - Number(showMystery)).map((entry) => {
+            {visibleEntries.slice(0, filter === "transcendance" ? visibleEntries.length : visibleCount).map((entry) => {
               const rarity = entry.customTranscendance ? "transcendance" : entry.card.rarity;
               const favoriteName = entry.card.name;
               return (
-                <article key={entry.id} className="mx-auto flex w-full max-w-44 flex-col items-center gap-2" style={{ contentVisibility: "auto", containIntrinsicSize: "auto 260px" }}>
+                <article key={entry.id} className="mx-auto flex w-full max-w-44 flex-col items-center gap-2">
                   <div className="relative w-full">
-                    <PreviewAnimeCard card={entry.card} customTranscendance={entry.customTranscendance} compact />
+                    <PreviewAnimeCard card={entry.card} customTranscendance={entry.customTranscendance} compact preloadImages />
                     <button
                       type="button"
                       aria-label={`${favoriteIds.has(entry.card.id) ? "Retirer" : "Ajouter"} ${favoriteName} ${favoriteIds.has(entry.card.id) ? "des" : "aux"} favoris`}
@@ -311,7 +339,7 @@ export function BoosterPreviewDialog({
                     </button>
                   </div>
                   <p className="w-full text-center text-[10px] font-semibold text-muted-foreground">
-                    {RARITY[rarity].label} · {rateLabel(rarity, pack)}
+                    {RARITY[rarity].label} · {rateLabel(rarity, pack, customForPack)}
                   </p>
                   {editing && (entry.customTranscendance ? (
                     <p className="text-center text-xs text-muted-foreground">Transcendance exclusive</p>
@@ -348,13 +376,27 @@ export function BoosterPreviewDialog({
             })}
           </div>
         )}
-        {filter !== "transcendance" && visibleEntries.length + Number(showMystery) > visibleCount && (
-          <Button type="button" variant="glass" onClick={() => setPagination({
+        {filter !== "transcendance" && visibleEntries.length > visibleCount && (
+          <Button type="button" variant="glass" className="w-full" onClick={() => setPagination({
             pack, filter, favoritesOnly, open, search: deferredSearch, count: visibleCount + PREVIEW_PAGE_SIZE,
           })}>
             Afficher plus (+24)
           </Button>
         )}
+        </div>
+
+        <div className="shrink-0 border-t border-border bg-background p-3">
+          <DialogClose asChild>
+            <Button
+              type="button"
+              variant="hero"
+              className="min-h-11 w-full"
+            >
+              <X aria-hidden className="size-4" />
+              Fermer l'aperçu
+            </Button>
+          </DialogClose>
+        </div>
       </DialogContent>
     </Dialog>
   );
@@ -371,21 +413,5 @@ function MysteryTranscendanceCard() {
         <p className="tcg-nameplate text-center font-display text-[9px] font-bold leading-tight">??? · Carte Transcendance</p>
       </div>
     </div>
-  );
-}
-
-function MysteryCard({ pack }: { pack: PackId }) {
-  return (
-    <article
-      aria-label="??? — Carte Transcendance Exclusive à venir"
-      className="mx-auto flex aspect-[2.5/3.5] w-full max-w-44 flex-col items-center justify-center gap-3 rounded-2xl border border-rarity-transcendance/40 bg-gradient-to-br from-rarity-transcendance/10 via-background to-primary/10 p-4 text-center"
-    >
-      <LockKeyhole aria-hidden className="size-5 text-rarity-transcendance" />
-      <span className="font-display text-3xl font-black tracking-[0.3em] text-foreground/80">???</span>
-      <span className="text-[10px] font-semibold leading-relaxed text-muted-foreground">
-        Carte Transcendance Exclusive à venir
-      </span>
-      <span className="text-[10px] font-bold text-rarity-transcendance">{rateLabel("transcendance", pack)}</span>
-    </article>
   );
 }

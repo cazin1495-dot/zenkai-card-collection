@@ -5,6 +5,41 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Tests de protection des raretes
+        run: python3 -B -m unittest discover -s scripts -p 'test_catalog_rarity_guard.py'
+
+      - name: Protection du registre des raretes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          BASE="$BASE_SHA"
+
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+            BASE=$(git merge-base HEAD "origin/$DEFAULT_BRANCH")
+          fi
+
+          git cat-file -e "$BASE^{commit}"
+
+          if ! git cat-file -e "$BASE:src/lib/catalog-rarities.json" 2>/dev/null; then
+            if [ "$BASE" != "6a429b6ffd361d9a321cef9ccbe00173c6dca615" ]; then
+              echo "ERREUR : registre historique absent sur une base non autorisee"
+              exit 1
+            fi
+
+            HISTORIQUE="8eb784913fc197735a489b6d533431f71cb49fac"
+
+            git merge-base --is-ancestor "$HISTORIQUE" HEAD
+
+            echo "INITIALISATION CONTROLEE DU REGISTRE"
+            BASE="$HISTORIQUE"
+          fi
+
+          python3 -B scripts/catalog_rarity_guard.py "$BASE"
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20

@@ -1,3 +1,4 @@
+import { isEventExclusiveCardId } from "@/lib/event-card-policy";
 import { useMarketQuoteIndex, marketQuoteKey } from "@/lib/market-quotes";
 import { getMarketReferencePrice } from "@/lib/market-reference";
 import { SUBSCRIPTION_TIERS, type SubscriptionTier } from "@/lib/subscription-tiers";
@@ -11,10 +12,12 @@ import { ZoomableCollectionCard } from "@/components/CardZoom";
 import { toast } from "sonner";
 import { notifyGameSuccess } from "@/lib/game-notify";
 import { notificationScope } from "@/lib/notifications";
-import { Heart, Recycle } from "lucide-react";
+import { Gift, Heart, Recycle } from "lucide-react";
 import { cardsQuery } from "@/lib/queries";
+import { loadDisplayCatalogue } from "@/lib/catalogue-display-cache";
+import { CHRISTMAS_OFFERS, isChristmasCardId } from "@/lib/christmas-cards";
 import { cardIdentity, getCardMarketPrice, getCardPopularityFactor, getCardRecycleValue, inPack, RARITY, RARITY_ORDER, type Card, type CatalogRarity, type PackId, type Rarity } from "@/lib/cards";
-import { collectionEntries, sortCollectionEntries, type CollectionEntry, type CollectionSort } from "@/lib/collection-view";
+import { collectionEntries, filterCollectionOwnership, sortCollectionEntries, type CollectionEntry, type CollectionSort } from "@/lib/collection-view";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { useZenkaiPlus } from "@/hooks/use-zenkai-plus";
@@ -28,7 +31,7 @@ import { isTranscendanceCatalogCard } from "@/lib/cards";
 
 
 
-type Filter = "all" | PackId;
+type Filter = "all" | PackId | "christmas";
 const FILTERS: { id: Filter; label: string }[] = [
   { id: "all", label: "Toutes" },
   { id: "shonen", label: "Shonen" },
@@ -37,6 +40,7 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: "sport", label: "Sport" },
   { id: "protagoniste", label: "Protagonistes" },
   { id: "antagoniste", label: "Antagonistes" },
+  { id: "christmas", label: "Noël 2026" },
 ];
 const RECYCLABLE_RARITIES = ["commune", "non_commune", "rare", "epique", "legendaire", "mythique"] as const satisfies readonly CatalogRarity[];
 const DEFAULT_RECYCLE_RARITIES: readonly CatalogRarity[] = ["commune", "non_commune", "rare", "epique"];
@@ -47,6 +51,29 @@ export function CollectionPage() {
   const localCollection = true;
   const userId = session?.user.id;
   const cards = useQuery(cardsQuery);
+  const [displayCatalogue, setDisplayCatalogue] =
+    useState<Card[] | undefined>(undefined);
+
+  const catalogueReady = !!cards.data && !cards.isError;
+
+  useEffect(() => {
+    if (cards.data) {
+      setDisplayCatalogue(undefined);
+      return;
+    }
+
+    let active = true;
+
+    void loadDisplayCatalogue().then(cached => {
+      if (active && cached) {
+        setDisplayCatalogue(cached);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [cards.data]);
   const guestOwned = useQuery({ queryKey: ["guest-collection"], queryFn: getGuestCollection, enabled: true });
   const plus = useQuery({ queryKey: ["guest-plus"], queryFn: getGuestPlus, enabled: true });
   const accountPlus = useZenkaiPlus();
@@ -73,7 +100,7 @@ export function CollectionPage() {
 
   async function recycle(card: Card) {
     if (localCollection) {
-      if (recycling || !guestOwned.data || !cards.data || !plus.data || plus.isError || (session && (!accountPlus.state || accountPlus.error))) return;
+      if (!catalogueReady || recycling || !guestOwned.data || !cards.data || !plus.data || plus.isError || (session && (!accountPlus.state || accountPlus.error))) return;
       const copy = guestDuplicates(guestOwned.data, cards.data).find((row) => row.card_id === card.id);
       if (!copy) {
         toast.error("Ce doublon n'est plus disponible. Actualise la collection.");
@@ -103,23 +130,62 @@ export function CollectionPage() {
   const [visibleCount, setVisibleCount] = useState(60);
   const [sort, setSort] = useState<CollectionSort>("owned-rarest");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [showUnowned, setShowUnowned] = useState(false);
+  function selectCategory(next: Filter) {
+    setFilter(next);
+    setVisibleCount(60);
+
+    if (next === "christmas" && filter !== "christmas") {
+      setRarityFilter("all");
+      setAnimeSearch("");
+      setFavoritesOnly(false);
+    }
+  }
+
   const { favoriteCardIds } = useFavoriteCards();
   const favoriteIds = useMemo(() => new Set(favoriteCardIds), [favoriteCardIds]);
 
   const catalog = useMemo(() => [
-    ...(cards.data ?? []),
+    ...(cards.data ?? [
+      ...(displayCatalogue ?? []).filter(
+        card => !isChristmasCardId(card.id)
+      ),
+      ...CHRISTMAS_OFFERS.map(offer => offer.card),
+    ]),
     ...(localCollection ? CUSTOM_TRANSCENDANCE_CARDS
       .filter((card) => guestOwned.data?.some((row) => row.card_id === card.id))
       .map(customTranscendanceAsCard) : []),
-  ], [cards.data, localCollection, guestOwned.data]);
+  ], [cards.data, displayCatalogue, localCollection, guestOwned.data]);
   const entries = useMemo(() => collectionEntries(
     catalog,
     ownedRows ?? [],
     new Set(CUSTOM_TRANSCENDANCE_CARDS.map((card) => card.id)),
   ), [catalog, ownedRows]);
-  const packEntries = entries.filter((entry) =>
-    filter === "all" || (filter === "shonen" ? entry.card.category === "shonen" : inPack(entry.card, filter)),
+  const packEntries = entries.filter((entry) => {
+    if (filter === "all") return true;
+
+    if (filter === "christmas") {
+      return isChristmasCardId(entry.card.id);
+    }
+
+    return filter === "shonen"
+      ? entry.card.category === "shonen"
+      : inPack(entry.card, filter);
+  });
+
+  const christmasView = !albumView && filter === "christmas";
+
+  const christmasIds = new Set(
+    CHRISTMAS_OFFERS.map(offer => offer.card.id)
   );
+
+  const christmasTotal = christmasIds.size;
+
+  const christmasOwned = new Set(
+    (ownedRows ?? [])
+      .filter(row => christmasIds.has(row.card_id))
+      .map(row => row.card_id)
+  ).size;
   const rarityCounts = new Map<Rarity, number>();
   for (const entry of packEntries) {
     if (entry.count) rarityCounts.set(entry.rarity, (rarityCounts.get(entry.rarity) ?? 0) + 1);
@@ -139,7 +205,13 @@ export function CollectionPage() {
     const nomNorm = String(entry.card.name ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
     return animeNorm.includes(termeRecherche) || nomNorm.includes(termeRecherche);
   });
-  const list = sortCollectionEntries(filtered, sort);
+  const list = sortCollectionEntries(
+    filterCollectionOwnership(
+      filtered,
+      christmasView || showUnowned
+    ),
+    sort
+  );
   const recycleGroups = useMemo(() => guestRecycleGroups(
     guestOwned.data ?? [], cards.data ?? [], localBonus,
   ), [guestOwned.data, cards.data, localBonus]);
@@ -155,6 +227,14 @@ export function CollectionPage() {
   const recycleAvailable = localCollection && !!cards.data && !!guestOwned.data && !!plus.data &&
     !cards.isError && !guestOwned.isError && !plus.isError && (!session || (!!accountPlus.state && !accountPlus.error)) && !missingMetadata;
   function sellCopy(card: Card, transcended: boolean) {
+    if (!catalogueReady) {
+      toast.error("Actualisation du catalogue nécessaire.");
+      return;
+    }
+    if (isEventExclusiveCardId(card.id)) {
+      toast.error("Cette carte événementielle ne peut pas être vendue.");
+      return;
+    }
     const copy = guestOwned.data?.filter((row) =>
       row.card_id === card.id &&
       Boolean(
@@ -187,10 +267,22 @@ export function CollectionPage() {
         <div className="min-w-0">
           <h1 className="text-3xl font-black max-sm:text-2xl sm:text-4xl">Ma Collection</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {ownedInView} / {list.length} formes · {ownedRows?.length ?? 0} cartes au total
+            {christmasView
+              ? ownedRows
+                ? `${christmasOwned} / ${christmasTotal} cartes Noël obtenues`
+                : "Chargement de la collection Noël…"
+              : !cards.data
+                ? `${ownedRows?.length ?? 0} cartes locales · Catalogue en cours de chargement`
+                : `${ownedInView} / ${filtered.length} formes · ${ownedRows?.length ?? 0} cartes au total`}
           </p>
         </div>
-        <Progress value={ownedInView} total={list.length} className="max-w-20 sm:max-w-xs" />
+        {(christmasView || cards.data) && (
+          <Progress
+            value={christmasView ? christmasOwned : ownedInView}
+            total={christmasView ? christmasTotal : filtered.length}
+            className="max-w-20 sm:max-w-xs"
+          />
+        )}
       </div>
 
       {!session && !guest && (
@@ -206,6 +298,13 @@ export function CollectionPage() {
       {localCollection && <p className="mt-5 text-sm text-muted-foreground">Collection locale sur cet appareil, disponible avec ou sans compte connecté. Le marché local est fictif.</p>}
       {localCollection && (guestOwned.isError || plus.isError) && <p role="alert" className="mt-3 text-sm text-destructive">Collection ou état Zenkai+ local indisponible : vérifie le stockage du navigateur.</p>}
       {localCollection && session && accountPlus.error && <p role="alert" className="mt-3 text-sm text-destructive">État Zenkai+ du profil indisponible : vérifie le stockage du navigateur.</p>}
+      {!cards.data && displayCatalogue && (
+        <p role="status" className="mt-3 text-xs text-muted-foreground">
+          {cards.isError
+            ? "Catalogue en cache · consultation uniquement."
+            : "Affichage rapide depuis le cache · actualisation en cours."}
+        </p>
+      )}
       {cards.isError && <p role="alert" className="mt-3 text-sm text-destructive">Catalogue indisponible. <Button variant="link" onClick={() => cards.refetch()}>Réessayer</Button></p>}
       {localCollection && cards.data && missingMetadata && <p role="alert" className="mt-3 text-sm text-destructive">Certaines cartes locales sont absentes du catalogue : recyclage global indisponible.</p>}
 
@@ -224,7 +323,7 @@ export function CollectionPage() {
             value={filter}
             onChange={(event) => {
               const selected = FILTERS.find(f => f.id === event.target.value);
-              if (selected) setFilter(selected.id);
+              if (selected) selectCategory(selected.id);
             }}
             className="min-h-11 w-full min-w-0 rounded-lg border border-border bg-surface px-2 text-base"
           >
@@ -252,12 +351,22 @@ export function CollectionPage() {
         {FILTERS.map((f) => (
           <Button variant="ghost"
             key={f.id}
-            onClick={() => setFilter(f.id)}
+            onClick={() => selectCategory(f.id)}
+            aria-pressed={filter === f.id}
             className={cn(
               "h-auto min-h-11 shrink-0 rounded-md border border-border px-3 py-2 text-xs font-semibold transition-colors",
-              filter === f.id ? "bg-surface-raised text-foreground" : "text-muted-foreground hover:text-foreground",
+              f.id === "christmas"
+                ? filter === f.id
+                  ? "border-amber-400 bg-emerald-950 text-amber-200 shadow-[0_0_12px_rgba(212,175,55,0.25)]"
+                  : "border-amber-400/40 text-amber-300 hover:bg-emerald-950/60"
+                : filter === f.id
+                  ? "bg-surface-raised text-foreground"
+                  : "text-muted-foreground hover:text-foreground",
             )}
           >
+            {f.id === "christmas" && (
+              <Gift aria-hidden className="size-4 shrink-0" />
+            )}
             {f.label}
           </Button>
         ))}
@@ -285,7 +394,22 @@ export function CollectionPage() {
           </Button>
         ))}
       </div>
-      <p className="mt-2 text-xs text-muted-foreground">Compteurs : formes différentes possédées, après filtre de pack.</p>
+      <p className="mt-2 text-xs text-muted-foreground">Compteurs : formes différentes possédées, après filtre de catégorie.</p>
+
+      {!christmasView && (
+        <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+          <input
+            type="checkbox"
+            checked={showUnowned}
+            onChange={(event) => {
+              setShowUnowned(event.target.checked);
+              setVisibleCount(60);
+            }}
+            className="size-4 accent-amber-400"
+          />
+          Afficher aussi les cartes non obtenues
+        </label>
+      )}
       <div className="mt-3 flex items-center gap-2 max-w-md">
         <input
           type="text"
@@ -306,7 +430,62 @@ export function CollectionPage() {
         )}
       </div>
 
-      {ownedRows && ownedRows.length === 0 && (
+      {christmasView && (
+        <section className="mt-6 rounded-2xl border border-amber-400/40 bg-gradient-to-br from-emerald-950 via-slate-950 to-red-950 p-4 sm:p-6">
+          <div className="flex items-center gap-3">
+            <Gift className="size-8 shrink-0 text-amber-300" />
+            <div className="min-w-0">
+              <h2 className="font-display text-lg font-black text-amber-200 sm:text-2xl">
+                Collection Noël 2026
+              </h2>
+              <p className="mt-1 text-xs text-emerald-100/80 sm:text-sm">
+                Cartes exclusives de la boutique Zenkai
+              </p>
+            </div>
+          </div>
+
+          {ownedRows && (
+            <>
+              <div className="mt-4 flex items-center justify-between gap-2 text-sm font-bold text-amber-200">
+                <span>{christmasOwned} / {christmasTotal} cartes obtenues</span>
+                <span>{christmasTotal ? Math.round(christmasOwned / christmasTotal * 100) : 0} %</span>
+              </div>
+
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-black/50">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-amber-300 to-red-500 transition-all"
+                  style={{
+                    width: christmasTotal
+                      ? `${christmasOwned / christmasTotal * 100}%`
+                      : "0%",
+                  }}
+                />
+              </div>
+            </>
+          )}
+
+          <Button variant="glass" className="mt-4 border-amber-400/40 text-amber-200" asChild>
+            <Link to="/boutique">
+              <Gift className="size-4" /> Voir la boutique
+            </Link>
+          </Button>
+        </section>
+      )}
+
+      {christmasView && cards.data && list.length === 0 && (
+        <p className="mt-5 text-center text-sm text-muted-foreground">
+          Aucune carte Noël ne correspond aux filtres sélectionnés.
+        </p>
+      )}
+
+      {!christmasView && cards.data && ownedRows &&
+        ownedRows.length > 0 && list.length === 0 && (
+        <p className="mt-8 text-center text-sm text-muted-foreground">
+          Aucune carte ne correspond aux filtres sélectionnés.
+        </p>
+      )}
+
+      {!christmasView && ownedRows && ownedRows.length === 0 && (
         <div className="mt-10 rounded-2xl border border-border bg-surface/60 p-8 text-center">
           <p className="font-display text-lg font-bold">Ta collection est vide</p>
           <p className="mt-1 text-sm text-muted-foreground">Ouvre ton premier booster pour obtenir 5 cartes.</p>
@@ -322,13 +501,31 @@ export function CollectionPage() {
           const evolved = rarity === "transcendance";
           return <div key={`${card.id}-${rarity}`} className="flex flex-col items-center gap-2">
             <CollectionArtwork immediate={index < 12}>
-              <ZoomableCollectionCard card={card} count={count || undefined} locked={!!session && !count} transcended={entry.transcended} customTranscendance={entry.customTranscendance} />
+              <ZoomableCollectionCard card={card} count={count || undefined} locked={!count} transcended={entry.transcended} customTranscendance={entry.customTranscendance} />
               {favoriteIds.has(card.id) && <span role="img" aria-label="Carte favorite" className="pointer-events-none absolute right-2 top-2 z-40 rounded-full bg-background/80 p-1.5"><Heart aria-hidden className="size-4 fill-amber-400 text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.7)]" /></span>}
             </CollectionArtwork>
-            <CardValues catalog={catalog} entry={entry} bonus={localCollection ? localBonus : "free"} />
-            {!!count && <Button variant="glass" size="sm" aria-label={`Détails ${card.name}${evolved ? " transcendée" : ""}`} onClick={() => setDetail(entry)} className="w-full">Détails</Button>}
-{localCollection && !!count && <Button variant="hero" size="sm" aria-label={`Vendre ${card.name}${entry.rarity === "transcendance" ? " transcendée" : ""}`} onClick={() => sellCopy(card, entry.rarity === "transcendance")} className="w-full">Vendre</Button>}
-            {count > 1 && !evolved && card.rarity !== "duo" && <Button variant="glass" size="sm" disabled={!!recycling || !plus.data || plus.isError || (!!session && (!accountPlus.state || accountPlus.error))} onClick={() => recycle(card)} className="h-auto w-full whitespace-normal text-[10px]"><Recycle className="size-3" /> Recycler · +{getCardRecycleValue(card) + plusRecycleBonus(getCardRecycleValue(card), localBonus)} Zen locaux</Button>}
+            {isChristmasCardId(card.id) && (
+              <span className={cn(
+                "rounded-full border px-2 py-1 text-center text-[10px] font-bold",
+                count > 0
+                  ? "border-emerald-400/40 bg-emerald-950/60 text-emerald-300"
+                  : "border-amber-400/20 bg-surface text-amber-200/70",
+              )}>
+                {count > 0 ? "Noël · Obtenue" : "Noël · Non obtenue"}
+              </span>
+            )}
+            {catalogueReady || isEventExclusiveCardId(card.id) ? (
+              <CardValues catalog={catalog} entry={entry} bonus={localCollection ? localBonus : "free"} />
+            ) : (
+              <p className="text-center text-[10px] text-muted-foreground">
+                Valeurs en cours d'actualisation
+              </p>
+            )}
+            {!!count && <Button variant="glass" size="sm" disabled={!catalogueReady && !isEventExclusiveCardId(card.id)} aria-label={`Détails ${card.name}${evolved ? " transcendée" : ""}`} onClick={() => setDetail(entry)} className="w-full">Détails</Button>}
+{localCollection && !!count && !isEventExclusiveCardId(card.id) && <Button variant="hero" size="sm" disabled={!catalogueReady} aria-label={`Vendre ${card.name}${entry.rarity === "transcendance" ? " transcendée" : ""}`} onClick={() => sellCopy(card, entry.rarity === "transcendance")} className="w-full">Vendre</Button>}
+            {count > 1 && !evolved && !isEventExclusiveCardId(card.id) && card.rarity !== "duo" && <Button variant="glass" size="sm" disabled={!catalogueReady || !!recycling || !plus.data || plus.isError || (!!session && (!accountPlus.state || accountPlus.error))} onClick={() => recycle(card)} className="h-auto w-full whitespace-normal text-[10px]"><Recycle className="size-3" /> {catalogueReady
+                ? `Recycler · +${getCardRecycleValue(card) + plusRecycleBonus(getCardRecycleValue(card), localBonus)} Zen locaux`
+                : "Recyclage en attente"}</Button>}
           </div>;
         })}
       </div>
@@ -340,8 +537,9 @@ export function CollectionPage() {
             <DialogDescription>{detail.card.description || RARITY[detail.rarity].label} · ×{detail.count}</DialogDescription>
           </DialogHeader>
           <div className="mx-auto w-36"><ZoomableCollectionCard card={detail.card} transcended={detail.transcended} customTranscendance={detail.customTranscendance} count={detail.count} /></div>
-          <CardValues catalog={catalog} entry={detail} bonus={localCollection ? localBonus : "free"} />
-          {localCollection && detail.count > 0 && <Button variant="hero" onClick={() => { setDetail(null); sellCopy(detail.card, detail.rarity === "transcendance"); }}>Vendre</Button>}
+          {(catalogueReady || isEventExclusiveCardId(detail.card.id)) &&
+            <CardValues catalog={catalog} entry={detail} bonus={localCollection ? localBonus : "free"} />}
+          {localCollection && detail.count > 0 && !isEventExclusiveCardId(detail.card.id) && <Button variant="hero" disabled={!catalogueReady} onClick={() => { setDetail(null); sellCopy(detail.card, detail.rarity === "transcendance"); }}>Vendre</Button>}
         </DialogContent>
       </Dialog>}
       {recycleOpen && recycleAvailable && cards.data && guestOwned.data && plus.data && <RecycleDialog
@@ -351,7 +549,7 @@ export function CollectionPage() {
         userId={session?.user.id ?? null}
         onClose={() => setRecycleOpen(false)}
       />}
-      {localCollection && saleCopyId && <MarketSaleDialog
+      {localCollection && catalogueReady && saleCopyId && <MarketSaleDialog
         cards={catalog}
         copies={guestOwned.data ?? []}
         initialCopyId={saleCopyId}
@@ -434,7 +632,23 @@ function RecycleDialog({ cards, copies, active, userId, onClose }: {
   </Dialog>;
 }
 
-function CardValues({ entry, bonus, catalog }: {
+function CardValues(props: Parameters<typeof TradableCardValues>[0]) {
+  if (isEventExclusiveCardId(props.entry.card.id)) {
+    return (
+      <div className="w-full rounded-xl border border-amber-400/30 bg-amber-500/5 p-2 text-center">
+        <p className="text-[11px] font-bold text-amber-300">
+          Exclusivité événementielle
+        </p>
+        <p className="mt-1 text-[10px] text-muted-foreground">
+          Non revendable · Non échangeable · Non recyclable
+        </p>
+      </div>
+    );
+  }
+  return <TradableCardValues {...props} />;
+}
+
+function TradableCardValues({ entry, bonus, catalog }: {
   entry: CollectionEntry;
   bonus: SubscriptionTier;
   catalog: readonly Card[];

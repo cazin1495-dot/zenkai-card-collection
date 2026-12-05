@@ -360,7 +360,7 @@ describe("AnimeCard illustration", () => {
       ...card,
       id: "sukuna-fuga-transcendance",
       name: "Ryomen Sukuna (Fuga)",
-      image_url: "/sukuna%20eveil%201.jpg",
+      image_url: "/sukuna-fuga-hd.webp",
     };
     const { container } = render(<AnimeCard card={sukunaCard} customTranscendance />);
 

@@ -1,5 +1,6 @@
 import { useMarketQuoteIndex, marketQuoteKey } from "@/lib/market-quotes";
 import { getMarketReferencePrice } from "@/lib/market-reference";
+import { isEventExclusiveCardId } from "@/lib/event-card-policy";
 import { Card, getCardMarketPrice, isTranscendanceCatalogCard } from "@/lib/cards";
 
 import { useMemo, useState } from "react";
@@ -44,7 +45,7 @@ export function MarketSaleDialog({
 
   const byId = useMemo(() => new Map(cards.map((card) => [card.id, card])), [cards]);
   const selectable = copies.filter(
-    copy => byId.has(copy.card_id)
+    copy => byId.has(copy.card_id) && !isEventExclusiveCardId(copy.card_id)
   );
 
   function saleRarity(copy: GuestOwnedRow, card: Card) {
@@ -123,6 +124,9 @@ export function MarketSaleDialog({
       const copy = current.find((item) => item.id === copyId);
       const card = copy ? byId.get(copy.card_id) : undefined;
       if (!copy || !card) throw new Error("Cette copie n'est plus disponible.");
+      if (isEventExclusiveCardId(copy.card_id)) {
+        throw new Error("Cette carte evenementielle ne peut pas etre vendue.");
+      }
       const amount = Number(price);
       if (!Number.isSafeInteger(amount) || amount <= 0)
         throw new Error("Le prix doit être un nombre entier positif.");

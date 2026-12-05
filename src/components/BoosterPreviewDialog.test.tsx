@@ -58,6 +58,55 @@ function showAllPreviewCards() {
 
 describe("booster content preview", () => {
 
+  it("opens without focusing the search input", async () => {
+    render(<PreviewHarness pack="shojo" />);
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Voir les cartes du pack",
+    }));
+
+    const search = screen.getByLabelText(
+      "Rechercher un personnage ou un anime"
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", {
+        name: /Contenu du pack/,
+      })).toHaveFocus();
+    });
+
+    expect(search).not.toHaveFocus();
+  });
+
+  it("provides a permanent close button outside the scrolling area", async () => {
+    render(<PreviewHarness pack="shojo" />);
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Voir les cartes du pack",
+    }));
+
+    const search = screen.getByLabelText(
+      "Rechercher un personnage ou un anime"
+    );
+
+    const close = screen.getByRole("button", {
+      name: "Fermer l'aperçu",
+    });
+
+    expect(search.closest(".booster-preview-scroll"))
+      .not.toBeNull();
+
+    expect(close.closest(".booster-preview-scroll"))
+      .toBeNull();
+
+    fireEvent.click(close);
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+  });
+
+
   it("shows standard cards without any Transcendance in Duo", () => {
     const exclusive: CustomTranscendanceCard = {
       ...CUSTOM_TRANSCENDANCE_CARDS[0]!,
@@ -98,7 +147,7 @@ describe("booster content preview", () => {
     vi.restoreAllMocks();
   });
 
-     it("renders at most 24 cards per batch with lazy, asynchronous images", () => {
+     it("renders at most 24 cards per batch with eager, asynchronous images", () => {
     const catalog: Card[] = Array.from({ length: 55 }, (_, index) => ({
       id: `page-${index}`,
       name: `Carte ${index}`,
@@ -149,7 +198,8 @@ describe("booster content preview", () => {
     expect(images()).toHaveLength(expectedTotal);
 
     for (const image of images()) {
-      expect(image).toHaveAttribute("loading", "lazy");
+      expect(image).toHaveAttribute("loading", "eager");
+      expect(image).toHaveAttribute("fetchpriority", "auto");
       expect(image).toHaveAttribute("decoding", "async");
     }
 
@@ -830,7 +880,7 @@ describe("booster content preview", () => {
       expect(screen.getByText("Ryomen Sukuna (Fuga)")).toBeTruthy();
       expect(screen.getByRole("img", { name: "Ryomen Sukuna (Fuga)" })).toHaveAttribute(
         "src",
-        "/sukuna%20eveil%201.jpg",
+        "/sukuna-fuga-hd.webp",
       );
       unmount();
     }
@@ -850,4 +900,70 @@ describe("booster content preview", () => {
       unmount();
     }
   });
+});
+
+describe("Disponibilite dynamique des Transcendances", () => {
+  it.each(["shojo", "sport"] as const)(
+    "masque les Transcendances absentes du pack %s",
+    (pack) => {
+      const classic: Card = {
+        ...cards[0]!,
+        category: pack,
+      };
+
+      render(<PreviewHarness
+        pack={pack}
+        catalog={[classic]}
+        customCards={[]}
+      />);
+
+      fireEvent.click(screen.getByRole("button", {
+        name: "Voir les cartes du pack",
+      }));
+
+      expect(screen.queryByText(
+        "Carte Transcendance Exclusive à venir"
+      )).toBeNull();
+
+      expect(screen.queryByRole("button", {
+        name: /^Transcendance/,
+      })).toBeNull();
+
+      expect(screen.getByText(classic.name)).toBeTruthy();
+    }
+  );
+
+  it.each(["shojo", "sport"] as const)(
+    "autorise une future Transcendance dans le pack %s",
+    (pack) => {
+      const future: CustomTranscendanceCard = {
+        id: `future-tr-${pack}`,
+        name: `Future exclusive ${pack}`,
+        anime: "Anime test",
+        image_url: "/future-exclusive.webp",
+        pack_ids: [pack],
+        rarity: "Transcendance",
+        series_number: "FUTURE-001",
+      };
+
+      render(<PreviewHarness
+        pack={pack}
+        customCards={[future]}
+      />);
+
+      fireEvent.click(screen.getByRole("button", {
+        name: "Voir les cartes du pack",
+      }));
+
+      fireEvent.click(screen.getByRole("button", {
+        name: /^Transcendance/,
+      }));
+
+      expect(screen.getByText(future.name)).toBeTruthy();
+
+      expect(screen.queryByText(
+        "Carte Transcendance Exclusive à venir"
+      )).toBeNull();
+    }
+  );
 });

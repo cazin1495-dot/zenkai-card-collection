@@ -190,7 +190,6 @@ export function SiteHeader() {
             <p className="px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Avantages</p>
             <Link to="/boutique" onClick={closeDesktopPlusMenu} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm hover:bg-white/5">
               <ShoppingBag className="size-4" /> Boutique
-              <span className="ml-auto text-[10px] text-amber-300">Bientôt</span>
             </Link>
             <div className="px-2 py-1 [&>button]:w-full 2xl:hidden">
               <ZenkaiPlus cards={cards.data ?? []} />
@@ -222,7 +221,7 @@ export function SiteHeader() {
           <summary aria-label="Plus de navigation" className="grid min-h-11 min-w-11 cursor-pointer list-none place-items-center rounded-md border border-border"><Menu className="size-5" /></summary>
           <div className="absolute right-0 top-full z-50 mt-2 flex w-48 flex-col gap-1 rounded-xl border border-border bg-background p-2 shadow-xl">
             {tabs.filter((tab) => tab.to === "/echanges" || tab.to === "/boutique" || tab.to === "/friends").map((tab) => (
-              <Link key={tab.to} to={tab.to} onClick={closeMobileMenu} className="flex min-h-11 items-center gap-2 rounded-md px-2 text-sm"><tab.icon className="size-4" />{tab.label}{tab.to === "/boutique" && <span className="text-xs text-amber-300">Bientôt</span>}</Link>
+              <Link key={tab.to} to={tab.to} onClick={closeMobileMenu} className="flex min-h-11 items-center gap-2 rounded-md px-2 text-sm"><tab.icon className="size-4" />{tab.label}</Link>
             ))}
             <ZenkaiPlus cards={cards.data ?? []} />
             {session ? <Button variant="ghost" onClick={signOut}>Se déconnecter</Button> : guest ? <>

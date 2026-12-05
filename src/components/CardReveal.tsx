@@ -317,7 +317,7 @@ export function CardReveal({
         document.body,
       )}
       <div
-        className="mb-4 flex max-w-full flex-wrap items-center justify-center gap-2"
+        className="zenkai-reveal-progress mb-4 flex max-w-full flex-wrap items-center justify-center gap-2"
         aria-label={`Carte ${index + 1} sur ${cards.length}`}
       >
         {Array.from({ length: cards.length }, (_, i) => (
@@ -338,7 +338,7 @@ export function CardReveal({
       <div
         ref={cardScene}
         className={cn(
-          "relative isolate bg-transparent",
+          "zenkai-reveal-scene relative isolate bg-transparent",
           openingEffects(rarity).suspense && "card-reveal-premium",
           isTranscendence && "card-reveal-transcendence mt-9",
         )}
@@ -396,7 +396,7 @@ export function CardReveal({
               setDragX(0);
             }}
             aria-label={flipped ? `${card.name}, ${r.label}` : "Retourner la carte"}
-            className="relative block h-auto w-[min(260px,calc(100vw-2rem))] cursor-pointer touch-pan-y select-none rounded-none bg-transparent p-0 transition-transform hover:bg-transparent sm:w-[310px]"
+            className="zenkai-reveal-card relative block h-auto w-[min(260px,calc(100vw-2rem))] cursor-pointer touch-pan-y select-none rounded-none bg-transparent p-0 transition-transform hover:bg-transparent sm:w-[310px]"
             style={{
               transform: dragX
                 ? `translateX(${dragX * 0.4}px) rotate(${dragX * 0.06}deg)`
@@ -423,7 +423,7 @@ export function CardReveal({
         </div>
       </div>
 
-      <div className="mt-6 flex min-h-24 flex-col items-center gap-3 text-center">
+      <div className="zenkai-reveal-actions mt-6 flex min-h-24 flex-col items-center gap-3 text-center">
         {flipped ? (
           <div className="flex flex-col items-center gap-3 animate-in fade-in slide-in-from-bottom-2 duration-700 [animation-delay:500ms] [animation-fill-mode:both]">
             <p className={cn("font-display text-xs font-bold uppercase tracking-[0.3em]", r.text)}>

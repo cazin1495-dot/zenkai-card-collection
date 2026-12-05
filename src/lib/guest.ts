@@ -1,4 +1,5 @@
 import { isDrawableCard } from "./drawable-cards";
+import { getDrawableTranscendances } from "./pack-drop-rates";
 import {
   GUARANTEED_RARITIES,
   meetsRewardGuarantee,
@@ -6,7 +7,7 @@ import {
 } from "./reward-boosters";
 import { divineRarityFromRoll, type DivineBooster } from "./divine-boosters";
 import { PITY_LIMIT, CARDS_PER_BOOSTER, inPack, isTranscendanceCatalogCard, rarityFromRoll, type Card, type PackId, type PulledCard } from "./cards";
-import { CUSTOM_TRANSCENDANCE_CARDS, customTranscendanceAsCard, customTranscendanceInPack, type CustomTranscendanceCard } from "./transcendance-cards";
+import { CUSTOM_TRANSCENDANCE_CARDS, customTranscendanceAsCard, type CustomTranscendanceCard } from "./transcendance-cards";
 
 /** Unpersisted visual-only draws for local guest sessions. */
 export function createLocalGuestDraw(
@@ -82,7 +83,9 @@ export function drawPackCards(
       let customTranscendance = false;
 
       if (rarity === "transcendance") {
-        const customPool = customTranscendanceCards.filter((candidate) => customTranscendanceInPack(candidate, pack) && !usedIds.has(candidate.id));
+        const customPool = getDrawableTranscendances(
+          pack, customTranscendanceCards
+        ).filter(candidate => !usedIds.has(candidate.id));
         const selectedCustom = customPool.length > 0
           ? customPool[Math.floor(Math.random() * customPool.length)]
           : undefined;

@@ -1,9 +1,12 @@
+import { loadAniListEdges } from "./anilist-source-cache";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { DEMON_SLAYER_MYTHIC_CARDS, inPack, isDemonSlayerMythicCardId, isTranscendanceCatalogCard, normalizeCatalogCard, type Card, type CatalogRarity, type PackId } from "./cards";
 import { getCards } from "./cards.functions";
 import { withDuoCards } from "./duo-cards";
-import { getUserRarityOverrides, applyCatalogRarityLock } from "./cards";
+import { withChristmasCards } from "./christmas-cards";
+import { getUserRarityOverrides } from "./cards";
+import { saveDisplayCatalogue } from "./catalogue-display-cache";
 export { CUSTOM_RARITY } from "./cards";
 
 const parseIds = (str: string) => str.split(",").map(Number);
@@ -83,6 +86,7 @@ async function fetchAnimeCharacters(
   sortOffset: number,
   antagonistLabel: string,
   protagonistLabel: string,
+  delayBeforeFetch = 0,
 ): Promise<Card[]> {
   try {
     const endpoint = Array.of("https:", "", "graphql" + ".anilist" + ".co").join("/");
@@ -90,6 +94,10 @@ async function fetchAnimeCharacters(
       query {
         Media(id: ${mediaId}, type: ANIME) {
           characters(sort: FAVOURITES_DESC, perPage: 25) {
+            pageInfo {
+              total
+              hasNextPage
+            }
             edges {
               node {
                 id
@@ -102,14 +110,19 @@ async function fetchAnimeCharacters(
         }
       }
     `;
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ query }),
+    const edges = await loadAniListEdges(mediaId, async () => {
+      if (delayBeforeFetch > 0) {
+        await new Promise(resolve =>
+          setTimeout(resolve, delayBeforeFetch)
+        );
+      }
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ query }),
+      });
+      return res.ok ? await res.json() : undefined;
     });
-    if (!res.ok) return new Array<Card>();
-    const json = await res.json();
-    const edges = json?.data?.Media?.characters?.edges ?? new Array<any>();
 
     let nonSpecialCounter = 0;
     return edges.map((edge: any, idx: number) => {
@@ -226,33 +239,14 @@ async function fetchHsrFromBrowser(): Promise<Card[]> {
   }
 }
 
-const CARDS_LS_KEY = "zenkai_cards_cache_v180";
 export const cardsQuery = queryOptions({
   staleTime: Infinity,
   gcTime: 1000 * 60 * 60,
-  initialData: () => {
-    try {
-      const r = localStorage.getItem(CARDS_LS_KEY);
-      if (r) { const d = JSON.parse(r); if (Array.isArray(d) && d.length > 50) {
-        const overrides = getUserRarityOverrides();
-        return withDuoCards(d)
-          .filter(card => card.id !== "al-7407")
-          .map(card => applyCatalogRarityLock(card, overrides));
-      } }
-    } catch {}
-    return undefined;
-  },
-queryKey: ["cards-v129"],
+  queryKey: ["cards-v133"],
   queryFn: async () => {
-    try {
-      const r = localStorage.getItem(CARDS_LS_KEY);
-      if (r) { const d = JSON.parse(r); if (Array.isArray(d) && d.length > 50) {
-        const overrides = getUserRarityOverrides();
-        return withDuoCards(d)
-          .filter(card => card.id !== "al-7407")
-          .map(card => applyCatalogRarityLock(card, overrides));
-      } }
-    } catch {}
+    // Charger Honkai en parallele du catalogue serveur.
+    const hsrPromise = fetchHsrFromBrowser();
+
     const base = await getCards().catch((error) => {
   if (!import.meta.env.DEV) throw error;
   console.warn("Catalogue Supabase indisponible en local", error);
@@ -289,9 +283,8 @@ queryKey: ["cards-v129"],
     const doremi = doremiRaw.map((c): Card => ({ ...c, category: "shojo" }));
     const inazuma = inazumaRaw.map((c): Card => ({ ...c, category: "sport" }));
     const drStone = drStoneRaw.map((c): Card => ({ ...c, category: "shonen" }));
-    const hsr = await fetchHsrFromBrowser();
-  await new Promise((r) => setTimeout(r, 1200));
-  const mewMewRaw = await fetchAnimeCharacters(758, "Tokyo Mew Mew", MEWMEW_MYTHIC_IDS, MEWMEW_LEGENDARY_IDS, MEWMEW_ANTAGONIST_IDS, 150, "Antagoniste", "Mew Mew");
+    const hsr = await hsrPromise;
+  const mewMewRaw = await fetchAnimeCharacters(758, "Tokyo Mew Mew", MEWMEW_MYTHIC_IDS, MEWMEW_LEGENDARY_IDS, MEWMEW_ANTAGONIST_IDS, 150, "Antagoniste", "Mew Mew", 1200);
   const MEWMEW_ALLOWED_IDS = new Set(["al-2690","al-2691","al-2692","al-2693","al-2694","al-2695","al-2696","al-2697","al-4289","al-13398","al-13399","al-13400","al-13402"]);
   const mewMew = mewMewRaw
     .filter((c) => MEWMEW_ALLOWED_IDS.has(c.id))
@@ -369,11 +362,15 @@ const uniqueCards = allCatalogCards
     return false;
   });
 
-return withDuoCards(
+const catalogue = withChristmasCards(withDuoCards(
   uniqueCards.map((card) =>
     normalizeCatalogCard(card, overrides)
   )
-);
+));
+
+void saveDisplayCatalogue(catalogue);
+
+return catalogue;
 
     },
   refetchInterval: false,
@@ -488,6 +485,10 @@ function loadStaticCatalogue(): Promise<Card[]> {
     import("./static-catalogue/part-8"),
     import("./static-catalogue/part-9"),
     import("./static-catalogue/part-10"),
+    import("./static-catalogue/part-11"),
+    import("./static-catalogue/part-12"),
+    import("./static-catalogue/part-13"),
+    import("./static-catalogue/part-14"),
   ])
     .then((parts) => parts.flatMap((part) => part.default))
     .catch((error) => {
@@ -510,28 +511,4 @@ export function useUserCards(userId?: string | null) {
 
 export function useProfile(userId?: string | null) {
   return useQuery({ ...profileQuery(userId ?? ""), enabled: !!userId });
-}
-
-
-// ZENKAI - Cache HMR
-// Invalide uniquement le cache du catalogue avant
-// une actualisation automatique en developpement.
-if (import.meta.hot && typeof window !== "undefined") {
-  const clearCatalogueCache = () => {
-    try {
-      localStorage.removeItem(CARDS_LS_KEY);
-    } catch {}
-  };
-
-  import.meta.hot.on(
-    "vite:beforeFullReload",
-    clearCatalogueCache
-  );
-
-  import.meta.hot.dispose(() => {
-    import.meta.hot?.off(
-      "vite:beforeFullReload",
-      clearCatalogueCache
-    );
-  });
 }

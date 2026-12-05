@@ -37,6 +37,20 @@ vi.mock("@/components/Transcendance", async (importOriginal) => {
       : <div data-custom-transcendance={props.customTranscendance ? "true" : undefined}>{props.card.name}</div>,
   };
 });
+vi.mock("@/components/CardZoom", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/components/CardZoom")>();
+  return {
+    ...original,
+    ZoomableCollectionCard: (
+      props: React.ComponentProps<typeof original.ZoomableCollectionCard>
+    ) => mocks.realCards
+      ? <original.ZoomableCollectionCard {...props} />
+      : <div data-custom-transcendance={
+          props.customTranscendance ? "true" : undefined
+        }>{props.card.name}</div>,
+  };
+});
+
 vi.mock("sonner", () => ({ toast: { success: mocks.success, error: mocks.error } }));
 
 describe("guest Zenkai+ recycling", () => {

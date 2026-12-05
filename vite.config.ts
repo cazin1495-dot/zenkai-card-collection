@@ -83,7 +83,7 @@ const baseConfig = defineViteConfig(async (env) => {
 
 // ZENKAI - Actualisation automatique en developpement.
 const codespaceHost = process.env["CODESPACE_NAME"]
-  ? `${process.env["CODESPACE_NAME"]}-4180.${process.env["GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN"] || "app.github.dev"}`
+  ? `${process.env["CODESPACE_NAME"]}-8080.${process.env["GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN"] || "app.github.dev"}`
   : undefined;
 
 const zenkaiDevReload: Plugin = {

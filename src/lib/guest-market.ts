@@ -1,3 +1,4 @@
+import { isEventExclusiveCardId } from "./event-card-policy";
 import { getMarketReferencePrice } from "./market-reference";
 import { isTranscendenceCatalogCard } from "@/lib/cards";
 import { z } from "zod";
@@ -136,7 +137,7 @@ function checkedPrice(price: number) {
 function npcOffers(cards: Card[]): MarketListing[] {
   const byRarity = new Map<string, Card>();
   for (const card of cards) {
-    if (card.rarity === "duo" || isTranscendanceCatalogCard(card)) continue;
+    if (isEventExclusiveCardId(card.id) || card.rarity === "duo" || isTranscendanceCatalogCard(card)) continue;
     const rarity = card.transcendance_series_number ? "transcendance" : card.rarity;
     if (!byRarity.has(rarity)) byRarity.set(rarity, card);
   }
@@ -178,7 +179,7 @@ export function minimumAuctionBid(item: Pick<MarketListing, "bid" | "price">) {
 
 export function ensureGuestAuctions(cards: Card[], now = Date.now()) {
   const normal = cards.filter((card) =>
-    !isTranscendanceCatalogCard(card) && ["epique", "legendaire", "mythique"].includes(card.rarity));
+    !isEventExclusiveCardId(card.id) && !isTranscendanceCatalogCard(card) && ["epique", "legendaire", "mythique"].includes(card.rarity));
   const available = normal;
   if (!available.length) return;
   const current = getGuestMarket().listings.filter((item) => item.seller === "npc" && item.kind === "auction").length;
@@ -212,7 +213,11 @@ export function ensureGuestAuctions(cards: Card[], now = Date.now()) {
 
 export function getGuestMarket() {
   const state = getGuestState();
-  const listings = state.market === undefined ? [] : readMarket(state.market).listings;
+  const listings = state.market === undefined
+    ? []
+    : readMarket(state.market).listings.filter(
+        item => !isEventExclusiveCardId(item.cardId)
+      );
   syncGuestAuctionStorage(state.market);
   return {
     listings,
@@ -252,6 +257,9 @@ export function listGuestCopy(
   catalog: readonly Card[] = [],
   officialQuote: number | null = null,
 ) {
+  if (isEventExclusiveCardId(card.id)) {
+    throw new Error("Cette carte evenementielle ne peut pas etre vendue.");
+  }
   if (officialQuote !== null) checkedPrice(officialQuote);
   checkedPrice(price);
   if (buyoutPrice !== null) {
@@ -339,6 +347,9 @@ export function buyGuestListing(id: string, now = Date.now()) {
     const item = market.listings.find((listing) => listing.id === id);
     if (!item || item.kind !== "fixed" || item.seller !== "npc")
       throw new Error("Cette offre n'est plus disponible.");
+    if (isEventExclusiveCardId(item.cardId)) {
+      throw new Error("Cette carte est une exclusivite evenementielle.");
+    }
     if (item.rarity === "transcendance") throw new Error("Les cartes Transcendance ne sont pas commercialisables.");
     if (state.zen < item.price) throw new Error("Solde de Zen insuffisant.");
     return {
@@ -357,7 +368,10 @@ function purchaseAuction(state: GuestState, market: Market, item: MarketListing,
   if (item.seller !== "npc" || item.kind !== "auction" || item.endAt === null ||
       now >= item.endAt || item.buyoutPrice === null)
     throw new Error("Cet achat immédiat n'est plus disponible.");
-  if (item.rarity === "transcendance") throw new Error("Les cartes Transcendance ne sont pas commercialisables.");
+  if (isEventExclusiveCardId(item.cardId)) {
+      throw new Error("Cette carte est une exclusivite evenementielle.");
+    }
+    if (item.rarity === "transcendance") throw new Error("Les cartes Transcendance ne sont pas commercialisables.");
     const reserved = item.bidder === "guest" ? item.bid ?? 0 : 0;
   const payable = item.buyoutPrice - reserved;
   if (state.zen < payable) throw new Error("Solde de Zen insuffisant.");
@@ -418,6 +432,9 @@ export function bidOnGuestListing(id: string, amount: number, now = Date.now()) 
       now >= item.endAt
     )
       throw new Error("Cette enchère est terminée ou indisponible.");
+    if (isEventExclusiveCardId(item.cardId)) {
+      throw new Error("Cette carte est une exclusivite evenementielle.");
+    }
     if (item.rarity === "transcendance") throw new Error("Les cartes Transcendance ne sont pas commercialisables.");
     if (item.buyoutPrice !== null && amount >= item.buyoutPrice) {
       return {
@@ -456,6 +473,30 @@ export function settleGuestMarket(
     let zen = state.zen;
     const rows = [...state.rows];
     for (const item of market.listings) {
+      if (isEventExclusiveCardId(item.cardId)) {
+        if (item.seller === "guest") {
+          if (!item.copy) {
+            throw new Error("Restitution evenementielle impossible.");
+          }
+          const existing = rows.find(row => row.id === item.copy?.id);
+          if (existing && existing.card_id !== item.cardId) {
+            throw new Error("Identifiant de copie incoherent.");
+          }
+          if (!existing) rows.push(item.copy);
+          notices.push(`${item.cardName} : carte evenementielle restituee.`);
+        } else if (item.bidder === "guest") {
+          if (item.bid === null) {
+            throw new Error("Enchere reservee invalide.");
+          }
+          zen += item.bid;
+          if (!Number.isSafeInteger(zen)) {
+            throw new Error("Solde invalide.");
+          }
+          notices.push(`${item.cardName} : enchere annulee et remboursee.`);
+        }
+        continue;
+      }
+
       if (item.rarity === "transcendance" &&
           (item.seller === "npc" ||
             item.premiumReferencePrice === undefined)) {

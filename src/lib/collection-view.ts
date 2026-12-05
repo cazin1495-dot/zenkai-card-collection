@@ -67,3 +67,12 @@ export function sortCollectionEntries(entries: CollectionEntry[], sort: Collecti
     return a.latest > b.latest ? -1 : 1;
   });
 }
+
+export function filterCollectionOwnership(
+  entries: CollectionEntry[],
+  includeUnowned: boolean,
+): CollectionEntry[] {
+  return includeUnowned
+    ? entries
+    : entries.filter(entry => entry.count > 0);
+}

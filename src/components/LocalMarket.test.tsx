@@ -107,6 +107,187 @@ describe("guest market interface", () => {
     expect(getGuestBalance()).toBe(490);
   });
 
+
+  it("filters market listings by rarity and resets the filters", async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={client}>
+        <LocalMarket />
+      </QueryClientProvider>
+    );
+
+    await screen.findByText("Alpha");
+
+    const filters = screen.getByRole("group", {
+      name: "Filtrer le marché par rareté",
+    });
+
+    expect(within(filters).getAllByRole("button"))
+      .toHaveLength(9);
+
+    expect(within(filters).getByRole("button", {
+      name: "Toutes",
+    })).toHaveAttribute("aria-pressed", "true");
+
+    const total = screen.getAllByRole("article").length;
+    const balance = getGuestBalance();
+    const collection = getGuestCollection();
+
+    fireEvent.click(within(filters).getByRole("button", {
+      name: "Commune",
+    }));
+
+    const visible = screen.getAllByRole("article");
+
+    expect(visible.length).toBeGreaterThan(0);
+
+    for (const article of visible) {
+      expect(within(article).getByText("Commune", {
+        exact: true,
+      })).toBeTruthy();
+    }
+
+    expect(screen.queryByText("Beta")).toBeNull();
+
+    expect(screen.getByText(
+      `${visible.length} / ${total} annonces`
+    )).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Réinitialiser les filtres",
+    }));
+
+    expect(screen.getAllByRole("article")).toHaveLength(total);
+
+    expect(within(filters).getByRole("button", {
+      name: "Toutes",
+    })).toHaveAttribute("aria-pressed", "true");
+
+    expect(getGuestBalance()).toBe(balance);
+    expect(getGuestCollection()).toEqual(collection);
+  });
+
+  it("combines anime search and rarity without case or accent sensitivity", async () => {
+    const client = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false, staleTime: Infinity },
+      },
+    });
+
+    client.setQueryData(["cards-market-test"], [
+      { ...cards[0]!, title: "Épopée du Nord" },
+      cards[1]!,
+    ]);
+
+    render(
+      <QueryClientProvider client={client}>
+        <LocalMarket />
+      </QueryClientProvider>
+    );
+
+    await screen.findByText("Alpha");
+
+    const search = screen.getByLabelText(
+      "Rechercher une carte sur le marché"
+    );
+
+    const filters = screen.getByRole("group", {
+      name: "Filtrer le marché par rareté",
+    });
+
+    fireEvent.change(search, {
+      target: { value: "  EPOPEE  " },
+    });
+
+    expect(screen.getByText("Alpha")).toBeTruthy();
+    expect(screen.queryByText("Beta")).toBeNull();
+
+    fireEvent.click(within(filters).getByRole("button", {
+      name: "Rare",
+    }));
+
+    expect(screen.queryByText("Alpha")).toBeNull();
+
+    expect(screen.getByText(
+      "Aucune annonce ne correspond à ces filtres."
+    )).toBeTruthy();
+
+    expect(screen.queryAllByRole("article")).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Réinitialiser les filtres",
+    }));
+
+    expect(search).toHaveValue("");
+    expect(screen.getByText("Alpha")).toBeTruthy();
+  });
+
+  it("preserves rarity filters across market tabs", async () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.9);
+
+    initializeGuestMarket(cards);
+    seedLegacyAuction("r", Date.now());
+
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={client}>
+        <LocalMarket />
+      </QueryClientProvider>
+    );
+
+    await screen.findByText("Alpha");
+
+    const filters = screen.getByRole("group", {
+      name: "Filtrer le marché par rareté",
+    });
+
+    const rareButton = within(filters).getByRole("button", {
+      name: "Rare",
+    });
+
+    fireEvent.click(rareButton);
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Enchères",
+    }));
+
+    expect(rareButton).toHaveAttribute("aria-pressed", "true");
+
+    expect(screen.getAllByText("Beta").length)
+      .toBeGreaterThan(0);
+
+    for (const article of screen.getAllByRole("article")) {
+      expect(within(article).getAllByText("Rare", {
+        exact: true,
+      }).length).toBeGreaterThan(0);
+    }
+
+    for (const tab of [/^Mes ventes/, /^Mes enchères/]) {
+      fireEvent.click(screen.getByRole("button", {
+        name: tab,
+      }));
+
+      expect(rareButton).toHaveAttribute("aria-pressed", "true");
+
+      expect(screen.getByText(
+        "Aucune annonce dans cet onglet."
+      )).toBeTruthy();
+    }
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Achat immédiat",
+    }));
+
+    expect(rareButton).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByText("Alpha")).toBeNull();
+  });
+
   it("places a bid using the displayed minimum and reserves the Zen", async () => {
     vi.spyOn(Math, "random").mockReturnValue(0.9);
     initializeGuestMarket(cards);
@@ -165,6 +346,23 @@ describe("guest market interface", () => {
     const offer = (await screen.findByText("Alpha")).closest("article")!;
     expect(offer).toHaveTextContent("Légendaire");
     expect(within(offer).getByText("10 Zen")).toBeTruthy();
+
+    const filters = screen.getByRole("group", {
+      name: "Filtrer le marché par rareté",
+    });
+
+    fireEvent.click(within(filters).getByRole("button", {
+      name: "Commune",
+    }));
+
+    expect(screen.queryByText("Alpha")).toBeNull();
+
+    fireEvent.click(within(filters).getByRole("button", {
+      name: "Légendaire",
+    }));
+
+    expect(screen.getByText("Alpha")).toBeTruthy();
+
   });
 
     it("requires a reference and allows valid Transcendance sales", () => {

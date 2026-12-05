@@ -1,3 +1,4 @@
+import { isEventExclusiveCardId } from "./event-card-policy";
 import type { Card } from "./cards";
 
 /**
@@ -62,5 +63,5 @@ export const RETIRED_DRAW_CARD_IDS: ReadonlySet<string> = new Set([
 
 /** Draw eligibility, independent of collection filtering. */
 export function isDrawableCard(card: Pick<Card, "id">): boolean {
-  return !RETIRED_DRAW_CARD_IDS.has(card.id);
+  return !isEventExclusiveCardId(card.id) && !RETIRED_DRAW_CARD_IDS.has(card.id);
 }

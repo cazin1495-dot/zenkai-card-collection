@@ -1,3 +1,4 @@
+import { isEventExclusiveCardId } from "./event-card-policy";
 import catalogRarities from "./catalog-rarities.json";
 import riku from "@/assets/characters/riku.jpg";
 import mei from "@/assets/characters/mei.jpg";
@@ -487,14 +488,23 @@ export function applyCatalogRarityLock(
   card: Card,
   overrides = getUserRarityOverrides(),
 ): Card {
-  if (card.rarity === "duo" || isTranscendanceCatalogCard(card)) return card;
-
   const registry: Readonly<Record<string, string>> = catalogRarities;
 
   if (!Object.hasOwn(registry, card.id)) return card;
 
   const locked = registry[card.id];
+
+  // Registered Duo cards retain their exclusive rarity.
+  if (locked === "duo") {
+    return card.rarity === "duo"
+      ? card
+      : { ...card, rarity: "duo" };
+  }
+
   if (!isCatalogRarity(locked)) return card;
+
+  // Preserve special identities without trusting the incoming rarity alone.
+  if (isTranscendanceCatalogCard({ ...card, rarity: locked })) return card;
 
   const normalizedName = card.name.trim().toLowerCase();
   const normalizedKey = normalizedName
@@ -514,7 +524,9 @@ export function applyCatalogRarityLock(
 
   return {
     ...card,
-    serverRarity: card.serverRarity ?? card.rarity,
+    serverRarity: card.serverRarity ?? (
+      isCatalogRarity(card.rarity) ? card.rarity : locked
+    ),
     rarity: isCatalogRarity(explicitOverride) ? explicitOverride : locked,
   };
 }
@@ -834,6 +846,7 @@ export function customTranscendenceInPack(card: CustomTranscendenceCard, pack: P
 
 
 export function inPack(card: Card, pack: PackId | string) {
+  if (isEventExclusiveCardId(card.id)) return false;
   if (card.name?.toLowerCase() === "taiyou asano") return false;
   const normalized = pack.trim().toLocaleLowerCase("en").replace(/[\s_-]+/g, "");
   if (card.rarity === "duo") {

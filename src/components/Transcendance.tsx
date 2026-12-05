@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { SkipForward, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AnimeCard } from "@/components/AnimeCard";
+import { isEventExclusiveCardId } from "@/lib/event-card-policy";
 import { playAwakeningAudio } from "@/lib/awakening";
 import type { Card } from "@/lib/cards";
 
@@ -30,6 +31,12 @@ export function CardCinema({ card, onDone }: { card: Card; onDone: () => void })
 export function InspectableCard({ card, transcended = false, customTranscendance = false, count, locked = false }: { card: Card; transcended?: boolean; customTranscendance?: boolean; count?: number | undefined; locked?: boolean }) {
   const [cinema, setCinema] = useState(false);
   const [flash, setFlash] = useState(false);
+  if (isEventExclusiveCardId(card.id)) {
+    return <div className="relative w-full">
+      <AnimeCard card={card} count={count} locked={locked} />
+    </div>;
+  }
+
   const ultimate = customTranscendance || transcended;
   function finish() { setCinema(false); setFlash(true); }
   return <div className="relative w-full">

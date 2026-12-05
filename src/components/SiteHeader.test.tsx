@@ -80,7 +80,7 @@ describe("Zenkai+ in the header", () => {
     expect(panel).not.toHaveTextContent("gmail");
   });
 
-  it("garde la boutique accessible dans la navigation avec le badge Bientôt", () => {
+  it("garde la boutique accessible dans la navigation sans le badge Bientôt", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(<QueryClientProvider client={client}><SiteHeader /></QueryClientProvider>);
     const nav = screen.getByRole("navigation", { name: "Navigation principale" });
@@ -91,7 +91,7 @@ describe("Zenkai+ in the header", () => {
     expect(trigger.closest("details")).toHaveAttribute("open");
     expect(boutique).toBeVisible();
     expect(boutique).toHaveAttribute("href", "/boutique");
-    expect(within(boutique!).getByText("Bientôt")).toBeVisible();
+    expect(within(boutique!).queryByText("Bientôt")).toBeNull();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(boutique).not.toBeVisible();
   });

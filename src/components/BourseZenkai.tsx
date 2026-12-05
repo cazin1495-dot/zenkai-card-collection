@@ -6,6 +6,9 @@ import {
   type Quote,
 } from "@/lib/market-quotes";
 import { Button } from "@/components/ui/button";
+import { ImageOff } from "lucide-react";
+import { cardsQuery } from "@/lib/queries";
+import { CUSTOM_TRANSCENDANCE_CARDS } from "@/lib/transcendance-cards";
 
 const labels: Record<string, string> = {
   commune: "Commune",
@@ -196,6 +199,33 @@ function QuoteHistory({ quote }: { quote: Quote }) {
   );
 }
 
+function BourseThumbnail({ src }: { src?: string | undefined }) {
+  const [failed, setFailed] = useState(false);
+
+  return (
+    <span
+      aria-hidden="true"
+      className="relative flex aspect-[2.5/3.5] w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-black/30 sm:w-16"
+    >
+      {src && !failed ? (
+        <img
+          src={src}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <span className="flex flex-col items-center gap-1 text-muted-foreground">
+          <ImageOff className="size-4" />
+          <span className="text-center text-[8px]">Sans image</span>
+        </span>
+      )}
+    </span>
+  );
+}
+
 export function BourseZenkai() {
   const [search, setSearch] = useState("");
   const [rarity, setRarity] = useState("all");
@@ -205,6 +235,25 @@ export function BourseZenkai() {
 
 
   const query = useMarketQuotes();
+  const catalogue = useQuery(cardsQuery);
+
+  const imagesById = useMemo(() => {
+    const images = new Map<string, string>();
+
+    for (const card of catalogue.data ?? []) {
+      if (card.image_url?.trim()) {
+        images.set(card.id, card.image_url);
+      }
+    }
+
+    for (const card of CUSTOM_TRANSCENDANCE_CARDS) {
+      if (card.image_url?.trim()) {
+        images.set(card.id, card.image_url);
+      }
+    }
+
+    return images;
+  }, [catalogue.data]);
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -343,6 +392,7 @@ export function BourseZenkai() {
 
               const id = q.card_id + ":" + q.form;
               const open = expanded === id;
+              const imageUrl = imagesById.get(q.card_id);
 
               return (
                 <div key={id} className="border-b border-white/5">
@@ -352,8 +402,14 @@ export function BourseZenkai() {
                     onClick={() => setExpanded(open ? null : id)}
                     className="flex w-full items-center justify-between gap-3 p-3 text-left transition-colors hover:bg-white/5 sm:p-4"
                   >
-                    <span className="min-w-0">
-                      <span className="block font-bold">
+                    <span className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+                      <BourseThumbnail
+                        key={imageUrl ?? "missing"}
+                        src={imageUrl}
+                      />
+
+                      <span className="min-w-0">
+                      <span className="block break-words font-bold">
                         {q.reference.name}
                         {q.form === "awakened" ? " · Éveillée" : ""}
                       </span>
@@ -365,9 +421,10 @@ export function BourseZenkai() {
                         {" · "}
                         {q.circulating_copies} exemplaire(s)
                       </span>
+                      </span>
                     </span>
 
-                    <span className="flex shrink-0 items-center gap-3">
+                    <span className="flex shrink-0 items-center gap-2 sm:gap-3">
                       <span className="text-right">
                         <span className="block font-black text-amber-400">
                           {formatZen(q.current_price)} Zen

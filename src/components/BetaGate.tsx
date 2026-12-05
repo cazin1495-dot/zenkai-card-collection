@@ -98,7 +98,7 @@ export function BetaGate({ children }: { children: ReactNode }) {
 
   const warning = "Connexion Google disponible pendant la Bêta Test. Attention : les cartes, Zen, niveaux et progrès de test sont destinés à être remis à zéro à la sortie officielle. La remise à zéro des comptes en ligne reste à configurer.";
   return <>
-    <div className="border-b border-amber-400/40 bg-gradient-to-r from-violet-950 via-amber-950 to-violet-950 px-3 py-2 text-center text-xs font-bold text-amber-200 sm:text-sm">
+    <div className="zenkai-beta-banner border-b border-amber-400/40 bg-gradient-to-r from-violet-950 via-amber-950 to-violet-950 px-3 py-2 text-center text-xs font-bold text-amber-200 sm:text-sm">
       {expired ? "✦ BÊTA TERMINÉE · ACCÈS LOCAL CRÉATEUR ✦" : `✦ BÊTA TEST (1 SEMAINE) · FIN DANS : ${betaCountdown(effectiveNow)} · Les progrès de la Bêta seront réinitialisés à la sortie officielle ✦`}
       <p className="mt-1 text-[10px] font-normal text-amber-100 sm:text-xs">{warning}</p>
     </div>

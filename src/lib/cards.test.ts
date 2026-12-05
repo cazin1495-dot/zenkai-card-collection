@@ -1,3 +1,4 @@
+import protectedRarities from "./catalog-rarities.json";
 import { describe, expect, it } from "vitest";
 import {
   boosterStock,
@@ -21,6 +22,7 @@ import {
   inPack,
   isTranscendanceCatalogCard,
   normalizeCatalogCard,
+  applyCatalogRarityLock,
   PACKS,
   rarityFromRoll,
   type Card,
@@ -234,7 +236,7 @@ it.each([
 });
 
 describe("packs", () => {
-  const villain = { category: "shonen", role: "antagoniste" } as Card;
+  const villain = { id: "test-villain", category: "shonen", role: "antagoniste" } as Card;
   it("uses themed card backs for Seinen, Shojo, Sport, Antagoniste and Protagoniste", () => {
     expect(getPackCardBack("seinen")).toBe("/card-back-seinen.png");
     expect(getPackCardBack("shojo")).toBe("/card-back-shojo.png");
@@ -261,7 +263,7 @@ describe("packs", () => {
     for (const pack of ["shonen", "zenkai"] as const) {
       for (const category of ["shonen", "seinen", "shojo", "sport", null] as const) {
         for (const role of ["antagoniste", "protagoniste", null] as const) {
-          expect(inPack({ category, role } as Card, pack)).toBe(true);
+          expect(inPack({ id: "test-universal", category, role } as Card, pack)).toBe(true);
         }
       }
     }
@@ -378,11 +380,13 @@ describe("Duo pack catalogue", () => {
 
   it("excludes Transcendance even with an explicit Duo assignment", () => {
     expect(inPack({
+      id: "test-duo-transcendance",
       rarity: "transcendance",
       pack_ids: ["duo"],
     } as unknown as Card, "duo")).toBe(false);
 
     expect(inPack({
+      id: "test-duo-mythique-tr",
       rarity: "mythique",
       transcendance_series_number: "ZEN-TEST-TR",
     } as Card, "duo")).toBe(false);
@@ -425,5 +429,104 @@ describe("Duo drop rates", () => {
       (sum, rarity) => sum + effectiveDropRate(rarity, "duo"), 0
     );
     expect(total).toBeCloseTo(100);
+  });
+});
+
+
+describe("Permanent catalogue rarity lock", () => {
+  const card = {
+    id: "al-246",
+    name: "Son Goku",
+    title: "Dragon Ball",
+    description: "",
+    sort_order: 1,
+    rarity: "commune",
+  } as Card;
+
+  const expected = protectedRarities["al-246"];
+
+  it("restores the registered rarity", () => {
+    expect(normalizeCatalogCard(card, {}).rarity)
+      .toBe(expected);
+  });
+
+  it("rejects accidental Duo rarity on a classic card", () => {
+    const incoming = { ...card, rarity: "duo" } as Card;
+
+    expect(applyCatalogRarityLock(incoming, {}).rarity)
+      .toBe(expected);
+
+    expect(normalizeCatalogCard(incoming, {}).rarity)
+      .toBe(expected);
+
+    expect(incoming.rarity).toBe("duo");
+  });
+
+  it("rejects accidental Transcendance rarity on a classic card", () => {
+    const incoming = {
+      ...card,
+      rarity: "transcendance",
+    } as unknown as Card;
+
+    expect(applyCatalogRarityLock(incoming, {}).rarity)
+      .toBe(expected);
+
+    expect(normalizeCatalogCard(incoming, {}).rarity)
+      .toBe(expected);
+  });
+
+  it("preserves registered Duo cards", () => {
+    const duo = {
+      ...card,
+      id: "duo-goku-vegeta",
+      name: "Goku et Vegeta",
+      rarity: "mythique",
+    } as Card;
+
+    expect(normalizeCatalogCard(duo, {}).rarity)
+      .toBe("duo");
+
+    expect(normalizeCatalogCard(duo, {
+      [duo.id]: "commune",
+    }).rarity).toBe("duo");
+  });
+
+  it("preserves historical Transcendance identities", () => {
+    const special = {
+      ...card,
+      id: "c5-emma-tr",
+      name: "Emma",
+      rarity: "commune",
+    } as Card;
+
+    expect(normalizeCatalogCard(special, {
+      [special.id]: "mythique",
+    })).toEqual(special);
+  });
+
+  it("allows explicit administrator overrides", () => {
+    expect(normalizeCatalogCard(card, {
+      [card.id]: "rare",
+      "name:son goku": "epique",
+    }).rarity).toBe("rare");
+
+    expect(normalizeCatalogCard(card, {
+      "name:son goku": "legendaire",
+    }).rarity).toBe("legendaire");
+
+    expect(normalizeCatalogCard(card, {}).rarity)
+      .toBe(expected);
+  });
+
+  it("allows new unregistered characters", () => {
+    const fresh = {
+      ...card,
+      id: "test-future-catalogue-character",
+      name: "Personnage futur",
+      rarity: "epique",
+    } as Card;
+
+    expect(normalizeCatalogCard(fresh, {}).rarity)
+      .toBe("epique");
   });
 });

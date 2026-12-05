@@ -1,7 +1,7 @@
 import { settleGuestMarketWithQuotes } from "@/lib/market-settlement";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Gavel, Gem, Plus, ShoppingBag } from "lucide-react";
+import { Gavel, Gem, Plus, ShoppingBag, Search } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { notificationScope } from "@/lib/notifications";
@@ -12,7 +12,7 @@ import { MarketSaleDialog } from "@/components/MarketSaleDialog";
 import { AnimeCard } from "@/components/AnimeCard";
 import { cardsQuery } from "@/lib/queries";
 import { useRarityOverrides } from "@/hooks/use-rarity-overrides";
-import { DEMON_SLAYER_MYTHIC_CARDS, getCardMarketPrice, getCardPopularityFactor, normalizeCatalogCard, RARITY, subscribeUserRarityOverrides, type Card } from "@/lib/cards";
+import { DEMON_SLAYER_MYTHIC_CARDS, getCardMarketPrice, getCardPopularityFactor, normalizeCatalogCard, RARITY, subscribeUserRarityOverrides, type Card, type BaseRarity } from "@/lib/cards";
 import { getGuestCollection, getGuestState } from "@/lib/guest-collection";
 import { CUSTOM_TRANSCENDANCE_CARDS, customTranscendanceAsCard } from "@/lib/transcendance-cards";
 import {
@@ -31,6 +31,16 @@ import {
 
 type MarketSnapshot = ReturnType<typeof getGuestMarket>;
 
+const MARKET_RARITIES: BaseRarity[] = [
+  "commune", "non_commune", "rare", "epique",
+  "legendaire", "mythique", "duo", "transcendance",
+];
+
+function marketSearchKey(value: string) {
+  return value.trim().toLocaleLowerCase("fr")
+    .normalize("NFD").replace(/\p{M}/gu, "");
+}
+
 export function LocalMarket() {
   const { session, guest } = useAuth();
   const notificationsScope = notificationScope(session?.user.id ?? null, guest);
@@ -45,6 +55,9 @@ export function LocalMarket() {
     typeof window !== "undefined" && window.location.hash === "#encheres" ? "auction" : "fixed",
   );
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [rarityFilter, setRarityFilter] =
+    useState<BaseRarity | "all">("all");
+  const [search, setSearch] = useState("");
   const [bids, setBids] = useState<Record<string, string>>({});
    const catalog = useMemo<Card[]>(
     () => [...(cards.data ?? (cards.isError ? DEMON_SLAYER_MYTHIC_CARDS.map((card) => normalizeCatalogCard(card, overrides)) : [])), ...CUSTOM_TRANSCENDANCE_CARDS.map(customTranscendanceAsCard)],
@@ -154,6 +167,29 @@ export function LocalMarket() {
     return item.kind === tab;
   };
 
+  const searchTerm = marketSearchKey(search);
+  const tabListings = (snapshot?.listings ?? [])
+    .filter(matchesTab);
+
+  const filteredListings = tabListings.map(item => {
+    const card = byId.get(item.cardId);
+    const rarity = item.copy?.transcended ||
+      item.copy?.customTranscendance ||
+      item.rarity === "transcendance"
+      ? "transcendance" as const
+      : card?.rarity ?? item.rarity;
+
+    return { item, card, rarity };
+  }).filter(({ item, card, rarity }) =>
+    (rarityFilter === "all" || rarity === rarityFilter) &&
+    (!searchTerm || [
+      item.cardName,
+      card?.name ?? "",
+      card?.series ?? "",
+      card?.title ?? "",
+    ].some(value => marketSearchKey(value).includes(searchTerm)))
+  );
+
   return (
     <section className="mt-8 border-t border-border pt-7 max-sm:mt-4 max-sm:pt-3">
       <div className="flex flex-wrap items-center justify-between gap-3 max-sm:gap-2 max-sm:[&>button]:min-h-11 max-sm:[&>button]:w-full">
@@ -232,6 +268,81 @@ export function LocalMarket() {
           <Gavel className="size-4" /> Mes enchères ({myAuctionsCount})
         </Button>
       </div>
+      <div className="mt-4 space-y-3 rounded-xl border border-white/10 bg-surface p-3">
+        <div className="relative">
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            type="search"
+            aria-label="Rechercher une carte sur le marché"
+            placeholder="Rechercher un personnage ou un anime..."
+            className="min-h-11 pl-9 text-base"
+            value={search}
+            onChange={event => setSearch(event.target.value)}
+          />
+        </div>
+
+        <div
+          role="group"
+          aria-label="Filtrer le marché par rareté"
+          className="flex flex-wrap gap-2"
+        >
+          <Button
+            type="button"
+            size="sm"
+            variant={rarityFilter === "all" ? "hero" : "glass"}
+            aria-pressed={rarityFilter === "all"}
+            className="min-h-10"
+            onClick={() => setRarityFilter("all")}
+          >
+            Toutes
+          </Button>
+
+          {MARKET_RARITIES.map(rarity => (
+            <Button
+              key={rarity}
+              type="button"
+              size="sm"
+              variant={rarityFilter === rarity ? "hero" : "glass"}
+              aria-pressed={rarityFilter === rarity}
+              className="min-h-10 gap-1.5"
+              onClick={() => setRarityFilter(rarity)}
+            >
+              <span
+                aria-hidden
+                className={`size-2 shrink-0 rounded-full ${RARITY[rarity].bg}`}
+              />
+              <span className={RARITY[rarity].text}>
+                {RARITY[rarity].label}
+              </span>
+            </Button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {snapshot && (
+            <p aria-live="polite" className="text-xs text-muted-foreground">
+              {filteredListings.length} / {tabListings.length} annonces
+            </p>
+          )}
+          {(search || rarityFilter !== "all") && (
+            <Button
+              type="button"
+              variant="glass"
+              size="sm"
+              onClick={() => {
+                setSearch("");
+                setRarityFilter("all");
+              }}
+            >
+              Réinitialiser les filtres
+            </Button>
+          )}
+        </div>
+      </div>
+
       {tab === "fixed" && snapshot && !snapshot.listings.some((item) => item.seller === "npc" && item.kind === "fixed") && (
         <Button
           className="mt-4"
@@ -247,17 +358,15 @@ export function LocalMarket() {
           Renouveler les offres fictives
         </Button>
       )}
-      {snapshot && snapshot.listings.filter(matchesTab).length === 0 && (
-        <p className="mt-5 text-sm text-muted-foreground">Aucune annonce dans cet onglet.</p>
+      {snapshot && filteredListings.length === 0 && (
+        <p className="mt-5 text-sm text-muted-foreground">
+          {tabListings.length === 0
+            ? "Aucune annonce dans cet onglet."
+            : "Aucune annonce ne correspond à ces filtres."}
+        </p>
       )}
       <div className="mt-5 grid grid-cols-2 gap-3 max-sm:mt-3 max-sm:gap-2 sm:grid-cols-3 lg:grid-cols-4">
-        {snapshot?.listings
-          .filter(matchesTab)
-          .map((item) => {
-            const card = byId.get(item.cardId);
-            const rarity = item.copy?.transcended || item.copy?.customTranscendance || item.rarity === "transcendance"
-              ? "transcendance"
-              : card?.rarity ?? item.rarity;
+        {filteredListings.map(({ item, card, rarity }) => {
             const canRaise = item.bid === null ||
               Number.isSafeInteger(item.bid + Math.max(50, Math.ceil(item.bid * 0.1)));
             const minimum = item.kind === "auction" && canRaise ? minimumAuctionBid(item) : item.price;
@@ -403,6 +512,8 @@ export function LocalMarket() {
           onClose={() => setDialogOpen(false)}
           onPublished={(listing) => {
             setTab(listing.kind);
+            setRarityFilter("all");
+            setSearch("");
             toast.success(`${listing.cardName} mise en vente dans le marché fictif.`);
           }}
         />

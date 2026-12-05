@@ -1,5 +1,7 @@
 import { useId as useTranscendFrameId } from "react";
 import { DuoFrame } from "@/components/DuoFrame";
+import { ChristmasFrame } from "@/components/ChristmasFrame";
+import { isEventExclusiveCardId } from "@/lib/event-card-policy";
 import { DuoAstralEffect } from "@/components/DuoAstralEffect";
 import { CUSTOM_TRANSCENDANCE_CARDS } from "@/lib/transcendance-cards";
 import { useRef, useState, type PointerEvent } from "react";
@@ -23,11 +25,13 @@ type Props = {
   comparisonForm?: "base" | "awakened" | undefined;
   transformationKey?: number | undefined;
   priority?: boolean;
+  preloadImages?: boolean | undefined;
 };
 
 export type CardBackTheme = { image: string };
 
 export function displayRarity(card: Card, transcended?: boolean, customTranscendance?: boolean): Rarity {
+  if (isEventExclusiveCardId(card.id)) return card.rarity;
   return transcended || customTranscendance || isTranscendanceCatalogCard(card) ? "transcendance" : card.rarity;
 }
 
@@ -39,6 +43,7 @@ function CardIllustration({
   imagePosition,
   imageScale,
   loading = "lazy",
+  preload = false,
   ariaHidden = false,
 }: {
   src: string;
@@ -48,6 +53,7 @@ function CardIllustration({
   imagePosition?: string | undefined;
   imageScale?: number | undefined;
   loading?: "eager" | "lazy";
+  preload?: boolean;
   ariaHidden?: boolean;
 }) {
   const [failedSource, setFailedSource] = useState<string | null>(null);
@@ -70,9 +76,9 @@ function CardIllustration({
         src={src}
         alt={alt}
         aria-hidden={ariaHidden}
-        loading={loading}
-        decoding={loading === "lazy" ? "async" : "sync"}
-        fetchPriority={loading === "eager" ? "high" : "auto"}
+        loading={preload ? "eager" : loading}
+        decoding={preload || loading === "lazy" ? "async" : "sync"}
+        fetchPriority={!preload && loading === "eager" ? "high" : "auto"}
         onLoad={() => setLoadedSource(src)}
         onError={() => setFailedSource(src)}
         className={cn(className, "object-cover")}
@@ -311,7 +317,10 @@ export function resolveCardIllustration(
   customTranscendance?: boolean,
 ): string {
   const rarity = displayRarity(card, transcended, customTranscendance);
-  const rawArt = cardArt(card, transcended);
+  const rawArt = cardArt(
+    card,
+    isEventExclusiveCardId(card.id) ? false : transcended,
+  );
   const cid = card.id.replace(/^custom-/, "");
   const cname = (card.name || "").trim().toLowerCase();
   const firstName = cname.split(" ")[0] ?? cname;
@@ -330,9 +339,17 @@ export function resolveCardIllustration(
   return art;
 }
 
-export function AnimeCard({ card, backTheme, flipped = true, className, count, locked, transcended, customTranscendance, compact, staticEffects, comparisonForm, transformationKey = 0 , priority = false }: Props) {
+export function AnimeCard({ preloadImages = false, card, backTheme, flipped = true, className, count, locked, transcended, customTranscendance, compact, staticEffects, comparisonForm, transformationKey = 0 , priority = false }: Props) {
+  if (isEventExclusiveCardId(card.id)) {
+    transcended = false;
+    customTranscendance = false;
+    comparisonForm = undefined;
+    transformationKey = 0;
+  }
+
   const rarity = displayRarity(card, transcended, customTranscendance);
   const r = RARITY[rarity];
+  const christmas = card.id.startsWith("noel-");
    const art = resolveCardIllustration(
     card, transcended, customTranscendance,
   );
@@ -340,6 +357,7 @@ export function AnimeCard({ card, backTheme, flipped = true, className, count, l
   const tiltRef = useRef<HTMLDivElement | null>(null);
   const interactive = rarity === "transcendance" && flipped && !locked && !staticEffects;
   function tilt(event: PointerEvent<HTMLDivElement>) {
+    if (preloadImages && event.pointerType === "touch") return;
     if (!interactive || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const bounds = event.currentTarget.getBoundingClientRect();
     const x = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
@@ -367,7 +385,7 @@ export function AnimeCard({ card, backTheme, flipped = true, className, count, l
         data-transcendence-id={rarity === "transcendance" ? card.id : undefined}
         className={cn("relative size-full bg-transparent", interactive && "holo-tilt")}
       >
-      {!staticEffects && !locked && flipped && rarity === "mythique" && <div aria-hidden className="flame-aura" />}
+      {!christmas && !staticEffects && !locked && flipped && rarity === "mythique" && <div aria-hidden className="flame-aura" />}
       {!staticEffects && !locked && flipped && rarity === "transcendance" && <div aria-hidden className="premium-awakened-aura pointer-events-none absolute inset-0 z-0 rounded-2xl" />}
       <div className={cn("flip-inner size-full bg-transparent", flipped && "flipped")}>
         <div
@@ -402,12 +420,15 @@ export function AnimeCard({ card, backTheme, flipped = true, className, count, l
         <div
           data-compact={compact ? "true" : "false"}
           data-transcendence-id={rarity === "transcendance" ? card.id : undefined}
-          className={cn("flip-face flip-front overflow-hidden rounded-2xl bg-transparent", locked ? "border border-border" : rarity === "transcendance" ? "reverse-card zenkai-transcendance-card" : r.glow)}
+          className={cn("flip-face flip-front overflow-hidden rounded-2xl bg-transparent", locked ? "border border-border" : christmas ? "zenkai-christmas-front" : rarity === "transcendance" ? "reverse-card zenkai-transcendance-card" : r.glow)}
           style={{ backgroundColor: card.image_scale ? "#0a0a0a" : undefined }}
         >
+          {christmas && !locked && flipped && (
+            <ChristmasFrame staticEffects={staticEffects} />
+          )}
           {comparisonForm ? (
             <div className={cn("form-portrait-stack absolute inset-0 overflow-hidden", rarity === "transcendance" && !locked && "z-20")} data-form={comparisonForm}>
-              <CardIllustration
+              <CardIllustration preload={preloadImages}
                 src={cardArt(card, false)}
                 imagePosition={card.image_position}
                 imageScale={card.image_scale}
@@ -416,7 +437,7 @@ export function AnimeCard({ card, backTheme, flipped = true, className, count, l
                 loading="eager"
                 className="form-portrait form-portrait-base absolute inset-0 size-full"
               />
-              <CardIllustration
+              <CardIllustration preload={preloadImages}
                 src={cardArt(card, true)}
                 imagePosition={card.image_position}
                 imageScale={card.image_scale}
@@ -427,7 +448,7 @@ export function AnimeCard({ card, backTheme, flipped = true, className, count, l
               />
             </div>
           ) : art ? (
-            <CardIllustration
+            <CardIllustration preload={preloadImages}
               src={art}
               imagePosition={card.image_position}
               imageScale={card.image_scale}
@@ -443,7 +464,7 @@ export function AnimeCard({ card, backTheme, flipped = true, className, count, l
             />
           ) : null}
           {!staticEffects && rarity === "transcendance" && !locked && <TranscendanceSparklesOverlay />}
-          {!staticEffects && (rarity === "legendaire" || rarity === "mythique") && !locked && (
+          {!christmas && !staticEffects && (rarity === "legendaire" || rarity === "mythique") && !locked && (
             <div className="holo-sheen pointer-events-none absolute inset-0 animate-sheen" />
           )}
           {rarity === "transcendance" && !locked && <TranscendFrame />}
@@ -521,7 +542,7 @@ export function AnimeCard({ card, backTheme, flipped = true, className, count, l
               {locked ? "???" : identity.name}
             </p>
             {!compact && (
-              <p className={cn("font-medium", rarity === "transcendance" ? "text-[9px] leading-tight" : "text-[11px]", locked ? "text-muted-foreground" : r.text)}>
+              <p className={cn("font-medium", rarity === "transcendance" ? "text-[9px] leading-tight" : "text-[11px]", locked ? "text-muted-foreground" : christmas ? "text-amber-200" : r.text)}>
                 {locked ? card.series ?? "Non obtenue" : identity.title}
               </p>
             )}

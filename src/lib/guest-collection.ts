@@ -1,3 +1,4 @@
+import { isEventExclusiveCardId } from "./event-card-policy";
 import type { OpeningXpBreakdown } from "./xp-rewards";
 import { MAX_LEVEL } from "./economy";
 import type { RewardBooster } from "./level-rewards";
@@ -239,9 +240,20 @@ function readState(): GuestState {
     throw new Error("État Zenkai+ invité invalide.");
   }
     return {
-    rows: rows.map((row) => isLegacyDemonSlayerTranscendanceCardId(row.card_id) && row.customTranscendance
-      ? { ...row, customTranscendance: false }
-      : row),
+    rows: rows.map((row) => {
+      if (isEventExclusiveCardId(row.card_id)) {
+        return {
+          ...row,
+          transcended: false,
+          awaken_attempted: false,
+          customTranscendance: false,
+        };
+      }
+
+      return isLegacyDemonSlayerTranscendanceCardId(row.card_id) && row.customTranscendance
+        ? { ...row, customTranscendance: false }
+        : row;
+    }),
     zen,
     xp,
     market: candidate["market"],
@@ -642,9 +654,9 @@ export function addGuestCollectionCards(
         id: item.userCardId,
         card_id: item.card.id,
         obtained_at: new Date(now + index).toISOString(),
-        transcended: item.transcended === true,
+        transcended: !isEventExclusiveCardId(item.card.id) && item.transcended === true,
         awaken_attempted: false,
-        customTranscendance: item.customTranscendance === true,
+        customTranscendance: !isEventExclusiveCardId(item.card.id) && item.customTranscendance === true,
       };
     });
 
@@ -767,7 +779,7 @@ export function guestDuplicates(rows: GuestOwnedRow[], cards: Card[]) {
   const groups = new Map<string, GuestOwnedRow[]>();
   for (const row of rows) {
     const card = cardsById.get(row.card_id);
-    if (!card || card.rarity === "duo" || row.transcended || row.customTranscendance || isTranscendanceCatalogCard(card))
+    if (isEventExclusiveCardId(row.card_id) || !card || card.rarity === "duo" || row.transcended || row.customTranscendance || isTranscendanceCatalogCard(card))
       continue;
     const group = groups.get(row.card_id) ?? [];
     group.push(row);
@@ -785,7 +797,7 @@ function groupRecycleCopies(copies: GuestOwnedRow[], cards: Card[], active: bool
   const groups = new Map<CatalogRarity, { copies: GuestOwnedRow[]; base: number; gain: number }>();
   for (const copy of copies) {
     const card = cardsById.get(copy.card_id);
-    if (!card || card.rarity === "duo") {
+    if (isEventExclusiveCardId(copy.card_id) || !card || card.rarity === "duo") {
       throw new Error("Carte non recyclable.");
     }
     const group = groups.get(card.rarity) ?? { copies: [], base: 0, gain: 0 };
