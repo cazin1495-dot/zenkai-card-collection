@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ShoppingBag, Coins, Gift, Package } from "lucide-react";
+import { ShoppingBag, Coins, Gift, Package, Snowflake } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ZoomableCard } from "@/components/CardZoom";
@@ -11,6 +11,7 @@ import { gameQuery } from "@/lib/game";
 import { readBoosterShop, readEventShop, pendingShopOrder, buyShopOrder, type ShopOrder } from "@/lib/shop.beta2";
 import { BoosterArtwork } from "@/components/BoosterArtwork";
 import { PACK_ARTWORK_BY_PACK } from "@/lib/cards";
+import { CHRISTMAS_OFFERS } from "@/lib/christmas-cards";
 export function Beta2Shop(){
  const {session}=useAuth();
  const userId=session?.user.id ?? "";
@@ -44,6 +45,164 @@ function Shop({userId}:{userId:string}){
   <p className="mt-5 flex items-center gap-2 text-sm text-rarity-legendaire"><Coins className="size-4"/>{game.isError?"Solde indisponible":`${game.data?.coins.toLocaleString("fr-FR")??"…"} Zen`}</p>
   {storageError && <p role="alert">Stockage des demandes indisponible. Aucun achat possible.</p>}
   {pending && <Button className="mt-4" disabled={busy||storageError} onClick={()=>void buy(pending)}>Confirmer l'achat en attente (sans double débit)</Button>}
+
+  <div className="mt-8">
+    <section className="relative overflow-hidden rounded-3xl border border-amber-400/40 bg-gradient-to-br from-emerald-950 via-slate-950 to-red-950 p-6 text-center sm:p-12">
+
+        {Array.from({ length: 28 }, (_, i) => (
+          <span
+            key={i}
+            aria-hidden
+            className="pointer-events-none absolute text-white/30 motion-safe:animate-pulse"
+            style={{
+              left: `${(i * 37) % 100}%`,
+              top: `${(i * 23) % 100}%`,
+              animationDelay: `${i * 0.17}s`,
+            }}
+          >
+            ❄
+          </span>
+        ))}
+
+        <div className="relative">
+          <Gift className="mx-auto size-12 text-amber-300" />
+
+          <p className="mt-4 text-xs font-bold tracking-widest text-amber-300">
+            COLLECTION EVENEMENTIELLE
+          </p>
+
+          <h2 className="mt-3 font-display text-3xl font-black text-amber-200 sm:text-5xl">
+            Noël Zenkai 2026
+          </h2>
+
+          <p className="mt-4 text-sm text-emerald-100/80 sm:text-base">
+            Des cartes exclusives pour les fêtes de fin d'année.
+          </p>
+
+          <p className="mt-3 text-xs text-amber-200/70">
+            Disponibles uniquement dans la boutique.
+          </p>
+
+          <div className="mx-auto mt-6 flex w-fit items-center gap-2 rounded-full border border-amber-400/40 bg-black/40 px-5 py-3 font-bold text-amber-300">
+            <Coins className="size-5" />
+            {event.data?.coins.toLocaleString("fr-FR") ?? "…"} Zen
+          </div>
+        </div>
+
+      </section>
+
+    <section className="mt-8">
+      <h2 className="flex items-center gap-2 text-xl font-black text-amber-200">
+        <Snowflake className="size-5"/>
+        Cartes exclusives de Noël
+      </h2>
+
+      {event.isError || catalog.isError ? (
+        <div className="mt-4 text-center">
+          <p role="alert">Impossible de charger la boutique.</p>
+          <Button variant="link" onClick={()=>{
+            void event.refetch();
+            void catalog.refetch();
+          }}>Réessayer</Button>
+        </div>
+      ) : !event.data ? (
+        <p className="mt-4 text-center">Chargement…</p>
+      ) : event.data.open ? (
+        <p className="mt-4 text-center font-bold text-emerald-400">
+          Boutique de Noël ouverte
+        </p>
+      ) : (
+        <p className="mt-4 text-center text-amber-200">
+          Événement fermé
+        </p>
+      )}
+
+      {event.data?.open && event.data.closes_at && (
+        <p className="mt-2 text-center text-sm text-amber-200">
+          Disponible jusqu'au {new Date(event.data.closes_at).toLocaleString("fr-FR", {
+            timeZone: "Europe/Paris"
+          })}
+        </p>
+      )}
+
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {event.data?.offers.map(offer => {
+          const card = byId.get(offer.card_id)
+            ?? CHRISTMAS_OFFERS.find(
+              item => item.card.id === offer.card_id
+            )?.card;
+
+          return (
+            <article key={offer.card_id}
+              className="flex h-full min-w-0 flex-col rounded-2xl border border-amber-400/30 bg-gradient-to-b from-emerald-950/70 to-black/60 p-2 sm:p-4">
+
+              <p className="mb-2 text-center text-[10px] font-bold text-amber-300">
+                EXCLUSIVITÉ NOËL 2026
+              </p>
+
+              <div className="mx-auto w-full max-w-56 shrink-0">
+                {card ? <ZoomableCard card={card}/> :
+                  <p>Illustration en cours de chargement</p>}
+              </div>
+
+              <h3 className="mt-3 flex flex-1 items-center justify-center text-center text-sm font-bold">
+                {offer.name}
+              </h3>
+
+              <p className="text-center text-xs text-muted-foreground">
+                {card?.series}
+              </p>
+
+              <p className="my-3 flex items-center justify-center gap-1 font-bold text-amber-300">
+                <Coins className="size-4"/>
+                {offer.price_zen.toLocaleString("fr-FR")} Zen
+              </p>
+
+              <Button
+                type="button"
+                className="mt-auto h-auto min-h-11 w-full whitespace-normal bg-emerald-700 text-white hover:bg-emerald-600"
+                disabled={
+                  unavailable ||
+                  event.isError ||
+                  catalog.isError ||
+                  !event.data?.open ||
+                  !card ||
+                  offer.owned ||
+                  offer.already_purchased ||
+                  !offer.available ||
+                  !offer.affordable
+                }
+                onClick={()=>{
+                  if(window.confirm(
+                    `Acheter ${offer.name} pour ${offer.price_zen} Zen ?`
+                  )) void buy({
+                    kind:"christmas",
+                    cardId:offer.card_id,
+                    total:offer.price_zen,
+                    requestId:crypto.randomUUID()
+                  });
+                }}
+              >
+                {offer.owned || offer.already_purchased
+                  ? "Déjà possédée"
+                  : !offer.available
+                    ? "Prochainement"
+                    : !offer.affordable
+                      ? "Zen insuffisants"
+                      : "Acheter"}
+              </Button>
+            </article>
+          );
+        })}
+      </div>
+
+      <p className="mt-6 text-center text-xs text-muted-foreground">
+        Tes achats sont enregistrés sur ton compte Zenkai
+        et synchronisés entre tes appareils.
+      </p>
+    </section>
+  </div>
+
   <section className="mt-7 flex flex-col items-center border-y border-border py-7">
    <BoosterArtwork src={PACK_ARTWORK_BY_PACK.shonen} alt="Booster ZENKAI" className="w-44 mix-blend-lighten"/>
    <h2 className="mt-4 font-display text-lg font-semibold">Boosters bonus</h2>
@@ -54,15 +213,6 @@ function Shop({userId}:{userId:string}){
    <p className="mt-3 text-xs text-muted-foreground">{game.data?.bonus_boosters??"…"} boosters bonus disponibles</p>
    <Button variant="glass" className="mt-5" asChild><Link to="/"><Package className="size-4"/> Ouvrir mes boosters</Link></Button>
   </section>
-  <section className="mt-8 rounded-3xl border border-amber-400/40 bg-gradient-to-br from-emerald-950 via-slate-950 to-red-950 p-4 sm:p-8">
-   <Gift className="mx-auto size-12 text-amber-300"/><h2 className="mt-3 text-center font-display text-3xl font-black text-amber-200">Noël Zenkai 2026</h2>
-   <p className="mt-3 text-center text-sm text-muted-foreground">Cartes exclusives · dates et disponibilité fixées par le serveur</p>
-   {event.isError||catalog.isError?<Button variant="link" onClick={()=>{void event.refetch();void catalog.refetch();}}>Réessayer le chargement</Button>:!event.data?<p className="mt-3 text-center">Chargement…</p>:!event.data.open?<p className="mt-3 text-center text-amber-200">Événement fermé · ouverture prévue : {event.data.opens_at ? new Date(event.data.opens_at).toLocaleString("fr-FR") : "date à annoncer"}</p>:null}
-   <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{event.data?.offers.map(offer=>{const card=byId.get(offer.card_id);return <article key={offer.card_id} className="flex min-w-0 flex-col rounded-2xl border border-amber-400/30 bg-gradient-to-b from-emerald-950/70 to-black/60 p-2 sm:p-4">
-    <p className="mb-2 text-center text-[10px] font-bold text-amber-300">EXCLUSIVITÉ NOËL 2026</p>{card?<ZoomableCard card={card}/>:<p>Carte en cours de chargement</p>}
-    <h3 className="mt-3 text-center text-sm font-bold">{offer.name}</h3><p className="my-3 text-center font-bold text-amber-300">{offer.price_zen.toLocaleString("fr-FR")} Zen</p>
-    <Button className="mt-auto h-auto min-h-11 w-full whitespace-normal bg-emerald-700 text-white" disabled={unavailable||event.isError||catalog.isError||!card||offer.owned||offer.already_purchased||!offer.available||!offer.affordable} onClick={()=>{if(window.confirm(`Acheter ${offer.name} pour ${offer.price_zen} Zen ?`))void buy({kind:"christmas",cardId:offer.card_id,total:offer.price_zen,requestId:crypto.randomUUID()});}}>{offer.owned||offer.already_purchased?"Déjà possédée ou achetée":!offer.available?"Prochainement":!offer.affordable?"Zen insuffisants":"Acheter"}</Button>
-   </article>;})}</div>
-  </section><div className="mt-8 flex justify-center"><Button variant="glass" asChild><Link to="/collection">Ma collection</Link></Button></div>
+<div className="mt-8 flex justify-center"><Button variant="glass" asChild><Link to="/collection">Ma collection</Link></Button></div>
  </div>;
 }
