@@ -27,6 +27,7 @@ type Props = {
   backTheme?: CardBackTheme;
   transcendRate?: number | undefined;
   transcendRateNote?: string;
+  transcendanceGuaranteed?: boolean;
 };
 
 /** Tap once to reveal, tap again to advance; swipe reveals without also advancing. */
@@ -38,8 +39,11 @@ export function CardReveal({
   backTheme,
   transcendRate,
   transcendRateNote = "TAUX STANDARD",
+  transcendanceGuaranteed = false,
 }: Props) {
-  const transcendRateLabel = transcendRate === undefined
+  const transcendRateLabel = transcendanceGuaranteed
+    ? "GARANTIE"
+    : transcendRate === undefined
     ? TRANSCEND_CHANCE_LABEL.replace(".", ",")
     : `${transcendRate.toLocaleString("fr-FR", {
         minimumFractionDigits: 2,

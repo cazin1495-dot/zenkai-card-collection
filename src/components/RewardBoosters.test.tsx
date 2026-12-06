@@ -164,6 +164,100 @@ describe("Inventaire des boosters Beta 2", () => {
     );
   });
 
+  it.each([
+    ["sceau_mythique", "Sceau Mythique"],
+    ["sceau_transcendance", "Sceau Transcendance"],
+  ])("affiche les cinq cartes garanties : %s", (id, label) => {
+    const onOpen = vi.fn();
+
+    render(
+      <RewardBoosters
+        serverInventory={{ [id]: 20 }}
+        onOpen={onOpen}
+      />
+    );
+
+    expect(screen.getByText(
+      "5 cartes garanties · 0 Zen"
+    )).toBeTruthy();
+
+    expect(screen.getByText(
+      "Commune · Peu commune · Rare · Épique"
+    )).toBeTruthy();
+
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole("button", {
+      name: `Activer le ${label}`,
+    }));
+
+    expect(onOpen).toHaveBeenCalledExactlyOnceWith(id, 1);
+  });
+
+  it("affiche les deux sceaux simultanement", () => {
+    render(
+      <RewardBoosters
+        serverInventory={{
+          sceau_mythique: 1,
+          sceau_transcendance: 1,
+        }}
+        onOpen={vi.fn()}
+      />
+    );
+
+    expect(screen.getAllByRole("button")).toHaveLength(2);
+
+    expect(screen.getByRole("button", {
+      name: "Activer le Sceau Mythique",
+    })).toBeTruthy();
+
+    expect(screen.getByRole("button", {
+      name: "Activer le Sceau Transcendance",
+    })).toBeTruthy();
+  });
+
+  it("bloque les deux sceaux pendant une ouverture", () => {
+    const onOpen = vi.fn();
+
+    render(
+      <RewardBoosters
+        disabled
+        serverInventory={{
+          sceau_mythique: 1,
+          sceau_transcendance: 1,
+        }}
+        onOpen={onOpen}
+      />
+    );
+
+    for (const button of screen.getAllByRole("button")) {
+      expect(button).toHaveProperty("disabled", true);
+      fireEvent.click(button);
+    }
+
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it("retire le sceau apres consommation du dernier exemplaire", () => {
+    const onOpen = vi.fn();
+
+    const { rerender } = render(
+      <RewardBoosters
+        serverInventory={{ sceau_transcendance: 1 }}
+        onOpen={onOpen}
+      />
+    );
+
+    rerender(
+      <RewardBoosters
+        serverInventory={{ sceau_transcendance: 0 }}
+        onOpen={onOpen}
+      />
+    );
+
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+  });
+
   it("masque les recompenses epuisees", () => {
     render(
       <RewardBoosters

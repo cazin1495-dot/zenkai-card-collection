@@ -366,6 +366,13 @@ isOneToOne: false
 "recycle_quote":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"redeem_reward_seal": {
+  Args: {
+    _seal: string;
+    _request_id: string;
+  };
+  Returns: Json;
+};
 "redeem_mythic_seal":
 { Args: { "_request_id": string }; Returns: Json
                            },

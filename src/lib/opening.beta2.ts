@@ -1,6 +1,27 @@
 import { getBeta2Client } from "@/integrations/supabase/client.beta2";
 import { openBeta2Boosters } from "./economy.beta2";
-import type { Card, PulledCard } from "./cards";
+import {
+  isTranscendanceCatalogCard,
+  type Card,
+  type PulledCard,
+  type BaseRarity,
+} from "./cards";
+
+import { cardDiscoveryXp } from "./xp-rewards";
+
+export type SealOpeningSummary = {
+  reward: "sceau_mythique" | "sceau_transcendance";
+  cardCount: number;
+  discoveryXp: number;
+  discoveries: Partial<Record<BaseRarity, number>>;
+};
+
+export function isRewardSeal(
+  reward: string | null | undefined
+): reward is "sceau_mythique" | "sceau_transcendance" {
+  return reward === "sceau_mythique" ||
+    reward === "sceau_transcendance";
+}
 
 type PendingOpening = {
   requestId: string;
@@ -30,21 +51,54 @@ export function parseBeta2Opening(
 ) {
   const result = record(value);
 
+  const seal = isRewardSeal(request.reward);
+
+  const historicalMythic =
+    request.reward === "sceau_mythique" &&
+    Array.isArray(result["cards"]) &&
+    result["cards"].length === 1 &&
+    result["opened"] === undefined;
+
+  const expectedRarities: BaseRarity[] = historicalMythic
+    ? ["mythique"]
+    : [
+        "commune",
+        "non_commune",
+        "rare",
+        "epique",
+        request.reward === "sceau_transcendance"
+          ? "transcendance"
+          : "mythique",
+      ];
+
   if (
     result["request_id"] !== request.requestId ||
-    (request.reward === "sceau_mythique"
-      ? result["consumed_reward"] !== "sceau_mythique" || result["zen_cost"] !== 0 || result["stock_used"] !== 0 || result["bonus_used"] !== 0
-      : result["pack"] !== request.pack || result["opened"] !== request.count) ||
+    (seal
+      ? request.count !== 1 ||
+        result["consumed_reward"] !== request.reward ||
+        result["zen_cost"] !== 0 ||
+        result["stock_used"] !== 0 ||
+        result["bonus_used"] !== 0 ||
+        (!historicalMythic && (
+          result["opened"] !== 1 ||
+          result["booster_xp"] !== 0
+        ))
+      : result["pack"] !== request.pack ||
+        result["opened"] !== request.count) ||
     !Array.isArray(result["cards"]) ||
-    result["cards"].length !== (request.reward === "sceau_mythique" ? 1 : request.count * 5)
+    result["cards"].length !== (
+      seal ? expectedRarities.length : request.count * 5
+    )
   ) {
     throw new Error("Resultat du booster incoherent.");
   }
 
   const catalogue = new Map(cards.map(card => [card.id, card]));
   const copies = new Set<string>();
+  const discoveries: Partial<Record<BaseRarity, number>> = {};
+  let expectedXp = 0;
 
-  const pulled: PulledCard[] = result["cards"].map(value => {
+  const pulled: PulledCard[] = result["cards"].map((value, index) => {
     const row = record(value);
 
     if (
@@ -59,8 +113,34 @@ export function parseBeta2Opening(
 
     const card = catalogue.get(row["card_id"]);
 
-    if (!card || (request.reward === "sceau_mythique" && (card.rarity !== "mythique" || row["custom_transcendance"]))) {
+    if (!card) {
       throw new Error("Catalogue a actualiser avant de reveler le tirage.");
+    }
+
+    if (seal) {
+      const expected = expectedRarities[index];
+
+      const correctRarity = expected === "transcendance"
+        ? row["custom_transcendance"] === true &&
+          isTranscendanceCatalogCard(card)
+        : row["custom_transcendance"] === false &&
+          !isTranscendanceCatalogCard(card) &&
+          card.rarity === expected;
+
+      if (!correctRarity) {
+        throw new Error("Composition du sceau incoherente.");
+      }
+
+      if (typeof row["new_discovery"] !== "boolean") {
+        throw new Error("Decouverte du sceau invalide.");
+      }
+
+      if (row["new_discovery"] && expected) {
+        discoveries[expected] =
+          (discoveries[expected] ?? 0) + 1;
+
+        expectedXp += cardDiscoveryXp(expected);
+      }
     }
 
     copies.add(row["user_card_id"]);
@@ -73,7 +153,33 @@ export function parseBeta2Opening(
     };
   });
 
-  return { pulled, requestId: request.requestId };
+  let sealSummary: SealOpeningSummary | null = null;
+
+  if (isRewardSeal(request.reward)) {
+    const officialDiscoveries = record(result["discoveries"]);
+
+    if (
+      result["discovery_xp"] !== expectedXp ||
+      result["booster_xp"] !== 0 ||
+      Object.keys(officialDiscoveries).length !==
+        Object.keys(discoveries).length ||
+      Object.entries(discoveries).some(
+        ([rarity, count]) =>
+          officialDiscoveries[rarity] !== count
+      )
+    ) {
+      throw new Error("Bilan XP du sceau incoherent.");
+    }
+
+    sealSummary = {
+      reward: request.reward,
+      cardCount: pulled.length,
+      discoveryXp: expectedXp,
+      discoveries,
+    };
+  }
+
+  return { pulled, requestId: request.requestId, sealSummary };
 }
 
 export async function executeBeta2Opening(
@@ -88,7 +194,7 @@ export async function executeBeta2Opening(
     throw new Error("Une ouverture est deja en cours.");
   }
 
-  if (![1, 5, 10].includes(count) || !cards.length || (reward === "sceau_mythique" && count !== 1) || (useBonus && (reward || pack === "zenkai" || pack === "duo"))) {
+  if (![1, 5, 10].includes(count) || !cards.length || (isRewardSeal(reward) && count !== 1) || (useBonus && (reward || pack === "zenkai" || pack === "duo"))) {
     throw new Error("Ouverture indisponible.");
   }
 
@@ -129,8 +235,14 @@ export async function executeBeta2Opening(
     let result: unknown;
 
     try {
-      if (reward === "sceau_mythique") {
-        const response = await getBeta2Client().rpc("redeem_mythic_seal", {_request_id: request.requestId});
+      if (isRewardSeal(reward)) {
+        const response = await getBeta2Client().rpc(
+          "redeem_reward_seal",
+          {
+            _seal: reward,
+            _request_id: request.requestId,
+          }
+        );
         if (response.error) throw response.error;
         result = response.data;
       } else result = await openBeta2Boosters({

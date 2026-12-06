@@ -1,3 +1,4 @@
+import type { SealOpeningSummary } from "@/lib/opening.beta2";
 import { RARITY, type BaseRarity } from "@/lib/cards";
 import { cardDiscoveryXp, type OpeningXpBreakdown } from "@/lib/xp-rewards";
 import { ArrowUpCircle, Coins, Package, Sparkles } from "lucide-react";
@@ -21,6 +22,7 @@ const BOOSTER_LABELS: Record<RewardBooster, string> = {
   epique: "Booster Épique",
   legendaire: "Booster Légendaire",
   sceau_mythique: "Sceau Mythique",
+  sceau_transcendance: "Sceau Transcendance",
   divin_1: "Booster Divin I",
   divin_2: "Booster Divin II",
   divin_3: "Booster Divin III",
@@ -84,7 +86,9 @@ export function OpeningXpSummary({
     >
       <div className="text-center">
         <p className="text-xs font-bold uppercase tracking-widest text-amber-300">
-          {consumedReward === "sceau_mythique"
+          {consumedReward === "sceau_transcendance"
+            ? "Bilan du Sceau Transcendance"
+            : consumedReward === "sceau_mythique"
             ? "Bilan du Sceau Mythique"
             : "Bilan de l'ouverture"}
         </p>
@@ -106,7 +110,9 @@ export function OpeningXpSummary({
 
           <div className="flex justify-between gap-3 text-sm">
             <span className="text-muted-foreground">
-              {consumedReward === "sceau_mythique"
+              {consumedReward === "sceau_transcendance"
+                ? "Activation du Sceau Transcendance"
+                : consumedReward === "sceau_mythique"
                 ? "Activation du Sceau Mythique"
                 : `Ouverture de ${opened} booster(s)`}
             </span>
@@ -192,6 +198,68 @@ export function OpeningXpSummary({
           )}
         </div>
       )}
+    </section>
+  );
+}
+
+
+export function SealXpSummary({
+  result,
+}: {
+  result: SealOpeningSummary;
+}) {
+  const discoveries = Object.entries(
+    result.discoveries
+  ) as [BaseRarity, number][];
+
+  const total = discoveries.reduce(
+    (sum, [, count]) => sum + count,
+    0
+  );
+
+  return (
+    <section
+      aria-label="Bilan XP du sceau"
+      className="mx-auto mt-5 w-full max-w-xl rounded-2xl border border-violet-400/30 bg-gradient-to-br from-violet-950/60 to-amber-950/10 p-5"
+    >
+      <div className="text-center">
+        <p className="text-xs font-bold uppercase tracking-widest text-amber-300">
+          Bilan du {BOOSTER_LABELS[result.reward]}
+        </p>
+
+        <p className="mt-2 text-3xl font-black text-violet-300">
+          +{format(result.discoveryXp)} XP
+        </p>
+
+        <p className="mt-1 text-xs text-muted-foreground">
+          Expérience sauvegardée sur ton compte
+        </p>
+
+        <p className="mt-3 text-sm text-amber-200">
+          {result.cardCount} carte(s) obtenue(s) · 0 Zen
+        </p>
+      </div>
+
+      <div className="mt-4 space-y-2 border-t border-white/10 pt-4">
+        <p className="text-center text-xs text-muted-foreground">
+          {total} nouvelle(s) carte(s) découverte(s)
+        </p>
+
+        {discoveries.map(([rarity, count]) => (
+          <div
+            key={rarity}
+            className="flex justify-between gap-3 text-sm"
+          >
+            <span className={RARITY[rarity].text}>
+              {count} × {RARITY[rarity].label}
+            </span>
+
+            <span className="font-bold tabular-nums">
+              +{format(count * cardDiscoveryXp(rarity))} XP
+            </span>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }

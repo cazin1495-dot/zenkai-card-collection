@@ -38,4 +38,4 @@ export const MILESTONES = [
   [345, "Omnipotence", "7 500 Zen · Cadre ultime · Bannière exclusive"],
   [350, "Zenkai Ultime", "10 000 Zen · 3 Boosters Divins Ultimes · Couronne ultime · Aura ultime · Bannière Zenkai Ultime"],
 ] as const;
-export const REWARD_LABELS: Record<string, string> = { rare: "Booster Rare", epique: "Booster Épique", legendaire: "Booster Légendaire", sceau_mythique: "Sceau Mythique", divin_mythique: "Booster Divin Mythique", divin_transcendance: "Booster Divin · Transcendance 0,04 %" };
+export const REWARD_LABELS: Record<string, string> = { rare: "Booster Rare", epique: "Booster Épique", legendaire: "Booster Légendaire", sceau_mythique: "Sceau Mythique", sceau_transcendance: "Sceau Transcendance", divin_mythique: "Booster Divin Mythique", divin_transcendance: "Booster Divin · Transcendance 0,04 %" };

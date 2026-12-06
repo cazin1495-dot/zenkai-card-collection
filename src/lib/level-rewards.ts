@@ -6,6 +6,7 @@ export type RewardBooster =
   | "epique"
   | "legendaire"
   | "sceau_mythique"
+  | "sceau_transcendance"
   | "divin_1"
   | "divin_2"
   | "divin_3"

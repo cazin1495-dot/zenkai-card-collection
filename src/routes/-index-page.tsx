@@ -4,13 +4,14 @@ import {
   executeBeta2Opening,
   acknowledgeBeta2Opening,
   readPendingBeta2Opening,
+  type SealOpeningSummary,
 } from "@/lib/opening.beta2";
 import { drawMythicSeal } from "@/lib/mythic-seal";
 import { redeemMythicSeal } from "@/lib/guest-collection";
 import { isGuaranteedBooster } from "@/lib/reward-boosters";
 import type { OpeningXpBreakdown } from "@/lib/xp-rewards";
 import { RewardBoosters } from "@/components/RewardBoosters";
-import { OpeningXpSummary, type OpeningXpResult } from "@/components/OpeningXpSummary";
+import { OpeningXpSummary, SealXpSummary, type OpeningXpResult } from "@/components/OpeningXpSummary";
 
 import { DIVINE_TRANSCEND_RATES, type DivineBooster } from "@/lib/divine-boosters";
 import type { RewardBooster } from "@/lib/level-rewards";
@@ -156,6 +157,8 @@ export function BoostersPage() {
     }, [userId, pity.data, pity.isError]);
 
   const [phase, setPhase] = useState<Phase>("idle");
+  const [sealSummary, setSealSummary] =
+    useState<SealOpeningSummary | null>(null);
   const [openingTranscendRate, setOpeningTranscendRate] = useState<number | undefined>();
   const [openingRateNote, setOpeningRateNote] = useState("TAUX STANDARD");
   const [pack, setPack] = useState<PackId>("shonen");
@@ -613,6 +616,9 @@ export function BoostersPage() {
         ? category.slice("local-reward:".length)
         : category.startsWith("reward:") ? category.slice("reward:".length) : null;
 
+      const seal = reward === "sceau_mythique" ||
+        reward === "sceau_transcendance";
+
       const selectedPack = PACKS.find(
         item => item.id === (reward ? "shonen" : category)
       );
@@ -636,21 +642,36 @@ export function BoostersPage() {
           useBonus
         );
 
-        const drawn = sortBoosterCardsByRarity(result.pulled);
+        const drawn = seal
+          ? result.pulled
+          : sortBoosterCardsByRarity(result.pulled);
 
         boosterSelectionScroll.current = window.scrollY;
         tearRequested.current = false;
 
         setXpResult(null);
-        setOpeningTranscendRate(reward === "sceau_mythique" ? 0 : getPackDropRate("transcendance", selectedPack.id));
-        setOpeningRateNote(reward === "sceau_mythique" ? "SCEAU MYTHIQUE" : "TIRAGE SERVEUR");
+        setSealSummary(result.sealSummary ?? null);
+        setOpeningTranscendRate(
+          reward === "sceau_transcendance"
+            ? undefined
+            : seal
+              ? 0
+              : getPackDropRate("transcendance", selectedPack.id)
+        );
+        setOpeningRateNote(
+          reward === "sceau_transcendance"
+            ? "SCEAU TRANSCENDANCE"
+            : seal
+              ? "SCEAU MYTHIQUE"
+              : "TIRAGE SERVEUR"
+        );
 
         setPulled([]);
         setAwake({});
         setOpened(count);
-        setPhase(reward === "sceau_mythique" ? "reveal" : "opening");
+        setPhase(seal ? "reveal" : "opening");
 
-        if (reward !== "sceau_mythique") await new Promise(resolve => setTimeout(resolve, 600));
+        if (!seal) await new Promise(resolve => setTimeout(resolve, 600));
 
         setPulled(drawn);
 
@@ -675,7 +696,7 @@ export function BoostersPage() {
 
         window.scrollTo({ top: 0, behavior: "smooth" });
 
-        if (reward !== "sceau_mythique") await revealAfterOpening();
+        if (!seal) await revealAfterOpening();
 
         acknowledgeBeta2Opening(userId, result.requestId);
       } catch {
@@ -985,6 +1006,7 @@ localDraw = sortBoosterCardsByRarity(
   }
 
   async function returnToBoosterSelection() {
+    setSealSummary(null);
     setXpResult(null);
     setPulled([]);
     setAwake({});
@@ -1148,7 +1170,11 @@ localDraw = sortBoosterCardsByRarity(
         serverError={beta2 && game.isError}
                   disabled={!ready || busy}
                   onOpen={(booster, count) => {
-                    if (booster === "sceau_mythique") {
+                    if (booster === "sceau_transcendance") {
+                      if (beta2) {
+                        void open(1, "reward:sceau_transcendance");
+                      }
+                    } else if (booster === "sceau_mythique") {
                       activateMythicSeal();
                     } else {
                       void open(count, `local-reward:${booster}`);
@@ -1291,6 +1317,10 @@ localDraw = sortBoosterCardsByRarity(
         </Button>
       )}
 
+      {phase === "summary" && sealSummary && (
+        <SealXpSummary result={sealSummary} />
+      )}
+
       {phase === "summary" && xpResult && (
         <OpeningXpSummary result={xpResult} />
       )}
@@ -1301,6 +1331,9 @@ localDraw = sortBoosterCardsByRarity(
           <CardReveal
             transcendRate={openingTranscendRate}
             transcendRateNote={openingRateNote}
+            transcendanceGuaranteed={
+              sealSummary?.reward === "sceau_transcendance"
+            }
             cards={displayedPulled}
             awakened={awake}
             onAwaken={onAwaken}
