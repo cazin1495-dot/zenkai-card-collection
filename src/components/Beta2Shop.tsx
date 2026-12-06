@@ -1,16 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ShoppingBag, Coins, Gift, Package, Snowflake } from "lucide-react";
+import { ShoppingBag, Coins, Gift, Snowflake } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ZoomableCard } from "@/components/CardZoom";
 import { useAuth } from "@/hooks/use-auth";
 import { cardsQuery } from "@/lib/queries";
 import { gameQuery } from "@/lib/game";
-import { readBoosterShop, readEventShop, pendingShopOrder, buyShopOrder, type ShopOrder } from "@/lib/shop.beta2";
-import { BoosterArtwork } from "@/components/BoosterArtwork";
-import { PACK_ARTWORK_BY_PACK } from "@/lib/cards";
+import { readEventShop, pendingShopOrder, buyShopOrder, type ShopOrder } from "@/lib/shop.beta2";
 import { CHRISTMAS_OFFERS } from "@/lib/christmas-cards";
 export function Beta2Shop(){
  const {session}=useAuth();
@@ -21,9 +19,7 @@ function Shop({userId}:{userId:string}){
  const qc=useQueryClient();
  const game=useQuery(gameQuery(userId));
  const catalog=useQuery(cardsQuery);
- const shop=useQuery({queryKey:["beta2-booster-shop",userId],queryFn:()=>readBoosterShop(userId),refetchInterval:15000});
  const event=useQuery({queryKey:["beta2-event-shop",userId],queryFn:()=>readEventShop(userId),refetchInterval:15000});
- const [count,setCount]=useState<1|5|10>(1);
  const [pending,setPending]=useState<ShopOrder|null>(null);
  const [storageError,setStorageError]=useState(false);
  const [busy,setBusy]=useState(false);
@@ -37,7 +33,6 @@ function Shop({userId}:{userId:string}){
   catch{toast.error("Achat non confirmé. Vérifie ton solde ou confirme la demande en attente.");}
   finally{refreshPending();try{await Promise.all(["game","profile","collection","beta2-booster-shop","beta2-event-shop","beta2-albums","beta2-secrets","beta2-missions","beta2-recycle-quote"].map(key=>qc.invalidateQueries({queryKey:[key,userId]})));}finally{lock.current=false;setBusy(false);}}
  }
- const total=shop.data ? shop.data.unit_price*count : 0;
  const unavailable=busy||!!pending||storageError||game.isError||!game.data;
  const byId=new Map((catalog.data??[]).map(card=>[card.id,card]));
  return <div className="game-page mx-auto max-w-6xl px-4 py-8 sm:px-6">
@@ -203,16 +198,7 @@ function Shop({userId}:{userId:string}){
     </section>
   </div>
 
-  <section className="mt-7 flex flex-col items-center border-y border-border py-7">
-   <BoosterArtwork src={PACK_ARTWORK_BY_PACK.shonen} alt="Booster ZENKAI" className="w-44 mix-blend-lighten"/>
-   <h2 className="mt-4 font-display text-lg font-semibold">Boosters bonus</h2>
-   <p className="mt-2 text-xs text-muted-foreground">Stock bonus séparé du stock gratuit · {shop.data?.unit_price??"…"} Zen par booster</p>
-   {shop.isError||game.isError?<Button variant="link" onClick={()=>{void shop.refetch();void game.refetch();}}>Réessayer</Button>:shop.data?.enabled===false?<p className="mt-3">Boutique temporairement fermée.</p>:null}
-   <div role="radiogroup" aria-label="Quantité de boosters" className="mt-5 flex gap-2">{([1,5,10] as const).map(n=><Button key={n} role="radio" aria-checked={count===n} variant={count===n?"hero":"glass"} disabled={busy||!shop.data?.quantities.includes(n)} onClick={()=>setCount(n)}>×{n}</Button>)}</div>
-   <Button variant="transcend" className="mt-5" disabled={unavailable||shop.isError||!shop.data?.enabled||!shop.data.quantities.includes(count)||(game.data?.coins??0)<total} onClick={()=>{if(window.confirm(`Acheter ${count} booster(s) bonus pour ${total} Zen ?`))void buy({kind:"boosters",count,total,requestId:crypto.randomUUID()});}}><Coins className="size-4"/>{busy?"Achat en cours…":`Acheter · ${total} Zen`}</Button>
-   <p className="mt-3 text-xs text-muted-foreground">{game.data?.bonus_boosters??"…"} boosters bonus disponibles</p>
-   <Button variant="glass" className="mt-5" asChild><Link to="/"><Package className="size-4"/> Ouvrir mes boosters</Link></Button>
-  </section>
+
 <div className="mt-8 flex justify-center"><Button variant="glass" asChild><Link to="/collection">Ma collection</Link></Button></div>
  </div>;
 }
