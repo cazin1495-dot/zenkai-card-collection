@@ -978,3 +978,555 @@ describe("Disponibilite dynamique des Transcendances", () => {
     }
   );
 });
+
+describe("Progression et possession des boosters", () => {
+  function openPreview() {
+    fireEvent.click(screen.getByRole("button", {
+      name: "Voir les cartes du pack",
+    }));
+  }
+
+  function articleFor(name: string) {
+    const article = screen.getByText(name).closest("article");
+    expect(article).not.toBeNull();
+    return article!;
+  }
+
+  it("affiche les cartes possedees en couleur", () => {
+    render(<PreviewHarness ownedCardIds={new Set(["common"])} />);
+
+    openPreview();
+    showAllPreviewCards();
+
+    const article = articleFor("Héros");
+
+    expect(article).toHaveAttribute("data-ownership", "owned");
+    expect(article).toHaveTextContent("Possédée");
+    expect(article.querySelector(".grayscale")).toBeNull();
+  });
+
+  it("grise les cartes manquantes sans masquer leur identite", () => {
+    render(<PreviewHarness ownedCardIds={new Set(["common"])} />);
+
+    openPreview();
+    showAllPreviewCards();
+
+    const article = articleFor("Rival");
+
+    expect(article).toHaveAttribute("data-ownership", "missing");
+    expect(article).toHaveTextContent("Non obtenue");
+    expect(article.querySelector(".grayscale")).not.toBeNull();
+    expect(article.querySelector(".silhouette")).toBeNull();
+    expect(article).toHaveTextContent("Rival");
+    expect(article).toHaveTextContent("Mythique");
+    expect(article.querySelector(".flame-aura")).not.toBeNull();
+  });
+
+  it.each([true, false])(
+    "conserve les couleurs dans le zoom selon la possession : %s",
+    owned => {
+      render(
+        <PreviewHarness
+          ownedCardIds={new Set(owned ? ["common"] : [])}
+        />
+      );
+
+      openPreview();
+      showAllPreviewCards();
+
+      fireEvent.click(screen.getByRole("button", {
+        name: "Agrandir Héros",
+      }));
+
+      const zoom = screen.getByRole("dialog", {
+        name: "Héros",
+      });
+
+      expect(
+        !!zoom.querySelector("[data-preview-grayscale]")
+      ).toBe(!owned);
+    }
+  );
+
+  it("filtre les cartes possedees et manquantes", () => {
+    render(<PreviewHarness ownedCardIds={new Set(["common"])} />);
+
+    openPreview();
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Possédées",
+    }));
+
+    expect(screen.getByText("Héros")).toBeTruthy();
+
+    expect(
+      screen.getByRole("dialog").querySelectorAll("article")
+    ).toHaveLength(1);
+
+    expect(screen.queryByText("Rival")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Manquantes",
+    }));
+
+    showAllPreviewCards();
+
+    expect(screen.queryByText("Héros")).toBeNull();
+    expect(screen.getByText("Rival")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Toutes les cartes",
+    }));
+
+    showAllPreviewCards();
+
+    expect(screen.getByText("Héros")).toBeTruthy();
+    expect(screen.getByText("Rival")).toBeTruthy();
+  });
+
+  it("calcule la progression sur le pack entier", () => {
+    render(<PreviewHarness ownedCardIds={new Set(["common"])} />);
+
+    openPreview();
+
+    const progress = screen.getByRole("progressbar");
+    const initial = progress.getAttribute("aria-valuenow");
+
+    showAllPreviewCards();
+
+    const total = screen.getByRole("dialog")
+      .querySelectorAll("article").length;
+
+    expect(Number(initial)).toBe(
+      Math.round((1 / total) * 1000) / 10
+    );
+
+    expect(screen.getByRole("region", {
+      name: "Progression du pack",
+    })).toHaveTextContent(
+      `1 / ${total} cartes possédées`
+    );
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Possédées",
+    }));
+
+    expect(progress.getAttribute("aria-valuenow")).toBe(initial);
+  });
+
+  it("actualise les couleurs apres une acquisition", () => {
+    const { rerender } = render(
+      <PreviewHarness ownedCardIds={new Set()} />
+    );
+
+    openPreview();
+    showAllPreviewCards();
+
+    expect(articleFor("Héros")).toHaveAttribute(
+      "data-ownership", "missing"
+    );
+
+    rerender(
+      <PreviewHarness ownedCardIds={new Set(["common"])} />
+    );
+
+    expect(articleFor("Héros")).toHaveAttribute(
+      "data-ownership", "owned"
+    );
+
+    expect(articleFor("Héros").querySelector(".grayscale"))
+      .toBeNull();
+
+    expect(Number(
+      screen.getByRole("progressbar").getAttribute("aria-valuenow")
+    )).toBeGreaterThan(0);
+  });
+
+  it("grise de nouveau une carte apres la perte du dernier exemplaire", () => {
+    const { rerender } = render(
+      <PreviewHarness ownedCardIds={new Set(["common"])} />
+    );
+
+    openPreview();
+    showAllPreviewCards();
+
+    expect(articleFor("Héros")).toHaveAttribute(
+      "data-ownership", "owned"
+    );
+
+    rerender(
+      <PreviewHarness ownedCardIds={new Set()} />
+    );
+
+    expect(articleFor("Héros")).toHaveAttribute(
+      "data-ownership", "missing"
+    );
+
+    expect(screen.getByRole("progressbar"))
+      .toHaveAttribute("aria-valuenow", "0");
+  });
+
+  it("ne presente pas une fausse progression si la collection est inconnue", () => {
+    render(<PreviewHarness ownedCardIds={null} />);
+
+    openPreview();
+    showAllPreviewCards();
+
+    const article = articleFor("Héros");
+
+    expect(article).toHaveAttribute(
+      "data-ownership", "unknown"
+    );
+
+    expect(article.querySelector(".grayscale")).toBeNull();
+
+    expect(screen.queryByRole("progressbar")).toBeNull();
+
+    expect(screen.getByText(
+      "Progression momentanément indisponible."
+    )).toBeTruthy();
+
+    for (const name of ["Possédées", "Manquantes"]) {
+      expect(screen.getByRole("button", {
+        name,
+      })).toHaveProperty("disabled", true);
+    }
+  });
+
+  it("combine les filtres de possession et de recherche", async () => {
+    render(<PreviewHarness ownedCardIds={new Set(["common"])} />);
+
+    openPreview();
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Possédées",
+    }));
+
+    const search = screen.getByLabelText(
+      "Rechercher un personnage ou un anime"
+    );
+
+    fireEvent.change(search, {
+      target: { value: "Rival" },
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("dialog").querySelectorAll("article")
+      ).toHaveLength(0);
+    });
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Manquantes",
+    }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Rival")).toBeTruthy();
+    });
+
+    expect(screen.queryByText("Héros")).toBeNull();
+  });
+});
+
+describe("Catalogue officiel Beta2", () => {
+  function officialCard(
+    id: string,
+    name: string,
+    packs: string[],
+    rarity: Card["rarity"] = "commune",
+    customTranscendance = false,
+  ): Card {
+    return {
+      ...cards[0]!,
+      id,
+      name,
+      rarity,
+      beta2Draw: {
+        packs,
+        customTranscendance,
+      },
+    };
+  }
+
+  function OfficialHarness({
+    catalog,
+    owned = new Set<string>(),
+    pack = "shonen",
+    unavailable = false,
+  }: {
+    catalog: Card[];
+    owned?: ReadonlySet<string>;
+    pack?: PackId;
+    unavailable?: boolean;
+  }) {
+    const [open, setOpen] = useState(false);
+
+    return (
+      <BoosterPreviewDialog
+        cards={catalog}
+        pack={pack}
+        packLabel={pack}
+        open={open}
+        onOpenChange={setOpen}
+        officialCatalogue
+        catalogueUnavailable={unavailable}
+        ownedCardIds={owned}
+      />
+    );
+  }
+
+  function openPreview() {
+    fireEvent.click(screen.getByRole("button", {
+      name: "Voir les cartes du pack",
+    }));
+  }
+
+  function progress() {
+    return screen.getByRole("progressbar");
+  }
+
+  it("utilise les packs officiels plutot que les categories locales", () => {
+    const catalog = [
+      officialCard("official-1", "Disponible", ["shonen"]),
+      officialCard("official-2", "Autre booster", ["seinen"]),
+      officialCard("official-3", "Carte retiree", []),
+    ];
+
+    render(
+      <OfficialHarness
+        catalog={catalog}
+        owned={new Set(["official-1"])}
+      />
+    );
+
+    openPreview();
+
+    expect(screen.getByText("Disponible")).toBeTruthy();
+    expect(screen.queryByText("Autre booster")).toBeNull();
+    expect(screen.queryByText("Carte retiree")).toBeNull();
+
+    expect(
+      screen.getByRole("dialog").querySelectorAll("article")
+    ).toHaveLength(1);
+
+    expect(progress()).toHaveAttribute("aria-valuenow", "100");
+  });
+
+  it("compte les identifiants distincts meme si les noms sont identiques", () => {
+    const catalog = [
+      officialCard("form-1", "Meme personnage", ["shonen"]),
+      officialCard("form-2", "Meme personnage", ["shonen"]),
+    ];
+
+    render(
+      <OfficialHarness
+        catalog={catalog}
+        owned={new Set(["form-1"])}
+      />
+    );
+
+    openPreview();
+
+    expect(
+      screen.getByRole("dialog").querySelectorAll("article")
+    ).toHaveLength(2);
+
+    expect(
+      screen.getByRole("dialog").querySelectorAll(
+        '[data-ownership="owned"]'
+      )
+    ).toHaveLength(1);
+
+    expect(
+      screen.getByRole("dialog").querySelectorAll(
+        '[data-ownership="missing"]'
+      )
+    ).toHaveLength(1);
+
+    expect(progress()).toHaveAttribute("aria-valuenow", "50");
+  });
+
+  it("compte les Duo avec les cartes classiques", () => {
+    const catalog = [
+      officialCard("classic", "Carte classique", ["duo"]),
+      officialCard("duo-new", "Duo special", ["duo"], "duo"),
+      officialCard(
+        "tr-excluded",
+        "Transcendance exclue",
+        ["shonen"],
+        "mythique",
+        true,
+      ),
+    ];
+
+    render(
+      <OfficialHarness
+        catalog={catalog}
+        pack="duo"
+        owned={new Set(["duo-new"])}
+      />
+    );
+
+    openPreview();
+
+    expect(screen.getByText("Duo special")).toBeTruthy();
+
+    expect(
+      screen.getByText("Duo special").closest("article")
+    ).toHaveAttribute("data-ownership", "owned");
+
+    expect(screen.queryByText("Transcendance exclue"))
+      .toBeNull();
+
+    expect(progress()).toHaveAttribute("aria-valuenow", "50");
+  });
+
+  it("integre automatiquement une nouvelle Transcendance officielle", () => {
+    const future = {
+      ...officialCard(
+        "future-official-tr",
+        "Nouvelle Transcendance",
+        ["shojo"],
+        "mythique",
+        true,
+      ),
+      image_url: "/future-official.png",
+      transcendance_series_number: "FUTURE-001-TR",
+    };
+
+    render(
+      <OfficialHarness
+        catalog={[future]}
+        pack="shojo"
+        owned={new Set([future.id])}
+      />
+    );
+
+    openPreview();
+
+    expect(
+      screen.getByRole("img", {
+        name: "Nouvelle Transcendance",
+      })
+    ).toHaveAttribute("src", "/future-official.png");
+
+    expect(
+      screen.getByText("Nouvelle Transcendance")
+        .closest("article")
+    ).toHaveAttribute("data-ownership", "owned");
+
+    expect(progress()).toHaveAttribute("aria-valuenow", "100");
+  });
+
+  it("actualise le total apres ajout ou retrait officiel", () => {
+    const first = officialCard(
+      "first", "Premiere carte", ["shonen"]
+    );
+
+    const second = officialCard(
+      "second", "Deuxieme carte", ["shonen"]
+    );
+
+    const owned = new Set(["first"]);
+
+    const { rerender } = render(
+      <OfficialHarness catalog={[first]} owned={owned} />
+    );
+
+    openPreview();
+
+    expect(progress()).toHaveAttribute("aria-valuenow", "100");
+
+    rerender(
+      <OfficialHarness
+        catalog={[first, second]}
+        owned={owned}
+      />
+    );
+
+    expect(progress()).toHaveAttribute("aria-valuenow", "50");
+
+    rerender(
+      <OfficialHarness
+        catalog={[
+          first,
+          { ...second, beta2Draw: {
+            packs: [],
+            customTranscendance: false,
+          }},
+        ]}
+        owned={owned}
+      />
+    );
+
+    expect(progress()).toHaveAttribute("aria-valuenow", "100");
+    expect(screen.queryByText("Deuxieme carte")).toBeNull();
+  });
+
+  it("refuse un ancien catalogue sans donnees officielles", () => {
+    render(<OfficialHarness catalog={cards} />);
+
+    openPreview();
+
+    expect(screen.queryByRole("progressbar")).toBeNull();
+
+    expect(
+      screen.getByText(
+        /Catalogue officiel indisponible/
+      )
+    ).toBeTruthy();
+
+    expect(
+      screen.getByRole("button", { name: "Manquantes" })
+    ).toBeDisabled();
+  });
+
+  it("ne calcule pas de progression si le catalogue est indisponible", () => {
+    render(
+      <OfficialHarness
+        catalog={[
+          officialCard("valid", "Carte valide", ["shonen"]),
+        ]}
+        owned={new Set(["valid"])}
+        unavailable
+      />
+    );
+
+    openPreview();
+
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(screen.queryByText("Carte valide")).toBeNull();
+  });
+
+  it("ne peut pas afficher 100 pour cent si une carte manque", () => {
+    const catalog = Array.from(
+      { length: 2001 },
+      (_, i) => officialCard(
+        `progress-${i}`,
+        `Personnage ${i}`,
+        ["shonen"],
+      )
+    );
+
+    const owned = new Set(
+      catalog.slice(0, -1).map(card => card.id)
+    );
+
+    const { rerender } = render(
+      <OfficialHarness catalog={catalog} owned={owned} />
+    );
+
+    openPreview();
+
+    expect(progress()).toHaveAttribute("aria-valuenow", "99.9");
+
+    rerender(
+      <OfficialHarness
+        catalog={catalog}
+        owned={new Set(catalog.map(card => card.id))}
+      />
+    );
+
+    expect(progress()).toHaveAttribute("aria-valuenow", "100");
+  });
+});

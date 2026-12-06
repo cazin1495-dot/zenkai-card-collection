@@ -2,7 +2,7 @@ import { isDrawableCard } from "@/lib/drawable-cards";
 import { getDrawableTranscendances, getPackDropRate } from "@/lib/pack-drop-rates";
 import { previewPopularity } from "@/lib/featured-popularity";
 import { Card, PackId, Rarity, inPack, normalizeCatalogCard } from "@/lib/cards";
-import { RARITY } from "@/lib/cards";
+import { RARITY, effectiveDropRate } from "@/lib/cards";
 import { RARITY_ORDER } from "@/lib/cards";
 
 import { isTranscendenceCatalogCard } from "@/lib/cards";
@@ -45,11 +45,15 @@ type Props = {
   onOpenChange: (open: boolean) => void;
   ownedCardIds: ReadonlySet<string> | null;
   ownershipError?: boolean;
+  officialCatalogue?: boolean;
+  catalogueUnavailable?: boolean;
+  onRetryCatalogue?: () => void;
   onRetryOwnership?: () => void;
   customCards?: readonly CustomTranscendanceCard[];
 };
 
 type RarityFilter = Rarity | "all";
+type OwnershipFilter = "all" | "owned" | "missing";
 
 const PREVIEW_PAGE_SIZE = 24;
 const PreviewAnimeCard = memo(ZoomableCard);
@@ -74,6 +78,9 @@ export function BoosterPreviewDialog({
   onOpenChange,
   ownedCardIds,
   ownershipError = false,
+  officialCatalogue = false,
+  catalogueUnavailable = false,
+  onRetryCatalogue,
   onRetryOwnership,
   customCards = CUSTOM_TRANSCENDANCE_CARDS,
 }: Props) {
@@ -95,18 +102,32 @@ export function BoosterPreviewDialog({
     }
   }, [pack]);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [ownershipFilter, setOwnershipFilter] =
+    useState<OwnershipFilter>("all");
+
+  const catalogueKnown = !officialCatalogue || (
+    !catalogueUnavailable &&
+    cards.length > 0 &&
+    cards.every(card => card.beta2Draw !== undefined)
+  );
+
+  const ownershipKnown =
+    catalogueKnown && ownedCardIds !== null && !ownershipError;
+  const activeOwnershipFilter = ownershipKnown
+    ? ownershipFilter
+    : "all";
   const [search, setSearch] = useState("");
   const titleRef = useRef<HTMLHeadingElement>(null);
   const deferredSearch = useDeferredValue(search);
-  const [pagination, setPagination] = useState({ pack, filter, favoritesOnly, open, search: deferredSearch, count: PREVIEW_PAGE_SIZE });
+  const [pagination, setPagination] = useState({ pack, filter, favoritesOnly, ownership: activeOwnershipFilter, open, search: deferredSearch, count: PREVIEW_PAGE_SIZE });
   const visibleCount =
     pagination.pack === pack && pagination.filter === filter &&
-    pagination.favoritesOnly === favoritesOnly && pagination.open === open && pagination.search === deferredSearch
+    pagination.favoritesOnly === favoritesOnly && pagination.ownership === activeOwnershipFilter && pagination.open === open && pagination.search === deferredSearch
       ? pagination.count
       : PREVIEW_PAGE_SIZE;
   useEffect(() => {
-    setPagination({ pack, filter, favoritesOnly, open, search: deferredSearch, count: PREVIEW_PAGE_SIZE });
-  }, [pack, filter, favoritesOnly, open, deferredSearch]);
+    setPagination({ pack, filter, favoritesOnly, ownership: activeOwnershipFilter, open, search: deferredSearch, count: PREVIEW_PAGE_SIZE });
+  }, [pack, filter, favoritesOnly, activeOwnershipFilter, open, deferredSearch]);
   const overrides = useRarityOverrides();
   const { favoriteCardIds, toggleFavorite, error: favoritesError } = useFavoriteCards();
   const favoriteIds = useMemo(() => new Set(favoriteCardIds), [favoriteCardIds]);
@@ -121,7 +142,30 @@ export function BoosterPreviewDialog({
   }, [customCards, pack]);
 
   const entries = useMemo<PreviewEntry[]>(() => {
-    const rawEntries: PreviewEntry[] = [
+    if (!catalogueKnown) return [];
+
+    const rawEntries: PreviewEntry[] = officialCatalogue
+      ? cards
+          .filter(card => card.beta2Draw?.packs.includes(pack))
+          .map(card => {
+            const customTranscendance =
+              card.beta2Draw?.customTranscendance === true;
+
+            const configured = customTranscendance
+              ? CUSTOM_TRANSCENDANCE_CARDS.find(
+                  item => item.id === card.id
+                )
+              : undefined;
+
+            return {
+              id: card.id,
+              card: configured
+                ? customTranscendanceAsCard(configured)
+                : card,
+              customTranscendance,
+            };
+          })
+      : [
     ...customForPack.map((card) => ({
       id: `custom-${card.id}`,
       card: customTranscendanceAsCard(card),
@@ -136,6 +180,11 @@ export function BoosterPreviewDialog({
 
     const seenCharacterKeys = new Set<string>();
   const dedupedRawEntries = rawEntries.filter((entry) => {
+    if (officialCatalogue) {
+      if (seenCharacterKeys.has(entry.card.id)) return false;
+      seenCharacterKeys.add(entry.card.id);
+      return true;
+    }
     if (pack === "duo" && (entry.customTranscendance || !inPack(entry.card, pack))) return false;
     const seriesNorm = (entry.card.series || "").trim().toLocaleLowerCase("fr");
     const nameNorm = entry.card.name
@@ -178,7 +227,29 @@ export function BoosterPreviewDialog({
 
       return previewPopularity(right.card) - previewPopularity(left.card) || left.id.localeCompare(right.id);
     });
-  }, [cards, pack, overrides, customForPack]);
+  }, [cards, pack, overrides, customForPack, officialCatalogue, catalogueKnown]);
+
+  const ownedCount = useMemo(
+    () => ownershipKnown
+      ? entries.filter(entry => ownedCardIds?.has(entry.card.id)).length
+      : null,
+    [entries, ownedCardIds, ownershipKnown]
+  );
+
+  const missingCount = ownedCount === null
+    ? null
+    : entries.length - ownedCount;
+
+  const completion = ownedCount === null
+    ? null
+    : entries.length > 0
+      ? ownedCount === entries.length
+        ? 100
+        : Math.min(
+            99.9,
+            Math.round((ownedCount / entries.length) * 1000) / 10
+          )
+      : 0;
 
   const searchIndex = useMemo(() =>
     entries.map((entry) => ({
@@ -196,6 +267,12 @@ export function BoosterPreviewDialog({
 
   const visibleEntries = useMemo(() =>
     searchIndex.filter(({ entry, keys }) => (
+      (
+        activeOwnershipFilter === "all" ||
+        (activeOwnershipFilter === "owned"
+          ? ownedCardIds?.has(entry.card.id) === true
+          : ownedCardIds?.has(entry.card.id) === false)
+      ) &&
       (!favoritesOnly || favoriteIds.has(entry.card.id)) &&
       (filter === "all" || (
         entry.customTranscendance
@@ -204,7 +281,7 @@ export function BoosterPreviewDialog({
       )) &&
       (!searchTerm || keys.some(key => key.includes(searchTerm)))
     )).map(({ entry }) => entry),
-    [searchIndex, favoritesOnly, favoriteIds, filter, searchTerm]
+    [searchIndex, favoritesOnly, favoriteIds, filter, searchTerm, activeOwnershipFilter, ownedCardIds]
   );
 
   const hasTranscendance = pack !== "duo" &&
@@ -224,8 +301,29 @@ export function BoosterPreviewDialog({
       pack === "duo" ? r !== "transcendance" : r !== "duo" && (r !== "transcendance" || hasTranscendance)
     ));
     for (const entry of entries) rarities.add(entry.customTranscendance ? "transcendance" : entry.card.rarity);
-    return new Map([...rarities].map(rarity => [rarity, rateLabel(rarity, pack, customForPack)]));
-  }, [pack, customForPack, entries, hasTranscendance]);
+    return new Map([...rarities].map(rarity => {
+      if (!officialCatalogue) {
+        return [rarity, rateLabel(rarity, pack, customForPack)];
+      }
+
+      let rate = effectiveDropRate(rarity, pack);
+
+      if (!hasTranscendance && rarity === "transcendance") {
+        rate = 0;
+      }
+
+      if (!hasTranscendance && rarity === "mythique") {
+        rate = Math.round(
+          (rate + effectiveDropRate("transcendance", pack)) * 100
+        ) / 100;
+      }
+
+      return [
+        rarity,
+        `${String(rate).replace(".", ",")} %`,
+      ];
+    }));
+  }, [pack, customForPack, entries, hasTranscendance, officialCatalogue]);
   const filters: RarityFilter[] = ["all", ...RARITY_ORDER.filter((r) =>
     pack === "duo"
       ? r !== "transcendance"
@@ -255,7 +353,8 @@ export function BoosterPreviewDialog({
           <DialogDescription>Cartes disponibles et taux de drop par carte.</DialogDescription>
         {pack === "duo" && (
           <p className="text-xs font-semibold text-emerald-400">
-            Aucune Transcendance dans ce pack. Rareté Duo : 0,1 % — prochainement.
+            Aucune Transcendance dans ce pack. Rareté Duo : 0,1 %
+            {!officialCatalogue && " — prochainement"}.
           </p>
         )}
         </DialogHeader>
@@ -267,9 +366,25 @@ export function BoosterPreviewDialog({
           </Button>
         </div>
 
-        {pack === "shonen" && <p className="text-xs text-muted-foreground">En ligne, la règle universelle doit encore être activée côté serveur : certaines cartes de cet aperçu peuvent être indisponibles au tirage.</p>}
-        {customForPack.length > 0 && <p className="text-xs text-muted-foreground">Les Transcendances exclusives sont disponibles dans la simulation invitée ; leur obtention en ligne dépend du serveur.</p>}
-        {customForPack.length > 0 && ownedCardIds === null && (
+        {!officialCatalogue && pack === "shonen" && <p className="text-xs text-muted-foreground">En ligne, la règle universelle doit encore être activée côté serveur : certaines cartes de cet aperçu peuvent être indisponibles au tirage.</p>}
+        {!officialCatalogue && customForPack.length > 0 && <p className="text-xs text-muted-foreground">Les Transcendances exclusives sont disponibles dans la simulation invitée ; leur obtention en ligne dépend du serveur.</p>}
+        {!catalogueKnown && (
+          <p role="status" className="text-xs text-muted-foreground">
+            Catalogue officiel indisponible ou en cours de chargement.
+            {" "}
+            {onRetryCatalogue && (
+              <button
+                type="button"
+                className="underline"
+                onClick={onRetryCatalogue}
+              >
+                Actualiser le catalogue
+              </button>
+            )}
+          </p>
+        )}
+
+        {catalogueKnown && !ownershipKnown && (
           ownershipError ? (
             <p role="alert" className="text-xs text-destructive">
               Impossible de vérifier ta collection.{" "}
@@ -277,6 +392,75 @@ export function BoosterPreviewDialog({
             </p>
           ) : <p role="status" className="text-xs text-muted-foreground">Vérification de ta collection…</p>
         )}
+        <section
+          aria-label="Progression du pack"
+          className="rounded-xl border border-primary/20 bg-surface/70 p-3 sm:p-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-foreground">
+              Ma progression
+            </h3>
+            {completion !== null && (
+              <span className="text-sm font-bold text-amber-300">
+                {completion.toLocaleString("fr-FR")} %
+              </span>
+            )}
+          </div>
+
+          {ownedCount !== null && completion !== null ? (
+            <>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {ownedCount.toLocaleString("fr-FR")} / {entries.length.toLocaleString("fr-FR")} cartes possédées
+                {" · "}
+                {missingCount?.toLocaleString("fr-FR")} manquantes
+              </p>
+
+              <div
+                role="progressbar"
+                aria-label="Progression de collection du pack"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={completion}
+                className="mt-3 h-2.5 overflow-hidden rounded-full bg-muted"
+              >
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-amber-600 to-amber-300 transition-[width]"
+                  style={{ width: `${completion}%` }}
+                />
+              </div>
+            </>
+          ) : (
+            <p className="mt-1 text-xs text-muted-foreground">
+              Progression momentanément indisponible.
+            </p>
+          )}
+
+          <div
+            role="group"
+            aria-label="Filtrer par possession"
+            className="mt-3 grid grid-cols-3 gap-1.5 sm:gap-2"
+          >
+            {([
+              ["all", "Toutes les cartes"],
+              ["owned", "Possédées"],
+              ["missing", "Manquantes"],
+            ] as const).map(([value, label]) => (
+              <Button
+                key={value}
+                type="button"
+                size="sm"
+                variant={activeOwnershipFilter === value ? "hero" : "glass"}
+                aria-pressed={activeOwnershipFilter === value}
+                disabled={!ownershipKnown && value !== "all"}
+                className="h-auto min-h-10 min-w-0 whitespace-normal px-1 text-xs sm:text-sm"
+                onClick={() => setOwnershipFilter(value)}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+        </section>
+
         <div className="flex flex-wrap gap-2">
           <Button type="button" size="sm" variant={favoritesOnly ? "hero" : "glass"} aria-pressed={favoritesOnly} onClick={() => setFavoritesOnly(!favoritesOnly)}>
             ★ Mes favoris ({favoritesError ? "…" : favoriteCount})
@@ -304,19 +488,30 @@ export function BoosterPreviewDialog({
           ))}
         </div>
 
-        {visibleEntries.length === 0 ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">{searchTerm ? "Aucune carte ne correspond à cette recherche et à ces filtres." : favoritesOnly ? "Aucune carte favorite ne correspond à ces filtres dans ce pack." : "Aucune carte de cette rareté dans ce pack."}</p>
+        {!catalogueKnown ? null : visibleEntries.length === 0 ? (
+          <p className="py-10 text-center text-sm text-muted-foreground">{searchTerm ? "Aucune carte ne correspond à cette recherche et à ces filtres." : favoritesOnly ? "Aucune carte favorite ne correspond à ces filtres dans ce pack." : activeOwnershipFilter === "owned"
+              ? "Aucune carte possédée ne correspond à ces filtres."
+              : activeOwnershipFilter === "missing"
+                ? "Aucune carte manquante ne correspond à ces filtres."
+                : "Aucune carte de cette rareté dans ce pack."}</p>
         ) : (
           <div className="booster-preview-cards grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5">
             {visibleEntries.slice(0, filter === "transcendance" ? visibleEntries.length : visibleCount).map((entry) => {
               const rarity = entry.customTranscendance ? "transcendance" : entry.card.rarity;
               const favoriteName = entry.card.name;
+              const owned = ownershipKnown
+                ? ownedCardIds?.has(entry.card.id) === true
+                : null;
               return (
-                <article key={entry.id} className="mx-auto flex w-full max-w-44 flex-col items-center gap-2">
+                <article
+                  key={entry.id}
+                  data-ownership={owned === null ? "unknown" : owned ? "owned" : "missing"}
+                  className="mx-auto flex w-full max-w-44 flex-col items-center gap-2">
                   <div className="relative w-full">
                     <PreviewAnimeCard
                       card={entry.card}
                       customTranscendance={entry.customTranscendance}
+                      previewGrayscale={owned === false}
                       compact
                       preloadImages
                     />
@@ -346,6 +541,15 @@ export function BoosterPreviewDialog({
                     {RARITY[rarity].label} · {rateLabels.get(rarity)}
                   </p>
 
+                  {owned !== null && (
+                    <span className={cn(
+                      "text-center text-[10px] font-semibold",
+                      owned ? "text-emerald-400" : "text-muted-foreground"
+                    )}>
+                      {owned ? "✓ Possédée" : "Non obtenue"}
+                    </span>
+                  )}
+
                 </article>
               );
             })}
@@ -353,7 +557,7 @@ export function BoosterPreviewDialog({
         )}
         {filter !== "transcendance" && visibleEntries.length > visibleCount && (
           <Button type="button" variant="glass" className="w-full" onClick={() => setPagination({
-            pack, filter, favoritesOnly, open, search: deferredSearch, count: visibleCount + PREVIEW_PAGE_SIZE,
+            pack, filter, favoritesOnly, ownership: activeOwnershipFilter, open, search: deferredSearch, count: visibleCount + PREVIEW_PAGE_SIZE,
           })}>
             Afficher plus (+24)
           </Button>

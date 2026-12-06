@@ -198,6 +198,10 @@ export type Card = {
   subtitleText?: string | null;
   popularity?: number;
   pack_ids?: PackId[];
+  beta2Draw?: {
+    packs: readonly string[];
+    customTranscendance: boolean;
+  };
 };
 
 export const DEMON_SLAYER_MYTHIC_CARDS: Card[] = [

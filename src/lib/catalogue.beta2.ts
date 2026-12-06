@@ -60,7 +60,39 @@ export async function readBeta2Catalogue() {
 
 /** Adaptateur du catalogue officiel vers les composants existants. */
 export function mapBeta2Card(row: Beta2CatalogueRow): Card {
+  if (
+    !Array.isArray(row.draw_packs) ||
+    !row.draw_packs.every(pack => typeof pack === "string")
+  ) {
+    throw new Error(
+      "Disponibilite de carte invalide : " + row.id
+    );
+  }
+
+  const eligible =
+    row.active &&
+    !row.id.toLowerCase().startsWith("noel-") &&
+    (
+      row.is_custom_transcendance ||
+      (
+        !row.is_transcendance &&
+        row.rarity !== "transcendance"
+      )
+    );
+
+  const drawPacks = eligible
+    ? row.draw_packs.filter(pack =>
+        row.is_custom_transcendance
+          ? pack !== "duo"
+          : row.rarity !== "duo" || pack === "duo"
+      )
+    : [];
+
   const card: Card = {
+    beta2Draw: {
+      packs: drawPacks,
+      customTranscendance: row.is_custom_transcendance,
+    },
     id: row.id,
     name: row.name,
     title: row.title,

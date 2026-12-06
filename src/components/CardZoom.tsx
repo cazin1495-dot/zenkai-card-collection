@@ -12,10 +12,12 @@ import {
 
 type ZoomProps = ComponentProps<typeof AnimeCard> & {
   preserveCinema?: boolean;
+  previewGrayscale?: boolean;
 };
 
 export function ZoomableCard({
   preserveCinema = false,
+  previewGrayscale = false,
   ...props
 }: ZoomProps) {
   const identity = cardIdentity(
@@ -43,7 +45,12 @@ export function ZoomableCard({
           title="Agrandir la carte"
           className="relative block w-full min-w-0 cursor-zoom-in rounded-xl border-0 bg-transparent p-0 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
         >
-          <AnimeCard {...props} />
+          <div
+            className={previewGrayscale ? "grayscale" : undefined}
+            data-preview-grayscale={previewGrayscale || undefined}
+          >
+            <AnimeCard {...props} />
+          </div>
         </button>
       </DialogTrigger>
 
@@ -62,7 +69,10 @@ export function ZoomableCard({
           Carte Zenkai en grand format.
         </DialogDescription>
 
-        <div className="relative mx-auto w-full">
+        <div
+          className={`relative mx-auto w-full${previewGrayscale ? " grayscale" : ""}`}
+          data-preview-grayscale={previewGrayscale || undefined}
+        >
           {hasCinema ? (
             <InspectableCard
               card={props.card}

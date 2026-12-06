@@ -83,7 +83,12 @@ export function BoostersPage() {
   const beta2 = import.meta.env.MODE === "beta2";
   const openingLock = useRef(false);
   const [serverOpening, setServerOpening] = useState(false);
-  const { data: cards = [] } = useQuery(cardsQuery);
+  const {
+    data: cards = [],
+    isError: catalogueError,
+    isPlaceholderData: cataloguePlaceholder,
+    refetch: refetchCatalogue,
+  } = useQuery(cardsQuery);
   if (import.meta.env.DEV && typeof window !== "undefined") {
   Object.assign(window, { zenkaiCatalogue: cards });
 }
@@ -175,6 +180,24 @@ export function BoostersPage() {
 
   const localZenError = beta2 ? game.isError : guestZenError;
 
+  useEffect(() => {
+    if (!beta2 || !isPackPreviewOpen) return;
+
+    const cached = queryClient.getQueryData<Card[]>(
+      cardsQuery.queryKey
+    );
+
+    const complete = !!cached?.length &&
+      cached.every(card => card.beta2Draw !== undefined);
+
+    void queryClient.fetchQuery({
+      ...cardsQuery,
+      staleTime: complete ? 60000 : 0,
+    }).catch(() => {
+      // L'erreur reste disponible dans la requete du catalogue.
+    });
+  }, [beta2, isPackPreviewOpen, queryClient]);
+
   const tearRequested = useRef(false);
   const finishOpeningWait = useRef<(() => void) | null>(null);
   const localPreviewCollection = useQuery({
@@ -188,15 +211,27 @@ export function BoostersPage() {
     queryKey: ["collection", userId ?? ""],
     queryFn: () => readBeta2Collection(userId ?? ""),
     enabled: beta2 && !!userId && ready && isPackPreviewOpen,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    refetchInterval: isPackPreviewOpen ? 15000 : false,
   });
 
   const guestCollection = beta2
     ? onlinePreviewCollection
     : localPreviewCollection;
 
-  const ownedCardIds = useMemo(() => ready && !guestCollection.isFetching && !guestCollection.isError && guestCollection.data
-    ? new Set(guestCollection.data.map((row) => row.card_id))
-    : null, [ready, guestCollection.isFetching, guestCollection.isError, guestCollection.data]);
+  const ownedCardIds = useMemo(
+    () => ready && !guestCollection.isError &&
+      !guestCollection.isPlaceholderData && guestCollection.data
+      ? new Set(guestCollection.data.map(row => row.card_id))
+      : null,
+    [
+      ready,
+      guestCollection.isError,
+      guestCollection.isPlaceholderData,
+      guestCollection.data,
+    ]
+  );
   const rarityOverrides = useRarityOverrides();
   const displayedPulled = useMemo(
     () => beta2 ? pulled : pulled.map((item) => ({
@@ -1180,7 +1215,7 @@ localDraw = sortBoosterCardsByRarity(
 )}
 </div>
                 <div className="mt-4 [&>button]:w-full">
-                  <BoosterPreviewDialog cards={cards} pack={pack} packLabel={packInfo.label} open={isPackPreviewOpen} onOpenChange={setIsPackPreviewOpen} ownedCardIds={ownedCardIds} ownershipError={guestCollection.isError} onRetryOwnership={() => { void guestCollection.refetch(); }} />
+                  <BoosterPreviewDialog cards={cards} pack={pack} packLabel={packInfo.label} open={isPackPreviewOpen} onOpenChange={setIsPackPreviewOpen} ownedCardIds={ownedCardIds} officialCatalogue={beta2} catalogueUnavailable={catalogueError || cataloguePlaceholder} onRetryCatalogue={() => { void refetchCatalogue(); }} ownershipError={guestCollection.isError} onRetryOwnership={() => { void guestCollection.refetch(); }} />
                 </div>
                 <BoosterDropRates pack={pack} />
                 <div role="radiogroup" aria-label="Quantité de boosters" className="mt-4 flex gap-2">
