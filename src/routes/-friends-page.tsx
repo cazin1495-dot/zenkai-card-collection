@@ -103,6 +103,36 @@ export function FriendsPage() {
   </div>;
 }
 
+function FriendAvatar({
+  username,
+  avatarUrl,
+}: {
+  username: string;
+  avatarUrl: string | null;
+}) {
+  const [imageError, setImageError] = useState(false);
+
+  return (
+    <span
+      aria-hidden
+      className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-full border border-primary/40 bg-primary/10 text-lg font-black text-primary"
+    >
+      {avatarUrl && !imageError ? (
+        <img
+          src={avatarUrl}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="absolute inset-0 size-full object-cover"
+          onError={() => setImageError(true)}
+        />
+      ) : (
+        username.trim().charAt(0).toUpperCase() || "?"
+      )}
+    </span>
+  );
+}
+
 function PlayerName({
   username,
   avatarUrl,
@@ -112,27 +142,11 @@ function PlayerName({
 }) {
   return (
     <div className="flex min-w-0 flex-1 items-center gap-3">
-      <span
-        aria-hidden
-        className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-full border border-primary/40 bg-primary/10 text-lg font-black text-primary"
-      >
-        {username.trim().charAt(0).toUpperCase() || "?"}
-
-        {avatarUrl && (
-          <img
-            key={avatarUrl}
-            src={avatarUrl}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            className="absolute inset-0 size-full object-cover"
-            onError={event => {
-              event.currentTarget.style.display = "none";
-            }}
-          />
-        )}
-      </span>
-
+      <FriendAvatar
+        key={avatarUrl ?? ""}
+        username={username}
+        avatarUrl={avatarUrl}
+      />
       <p className="min-w-0 break-words font-bold">
         {username}
       </p>

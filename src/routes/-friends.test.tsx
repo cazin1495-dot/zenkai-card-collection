@@ -95,7 +95,12 @@ describe("friend avatars", () => {
 
     for (const [name, url] of sections) {
       const section = screen.getByRole("region", { name });
-      expect(section.querySelector("img")).toHaveAttribute("src", url);
+      const image = section.querySelector("img");
+
+      expect(image).toHaveAttribute("src", url);
+
+      // Aucune initiale sous une illustration transparente.
+      expect(image?.parentElement?.textContent?.trim()).toBe("");
     }
   });
 
@@ -139,7 +144,7 @@ describe("friend avatars", () => {
 
     fireEvent.error(image);
 
-    expect(image).not.toBeVisible();
+    expect(section.querySelector("img")).toBeNull();
     expect(section).toHaveTextContent("B");
   });
 
@@ -160,6 +165,14 @@ describe("friend avatars", () => {
     expect(section.querySelector("img")).toHaveAttribute(
       "src", avatarOne
     );
+
+    const previousImage = section.querySelector("img");
+
+    if (!previousImage) throw new Error("Avatar absent");
+
+    fireEvent.error(previousImage);
+
+    expect(section.querySelector("img")).toBeNull();
 
     mocks.rows = [{
       ...request("received", "bob", "alice"),

@@ -260,21 +260,11 @@ export function NotificationBell({ scope, onNavigate }: {
                 </p>
                 {beta2 && item.friendshipStatus === "pending" && (
                   <div className="mt-2 flex min-w-0 items-center gap-2">
-                    <span className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-full border border-amber-400/40 bg-amber-400/10 font-bold text-amber-300">
-                      {item.requesterName?.trim().charAt(0).toUpperCase() || "?"}
-                      {item.requesterAvatarUrl && (
-                        <img
-                          src={item.requesterAvatarUrl}
-                          alt=""
-                          loading="lazy"
-                          decoding="async"
-                          className="absolute inset-0 size-full object-cover"
-                          onError={event => {
-                            event.currentTarget.style.display = "none";
-                          }}
-                        />
-                      )}
-                    </span>
+                    <NotificationFriendAvatar
+                      key={item.requesterAvatarUrl ?? ""}
+                      username={item.requesterName ?? ""}
+                      avatarUrl={item.requesterAvatarUrl ?? null}
+                    />
                     <p className="min-w-0 break-words text-sm font-bold">
                       {item.requesterName || "Joueur"}
                     </p>
@@ -373,5 +363,36 @@ export function NotificationBell({ scope, onNavigate }: {
         </div>
       </div>
     </details>
+  );
+}
+
+
+function NotificationFriendAvatar({
+  username,
+  avatarUrl,
+}: {
+  username: string;
+  avatarUrl: string | null;
+}) {
+  const [imageError, setImageError] = useState(false);
+
+  return (
+    <span
+      aria-hidden
+      className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-full border border-amber-400/40 bg-amber-400/10 font-bold text-amber-300"
+    >
+      {avatarUrl && !imageError ? (
+        <img
+          src={avatarUrl}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="absolute inset-0 size-full object-cover"
+          onError={() => setImageError(true)}
+        />
+      ) : (
+        username.trim().charAt(0).toUpperCase() || "?"
+      )}
+    </span>
   );
 }

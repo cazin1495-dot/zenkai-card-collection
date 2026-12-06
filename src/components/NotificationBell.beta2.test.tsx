@@ -317,3 +317,82 @@ describe("Notifications Beta 2 - demandes d'amis", () => {
     })).toHaveClass("min-h-11");
   });
 });
+
+
+describe("Transparence des avatars", () => {
+  function avatarImage() {
+    return document.querySelector(
+      'img[src="https://example.invalid/avatar.webp"]'
+    );
+  }
+
+  it("ne superpose aucune initiale sous une image", async () => {
+    await openBell();
+
+    const image = avatarImage();
+
+    expect(image).not.toBeNull();
+    expect(image?.parentElement?.textContent?.trim()).toBe("");
+  });
+
+  it("affiche une initiale sans image disponible", async () => {
+    const item = { ...pending };
+
+    delete item.requesterAvatarUrl;
+
+    rows = [item];
+
+    await openBell();
+
+    expect(avatarImage()).toBeNull();
+
+    const name = screen.getByText("Akira");
+    const avatar = name.previousElementSibling;
+
+    expect(avatar?.textContent?.trim()).toBe("A");
+    expect(avatar?.querySelector("img")).toBeNull();
+  });
+
+  it("remplace une image cassee par une initiale", async () => {
+    await openBell();
+
+    const image = avatarImage();
+
+    if (!image) throw new Error("Avatar absent");
+
+    const avatar = image.parentElement;
+
+    fireEvent.error(image);
+
+    expect(avatarImage()).toBeNull();
+    expect(avatar?.textContent?.trim()).toBe("A");
+  });
+
+  it("affiche le nouvel avatar apres une erreur precedente", async () => {
+    await openBell();
+
+    const image = avatarImage();
+
+    if (!image) throw new Error("Avatar absent");
+
+    fireEvent.error(image);
+
+    const newUrl = "https://example.invalid/new-avatar.webp";
+
+    rows = [{
+      ...pending,
+      requesterAvatarUrl: newUrl,
+    }];
+
+    fireEvent(window, new Event("focus"));
+
+    await waitFor(() => {
+      const updated = document.querySelector(
+        `img[src="${newUrl}"]`
+      );
+
+      expect(updated).not.toBeNull();
+      expect(updated?.parentElement?.textContent?.trim()).toBe("");
+    });
+  });
+});
