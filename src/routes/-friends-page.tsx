@@ -95,12 +95,47 @@ export function FriendsPage() {
       <section aria-label="Demandes reçues" className="mt-8 border-t border-border pt-6">
         <h2 className="text-xl font-bold">Demandes reçues ({lists.received.length})</h2>
         {!friendships.isLoading && !friendships.isError && !lists.received.length && <p className="mt-4 text-sm text-muted-foreground">Aucune demande reçue.</p>}
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{lists.received.map(row => <article key={row.id} className="rounded-md border border-border bg-surface p-4"><PlayerName username={name(row)} /><div className="mt-4 flex flex-wrap gap-2"><Button variant="hero" size="sm" disabled={!!pending} onClick={() => act(row, "accept")} aria-label={`Accepter ${name(row)}`}><Check className="size-4" />Accepter</Button><Button variant="glass" size="sm" disabled={!!pending} onClick={() => act(row, "refuse")} aria-label={`Refuser ${name(row)}`}><X className="size-4" />Refuser</Button></div></article>)}</div>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{lists.received.map(row => <article key={row.id} className="rounded-md border border-border bg-surface p-4"><PlayerName username={name(row)} avatarUrl={row.other_avatar_url ?? null} /><div className="mt-4 flex flex-wrap gap-2"><Button variant="hero" size="sm" disabled={!!pending} onClick={() => act(row, "accept")} aria-label={`Accepter ${name(row)}`}><Check className="size-4" />Accepter</Button><Button variant="glass" size="sm" disabled={!!pending} onClick={() => act(row, "refuse")} aria-label={`Refuser ${name(row)}`}><X className="size-4" />Refuser</Button></div></article>)}</div>
       </section>
-      <section aria-label="Mes amis" className="mt-8 border-t border-border pt-6"><h2 className="text-xl font-bold">Mes amis ({lists.accepted.length})</h2>{!friendships.isLoading && !friendships.isError && !lists.accepted.length && <p className="mt-4 text-sm text-muted-foreground">Tu n’as pas encore d’amis.</p>}<div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{lists.accepted.map(row => <article key={row.id} className="rounded-md border border-border bg-surface p-4"><div className="flex items-center gap-2"><PlayerName username={name(row)} /><Button variant="ghost" size="icon" aria-label={`Retirer ${name(row)}`} title={`Retirer ${name(row)}`} disabled={!!pending} onClick={() => { if (window.confirm(`Retirer ${name(row)} de tes amis ?`)) void act(row, "remove"); }}><UserMinus className="size-4" /></Button></div><Button variant="glass" className="mt-4" asChild><Link to="/echanges" search={{ pseudo: name(row) }}>Échanger</Link></Button></article>)}</div></section>
-      <section aria-label="Demandes envoyées" className="mt-8 border-t border-border pt-6"><h2 className="text-xl font-bold">Demandes envoyées ({lists.sent.length})</h2>{!friendships.isLoading && !friendships.isError && !lists.sent.length && <p className="mt-4 text-sm text-muted-foreground">Aucune demande en attente.</p>}<div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{lists.sent.map(row => <article key={row.id} className="rounded-md border border-border bg-surface p-4"><PlayerName username={name(row)} /><div className="mt-4 flex items-center justify-between gap-2"><span className="text-xs text-muted-foreground">En attente</span><Button variant="glass" size="sm" disabled={!!pending} onClick={() => act(row, "cancel")} aria-label={`Annuler la demande à ${name(row)}`}><X className="size-4" />Annuler</Button></div></article>)}</div></section>
+      <section aria-label="Mes amis" className="mt-8 border-t border-border pt-6"><h2 className="text-xl font-bold">Mes amis ({lists.accepted.length})</h2>{!friendships.isLoading && !friendships.isError && !lists.accepted.length && <p className="mt-4 text-sm text-muted-foreground">Tu n’as pas encore d’amis.</p>}<div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{lists.accepted.map(row => <article key={row.id} className="rounded-md border border-border bg-surface p-4"><div className="flex items-center gap-2"><PlayerName username={name(row)} avatarUrl={row.other_avatar_url ?? null} /><Button variant="ghost" size="icon" aria-label={`Retirer ${name(row)}`} title={`Retirer ${name(row)}`} disabled={!!pending} onClick={() => { if (window.confirm(`Retirer ${name(row)} de tes amis ?`)) void act(row, "remove"); }}><UserMinus className="size-4" /></Button></div><Button variant="glass" className="mt-4" asChild><Link to="/echanges" search={{ pseudo: name(row) }}>Échanger</Link></Button></article>)}</div></section>
+      <section aria-label="Demandes envoyées" className="mt-8 border-t border-border pt-6"><h2 className="text-xl font-bold">Demandes envoyées ({lists.sent.length})</h2>{!friendships.isLoading && !friendships.isError && !lists.sent.length && <p className="mt-4 text-sm text-muted-foreground">Aucune demande en attente.</p>}<div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{lists.sent.map(row => <article key={row.id} className="rounded-md border border-border bg-surface p-4"><PlayerName username={name(row)} avatarUrl={row.other_avatar_url ?? null} /><div className="mt-4 flex items-center justify-between gap-2"><span className="text-xs text-muted-foreground">En attente</span><Button variant="glass" size="sm" disabled={!!pending} onClick={() => act(row, "cancel")} aria-label={`Annuler la demande à ${name(row)}`}><X className="size-4" />Annuler</Button></div></article>)}</div></section>
     </>}
   </div>;
 }
 
-function PlayerName({ username }: { username: string }) { return <div className="flex min-w-0 flex-1 items-center gap-3"><span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full border border-primary/40 bg-primary/10 text-lg font-black text-primary">{username.trim().charAt(0).toUpperCase() || "?"}</span><p className="min-w-0 break-words font-bold">{username}</p></div>; }
+function PlayerName({
+  username,
+  avatarUrl,
+}: {
+  username: string;
+  avatarUrl: string | null;
+}) {
+  return (
+    <div className="flex min-w-0 flex-1 items-center gap-3">
+      <span
+        aria-hidden
+        className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-full border border-primary/40 bg-primary/10 text-lg font-black text-primary"
+      >
+        {username.trim().charAt(0).toUpperCase() || "?"}
+
+        {avatarUrl && (
+          <img
+            key={avatarUrl}
+            src={avatarUrl}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className="absolute inset-0 size-full object-cover"
+            onError={event => {
+              event.currentTarget.style.display = "none";
+            }}
+          />
+        )}
+      </span>
+
+      <p className="min-w-0 break-words font-bold">
+        {username}
+      </p>
+    </div>
+  );
+}

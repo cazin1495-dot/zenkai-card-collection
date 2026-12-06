@@ -58,3 +58,128 @@ describe("online friendship actions", () => {
     expect(screen.queryByRole("button", { name: "Envoyer une demande" })).toBeNull();
   });
 });
+
+
+describe("friend avatars", () => {
+  const avatarOne = "https://example.invalid/avatar-one.webp";
+  const avatarTwo = "https://example.invalid/avatar-two.webp";
+  const avatarThree = "https://example.invalid/avatar-three.webp";
+
+  it("affiche les avatars dans les trois sections", async () => {
+    mocks.rows = [
+      {
+        ...request("received", "bob", "alice"),
+        other_avatar_url: avatarOne,
+      },
+      {
+        ...request("sent", "alice", "carol"),
+        other_avatar_url: avatarTwo,
+      },
+      {
+        ...request("accepted", "alice", "dave"),
+        addressee_username: "Dave",
+        status: "accepted",
+        other_avatar_url: avatarThree,
+      },
+    ];
+
+    showPage();
+
+    await screen.findByText("Dave");
+
+    const sections = [
+      ["Demandes reçues", avatarOne],
+      ["Demandes envoyées", avatarTwo],
+      ["Mes amis", avatarThree],
+    ] as const;
+
+    for (const [name, url] of sections) {
+      const section = screen.getByRole("region", { name });
+      expect(section.querySelector("img")).toHaveAttribute("src", url);
+    }
+  });
+
+  it("conserve une initiale sans avatar selectionne", async () => {
+    mocks.rows = [{
+      ...request("received", "bob", "alice"),
+      other_avatar_url: null,
+    }];
+
+    showPage();
+
+    await screen.findByText("Bob");
+
+    const section = screen.getByRole("region", {
+      name: "Demandes reçues",
+    });
+
+    expect(section.querySelector("img")).toBeNull();
+    expect(section).toHaveTextContent("B");
+  });
+
+  it("conserve une initiale si une image ne charge pas", async () => {
+    mocks.rows = [{
+      ...request("received", "bob", "alice"),
+      other_avatar_url: avatarOne,
+    }];
+
+    showPage();
+
+    await screen.findByText("Bob");
+
+    const section = screen.getByRole("region", {
+      name: "Demandes reçues",
+    });
+
+    const image = section.querySelector("img");
+
+    expect(image).not.toBeNull();
+
+    if (!image) throw new Error("Avatar absent");
+
+    fireEvent.error(image);
+
+    expect(image).not.toBeVisible();
+    expect(section).toHaveTextContent("B");
+  });
+
+  it("actualise le portrait apres un changement de profil", async () => {
+    mocks.rows = [{
+      ...request("received", "bob", "alice"),
+      other_avatar_url: avatarOne,
+    }];
+
+    showPage();
+
+    await screen.findByText("Bob");
+
+    const section = screen.getByRole("region", {
+      name: "Demandes reçues",
+    });
+
+    expect(section.querySelector("img")).toHaveAttribute(
+      "src", avatarOne
+    );
+
+    mocks.rows = [{
+      ...request("received", "bob", "alice"),
+      other_avatar_url: avatarTwo,
+    }];
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", {
+        name: "Actualiser les amis",
+      })).toBeEnabled();
+    });
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Actualiser les amis",
+    }));
+
+    await waitFor(() => {
+      expect(section.querySelector("img")).toHaveAttribute(
+        "src", avatarTwo
+      );
+    });
+  });
+});

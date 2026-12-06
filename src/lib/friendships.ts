@@ -1,5 +1,8 @@
 import { getBeta2Client } from "@/integrations/supabase/client.beta2";
 import { z } from "zod";
+import { cardArt } from "./cards";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types.beta2";
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -11,6 +14,22 @@ export type Friendship = {
   created_at: string;
   requester_username: string;
   addressee_username: string;
+  other_avatar_url?: string | null;
+};
+
+type FriendshipDatabase = Database & {
+  public: {
+    Functions: {
+      list_friendships_with_avatars: {
+        Args: Record<PropertyKey, never>;
+        Returns: Array<Friendship & {
+          other_avatar_url: string | null;
+          other_avatar_card_id: string | null;
+          other_avatar_transcended: boolean;
+        }>;
+      };
+    };
+  };
 };
 
 const friendshipSchema = z.object({
@@ -21,6 +40,9 @@ const friendshipSchema = z.object({
   created_at: z.string(),
   requester_username: z.string(),
   addressee_username: z.string(),
+  other_avatar_url: z.string().nullable().optional(),
+  other_avatar_card_id: z.string().nullable().optional(),
+  other_avatar_transcended: z.boolean().optional(),
 });
 
 const playerSchema = z.object({
@@ -45,10 +67,26 @@ export const friendshipsQuery = (userId: string) => queryOptions({
   queryFn: async (): Promise<Friendship[]> => {
     if (import.meta.env.MODE === "beta2") {
       const client = await beta2FriendClient(userId);
-      const { data, error } = await client.rpc("list_friendships");
+      const avatarClient = client as unknown as
+        SupabaseClient<FriendshipDatabase>;
+
+      const { data, error } = await avatarClient.rpc(
+        "list_friendships_with_avatars"
+      );
       if (error) throw error;
 
-      return z.array(friendshipSchema).parse(data ?? []);
+      return z.array(friendshipSchema).parse(data ?? []).map(row => ({
+        ...row,
+        other_avatar_url: row.other_avatar_card_id
+          ? cardArt(
+              {
+                id: row.other_avatar_card_id,
+                image_url: row.other_avatar_url ?? "",
+              },
+              row.other_avatar_transcended === true,
+            ) || null
+          : row.other_avatar_url ?? null,
+      }));
     }
 
     const { data, error } = await supabase.rpc("list_friendships");
