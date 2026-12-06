@@ -22,7 +22,7 @@ type Props = {
   disabled?: boolean;
   serverInventory?: Record<string, number> | undefined;
   serverError?: boolean | undefined;
-  onOpen: (booster: RewardBooster) => void;
+  onOpen: (booster: RewardBooster, count: 1 | 5 | 10) => void;
 };
 
 export function RewardBoosters({
@@ -109,16 +109,40 @@ export function RewardBoosters({
               <strong>×{inventory[reward.id]}</strong>
             </div>
 
-            <Button
-              variant="hero"
-              className="mt-3 min-h-11 w-full"
-              disabled={disabled}
-              onClick={() => onOpen(reward.id)}
-            >
-              {reward.id === "sceau_mythique"
-                ? "Activer le Sceau Mythique"
-                : "Ouvrir gratuitement"}
-            </Button>
+            {reward.id === "sceau_mythique" ? (
+              <Button
+                variant="hero"
+                className="mt-3 min-h-11 w-full"
+                disabled={disabled}
+                onClick={() => onOpen(reward.id, 1)}
+              >
+                Activer le Sceau Mythique
+              </Button>
+            ) : (
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                {([1, 5, 10] as const).map(count => (
+                  <Button
+                    key={count}
+                    type="button"
+                    variant="hero"
+                    className="h-auto min-h-11 min-w-0 whitespace-normal px-1 text-xs sm:text-sm"
+                    disabled={
+                      disabled ||
+                      (inventory[reward.id] ?? 0) < count
+                    }
+                    aria-label={`Ouvrir ×${count} ${reward.label}`}
+                    title={
+                      (inventory[reward.id] ?? 0) < count
+                        ? "Stock insuffisant"
+                        : `${count * 5} cartes · 0 Zen`
+                    }
+                    onClick={() => onOpen(reward.id, count)}
+                  >
+                    Ouvrir ×{count}
+                  </Button>
+                ))}
+              </div>
+            )}
           </div>
         ))}
       </div>

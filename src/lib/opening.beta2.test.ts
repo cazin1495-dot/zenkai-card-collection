@@ -76,3 +76,64 @@ describe("Ouvertures serveur Beta2", () => {
     )).toThrow();
   });
 });
+
+describe("Ouvertures multiples des recompenses", () => {
+  it.each([5, 10])(
+    "accepte exactement les cartes du lot x%s",
+    count => {
+      const batchRequest = {
+        ...request,
+        reward: "rare",
+        count,
+      };
+
+      const batchReceipt = {
+        ...receipt(),
+        opened: count,
+        consumed_reward: "rare",
+        zen_cost: 0,
+        stock_used: 0,
+        bonus_used: 0,
+        cards: Array.from(
+          { length: count * 5 },
+          (_, i) => ({
+            user_card_id: `batch-copy-${i}`,
+            card_id: card.id,
+            custom_transcendance: false,
+            new_to_collection: i === 0,
+          })
+        ),
+      };
+
+      const result = parseBeta2Opening(
+        batchReceipt,
+        batchRequest,
+        [card]
+      );
+
+      expect(result.pulled).toHaveLength(count * 5);
+
+      expect(new Set(
+        result.pulled.map(row => row.userCardId)
+      ).size).toBe(count * 5);
+
+      expect(() => parseBeta2Opening(
+        {
+          ...batchReceipt,
+          cards: batchReceipt.cards.slice(1),
+        },
+        batchRequest,
+        [card]
+      )).toThrow();
+
+      expect(() => parseBeta2Opening(
+        {
+          ...batchReceipt,
+          opened: 1,
+        },
+        batchRequest,
+        [card]
+      )).toThrow();
+    }
+  );
+});

@@ -1116,9 +1116,23 @@ it("opens ten boosters from the mobile shortcut and tears on a horizontal gestur
 
       const before = getGuestState();
 
-      fireEvent.click(within(inventory).getByRole("button", {
-        name: "Ouvrir gratuitement",
-      }));
+      const openOne = within(inventory).getByRole("button", {
+        name: /^Ouvrir ×1 Booster /,
+      });
+
+      const openFive = within(inventory).getByRole("button", {
+        name: /^Ouvrir ×5 Booster /,
+      });
+
+      const openTen = within(inventory).getByRole("button", {
+        name: /^Ouvrir ×10 Booster /,
+      });
+
+      expect(openOne).toHaveProperty("disabled", false);
+      expect(openFive).toHaveProperty("disabled", true);
+      expect(openTen).toHaveProperty("disabled", true);
+
+      fireEvent.click(openOne);
 
       await screen.findByRole("button", {
         name: "Full Skip",

@@ -1112,11 +1112,11 @@ localDraw = sortBoosterCardsByRarity(
         serverInventory={beta2 ? game.data?.reward_packs : undefined}
         serverError={beta2 && game.isError}
                   disabled={!ready || busy}
-                  onOpen={(booster) => {
+                  onOpen={(booster, count) => {
                     if (booster === "sceau_mythique") {
                       activateMythicSeal();
                     } else {
-                      void open(1, `local-reward:${booster}`);
+                      void open(count, `local-reward:${booster}`);
                     }
                   }}
                 />
