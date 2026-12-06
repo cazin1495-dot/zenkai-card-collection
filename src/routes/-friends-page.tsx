@@ -1,12 +1,13 @@
 import { useProfileAvatar } from "@/hooks/use-profile-avatar";
 import { useSubscriptionUsernameColor } from "@/hooks/use-subscription-username-color";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, RefreshCw, Search, UserMinus, UserPlus, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { notifyGameSuccess } from "@/lib/game-notify";
-import { notificationScope } from "@/lib/notifications";
+import { notificationScope, FRIENDSHIPS_UPDATED_EVENT } from "@/lib/notifications";
+import { respondBeta2FriendRequest } from "@/lib/notifications.beta2";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/use-auth";
@@ -15,7 +16,7 @@ import { cardsQuery } from "@/lib/queries";
 import { useZenkaiPlus } from "@/hooks/use-zenkai-plus";
 import { plusAvatarImage, getSubscriptionTier, canUseSubscriptionAvatar } from "@/lib/subscription";
 import { PlusAvatar, PlusBadge } from "@/components/ZenkaiPlus";
-import { acceptFriendRequest, friendshipsKey, friendshipsQuery, removeFriendship, sendFriendRequest, splitFriendships, type Friendship } from "@/lib/friendships";
+import { acceptFriendRequest, cancelBeta2FriendRequest, friendshipsKey, friendshipsQuery, removeFriendship, sendFriendRequest, splitFriendships, type Friendship } from "@/lib/friendships";
 
 
 
@@ -32,6 +33,21 @@ export function FriendsPage() {
   const [username, setUsername] = useState("");
   const [pending, setPending] = useState<string | null>(null);
   const lists = splitFriendships(friendships.data ?? [], userId);
+  useEffect(() => {
+    if (import.meta.env.MODE !== "beta2" || !userId) return;
+
+    const update = () => {
+      void queryClient.invalidateQueries({
+        queryKey: friendshipsKey(userId),
+      });
+    };
+
+    window.addEventListener(FRIENDSHIPS_UPDATED_EVENT, update);
+    return () => {
+      window.removeEventListener(FRIENDSHIPS_UPDATED_EVENT, update);
+    };
+  }, [queryClient, userId]);
+
   async function refresh() { await queryClient.invalidateQueries({ queryKey: friendshipsKey(userId) }); }
   async function send() {
     if (!session || pending || !username.trim()) return;
@@ -44,8 +60,20 @@ export function FriendsPage() {
     if (!session || pending) return;
     setPending(row.id);
     try {
-      if (action === "accept") await acceptFriendRequest(row.id, userId);
-      else await removeFriendship(row.id);
+      if (import.meta.env.MODE === "beta2" &&
+          (action === "accept" || action === "refuse")) {
+        await respondBeta2FriendRequest(userId, row.id, action === "accept");
+      } else if (import.meta.env.MODE === "beta2" && action === "cancel") {
+        await cancelBeta2FriendRequest(row.id, userId);
+      } else if (action === "accept") {
+        await acceptFriendRequest(row.id, userId);
+      } else {
+        await removeFriendship(row.id);
+      }
+
+      if (import.meta.env.MODE === "beta2") {
+        window.dispatchEvent(new Event(FRIENDSHIPS_UPDATED_EVENT));
+      }
       await refresh();
       notifyGameSuccess(notificationScope(session?.user.id ?? null, guest), "social", action === "accept" ? "Demande acceptée. Votre amitié est enregistrée." : action === "refuse" ? "Demande refusée." : action === "cancel" ? "Demande annulée." : "Ami retiré.");
     } catch (error) { toast.error(error instanceof Error ? error.message : "Action impossible. Réessaie."); await refresh(); }

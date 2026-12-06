@@ -155,3 +155,24 @@ export async function removeFriendship(id: string) {
   if (error) throw error;
   if (!data) throw new Error("Cette demande ou amitié n’est plus disponible.");
 }
+
+export async function cancelBeta2FriendRequest(
+  id: string,
+  userId: string,
+) {
+  const client = await beta2FriendClient(userId);
+
+  const { data, error } = await client
+    .from("friendships")
+    .delete()
+    .eq("id", id)
+    .eq("requester_id", userId)
+    .eq("status", "pending")
+    .select("id")
+    .maybeSingle();
+
+  if (error) throw error;
+  if (!data) {
+    throw new Error("Cette demande n’est plus disponible.");
+  }
+}

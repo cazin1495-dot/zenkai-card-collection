@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { readBeta2Notifications, changeBeta2Notification } from "@/lib/notifications.beta2";
+import { readBeta2Notifications, changeBeta2Notification, respondBeta2FriendRequest } from "@/lib/notifications.beta2";
 const beta2 = import.meta.env.MODE === "beta2";
 import { Bell, BellOff, Check, CheckCheck, X, Trash2, ArrowRight } from "lucide-react";
 import {
@@ -8,6 +8,7 @@ import {
   type NotificationDestination,
   notificationDestination,
   NOTIFICATIONS_EVENT,
+  FRIENDSHIPS_UPDATED_EVENT,
   readNotifications,
   markNotificationRead,
   markAllNotificationsRead,
@@ -36,20 +37,33 @@ export function NotificationBell({ scope, onNavigate }: {
   const [error, setError] = useState(false);
   const refreshRef = useRef<() => void>(() => {});
   const lock = useRef(false);
+  const [pendingFriend, setPendingFriend] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
     let loading = false;
+    let queued = false;
     if (beta2) { setItems([]); setError(false); }
     const refresh = () => {
       if (beta2) {
-        if (!scope?.startsWith("account:") || loading) return;
+        if (!scope?.startsWith("account:")) return;
+        if (loading) {
+          queued = true;
+          return;
+        }
         loading = true;
         void readBeta2Notifications(scope.slice(8)).then(rows => {
-          if (active) { setItems(rows); setError(false); }
+          if (active && !queued) { setItems(rows); setError(false); }
         }).catch(() => {
           if (active) { setItems([]); setError(true); }
-        }).finally(() => { loading = false; });
+        }).finally(() => {
+          loading = false;
+          if (active && queued) {
+            queued = false;
+            refresh();
+          }
+        });
         return;
       }
 
@@ -80,6 +94,20 @@ export function NotificationBell({ scope, onNavigate }: {
       }
     };
 
+    const element = menu.current;
+
+    const positionPanel = () => {
+      if (!element?.open) return;
+      const top = Math.ceil(element.getBoundingClientRect().bottom + 8);
+      element.style.setProperty("--notification-top", `${top}px`);
+    };
+
+    element?.addEventListener("toggle", positionPanel);
+    window.addEventListener("resize", positionPanel);
+    window.addEventListener("scroll", positionPanel, true);
+    window.addEventListener("focus", refresh);
+    window.addEventListener(FRIENDSHIPS_UPDATED_EVENT, refresh);
+
     refreshRef.current = refresh;
     refresh();
     const timer = beta2 ? window.setInterval(refresh, 15000) : undefined;
@@ -90,6 +118,11 @@ export function NotificationBell({ scope, onNavigate }: {
 
     return () => {
       active = false;
+      element?.removeEventListener("toggle", positionPanel);
+      window.removeEventListener("resize", positionPanel);
+      window.removeEventListener("scroll", positionPanel, true);
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener(FRIENDSHIPS_UPDATED_EVENT, refresh);
       refreshRef.current = () => {};
       if (timer !== undefined) window.clearInterval(timer);
       window.removeEventListener(NOTIFICATIONS_EVENT, refresh);
@@ -118,6 +151,47 @@ export function NotificationBell({ scope, onNavigate }: {
     }
   }
 
+  async function respond(item: GameNotification, accept: boolean) {
+    if (
+      !beta2 ||
+      !scope?.startsWith("account:") ||
+      lock.current ||
+      item.category !== "social" ||
+      item.friendshipStatus !== "pending" ||
+      !item.friendshipId
+    ) return;
+
+    lock.current = true;
+    setPendingFriend(item.id);
+    setActionError(null);
+
+    try {
+      await respondBeta2FriendRequest(
+        scope.slice(8),
+        item.friendshipId,
+        accept,
+      );
+
+      setItems(rows => rows.map((row): GameNotification =>
+        row.id === item.id ? {
+          ...row,
+          read: true,
+          friendshipStatus: accept ? "accepted" : "unavailable",
+        } : row
+      ));
+    } catch (error) {
+      setActionError(
+        error instanceof Error
+          ? error.message
+          : "Impossible de traiter la demande."
+      );
+    } finally {
+      lock.current = false;
+      setPendingFriend(null);
+      window.dispatchEvent(new Event(FRIENDSHIPS_UPDATED_EVENT));
+    }
+  }
+
   return (
     <details ref={menu} className="relative shrink-0">
       <summary
@@ -136,8 +210,8 @@ export function NotificationBell({ scope, onNavigate }: {
         )}
       </summary>
 
-      <div className="absolute right-0 top-full z-50 mt-3 w-[min(22rem,calc(100vw-5rem))] overflow-hidden rounded-xl border border-border bg-background shadow-2xl">
-        <div className="flex items-center justify-between gap-2 border-b border-border p-3">
+      <div className="absolute right-0 top-full z-50 mt-3 flex w-[min(22rem,calc(100vw-5rem))] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-2xl max-md:fixed max-md:inset-x-3 max-md:top-[var(--notification-top,4rem)] max-md:mt-0 max-md:w-auto max-md:max-h-[calc(100dvh_-_var(--notification-top,4rem)_-_0.75rem)]">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border p-3">
           <div>
             <h2 className="text-sm font-bold">Notifications</h2>
             <p className="text-[11px] text-muted-foreground">
@@ -146,7 +220,7 @@ export function NotificationBell({ scope, onNavigate }: {
           </div>
           <button
             type="button"
-            disabled={error || unread === 0}
+            disabled={error || unread === 0 || pendingFriend !== null}
             onClick={() => run((scope) => markAllNotificationsRead(scope, "marche"), "all")}
             className="flex items-center gap-1 text-xs text-amber-300 disabled:opacity-40"
           >
@@ -154,7 +228,13 @@ export function NotificationBell({ scope, onNavigate }: {
           </button>
         </div>
 
-        <div className="max-h-[50vh] overflow-y-auto">
+        {actionError && (
+          <p role="alert" className="shrink-0 break-words p-3 text-xs text-red-400">
+            {actionError}
+          </p>
+        )}
+
+        <div className="min-h-0 max-h-[50vh] overflow-y-auto overscroll-contain">
           {error ? (
             <p role="alert" className="p-5 text-center text-xs text-red-400">
               {import.meta.env.MODE === "beta2"
@@ -178,10 +258,65 @@ export function NotificationBell({ scope, onNavigate }: {
                 <p className="text-[10px] font-semibold text-amber-300">
                   {labels[item.category] ?? "Système"}
                 </p>
+                {beta2 && item.friendshipStatus === "pending" && (
+                  <div className="mt-2 flex min-w-0 items-center gap-2">
+                    <span className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-full border border-amber-400/40 bg-amber-400/10 font-bold text-amber-300">
+                      {item.requesterName?.trim().charAt(0).toUpperCase() || "?"}
+                      {item.requesterAvatarUrl && (
+                        <img
+                          src={item.requesterAvatarUrl}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          className="absolute inset-0 size-full object-cover"
+                          onError={event => {
+                            event.currentTarget.style.display = "none";
+                          }}
+                        />
+                      )}
+                    </span>
+                    <p className="min-w-0 break-words text-sm font-bold">
+                      {item.requesterName || "Joueur"}
+                    </p>
+                  </div>
+                )}
                 <p className="mt-1 break-words text-xs">{item.message}</p>
                 <time className="mt-1 block text-[10px] text-muted-foreground">
                   {new Date(item.createdAt).toLocaleString("fr-FR")}
                 </time>
+                {beta2 && item.category === "social" &&
+                  item.friendshipStatus === "pending" && item.friendshipId && (
+                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                    <button
+                      type="button"
+                      disabled={pendingFriend !== null}
+                      onClick={() => void respond(item, true)}
+                      className="flex min-h-11 items-center justify-center gap-1 rounded-lg bg-emerald-700 px-2 py-2 text-xs font-bold text-white hover:bg-emerald-600 disabled:opacity-50"
+                    >
+                      <Check className="size-4 shrink-0" />
+                      {pendingFriend === item.id ? "Traitement…" : "Accepter"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={pendingFriend !== null}
+                      onClick={() => void respond(item, false)}
+                      className="flex min-h-11 items-center justify-center gap-1 rounded-lg border border-red-400/40 px-2 py-2 text-xs font-bold text-red-400 hover:bg-red-400/10 disabled:opacity-50"
+                    >
+                      <X className="size-4 shrink-0" />
+                      Refuser
+                    </button>
+                  </div>
+                )}
+                {beta2 && item.friendshipStatus === "accepted" && (
+                  <p className="mt-2 text-xs font-semibold text-emerald-400">
+                    Demande acceptée
+                  </p>
+                )}
+                {beta2 && item.friendshipStatus === "unavailable" && (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    Demande traitée ou annulée
+                  </p>
+                )}
                 {destination && (
                   <a
                     href={destination}
@@ -226,10 +361,10 @@ export function NotificationBell({ scope, onNavigate }: {
           })}
         </div>
 
-        <div className="p-3 text-center">
+        <div className="shrink-0 border-t border-border p-3 text-center">
           <button
             type="button"
-            disabled={error || items.length === 0}
+            disabled={error || items.length === 0 || pendingFriend !== null}
             onClick={() => run((scope) => clearNotifications(scope, "marche"), "clear")}
             className="inline-flex items-center gap-2 text-xs text-muted-foreground hover:text-red-400 disabled:opacity-40"
           >

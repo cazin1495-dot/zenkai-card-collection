@@ -24,6 +24,10 @@ export type GameNotification = {
   createdAt: number;
   read: boolean;
   destination?: NotificationDestination;
+  friendshipId?: string;
+  friendshipStatus?: "pending" | "accepted" | "unavailable";
+  requesterName?: string;
+  requesterAvatarUrl?: string;
 };
 
 export function notificationDestination(
@@ -43,6 +47,7 @@ export function notificationDestination(
 
 export const MAX_NOTIFICATIONS = 100;
 export const NOTIFICATIONS_EVENT = "zenkai:notifications-updated";
+export const FRIENDSHIPS_UPDATED_EVENT = "zenkai:friendships-updated";
 
 export function notificationScope(
   userId: string | null,
