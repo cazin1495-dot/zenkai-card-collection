@@ -9,6 +9,7 @@ import { notifyGameSuccess } from "@/lib/game-notify";
 import { notificationScope, FRIENDSHIPS_UPDATED_EVENT } from "@/lib/notifications";
 import { respondBeta2FriendRequest } from "@/lib/notifications.beta2";
 import { Button } from "@/components/ui/button";
+import { FriendProfileDialog } from "@/components/FriendProfileDialog";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/use-auth";
 import { usePlayerProfileUsername } from "@/hooks/use-player-profile-username";
@@ -97,7 +98,12 @@ export function FriendsPage() {
         {!friendships.isLoading && !friendships.isError && !lists.received.length && <p className="mt-4 text-sm text-muted-foreground">Aucune demande reçue.</p>}
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{lists.received.map(row => <article key={row.id} className="rounded-md border border-border bg-surface p-4"><PlayerName username={name(row)} avatarUrl={row.other_avatar_url ?? null} /><div className="mt-4 flex flex-wrap gap-2"><Button variant="hero" size="sm" disabled={!!pending} onClick={() => act(row, "accept")} aria-label={`Accepter ${name(row)}`}><Check className="size-4" />Accepter</Button><Button variant="glass" size="sm" disabled={!!pending} onClick={() => act(row, "refuse")} aria-label={`Refuser ${name(row)}`}><X className="size-4" />Refuser</Button></div></article>)}</div>
       </section>
-      <section aria-label="Mes amis" className="mt-8 border-t border-border pt-6"><h2 className="text-xl font-bold">Mes amis ({lists.accepted.length})</h2>{!friendships.isLoading && !friendships.isError && !lists.accepted.length && <p className="mt-4 text-sm text-muted-foreground">Tu n’as pas encore d’amis.</p>}<div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{lists.accepted.map(row => <article key={row.id} className="rounded-md border border-border bg-surface p-4"><div className="flex items-center gap-2"><PlayerName username={name(row)} avatarUrl={row.other_avatar_url ?? null} /><Button variant="ghost" size="icon" aria-label={`Retirer ${name(row)}`} title={`Retirer ${name(row)}`} disabled={!!pending} onClick={() => { if (window.confirm(`Retirer ${name(row)} de tes amis ?`)) void act(row, "remove"); }}><UserMinus className="size-4" /></Button></div><Button variant="glass" className="mt-4" asChild><Link to="/echanges" search={{ pseudo: name(row) }}>Échanger</Link></Button></article>)}</div></section>
+      <section aria-label="Mes amis" className="mt-8 border-t border-border pt-6"><h2 className="text-xl font-bold">Mes amis ({lists.accepted.length})</h2>{!friendships.isLoading && !friendships.isError && !lists.accepted.length && <p className="mt-4 text-sm text-muted-foreground">Tu n’as pas encore d’amis.</p>}<div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{lists.accepted.map(row => <article key={row.id} className="rounded-md border border-border bg-surface p-4"><div className="flex items-center gap-2"><PlayerName username={name(row)} avatarUrl={row.other_avatar_url ?? null} profile={import.meta.env.MODE === "beta2" ? {
+        viewerId: userId,
+        friendId: row.requester_id === userId
+          ? row.addressee_id
+          : row.requester_id,
+      } : undefined} /><Button variant="ghost" size="icon" aria-label={`Retirer ${name(row)}`} title={`Retirer ${name(row)}`} disabled={!!pending} onClick={() => { if (window.confirm(`Retirer ${name(row)} de tes amis ?`)) void act(row, "remove"); }}><UserMinus className="size-4" /></Button></div><Button variant="glass" className="mt-4" asChild><Link to="/echanges" search={{ pseudo: name(row) }}>Échanger</Link></Button></article>)}</div></section>
       <section aria-label="Demandes envoyées" className="mt-8 border-t border-border pt-6"><h2 className="text-xl font-bold">Demandes envoyées ({lists.sent.length})</h2>{!friendships.isLoading && !friendships.isError && !lists.sent.length && <p className="mt-4 text-sm text-muted-foreground">Aucune demande en attente.</p>}<div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{lists.sent.map(row => <article key={row.id} className="rounded-md border border-border bg-surface p-4"><PlayerName username={name(row)} avatarUrl={row.other_avatar_url ?? null} /><div className="mt-4 flex items-center justify-between gap-2"><span className="text-xs text-muted-foreground">En attente</span><Button variant="glass" size="sm" disabled={!!pending} onClick={() => act(row, "cancel")} aria-label={`Annuler la demande à ${name(row)}`}><X className="size-4" />Annuler</Button></div></article>)}</div></section>
     </>}
   </div>;
@@ -136,20 +142,52 @@ function FriendAvatar({
 function PlayerName({
   username,
   avatarUrl,
+  profile,
 }: {
   username: string;
   avatarUrl: string | null;
+  profile?: {
+    viewerId: string;
+    friendId: string;
+  } | undefined;
 }) {
-  return (
-    <div className="flex min-w-0 flex-1 items-center gap-3">
+  const content = (
+    <>
       <FriendAvatar
         key={avatarUrl ?? ""}
         username={username}
         avatarUrl={avatarUrl}
       />
-      <p className="min-w-0 break-words font-bold">
+      <span className="min-w-0 break-words font-bold">
         {username}
-      </p>
+      </span>
+    </>
+  );
+
+  if (profile) {
+    return (
+      <FriendProfileDialog
+        key={`${profile.viewerId}:${profile.friendId}`}
+        viewerId={profile.viewerId}
+        friendId={profile.friendId}
+        username={username}
+        trigger={
+          <button
+            type="button"
+            aria-label={`Voir le profil de ${username}`}
+            title={`Voir le profil de ${username}`}
+            className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left transition-colors hover:text-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
+          >
+            {content}
+          </button>
+        }
+      />
+    );
+  }
+
+  return (
+    <div className="flex min-w-0 flex-1 items-center gap-3">
+      {content}
     </div>
   );
 }
