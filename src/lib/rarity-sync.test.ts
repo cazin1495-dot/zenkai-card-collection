@@ -23,7 +23,7 @@ describe("global rarity persistence", () => {
     mocks.range.mockResolvedValueOnce({ data: null, error: { message: "table absente" } });
     await expect(fetchRarityOverrides()).rejects.toThrow("table absente");
     mocks.upsert.mockResolvedValueOnce({ error: { message: "non autorisé" } });
-    await expect(saveRarityOverride("hsr-1", "rare")).rejects.toThrow("non autorisé");
+    await expect(saveRarityOverride("future-card-write-test", "rare")).rejects.toThrow("non autorisé");
   });
 
   it("loads every page of global overrides", async () => {
@@ -35,5 +35,12 @@ describe("global rarity persistence", () => {
     expect(Object.keys(result)).toHaveLength(1001);
     expect(result["last"]).toBe("epique");
     expect(mocks.range).toHaveBeenLastCalledWith(1000, 1999);
+  });
+
+  it("rejects historical rarity changes before contacting the database", async () => {
+    await expect(saveRarityOverride("hsr-1", "rare"))
+      .rejects.toThrow("Cette rareté historique est protégée");
+
+    expect(mocks.upsert).not.toHaveBeenCalled();
   });
 });

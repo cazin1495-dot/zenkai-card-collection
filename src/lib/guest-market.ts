@@ -138,11 +138,11 @@ function npcOffers(cards: Card[]): MarketListing[] {
   const byRarity = new Map<string, Card>();
   for (const card of cards) {
     if (isEventExclusiveCardId(card.id) || card.rarity === "duo" || isTranscendanceCatalogCard(card)) continue;
-    const rarity = card.transcendance_series_number ? "transcendance" : card.rarity;
+    const rarity = card.rarity;
     if (!byRarity.has(rarity)) byRarity.set(rarity, card);
   }
   return [...byRarity.values()].map((card, index) => {
-    const effectiveRarity = card.transcendance_series_number ? "transcendance" : card.rarity;
+    const effectiveRarity = card.rarity;
     return {
       id: crypto.randomUUID(),
       seller: "npc",

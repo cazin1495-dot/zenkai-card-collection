@@ -37,7 +37,7 @@ describe("Correction des raretes auditees", () => {
     expect(normalizeCatalogCard(result, {}).rarity).toBe(target);
   });
 
-  it("preserve une modification volontaire", () => {
+  it("protege la rarete auditee contre une surcharge", () => {
     const card = {
       id: "al-46494",
       name: "Armin Arlert",
@@ -46,7 +46,7 @@ describe("Correction des raretes auditees", () => {
 
     expect(normalizeCatalogCard(card, {
       "al-46494": "epique",
-    }).rarity).toBe("epique");
+    }).rarity).toBe("legendaire");
   });
 
   it.each([

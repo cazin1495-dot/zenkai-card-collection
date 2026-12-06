@@ -1,7 +1,7 @@
 import { isDrawableCard } from "@/lib/drawable-cards";
 import { getDrawableTranscendances, getPackDropRate } from "@/lib/pack-drop-rates";
 import { previewPopularity } from "@/lib/featured-popularity";
-import { CATALOG_RARITIES, Card, PackId, Rarity, applyRemoteRarityOverrides, getUserRarityOverrides, inPack, isCatalogRarity, normalizeCatalogCard } from "@/lib/cards";
+import { CATALOG_RARITIES, Card, PackId, Rarity, applyRemoteRarityOverrides, getUserRarityOverrides, inPack, isCatalogRarity, isCatalogRarityLocked, normalizeCatalogCard } from "@/lib/cards";
 import { RARITY } from "@/lib/cards";
 import { RARITY_ORDER } from "@/lib/cards";
 
@@ -343,6 +343,10 @@ export function BoosterPreviewDialog({
                   </p>
                   {editing && (entry.customTranscendance ? (
                     <p className="text-center text-xs text-muted-foreground">Transcendance exclusive</p>
+                  ) : isCatalogRarityLocked(entry.card.id) ? (
+                    <p className="text-center text-xs text-amber-300">
+                      Rareté historique protégée
+                    </p>
                   ) : (
                     <select
                       aria-label={`Rareté de ${entry.card.name}`}

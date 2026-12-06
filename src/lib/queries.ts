@@ -332,8 +332,7 @@ const manualCardsByIdentity = new Map<string, Card>();
 for (const card of allCatalogCards) {
   if (
     card.id.startsWith("al-") ||
-    card.transcendance_series_number ||
-    String(card.rarity) === "transcendance"
+    isTranscendanceCatalogCard(card)
   ) continue;
 
   const key = cardIdentity(card);
@@ -347,7 +346,7 @@ const uniqueCards = allCatalogCards
   .filter((card) => card.id !== "al-36309")
   .filter((card) => {
     if (!card.id.startsWith("al-")) return true;
-    if (card.transcendance_series_number || String(card.rarity) === "transcendance") return true;
+    if (isTranscendanceCatalogCard(card)) return true;
 
     const duplicate = manualCardsByIdentity.get(
       cardIdentity(card)

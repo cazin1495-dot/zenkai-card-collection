@@ -34,15 +34,26 @@ describe("catalog rarity synchronization", () => {
     client.clear();
   });
 
-  it("refreshes the shared catalogue from the server and removes deleted overrides", async () => {
+  it("synchronizes remote overrides without changing historical rarities", async () => {
     fetchOverrides.mockResolvedValueOnce({ "hsr-1": "rare" }).mockResolvedValueOnce({});
     const client = new QueryClient();
     const card: Card = { id: "hsr-1", name: "Firefly", title: "", description: "", rarity: "mythique", sort_order: 0 };
     client.setQueryData(cardsQuery.queryKey, [card]);
     const { unmount } = renderHook(() => useSyncRarityOverrides(client));
-    await waitFor(() => expect(client.getQueryData<Card[]>(cardsQuery.queryKey)?.[0]?.rarity).toBe("rare"));
+    const { getUserRarityOverrides: readSyncedOverrides } = await import("@/lib/cards");
+
+    await waitFor(() => {
+      expect(Object.values(readSyncedOverrides())).toContain("rare");
+    });
+
+    expect(client.getQueryData<Card[]>(cardsQuery.queryKey)?.[0]?.rarity).toBe("legendaire");
     act(() => window.dispatchEvent(new Event("focus")));
-    await waitFor(() => expect(client.getQueryData<Card[]>(cardsQuery.queryKey)?.[0]?.rarity).toBe("legendaire"));
+
+    await waitFor(() => {
+      expect(readSyncedOverrides()).toEqual({});
+    });
+
+    expect(client.getQueryData<Card[]>(cardsQuery.queryKey)?.[0]?.rarity).toBe("legendaire");
     unmount();
     client.clear();
   });

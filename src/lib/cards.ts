@@ -307,6 +307,13 @@ export function isLegacyDemonSlayerTranscendanceCardId(id: string): boolean {
 export type PulledCard = { userCardId: string; card: Card; transcended?: boolean; customTranscendance?: boolean; isNew?: boolean };
 
 export function isTranscendanceCatalogCard(card: { id: string; name?: string; rarity: string; transcendance_series_number?: string }): boolean {
+  const registry: Readonly<Record<string, string>> = catalogRarities;
+  // Registered identities cannot be changed by incoming metadata.
+  if (Object.hasOwn(registry, card.id)) {
+    return registry[card.id] === "transcendance"
+      || card.id === "c5-emma-tr";
+  }
+
   const name = card.name?.trim().toLowerCase();
   if (card.transcendance_series_number) return true;
   if (name === "goku black" && !card.id.toUpperCase().endsWith("-TR")) return false;
@@ -420,7 +427,18 @@ export function characterRarity(
   cardId?: string,
   overrides = getUserRarityOverrides(),
 ): BaseRarity {
-  if (rarity === "transcendance" || rarity === "duo") return rarity;
+  if (rarity === "transcendance") return rarity;
+
+  if (cardId && isCatalogRarityLocked(cardId)) {
+    const registry: Readonly<Record<string, string>> = catalogRarities;
+    const locked = registry[cardId];
+
+    if (locked === "duo" || locked === "transcendance" || isCatalogRarity(locked)) {
+      return locked;
+    }
+  }
+
+  if (rarity === "duo") return rarity;
  const normalizedName = name.trim().toLowerCase();
 const normalizedKey = normalizedName
   .normalize("NFD")
@@ -483,51 +501,37 @@ export const AUDITED_RARITY_CORRECTIONS: Partial<Record<string, CatalogRarity>> 
   "tot-shoutotoro": "epique",
 };
 
-/** Applies global catalog overrides without changing the original rarity. */
+/** Indicates whether the card belongs to the validated catalogue. */
+export function isCatalogRarityLocked(cardId: string): boolean {
+  return Object.hasOwn(catalogRarities, cardId);
+}
+
+/** Historical catalogue rarities always take precedence. */
 export function applyCatalogRarityLock(
   card: Card,
-  overrides = getUserRarityOverrides(),
+  _overrides = getUserRarityOverrides(),
 ): Card {
   const registry: Readonly<Record<string, string>> = catalogRarities;
 
-  if (!Object.hasOwn(registry, card.id)) return card;
+  if (!isCatalogRarityLocked(card.id)) return card;
 
   const locked = registry[card.id];
 
-  // Registered Duo cards retain their exclusive rarity.
   if (locked === "duo") {
     return card.rarity === "duo"
       ? card
       : { ...card, rarity: "duo" };
   }
 
+  // Exclusive Transcendance cards have a separate representation.
   if (!isCatalogRarity(locked)) return card;
-
-  // Preserve special identities without trusting the incoming rarity alone.
-  if (isTranscendanceCatalogCard({ ...card, rarity: locked })) return card;
-
-  const normalizedName = card.name.trim().toLowerCase();
-  const normalizedKey = normalizedName
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  const explicitOverride =
-    (Object.hasOwn(overrides, card.id) ? overrides[card.id] : undefined)
-    ?? overrides["name:" + normalizedKey]
-    ?? overrides[normalizedKey]
-    ?? overrides[normalizedName]
-    ?? Object.entries(overrides).find(
-      ([key]) => key.trim().toLowerCase() === normalizedName
-    )?.[1];
 
   return {
     ...card,
     serverRarity: card.serverRarity ?? (
       isCatalogRarity(card.rarity) ? card.rarity : locked
     ),
-    rarity: isCatalogRarity(explicitOverride) ? explicitOverride : locked,
+    rarity: locked,
   };
 }
 
@@ -851,12 +855,11 @@ export function inPack(card: Card, pack: PackId | string) {
   const normalized = pack.trim().toLocaleLowerCase("en").replace(/[\s_-]+/g, "");
   if (card.rarity === "duo") {
     return normalized === "duo"
-      && !isTranscendanceCatalogCard(card)
-      && !card.transcendance_series_number;
+      && !isTranscendanceCatalogCard(card);
   }
 
   if (normalized === "duo") {
-    return !isTranscendanceCatalogCard(card) && !card.transcendance_series_number;
+    return !isTranscendanceCatalogCard(card);
   }
   if (["shonen", "shonenmix", "all", "allstar", "zenkai"].includes(normalized)) return true;
 

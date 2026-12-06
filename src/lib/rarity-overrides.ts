@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
-import { isCatalogRarity, type CatalogRarity } from "./cards";
+import { isCatalogRarity, isCatalogRarityLocked, type CatalogRarity } from "./cards";
 
 type RarityDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Tables"> & {
@@ -44,6 +44,9 @@ export async function fetchRarityOverrides(): Promise<Record<string, CatalogRari
 }
 
 export async function saveRarityOverride(cardKey: string, rarity: CatalogRarity, cardName?: string) {
+  if (isCatalogRarityLocked(cardKey)) {
+    throw new Error("Cette rareté historique est protégée.");
+  }
   const { error } = await rarityClient.from("card_rarity_overrides").upsert(
     { card_key: cardKey, rarity, updated_at: new Date().toISOString() },
     { onConflict: "card_key" },

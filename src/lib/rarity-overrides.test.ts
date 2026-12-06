@@ -47,13 +47,13 @@ describe("user rarity overrides", () => {
     }
   });
 
-  it("keeps remote choices above defaults and the fixed list", () => {
+  it("keeps historical rarities above remote choices", () => {
     const fixedCard = { ...card, id: "al-245" };
     applyRemoteRarityOverrides({ Nami: "epique" });
-    expect(normalizeCatalogCard(fixedCard).rarity).toBe("epique");
+    expect(normalizeCatalogCard(fixedCard).rarity).toBe("mythique");
     applyRemoteRarityOverrides({ Nami: "epique", [fixedCard.id]: "commune", "hsr-1": "rare" });
-    expect(normalizeCatalogCard(fixedCard).rarity).toBe("commune");
-    expect(normalizeCatalogCard({ ...card, id: "hsr-1" }).rarity).toBe("rare");
+    expect(normalizeCatalogCard(fixedCard).rarity).toBe("mythique");
+    expect(normalizeCatalogCard({ ...card, id: "hsr-1" }).rarity).toBe("legendaire");
     applyRemoteRarityOverrides({});
     expect(normalizeCatalogCard(fixedCard).rarity).toBe("mythique");
     expect(normalizeCatalogCard({ ...card, id: "hsr-1" }).rarity).toBe("legendaire");
@@ -76,7 +76,7 @@ describe("user rarity overrides", () => {
     expect(characterRarity("Nami", "transcendance")).toBe("transcendance");
     expect(normalizeCatalogCard({ ...card, id: "nami-TR" }).rarity).toBe("rare");
     expect(normalizeCatalogCard({ ...card, transcendance_series_number: "001" }).rarity).toBe("rare");
-    expect(normalizeCatalogCard({ ...card, id: "al-245", transcendance_series_number: "001" }).rarity).toBe("rare");
+    expect(normalizeCatalogCard({ ...card, id: "al-245", transcendance_series_number: "001" }).rarity).toBe("mythique");
     expect(characterRarity("Nami", "transcendance", "al-245")).toBe("transcendance");
     localStorage.setItem("zenkai_admin_rarity_overrides", '{"nami":"transcendance"}');
     expect(getUserRarityOverrides()).toEqual({ nami: "epique" });

@@ -311,12 +311,12 @@ describe("Uncommon rarity restoration", () => {
     ).toBe("non_commune");
   });
 
-  it("respects manual rarity overrides", () => {
+  it("protects registered uncommon rarity from overrides", () => {
     expect(
       normalizeCatalogCard(card, {
         [card.id]: "mythique",
       }).rarity
-    ).toBe("mythique");
+    ).toBe("non_commune");
   });
 
   it("does not mutate the original card", () => {
@@ -501,18 +501,18 @@ describe("Permanent catalogue rarity lock", () => {
 
     expect(normalizeCatalogCard(special, {
       [special.id]: "mythique",
-    })).toEqual(special);
+    })).toEqual({ ...special, serverRarity: "commune" });
   });
 
-  it("allows explicit administrator overrides", () => {
+  it("protects historical rarity against legacy administrator overrides", () => {
     expect(normalizeCatalogCard(card, {
       [card.id]: "rare",
       "name:son goku": "epique",
-    }).rarity).toBe("rare");
+    }).rarity).toBe("mythique");
 
     expect(normalizeCatalogCard(card, {
       "name:son goku": "legendaire",
-    }).rarity).toBe("legendaire");
+    }).rarity).toBe("mythique");
 
     expect(normalizeCatalogCard(card, {}).rarity)
       .toBe(expected);

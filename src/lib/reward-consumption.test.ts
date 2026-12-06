@@ -45,19 +45,38 @@ describe("Reward booster consumption", () => {
   });
 
   it("consumes a reward without Zen or free boosters", () => {
-    const before = getGuestState();
+    vi.useFakeTimers({ toFake: ["Date"] });
 
-    addGuestCollectionCards(
-      pulledCards(), 0, 0, undefined, 1, undefined, "divin_1"
-    );
+    try {
+      vi.setSystemTime(new Date(2026, 0, 15, 12, 30, 0));
 
-    const after = getGuestState();
+      updateGuestState((state) => ({
+        state: {
+          ...state,
+          boosterStock: {
+            count: 0,
+            updatedAt: Date.now(),
+          },
+        },
+        result: undefined,
+      }));
 
-    expect(after.levelRewards?.boosters.divin_1).toBe(1);
-    expect(after.zen).toBe(before.zen);
-    expect(after.boosterStock?.count).toBe(0);
-    expect(after.rows).toHaveLength(5);
-    expect(after.xp).toBeGreaterThan(before.xp);
+      const before = getGuestState();
+
+      addGuestCollectionCards(
+        pulledCards(), 0, 0, undefined, 1, undefined, "divin_1"
+      );
+
+      const after = getGuestState();
+
+      expect(after.levelRewards?.boosters.divin_1).toBe(1);
+      expect(after.zen).toBe(before.zen);
+      expect(after.boosterStock?.count).toBe(0);
+      expect(after.rows).toHaveLength(5);
+      expect(after.xp).toBeGreaterThan(before.xp);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("rejects unavailable reward boosters", () => {

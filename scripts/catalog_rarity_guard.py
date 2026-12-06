@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 ALLOWED = {
     "commune", "non_commune", "rare",
-    "epique", "legendaire", "mythique", "duo"
+    "epique", "legendaire", "mythique", "duo", "transcendance"
 }
 
 

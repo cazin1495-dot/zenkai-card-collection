@@ -108,7 +108,7 @@ describe("catalog query", () => {
       expect(inPack(card, "antagoniste")).toBe(antagonist);
       expect(inPack(card, "protagoniste")).toBe(!antagonist);
       if (id === 89028) {
-        expect(card).toMatchObject({ rarity: "rare", serverRarity: "mythique" });
+        expect(card).toMatchObject({ rarity: "mythique", serverRarity: "mythique" });
       } else if (mythicIds.includes(id)) {
         expect(card.rarity).toBe("mythique");
       } else if (legendaryIds.includes(id)) {
@@ -181,7 +181,7 @@ describe("catalog query", () => {
       expect(inPack(card, "antagoniste")).toBe(antagonist);
       expect(inPack(card, "protagoniste")).toBe(!antagonist);
       if (id === 31) {
-        expect(card).toMatchObject({ rarity: "epique", serverRarity: "mythique" });
+        expect(card).toMatchObject({ rarity: "mythique", serverRarity: "mythique" });
       } else if (mythicIds.includes(id)) {
         expect(card.rarity).toBe("mythique");
       } else if (legendaryIds.includes(id)) {
@@ -191,7 +191,7 @@ describe("catalog query", () => {
     client.clear();
   });
 
-  it("applies saved id overrides to database, AniList and HSR cards", async () => {
+  it("applies overrides only to unregistered cards and protects historical rarities", async () => {
     applyRemoteRarityOverrides({ nami: "epique", "al-1": "rare", "hsr-1": "commune" });
     vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => ({
       ok: true,
@@ -201,9 +201,9 @@ describe("catalog query", () => {
     })));
     const cards = await new QueryClient().fetchQuery(cardsQuery);
     expect(cards.find((card) => card.id === "nami")).toMatchObject({ rarity: "epique", serverRarity: "rare" });
-    expect(cards.find((card) => card.id === "pc5-chousou")?.rarity).toBe("rare");
+    expect(cards.find((card) => card.id === "pc5-chousou")?.rarity).toBe("legendaire");
 expect(cards.some((card) => card.id === "al-1")).toBe(false);
-    expect(cards.find((card) => card.id === "hsr-1")?.rarity).toBe("commune");
+    expect(cards.find((card) => card.id === "hsr-1")?.rarity).toBe("legendaire");
   });
 
   it("normalizes existing and fetched cards once, including fetched mythic Sabo", async () => {

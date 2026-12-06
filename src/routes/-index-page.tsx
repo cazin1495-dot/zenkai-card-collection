@@ -7,7 +7,7 @@ import { OpeningXpSummary, type OpeningXpResult } from "@/components/OpeningXpSu
 
 import { DIVINE_TRANSCEND_RATES, type DivineBooster } from "@/lib/divine-boosters";
 import type { RewardBooster } from "@/lib/level-rewards";
-import { isTranscendenceCatalogCard as heroIsTranscendence } from "@/lib/cards";
+import { isTranscendanceCatalogCard as heroIsTranscendence } from "@/lib/cards";
 import { previewPopularity, hasReferencePopularity, heroCategoryRank } from "@/lib/featured-popularity";
 import { DuoFrame } from "@/components/DuoFrame";
 import { preloadImages } from "@/lib/preload-images";
@@ -212,7 +212,7 @@ export function BoostersPage() {
         if (!heroCardInPack(c, heroPack)) return false;
 
         if (!c.image_url?.trim()) return false;
-        if (heroIsTranscendence(c) || c.transcendance_series_number) return false;
+        if (heroIsTranscendence(c)) return false;
         if (
           (heroPack === "shonen" || heroPack === "zenkai")
           && c.rarity !== "mythique"
@@ -559,7 +559,7 @@ localDraw = sortBoosterCardsByRarity(
         .some((it) =>
           it.card.rarity === "mythique" &&
           !it.customTranscendance &&
-          !it.card.transcendance_series_number
+          !heroIsTranscendence(it.card)
         );
 
       nextPity = gotM
