@@ -348,6 +348,11 @@ export function CardReveal({
         )}
         data-rarity={rarity}
         data-transcendence-id={isTranscendence ? card.id : undefined}
+        data-transcendence-sequence={
+          isTranscendence && revealSequence
+            ? "active"
+            : undefined
+        }
         data-revealed={flipped ? "true" : "false"}
       >
         <div

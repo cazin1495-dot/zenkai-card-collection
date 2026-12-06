@@ -728,12 +728,12 @@
   animation: transcendence-ring-visibility 3s linear both, transcendence-ring-spin 7s linear infinite;
 }
 .transcendence-invocation-ring-gold {
-  width: min(72vw, 22rem);
+  width: min(72vw, 72vh, 22rem);
   border: 1px dashed #fde047;
   box-shadow: 0 0 16px rgba(253, 224, 71, 0.7), inset 0 0 12px rgba(253, 224, 71, 0.4);
 }
 .transcendence-invocation-ring-rainbow {
-  width: min(86vw, 27rem);
+  width: min(86vw, 86vh, 27rem);
   padding: 2px;
   background: conic-gradient(#ff4ecd, #fde047, #4ade80, #00f5d4, #c084fc, #ff4ecd);
   mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
@@ -789,7 +789,7 @@
 }
 .transcendence-shockwave {
   position: absolute;
-  width: 300vmax;
+  width: min(80vmin, 480px);
   aspect-ratio: 1;
   padding: 3px;
   border-radius: 50%;
@@ -797,16 +797,16 @@
   mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
-  filter: drop-shadow(0 0 12px #fff);
   opacity: 0;
+  pointer-events: none;
   animation: transcendence-shockwave 3s linear both;
 }
 .transcendence-shockwave-second { animation-name: transcendence-shockwave-second; }
-body:has(.transcendence-slam-overlay) > main,
-body:has(.transcendence-slam-overlay) > header {
-  animation: transcendence-camera-impact 3s linear both;
+/* Keep the impact inside the cinematic.
+   Do not transform the page or its navigation. */
+.transcendence-card-settled {
+  transform: scale(var(--transcendence-settled-scale, 1.04));
 }
-.transcendence-card-settled { transform: scale(1.04); }
 .transcendence-card-arrival { animation: transcendence-card-arrival 3s ease-out both; }
 .transcendence-divine-rays {
   position: absolute;
@@ -925,14 +925,32 @@ body:has(.transcendence-slam-overlay) > header {
   100% { opacity: 0; transform: scale(1.5); }
 }
 @keyframes transcendence-shockwave {
-  0%, 90% { opacity: 0; transform: translate(-50%, -50%) scale(0.005); }
-  92% { opacity: 0.95; }
-  100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+  0%, 85% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.15);
+  }
+  89% {
+    opacity: 0.85;
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(3.2);
+  }
 }
 @keyframes transcendence-shockwave-second {
-  0%, 91.33% { opacity: 0; transform: translate(-50%, -50%) scale(0.005); }
-  93% { opacity: 0.85; }
-  100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+  0%, 89% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.15);
+  }
+  93% {
+    opacity: 0.65;
+    transform: translate(-50%, -50%) scale(0.5);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.6);
+  }
 }
 @keyframes transcendence-camera-impact {
   0%, 90%, 100% { transform: none; }
@@ -950,9 +968,19 @@ body:has(.transcendence-slam-overlay) > header {
   90%, 100% { opacity: 1; }
 }
 @keyframes transcendence-card-arrival {
-  0%, 73.33% { opacity: 0; transform: perspective(1000px) scale(0.2) rotateY(720deg); }
-  84% { opacity: 1; transform: perspective(1000px) scale(1.18) rotateY(0); }
-  90%, 100% { opacity: 1; transform: perspective(1000px) scale(1.04) rotateY(0); }
+  0%, 73.33% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.72);
+  }
+  82% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.06);
+  }
+  90%, 100% {
+    opacity: 1;
+    transform: translateY(0)
+      scale(var(--transcendence-settled-scale, 1.04));
+  }
 }
 @keyframes transcendence-arrival-stars {
   0%, 73.33% { opacity: 0; }
@@ -3806,5 +3834,150 @@ svg[data-duo-frame="true"] {
   .booster-hub[data-opening-phase="reveal"]
     .card-reveal-skip-spacer {
     grid-row: 4;
+  }
+}
+
+
+/* ZENKAI - Transcendance cinematic responsive */
+
+.transcendence-blackout {
+  z-index: 1100;
+  overscroll-behavior: contain;
+}
+
+.transcendence-slam-overlay {
+  z-index: 1101;
+  pointer-events: none;
+}
+
+.transcendence-blackout-title-glow {
+  max-width: calc(100vw - 24px);
+}
+
+.transcendence-blackout button {
+  right: max(1rem, env(safe-area-inset-right));
+}
+
+@media (max-width: 640px), (max-height: 520px) {
+  .transcendence-blackout-title {
+    font-size: clamp(0.8rem, 4.4vmin, 1.8rem);
+    letter-spacing: 0.06em;
+  }
+
+  .transcendence-blackout-title-glow {
+    filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.6));
+  }
+
+  .transcendence-invocation-ring-gold {
+    box-shadow: 0 0 10px rgba(253, 224, 71, 0.6);
+  }
+
+  .card-reveal-transcendence .transcendence-divine-rays {
+    width: min(112vw, 480px);
+    animation-iteration-count: 1;
+    animation-fill-mode: forwards;
+  }
+
+  .card-reveal-transcendence .transcendence-arrival-stars {
+    inset: -12% -15%;
+  }
+
+  .card-reveal-transcendence
+  .transcendence-arrival-stars span:nth-child(n + 7) {
+    display: none;
+  }
+
+  .card-reveal-transcendence .transcendence-ultimate-seal {
+    max-width: calc(100vw - 24px);
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-reveal-transcendence .transcendence-divine-rays {
+    animation: none;
+    transform: translate(-50%, -50%);
+  }
+
+  .card-reveal-transcendence .transcendence-arrival-stars,
+  .card-reveal-transcendence .transcendence-arrival-stars span,
+  .card-reveal-transcendence .transcendence-ultimate-seal,
+  .card-reveal-transcendence .transcendence-card-anticipation,
+  .card-reveal-transcendence .transcendence-card-arrival,
+  .card-reveal-transcendence .transcendence-reveal-flash {
+    animation: none;
+  }
+}
+
+
+/* ZENKAI - Transcendance arrival synchronization */
+
+@media (max-width: 640px), (max-height: 520px) {
+  .card-reveal-transcendence {
+    --transcendence-settled-scale: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-reveal-transcendence {
+    --transcendence-settled-scale: 1;
+  }
+}
+
+
+/* ZENKAI - Transcendance synchronized impact */
+
+.card-reveal-transcendence[data-transcendence-sequence="active"]
+.rarity-glow-flash {
+  animation-delay: 2200ms;
+}
+
+.card-reveal-transcendence[data-transcendence-sequence="active"]
+.transcendence-reveal-flash {
+  animation-delay: 2200ms;
+}
+
+.card-reveal-transcendence[data-transcendence-sequence="active"]
+.card-reveal-flip .flip-inner {
+  transition: none;
+}
+
+.transcendence-blackout button {
+  min-height: 44px;
+  min-width: 100px;
+  touch-action: manipulation;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 767px) {
+  .card-reveal-transcendence .rarity-glow-blur {
+    filter: blur(20px);
+  }
+
+  .card-reveal-transcendence .rarity-glow-secondary {
+    filter: blur(24px);
+  }
+
+  .card-reveal-transcendence .rarity-glow-layer {
+    inset: -10%;
+  }
+
+  .card-reveal-transcendence
+  .rarity-glow-particle:nth-child(n + 11) {
+    display: none;
+  }
+
+  .card-reveal-transcendence
+  .transcendence-reveal-flash {
+    box-shadow:
+      0 0 20px 8px rgba(251, 191, 36, 0.7),
+      0 0 35px 12px rgba(168, 85, 247, 0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-reveal-transcendence .flip-inner {
+    transition: none;
   }
 }
