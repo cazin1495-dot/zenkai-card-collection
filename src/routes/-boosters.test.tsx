@@ -1323,3 +1323,10 @@ it("opens ten boosters from the mobile shortcut and tears on a horizontal gestur
   );
 
 });
+
+
+ // Simulation des abonnements apres la beta.
+ // Le verrou reel reste actif dans le code de production.
+vi.mock("@/lib/subscription-policy", () => ({
+  SUBSCRIPTIONS_ENABLED: true,
+}));

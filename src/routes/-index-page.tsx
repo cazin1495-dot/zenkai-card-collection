@@ -1,3 +1,10 @@
+import { readBeta2Missions } from "@/lib/missions.beta2";
+import { readBeta2Collection } from "@/lib/player-data.beta2";
+import {
+  executeBeta2Opening,
+  acknowledgeBeta2Opening,
+  readPendingBeta2Opening,
+} from "@/lib/opening.beta2";
 import { drawMythicSeal } from "@/lib/mythic-seal";
 import { redeemMythicSeal } from "@/lib/guest-collection";
 import { isGuaranteedBooster } from "@/lib/reward-boosters";
@@ -11,6 +18,7 @@ import { isTranscendanceCatalogCard as heroIsTranscendence } from "@/lib/cards";
 import { previewPopularity, hasReferencePopularity, heroCategoryRank } from "@/lib/featured-popularity";
 import { DuoFrame } from "@/components/DuoFrame";
 import { preloadImages } from "@/lib/preload-images";
+import { duoCarouselImage } from "@/lib/duo-carousel-images";
 import { resolveCardIllustration } from "@/components/AnimeCard";
 import { useZenkaiPlus } from "@/hooks/use-zenkai-plus";
 import { getPlus, getSubscriptionTier, PLUS_UPDATED } from "@/lib/subscription";
@@ -72,21 +80,38 @@ type Awake = Record<string, "transcended" | "failed">;
 type PackFilter = "free" | "zen" | "all";
 
 export function BoostersPage() {
+  const beta2 = import.meta.env.MODE === "beta2";
+  const openingLock = useRef(false);
+  const [serverOpening, setServerOpening] = useState(false);
   const { data: cards = [] } = useQuery(cardsQuery);
   if (import.meta.env.DEV && typeof window !== "undefined") {
   Object.assign(window, { zenkaiCatalogue: cards });
 }
   const { session, ready, guest } = useAuth();
   const userId = session?.user.id;
+  const [pendingOpening,setPendingOpening]=useState<ReturnType<typeof readPendingBeta2Opening>>(null);
+  useEffect(()=>{
+    if(!beta2||!userId){setPendingOpening(null);return;}
+    try{setPendingOpening(readPendingBeta2Opening(userId));}catch{setPendingOpening(null);}
+  },[beta2,userId]);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const profile = useQuery({ ...profileQuery(userId ?? ""), enabled: !!userId });
-  const game = useQuery({ ...gameQuery(userId ?? ""), enabled: !!userId });
+  const game = useQuery({
+    ...gameQuery(userId ?? ""),
+    enabled: !!userId,
+    refetchInterval: beta2 ? 10000 : false,
+  });
   const pity = useQuery({ ...pityQuery(userId ?? ""), enabled: !!userId });
   const [localPity, setLocalPity] = useState(0);
 
     useEffect(() => {
     try {
+      if (beta2) {
+        setLocalPity(pity.isError ? 0 : Number(pity.data ?? 0));
+        return;
+      }
+
       const account = userId || "guest";
       const saved = getGuestPity(account);
 
@@ -142,23 +167,41 @@ export function BoostersPage() {
   const [awake, setAwake] = useState<Awake>({});
   const [returningToBoosters, setReturningToBoosters] = useState(false);
   const [quantity, setQuantity] = useState<(typeof OPEN_COUNTS)[number]>(1);
-  const [localZen, setLocalZen] = useState<number | null>(null);
-  const [localZenError, setLocalZenError] = useState(false);
+  const [guestZen, setLocalZen] = useState<number | null>(null);
+  const [guestZenError, setLocalZenError] = useState(false);
+  const localZen = beta2
+    ? (game.isError ? null : game.data?.coins ?? null)
+    : guestZen;
+
+  const localZenError = beta2 ? game.isError : guestZenError;
+
   const tearRequested = useRef(false);
   const finishOpeningWait = useRef<(() => void) | null>(null);
-  const guestCollection = useQuery({
+  const localPreviewCollection = useQuery({
     queryKey: ["guest-collection"],
     queryFn: getGuestCollection,
-    enabled: ready && isPackPreviewOpen,
+    enabled: !beta2 && ready && isPackPreviewOpen,
     staleTime: 0,
     retry: false,
   });
-  const ownedCardIds = ready && !guestCollection.isFetching && !guestCollection.isError && guestCollection.data
+  const onlinePreviewCollection = useQuery({
+    queryKey: ["collection", userId ?? ""],
+    queryFn: () => readBeta2Collection(userId ?? ""),
+    enabled: beta2 && !!userId && ready && isPackPreviewOpen,
+  });
+
+  const guestCollection = beta2
+    ? onlinePreviewCollection
+    : localPreviewCollection;
+
+  const ownedCardIds = useMemo(() => ready && !guestCollection.isFetching && !guestCollection.isError && guestCollection.data
     ? new Set(guestCollection.data.map((row) => row.card_id))
-    : null;
+    : null, [ready, guestCollection.isFetching, guestCollection.isError, guestCollection.data]);
   const rarityOverrides = useRarityOverrides();
   const displayedPulled = useMemo(
-    () => pulled.map((item) => ({ ...item, card: normalizeCatalogCard(item.card, rarityOverrides) })),
+    () => beta2 ? pulled : pulled.map((item) => ({
+      ...item, card: normalizeCatalogCard(item.card, rarityOverrides)
+    })),
     [pulled, rarityOverrides],
   );
   const tearBeam = useMemo(
@@ -167,7 +210,7 @@ export function BoostersPage() {
   );
 
   useEffect(() => {
-    if (!isPackPreviewOpen || !ready) return;
+    if (beta2 || !isPackPreviewOpen || !ready) return;
     const refresh = () => { void queryClient.invalidateQueries({ queryKey: ["guest-collection"] }); };
     window.addEventListener("zenkai:guest-updated", refresh);
     window.addEventListener("storage", refresh);
@@ -178,6 +221,8 @@ export function BoostersPage() {
   }, [isPackPreviewOpen, ready, queryClient]);
 
   useEffect(() => {
+    if (beta2) return;
+
     function refreshLocalZen() {
       try {
         setLocalZen(getGuestBalance());
@@ -198,14 +243,16 @@ export function BoostersPage() {
     };
   }, []);
 
-  const busy =
+  const busy = serverOpening ||
     phase === "opening" ||
     phase === "tearing" ||
     phase === "reveal" ||
     returningToBoosters;
-  const featuredPopularCards = useMemo(() => {
-    return cards
-      .map((c) => normalizeCatalogCard(c, rarityOverrides))
+  const featuredCardsForPack = useMemo(() => {
+    const normalized = cards.map(
+      (c) => normalizeCatalogCard(c, rarityOverrides)
+    );
+    return (heroPack: PackId) => normalized
       .filter((c) => {
         // Respecter les restrictions du moteur de tirage.
         if (!isDrawableCard(c)) return false;
@@ -235,9 +282,51 @@ export function BoostersPage() {
         || a.id.localeCompare(b.id)
       )
       .slice(0, 3);
-  }, [cards, heroPack, rarityOverrides]);
-  const dailyLogin = useMemo(() => { try { return getDailyLogin(); } catch { return { day: 1 }; } }, []);
-  const readyQuests = useMemo(() => { try { return availableQuestCount(getQuestState(userId ?? null)); } catch { return 0; } }, [userId, opened]);
+  }, [cards, rarityOverrides]);
+
+  const featuredPopularCards = useMemo(
+    () => featuredCardsForPack(heroPack),
+    [featuredCardsForPack, heroPack]
+  );
+
+  const duoHeroCards = useMemo(
+    () => featuredCardsForPack("duo"),
+    [featuredCardsForPack]
+  );
+
+  useEffect(() => {
+    preloadImages(
+      duoHeroCards.map(card => duoCarouselImage(card.image_url)),
+      "auto"
+    );
+  }, [duoHeroCards]);
+
+  const nextHeroPack = PACKS[
+    (PACKS.findIndex(p => p.id === heroPack) + 1) % PACKS.length
+  ]?.id ?? "shonen";
+
+  const nextHeroCards = useMemo(
+    () => featuredCardsForPack(nextHeroPack),
+    [featuredCardsForPack, nextHeroPack]
+  );
+
+  useEffect(() => {
+    preloadImages(
+      featuredPopularCards.map(card => card.rarity === "duo"
+        ? duoCarouselImage(card.image_url)
+        : card.image_url).filter((url): url is string => typeof url === "string" && url.length > 0),
+      "high"
+    );
+    preloadImages(
+      nextHeroCards.map(card => card.rarity === "duo"
+        ? duoCarouselImage(card.image_url)
+        : card.image_url).filter((url): url is string => typeof url === "string" && url.length > 0),
+      "high"
+    );
+  }, [featuredPopularCards, nextHeroCards]);
+  const onlineMissions = useQuery({queryKey:["beta2-missions",userId??""],queryFn:readBeta2Missions,enabled:beta2&&!!userId,refetchInterval:beta2?15000:false});
+  const dailyLogin = useMemo(() => { if(beta2){const day=onlineMissions.data?.login["day"];return {day:typeof day==="number"?day:1};}try { return getDailyLogin(); } catch { return { day: 1 }; } }, [onlineMissions.data]);
+  const readyQuests = useMemo(() => { if(beta2)return onlineMissions.data?.ready??0;try { return availableQuestCount(getQuestState(userId ?? null)); } catch { return 0; } }, [userId, opened,onlineMissions.data]);
 
   const [heroPaused, setHeroPaused] = useState(false);
 
@@ -347,7 +436,8 @@ export function BoostersPage() {
   const [MAX_BETA_BOOSTERS, setStockCapacity] = useState<number>(FREE_STOCK_CAP);
   const REGEN_SECONDS = 600;
 
-  const [betaBoosters, setBetaBoosters] = useState<number>(() => {
+  const [guestBoosters, setBetaBoosters] = useState<number>(() => {
+    if (beta2) return 0;
     try {
       return getGuestBoosterStock(
         getSubscriptionStockCap(getSubscriptionTier(getPlus(userId ?? null, guest)))
@@ -357,9 +447,15 @@ export function BoostersPage() {
     }
   });
 
+  const betaBoosters = beta2
+    ? (game.isError ? 0 : game.data?.boosters_stored ?? 0)
+    : guestBoosters;
+
   const [nextBoosterSec, setNextBoosterSec] = useState<number>(0);
 
   useEffect(() => {
+    if (beta2) return;
+
     const syncTimer = () => {
       try {
         const capacity = getSubscriptionStockCap(
@@ -441,8 +537,125 @@ export function BoostersPage() {
     };
   }, [phase, returningToBoosters]);
 
-  async function open(count: number, category: string = pack) {
+  useEffect(() => {
+    if (!beta2) return;
+
+    const refresh = () => {
+      const updated = Date.parse(game.data?.stock_updated_at ?? "");
+
+      if (
+        game.isError ||
+        !game.data ||
+        !Number.isFinite(updated) ||
+        betaBoosters >= FREE_STOCK_CAP
+      ) {
+        setNextBoosterSec(0);
+        return;
+      }
+
+      setNextBoosterSec(
+        Math.max(0, REGEN_SECONDS -
+          Math.max(0, Math.floor((Date.now() - updated) / 1000)))
+      );
+    };
+
+    refresh();
+
+    const timer = window.setInterval(refresh, 1000);
+    return () => window.clearInterval(timer);
+  }, [beta2, game.data, game.isError, betaBoosters]);
+
+  async function open(count: number, category: string = pack, useBonus = false) {
     if (busy) return;
+
+    if (import.meta.env.MODE === "beta2") {
+      if (!session || !userId) {
+        navigate({ to: "/auth" });
+        return;
+      }
+
+      const reward = category.startsWith("local-reward:")
+        ? category.slice("local-reward:".length)
+        : category.startsWith("reward:") ? category.slice("reward:".length) : null;
+
+      const selectedPack = PACKS.find(
+        item => item.id === (reward ? "shonen" : category)
+      );
+
+      if (!selectedPack || !cards.length) {
+        toast.error("Catalogue ou booster indisponible.");
+        return;
+      }
+
+      if (openingLock.current) return;
+      openingLock.current = true;
+      setServerOpening(true);
+
+      try {
+        const result = await executeBeta2Opening(
+          userId,
+          selectedPack.id,
+          count,
+          reward,
+          cards,
+          useBonus
+        );
+
+        const drawn = sortBoosterCardsByRarity(result.pulled);
+
+        boosterSelectionScroll.current = window.scrollY;
+        tearRequested.current = false;
+
+        setXpResult(null);
+        setOpeningTranscendRate(reward === "sceau_mythique" ? 0 : getPackDropRate("transcendance", selectedPack.id));
+        setOpeningRateNote(reward === "sceau_mythique" ? "SCEAU MYTHIQUE" : "TIRAGE SERVEUR");
+
+        setPulled([]);
+        setAwake({});
+        setOpened(count);
+        setPhase(reward === "sceau_mythique" ? "reveal" : "opening");
+
+        if (reward !== "sceau_mythique") await new Promise(resolve => setTimeout(resolve, 600));
+
+        setPulled(drawn);
+
+        void queryClient.invalidateQueries({
+          queryKey: ["collection", userId],
+        });
+        for (const key of ["beta2-missions", "beta2-albums", "beta2-recycle-quote", "beta2-notifications"]) {
+          void queryClient.invalidateQueries({queryKey: [key, userId]});
+        }
+
+        void queryClient.invalidateQueries({
+          queryKey: gameQuery(userId).queryKey,
+        });
+
+        void queryClient.invalidateQueries({
+          queryKey: profileQuery(userId).queryKey,
+        });
+
+        void queryClient.invalidateQueries({
+          queryKey: pityQuery(userId).queryKey,
+        });
+
+        window.scrollTo({ top: 0, behavior: "smooth" });
+
+        if (reward !== "sceau_mythique") await revealAfterOpening();
+
+        acknowledgeBeta2Opening(userId, result.requestId);
+      } catch {
+        toast.error(
+          "Ouverture non confirmee. Verifie ton stock ou relance le meme booster."
+        );
+      } finally {
+        openingLock.current = false;
+        setServerOpening(false);
+        try{setPendingOpening(readPendingBeta2Opening(userId));}catch{setPendingOpening(null);}
+      }
+
+      return;
+    }
+
 
     const selectionScrollY = window.scrollY;
         let currentPity: number;
@@ -671,6 +884,12 @@ localDraw = sortBoosterCardsByRarity(
   function activateMythicSeal() {
     if (busy) return;
 
+    if (import.meta.env.MODE === "beta2") {
+      void open(1, "reward:sceau_mythique");
+      return;
+    }
+
+
     if (!session && !guest) {
       navigate({ to: "/auth" });
       return;
@@ -823,7 +1042,7 @@ localDraw = sortBoosterCardsByRarity(
                     idx === 2 && "translate-x-14 rotate-12 opacity-90 sm:translate-x-20",
                   )}
                 >
-                  <img src={card.image_url ?? ""} alt={card.name} className="h-full w-full object-cover" loading="lazy" />
+                  <img src={card.rarity === "duo" ? duoCarouselImage(card.image_url) : card.image_url ?? ""} alt={card.name} className="h-full w-full object-cover" loading="eager" fetchPriority="high" />
                   <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/70 to-transparent px-2 py-2 text-center">
                     <p className="truncate text-[11px] font-bold text-white">{card.name}</p>
                   </div>
@@ -856,6 +1075,7 @@ localDraw = sortBoosterCardsByRarity(
           {phase === "idle" && (
             <div className="mt-8 grid w-full min-w-0 gap-8 max-sm:mt-4 max-sm:gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
               <section className="min-w-0">
+                {beta2 && pendingOpening && <Button variant="hero" className="mb-4" disabled={busy} onClick={()=>void open(pendingOpening.count,pendingOpening.reward?`reward:${pendingOpening.reward}`:pendingOpening.pack,!!pendingOpening.useBonus)}>Reprendre le tirage en attente (sans double débit)</Button>}
                 <div className="flex flex-wrap items-center gap-4">
                   <h2 className="text-xl font-black sm:text-2xl">Choisis ton booster</h2>
                   <div role="group" aria-label="Filtrer les boosters" className="flex flex-wrap gap-2">
@@ -870,7 +1090,7 @@ localDraw = sortBoosterCardsByRarity(
                 {packFilter !== "free" && (
                   <p className="mt-4 flex items-center gap-2 text-xs text-amber-400" role={localZenError ? "alert" : undefined}>
                     <Gem className="size-4" aria-hidden />
-                    {localZenError ? "Solde local indisponible" : localZen === null ? "Chargement du solde…" : `${localZen.toLocaleString("fr-FR")} Zen disponibles (local)`}
+                    {localZenError ? "Solde local indisponible" : localZen === null ? "Chargement du solde…" : `${localZen.toLocaleString("fr-FR")} Zen disponibles${beta2 ? "" : " (local)"}`}
                   </p>
                 )}
                 <div
@@ -889,6 +1109,8 @@ localDraw = sortBoosterCardsByRarity(
                   ))}
                 </div>
                 <RewardBoosters
+        serverInventory={beta2 ? game.data?.reward_packs : undefined}
+        serverError={beta2 && game.isError}
                   disabled={!ready || busy}
                   onOpen={(booster) => {
                     if (booster === "sceau_mythique") {
@@ -973,8 +1195,9 @@ localDraw = sortBoosterCardsByRarity(
                   {boosterZenPrice(pack) ? `Acheter et ouvrir · ${(quantity * boosterZenPrice(pack)).toLocaleString("fr-FR")} Zen` : `Ouvrir · Gratuit${profile.data ? ` (${betaBoosters} restants)` : ""}`}
                 </Button>
                 {!boosterZenPrice(pack) && profile.data && <p className="mt-2 text-center text-xs text-muted-foreground"><Clock className="mr-1 inline size-3" />{betaBoosters >= MAX_BETA_BOOSTERS ? "Stock plein" : `Prochain gratuit dans ${formatCountdown(nextBoosterSec * 1000)}`} · {game.data?.bonus_boosters ?? 0} bonus</p>}
+                {beta2 && !boosterZenPrice(pack) && <Button variant="glass" className="mt-2 w-full" disabled={!ready || busy || game.isError || (game.data?.bonus_boosters ?? 0)<quantity} onClick={()=>void open(quantity, pack, true)}>Utiliser {quantity} booster(s) bonus · {game.data?.bonus_boosters ?? 0} disponibles</Button>}
                 {!boosterZenPrice(pack) && game.data && Object.entries(game.data.reward_packs).filter(([, count]) => count > 0).map(([key, count]) => <Button key={key} variant="transcend" className="mt-2 w-full" disabled={busy} onClick={() => open(1, `reward:${key}`)}><Package /> {REWARD_LABELS[key]} ×{count}</Button>)}
-                {pack === "zenkai" && <p className="mt-2 text-xs text-muted-foreground">Achat indisponible : les règles Zen doivent être ajoutées au serveur.</p>}
+                {!beta2 && pack === "zenkai" && <p className="mt-2 text-xs text-muted-foreground">Achat indisponible : les règles Zen doivent être ajoutées au serveur.</p>}
                 {guest && <p className="mt-2 text-xs text-muted-foreground">Mode invité : tirages simulés, cartes sauvegardées dans la collection locale.</p>}
               </aside>
               <Dialog open={isPackChoiceOpen} onOpenChange={setIsPackChoiceOpen}>
@@ -982,7 +1205,7 @@ localDraw = sortBoosterCardsByRarity(
                   <DialogHeader className="pr-8">
                     <DialogTitle>Ouvrir {packInfo.label}</DialogTitle>
                     <DialogDescription>
-                      {pack === "duo" ? "Booster exclusif Duo · Paiement en Zen." : !ready ? "Chargement de la session…" : pack === "zenkai" ? "Taux doublés sur tout le catalogue · Paiement en Zen." : "Tirages locaux sauvegardés dans cette collection."}
+                      {pack === "duo" ? "Booster exclusif Duo · Paiement en Zen." : !ready ? "Chargement de la session…" : pack === "zenkai" ? "Taux doublés sur tout le catalogue · Paiement en Zen." : beta2 ? "Tirages sauvegardés sur ton compte." : "Tirages locaux sauvegardés dans cette collection."}
                     </DialogDescription>
                   </DialogHeader>
                   <div className="grid gap-3">
@@ -1021,7 +1244,7 @@ localDraw = sortBoosterCardsByRarity(
         </>
       )}
 
-      {phase !== "idle" && <p className="text-center text-xs text-muted-foreground">Tirage local sauvegardé dans ta collection.</p>}
+      {phase !== "idle" && <p className="text-center text-xs text-muted-foreground">{beta2 ? "Tirage sauvegardé sur ton compte." : "Tirage local sauvegardé dans ta collection."}</p>}
       {phase === "summary" && (
         <Button
           type="button"

@@ -605,3 +605,10 @@ describe("guest market", () => {
     expect(getGuestMarket().listings.find((item) => item.id === listing.id)).toMatchObject({ rarity: "legendaire", price: 80 });
   });
 });
+
+
+ // Simulation des abonnements apres la beta.
+ // Le verrou reel reste actif dans le code de production.
+vi.mock("@/lib/subscription-policy", () => ({
+  SUBSCRIPTIONS_ENABLED: true,
+}));

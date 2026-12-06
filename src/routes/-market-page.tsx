@@ -4,6 +4,8 @@ import { LocalMarket } from "@/components/LocalMarket";
 
 
 
+
+
 export function MarketPage() {
   const [view, setView] = useState<"market" | "bourse">("market");
   return (

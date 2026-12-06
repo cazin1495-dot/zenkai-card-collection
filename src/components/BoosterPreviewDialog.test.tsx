@@ -5,7 +5,7 @@ import {
   customTranscendanceInPack,
 } from "@/lib/transcendance-cards";
 import { useState } from "react";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 import { applyRemoteRarityOverrides, DEMON_SLAYER_MYTHIC_CARDS, normalizeCatalogCard, type Card, type PackId } from "@/lib/cards";
@@ -139,6 +139,7 @@ describe("booster content preview", () => {
   });
 
   afterEach(() => {
+    cleanup();
     localStorage.removeItem("zenkai:favorite-cards");
     act(() => {
       localStorage.removeItem("zenkai_admin_rarity_overrides");
@@ -548,70 +549,80 @@ describe("booster content preview", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Vérification de ta collection");
   });
 
-  it("ignores stale local rarity overrides in the preview", () => {
-    localStorage.setItem("zenkai_admin_rarity_overrides", JSON.stringify({ common: "mythique" }));
-    render(<PreviewHarness customCards={[]} />);
-    fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
-    showAllPreviewCards();
-    expect(screen.getByRole("button", { name: "★ Mes favoris (0)" })).toBeTruthy();
-    expect(screen.getByLabelText("Rechercher un personnage ou un anime")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Éditer les raretés" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Exporter ma config" })).toBeNull();
-    expect(screen.queryByRole("combobox")).toBeNull();
-    expect(screen.getByText("Héros").closest("article")).toHaveTextContent("Commune");
-  });
-
-   it("only displays an edited rarity after the server confirms it", async () => {
-    saveRarityOverride.mockClear();
-    saveRarityOverride
-      .mockRejectedValueOnce(new Error("refusé"))
-      .mockResolvedValueOnce(undefined);
-
-    const error = vi.spyOn(toast, "error");
-    vi.spyOn(console, "error").mockImplementation(() => {});
+  it("ignores stale local rarity overrides in the preview", async () => {
+    localStorage.setItem(
+      "zenkai_admin_rarity_overrides",
+      JSON.stringify({ common: "mythique" })
+    );
 
     render(<PreviewHarness customCards={[]} />);
 
     fireEvent.click(screen.getByRole("button", {
       name: "Voir les cartes du pack",
     }));
-    showAllPreviewCards();
+
+    expect(screen.getByRole("button", {
+      name: "★ Mes favoris (0)",
+    })).toBeTruthy();
+
+    const search = screen.getByLabelText(
+      "Rechercher un personnage ou un anime"
+    );
+
+    fireEvent.change(search, {
+      target: { value: "Héros" },
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText("Héros").closest("article"))
+        .toHaveTextContent("Commune");
+    });
+
+    expect(screen.queryByRole("button", {
+      name: "Éditer les raretés",
+    })).toBeNull();
+
+    expect(screen.queryByRole("button", {
+      name: "Exporter ma config",
+    })).toBeNull();
+
+    expect(screen.queryByRole("combobox")).toBeNull();
+  });
+
+  it("prevents rarity editing and server writes from the preview", async () => {
+    saveRarityOverride.mockClear();
+
+    render(<PreviewHarness customCards={[]} />);
 
     fireEvent.click(screen.getByRole("button", {
-      name: "Éditer les raretés",
+      name: "Voir les cartes du pack",
     }));
 
-    const select = screen.getByLabelText("Rareté de Héros");
-
-    expect(select).toHaveValue("commune");
-
-    fireEvent.change(select, {
-      target: { value: "epique" },
+    fireEvent.change(screen.getByLabelText(
+      "Rechercher un personnage ou un anime"
+    ), {
+      target: { value: "Héros" },
     });
 
-    await waitFor(() =>
-      expect(error).toHaveBeenCalledWith(
-        "Impossible d'enregistrer la rareté globale.",
-      ),
-    );
-
-    expect(select).toHaveValue("commune");
-
-    fireEvent.change(select, {
-      target: { value: "epique" },
+    await waitFor(() => {
+      expect(screen.getByText("Héros").closest("article"))
+        .toHaveTextContent("Commune");
     });
 
-    await waitFor(() =>
-      expect(select).toHaveValue("epique"),
-    );
+    expect(screen.queryByRole("button", {
+      name: "Éditer les raretés",
+    })).toBeNull();
 
-    expect(saveRarityOverride).toHaveBeenCalledTimes(2);
-    expect(saveRarityOverride).toHaveBeenNthCalledWith(
-      1, "common", "epique", "Héros",
-    );
-    expect(saveRarityOverride).toHaveBeenNthCalledWith(
-      2, "common", "epique", "Héros",
-    );
+    expect(screen.queryByRole("button", {
+      name: "Exporter ma config",
+    })).toBeNull();
+
+    expect(screen.queryByLabelText("Rareté de Héros"))
+      .toBeNull();
+
+    expect(screen.queryByRole("combobox")).toBeNull();
+
+    expect(saveRarityOverride).not.toHaveBeenCalled();
   });
 
   it("shows other categories and exclusive cards outside Shonen in the universal preview", () => {

@@ -6,7 +6,8 @@ import type { Session } from "@supabase/supabase-js";
 import { useRouter } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { getZenkaiAuth } from "@/integrations/supabase/auth-client";
+import { completeBeta2EmailCallback } from "@/integrations/supabase/auth-callback.beta2";
 import { canUseLocalGuestMode, isLocalGuestMode, setLocalGuestMode } from "@/lib/auth";
 
 type AuthState = { session: Session | null; ready: boolean; guest: boolean };
@@ -27,6 +28,69 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
 
   useEffect(() => {
+    if (import.meta.env.MODE === "beta2") {
+      let active = true;
+      let unsubscribe = () => {};
+
+      async function initializeBeta2() {
+        try {
+          const result = await completeBeta2EmailCallback();
+
+          if (!active) return;
+
+          if (result === "confirmed") {
+            toast.success("Authentification validée.");
+          } else if (result === "failed") {
+            toast.error(
+              "Lien invalide ou expiré. Essaie de te connecter."
+            );
+          }
+
+          const auth = getZenkaiAuth();
+          const { data } = auth.onAuthStateChange((event, session) => {
+            if (!active) return;
+
+            if (event === "SIGNED_OUT") queryClient.clear();
+
+            setState({
+              session,
+              ready: true,
+              guest: false,
+            });
+          });
+
+          unsubscribe = () => data.subscription.unsubscribe();
+
+          const { data: current, error } = await auth.getSession();
+          if (error) throw error;
+
+          if (active) {
+            setState({
+              session: current.session,
+              ready: true,
+              guest: false,
+            });
+          }
+        } catch {
+          if (active) {
+            setState({
+              session: null,
+              ready: true,
+              guest: false,
+            });
+            toast.error("Session Beta2 indisponible.");
+          }
+        }
+      }
+
+      void initializeBeta2();
+
+      return () => {
+        active = false;
+        unsubscribe();
+      };
+    }
+
     if (typeof window !== "undefined") {
       const search = new URLSearchParams(window.location.search);
       const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
@@ -41,14 +105,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+    const { data } = getZenkaiAuth().onAuthStateChange((event, session) => {
       if (session) setLocalGuestMode(false);
       setState({ session, ready: true, guest: !session && isLocalGuestMode() });
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       router.invalidate();
       if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
     });
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    getZenkaiAuth().getSession().then(({ data: { session } }) => {
       if (session) setLocalGuestMode(false);
       setState({ session, ready: true, guest: !session && isLocalGuestMode() });
     });

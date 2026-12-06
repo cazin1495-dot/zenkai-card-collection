@@ -96,19 +96,47 @@ describe("Zenkai+ in the header", () => {
     expect(boutique).not.toBeVisible();
   });
 
-  it("reactively displays the local welcome bonus, badge and selected avatar", async () => {
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(<QueryClientProvider client={client}><SiteHeader /></QueryClientProvider>);
+  it("interdit l'activation de Zenkai+ pendant la beta", async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={client}>
+        <SiteHeader />
+      </QueryClientProvider>
+    );
+
     expect(screen.getByText("500 Zen (local)")).toBeTruthy();
-    const nav = screen.getByRole("navigation", { name: "Navigation principale" });
-    fireEvent.click(within(nav).getByText("Plus", { selector: "summary" }));
-    fireEvent.click(within(nav).getByRole("button", { name: "Zenkai+" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Activer Zenkai+ (Mode Test)" }));
-    expect(screen.getByText("800 Zen (local)")).toBeTruthy();
-    expect(screen.getByText("ZENKAI+")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Goku Ultra Instinct PLUS" }));
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
-    expect(screen.getByRole("img", { name: "Ton avatar" })).toHaveAttribute("src", "/goku%20ui.png");
+
+    const nav = screen.getByRole("navigation", {
+      name: "Navigation principale",
+    });
+
+    fireEvent.click(
+      within(nav).getByText("Plus", { selector: "summary" })
+    );
+
+    fireEvent.click(
+      within(nav).getByRole("button", { name: "Zenkai+" })
+    );
+
+    const dialog = await screen.findByRole("dialog");
+
+    await within(dialog).findAllByText(/bêta/i);
+
+    expect(
+      within(dialog).queryByRole("button", {
+        name: "Activer Zenkai+ (Mode Test)",
+      })
+    ).toBeNull();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Close" })
+    );
+
+    expect(screen.getByText("500 Zen (local)")).toBeTruthy();
+    expect(screen.queryByText("800 Zen (local)")).toBeNull();
   });
 
   it("refreshes the displayed local Zen after recycling", () => {

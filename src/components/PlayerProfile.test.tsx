@@ -1028,3 +1028,10 @@ describe("personnalisation du profil", () => {
   );
 
 });
+
+
+ // Simulation des abonnements apres la beta.
+ // Le verrou reel reste actif dans le code de production.
+vi.mock("@/lib/subscription-policy", () => ({
+  SUBSCRIPTIONS_ENABLED: true,
+}));

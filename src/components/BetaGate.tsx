@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/use-auth";
-import { supabase } from "@/integrations/supabase/client";
+import { getZenkaiAuth } from "@/integrations/supabase/auth-client";
 import { signInWithGoogle, isDevelopmentAccess } from "@/lib/auth";
 import { betaCountdown, betaEnded, claimBetaAccess, hasBetaAccess } from "@/lib/beta";
 
@@ -48,7 +48,7 @@ export function BetaGate({ children }: { children: ReactNode }) {
         await client.cancelQueries();
         client.clear();
         if (session) {
-          const { error: signOutError } = await supabase.auth.signOut({ scope: "local" });
+          const { error: signOutError } = await getZenkaiAuth().signOut({ scope: "local" });
           if (signOutError) throw signOutError;
         }
         if (active) { setError(""); setClosed(true); }

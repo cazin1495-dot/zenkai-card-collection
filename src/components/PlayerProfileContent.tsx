@@ -1,3 +1,10 @@
+import { readBeta2ProfileAlbums } from "@/lib/secrets.beta2";
+import { Beta2AccountSettings } from "@/components/Beta2AccountSettings";
+import { collectionQuery } from "@/lib/queries";
+import { gameQuery } from "@/lib/game";
+import { PROFILE_COSMETICS, getShowcaseCapacity } from "@/lib/profile-cosmetics";
+import { DEFAULT_PLAYER_PROFILE } from "@/lib/player-profile";
+import { profileSettingsQuery, saveBeta2Profile } from "@/lib/profile-settings.beta2";
 import type { CSSProperties } from "react";
 import { ProfileBannerEditor } from "@/components/ProfileBannerEditor";
 import {
@@ -14,7 +21,7 @@ import { ProfileCosmeticSelector } from "@/components/ProfileCosmeticSelector";
 import { useZenkaiPlus } from "@/hooks/use-zenkai-plus";
 import { getSubscriptionTier, PLUS_AVATARS, canUseSubscriptionAvatar, setPlus } from "@/lib/subscription";
 import { PROFILE_BANNERS as BANNERS, SUBSCRIPTION_TITLES, hasProfileTier, USERNAME_COLORS } from "@/lib/subscription-profile";
-import { useEffect, useMemo, useState, type FormEvent, type ReactElement } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactElement } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Crown, Lock, Sparkles, UserRound } from "lucide-react";
 import { toast } from "sonner";
@@ -62,7 +69,100 @@ import {
 
 
 
-export default function PlayerProfileContent({ onSaved }: { onSaved: () => void }) {
+const beta2 = import.meta.env.MODE === "beta2";
+
+function useOnlineProfileCollection(
+  userId: string,
+  ready: boolean
+) {
+  return useQuery({
+    ...collectionQuery(userId),
+    enabled: ready && !!userId,
+  });
+}
+
+function useOnlineProfileSettings(
+  userId: string,
+  ready: boolean
+) {
+  return useQuery({
+    ...profileSettingsQuery(userId),
+    enabled: ready && !!userId,
+  });
+}
+
+const useProfileCollection = beta2
+  ? useOnlineProfileCollection
+  : (_userId: string, _ready: boolean) => ({
+      data: undefined,
+      isError: false,
+    });
+
+const useProfileSettings = beta2
+  ? useOnlineProfileSettings
+  : (_userId: string, _ready: boolean) => ({
+      data: undefined,
+      isError: false,
+    });
+
+function useOnlineProfileQuests(userId:string|null){
+  const q=useQuery({queryKey:["beta2-profile-albums",userId],queryFn:()=>readBeta2ProfileAlbums(userId??""),enabled:!!userId,staleTime:0});
+  return {state:q.data?{albums:q.data}:null,error:q.isError};
+}
+const useProfileQuests = beta2 ? useOnlineProfileQuests : useQuests;
+const useProfileSecrets = useSecretQuests;
+
+const useProfilePlus = beta2
+  ? () => ({ state: null, error: false })
+  : useZenkaiPlus;
+
+function useOnlineProfileRewards() {
+  const level = useLevel();
+
+  if (level.level === null || level.error) {
+    return { rewards: null, error: level.error };
+  }
+
+  const current = level.level;
+
+  const extraShowcaseSlots =
+    Number(current >= 45) +
+    Number(current >= 90) +
+    Number(current >= 210) +
+    Number(current >= 315);
+
+  return {
+    rewards: {
+      unlockedCosmetics: PROFILE_COSMETICS
+        .filter(item => current >= item.level)
+        .map(item => item.id),
+      extraShowcaseSlots,
+      showcaseCapacity: getShowcaseCapacity(extraShowcaseSlots),
+    },
+    error: false,
+  };
+}
+
+const useProfileRewardsSource = beta2
+  ? useOnlineProfileRewards
+  : useProfileRewards;
+
+export default function PlayerProfileContent({
+  onSaved,
+}: {
+  onSaved: () => void;
+}) {
+  const { session } = useAuth();
+
+  return (
+    <ProfileContent
+      key={session?.user.id ?? "guest"}
+      onSaved={onSaved}
+    />
+  );
+}
+
+function ProfileContent({ onSaved }: { onSaved: () => void }) {
   const { session, ready, guest } = useAuth();
   const userId = session?.user.id ?? null;
   const usernameStatus = usePlayerProfileUsername();
@@ -71,15 +171,28 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
   const local = useQuery({
     queryKey: ["guest-collection"],
     queryFn: getGuestCollection,
-    enabled: ready,
+    enabled: ready && !beta2,
   });
-  const copies: readonly ProfileCopy[] | undefined = local.data;
-  const quests = useQuests(userId);
-  const secrets = useSecretQuests();
+
+  const online = useProfileCollection(
+    userId ?? "", ready
+  );
+
+  const settings = useProfileSettings(
+    userId ?? "", ready
+  );
+
+  const copies: readonly ProfileCopy[] | undefined =
+    beta2 ? online.data : local.data;
+
+  const quests = useProfileQuests(userId);
+  const secrets = useProfileSecrets();
   const level = useLevel();
-  const profileRewards = useProfileRewards();
-  const plus = useZenkaiPlus();
-  const subscriptionTier = plus.error ? "free" : getSubscriptionTier(plus.state);
+  const profileRewards = useProfileRewardsSource();
+  const plus = useProfilePlus();
+  const subscriptionTier = beta2 || plus.error
+    ? "free"
+    : getSubscriptionTier(plus.state);
 
   const [draft, setDraft] = useState<PlayerProfile | null>(null);
   const [profileError, setProfileError] = useState(false);
@@ -92,11 +205,32 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
   }, [userId, guest]);
   const [betaWelcome, setBetaWelcome] = useState(false);
   const [saving, setSaving] = useState(false);
+  const saveLock = useRef(false);
   const [newUsername, setNewUsername] = useState("");
 
   useEffect(() => { setNewUsername(""); }, [userId]);
 
   useEffect(() => {
+    if (!beta2 || !settings.data) return;
+
+    const value = settings.data;
+
+    setDraft(previous => previous ?? {
+      ...DEFAULT_PLAYER_PROFILE,
+      bio: value.bio,
+      avatarCardId: value.avatarCardId,
+      avatarFrame: value.avatarFrame,
+      showcaseCardIds: [...value.showcaseCardIds],
+      equippedCosmetics: value.equippedCosmetics as PlayerProfile["equippedCosmetics"],
+      customBanner: value.customBanner ?? undefined,
+      equippedTitle: value.equippedTitle ?? "Novice Zenkai",
+      banner: value.banner ?? "solar",
+    });
+  }, [settings.data]);
+
+  useEffect(() => {
+    if (beta2) return;
+
     const refresh = () => {
       try {
         setDraft(getPlayerProfile());
@@ -116,6 +250,8 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
     };
   }, []);
   useEffect(() => {
+    if (beta2) return;
+
     const refresh = () => {
       void client.invalidateQueries({ queryKey: ["guest-collection"] });
     };
@@ -130,7 +266,7 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
   const allCards = useMemo(
     () => [
       ...(catalog.data ?? []),
-      ...CUSTOM_TRANSCENDANCE_CARDS.map(customTranscendanceAsCard),
+      ...(beta2 ? [] : CUSTOM_TRANSCENDANCE_CARDS.map(customTranscendanceAsCard)),
     ],
     [catalog.data],
   );
@@ -138,7 +274,7 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
   const albumCards = useMemo(
     () => [
       ...new Map(
-        [...(catalog.data ?? []), ...CUSTOM_TRANSCENDANCE_CARDS.map(customTranscendanceAsCard)].map(
+        [...(catalog.data ?? []), ...(beta2 ? [] : CUSTOM_TRANSCENDANCE_CARDS.map(customTranscendanceAsCard))].map(
           (card) => [card.id, card],
         ),
       ).values(),
@@ -193,8 +329,22 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
   const series = [
     ...new Set(albumCards.flatMap((card) => (card.series?.trim() ? [card.series.trim()] : []))),
   ];
-  const titles =
-    quests.state && secrets.state && level.level !== null
+  const titles = beta2
+    ? [
+        ...profileTitles(
+          level.level ?? 1,
+          quests.state?.albums ?? [],
+          secrets.state ?? { unlocked: [], claimed: [], recycled: 0 },
+          series,
+          false
+        ),
+        ...SUBSCRIPTION_TITLES.map(title => ({
+          name: title.name,
+          unlocked: false,
+          requirement: "Abonnement indisponible pendant la bêta",
+        })),
+      ]
+    : quests.state && secrets.state && level.level !== null
       ? [
           ...profileTitles(level.level, quests.state.albums, secrets.state, series, betaWelcome),
           ...SUBSCRIPTION_TITLES.map(title => ({
@@ -209,13 +359,15 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
   );
   const dataError =
     catalog.isError ||
-    local.isError ||
-    quests.error ||
-    secrets.error ||
+    (beta2
+      ? online.isError || settings.isError || quests.error || secrets.error
+      : local.isError || quests.error || secrets.error) ||
     level.error ||
     profileRewards.error;
   const loading =
-    !ready || !catalog.data || !copies || !quests.state || !secrets.state || level.level === null || !profileRewards.rewards;
+    !ready || !catalog.data || !copies ||
+    (beta2 ? !userId || !settings.data || !quests.state || !secrets.state : !quests.state || !secrets.state) ||
+    level.level === null || !profileRewards.rewards;
 
   const showcaseCapacity =
     profileRewards.rewards?.showcaseCapacity ?? 8;
@@ -266,7 +418,11 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
   async function save(event: FormEvent) {
     event.preventDefault();
     if (!draft || loading || dataError || saving || (userId && (usernameStatus.isLoading || usernameStatus.isError))) return;
+    if (saveLock.current || (beta2 && !userId)) return;
+
+    saveLock.current = true;
     setSaving(true);
+
     let claimed = false;
     try {
       const username = userId ? usernameStatus.username ?? newUsername.trim() : draft.username;
@@ -274,7 +430,13 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
         ? { ...draft, username, lockedUsername: { userId, username } }
         : { ...draft };
 
-      const currentRewards = readProfileRewards();
+      const currentRewards = beta2
+        ? profileRewards.rewards
+        : readProfileRewards();
+
+      if (!currentRewards) {
+        throw new Error("Récompenses indisponibles.");
+      }
 
       const unavailableSlots = next.showcaseCardIds
         .slice(currentRewards.showcaseCapacity)
@@ -347,7 +509,7 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
         : undefined;
 
       if (avatarChoice !== undefined) {
-        if (plus.error) throw new Error("Abonnement indisponible.");
+        if (!beta2 && plus.error) throw new Error("Abonnement indisponible.");
         if (!chosenSubscriptionAvatar) next.avatarCardId = avatarChoice;
       }
 
@@ -371,7 +533,7 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
         frames: frameOptions,
         titles: allowedTitles,
         subscriptionTier,
-        ...readProfileRewards(),
+        ...currentRewards,
       };
       validatePlayerProfile(next, allowed);
       if (userId && !usernameStatus.serverUsername) {
@@ -384,6 +546,34 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
         claimed = true;
         client.setQueryData(playerUsernameKey(userId), username);
       }
+      if (beta2) {
+        if (!userId) throw new Error("Connexion requise.");
+
+        const saved = await saveBeta2Profile(userId, {
+          bio: next.bio,
+          avatarCardId: next.avatarCardId,
+          avatarFrame: next.avatarFrame,
+          showcaseCardIds: next.showcaseCardIds,
+          equippedCosmetics: next.equippedCosmetics ?? {},
+          customBanner: next.customBanner ?? null,
+          equippedTitle: next.equippedTitle,
+          banner: next.banner === "imperial" || next.banner === "cosmic" ? next.banner : "solar",
+        });
+
+        client.setQueryData(
+          profileSettingsQuery(userId).queryKey,
+          saved
+        );
+
+        void client.invalidateQueries({
+          queryKey: gameQuery(userId).queryKey,
+        });
+
+        toast.success("Profil enregistré sur ton compte.");
+        onSaved();
+        return;
+      }
+
       let authError: string | null = null;
       if (session && claimed) {
         try {
@@ -413,16 +603,17 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
     } catch (reason) {
       toast.error(
         claimed
-          ? `Pseudo définitif réservé, mais profil local non enregistré : ${reason instanceof Error ? reason.message : "Erreur de stockage."}`
+          ? `Pseudo définitif réservé, mais profil non enregistré : ${reason instanceof Error ? reason.message : "Erreur de stockage."}`
           : reason instanceof Error ? reason.message : "Enregistrement du profil impossible.",
       );
     } finally {
+      saveLock.current = false;
       setSaving(false);
     }
   }
 
   function resetProgress() {
-    if (userId) return;
+    if (beta2 || userId) return;
     if (!window.confirm("Es-tu sûr de vouloir remettre tes cartes, tes Zen et ton niveau à zéro pour tester la Bêta depuis le début ? La progression locale partagée sur cet appareil sera aussi supprimée.")) return;
     try {
       resetGuestBetaProgress();
@@ -435,16 +626,20 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
   if (profileError)
     return (
       <p role="alert" className="text-sm text-destructive">
-        Profil local indisponible. Vérifie le stockage de cet appareil.
+        {beta2
+          ? "Profil serveur indisponible."
+          : "Profil local indisponible. Vérifie le stockage de cet appareil."}
       </p>
     );
   if (dataError)
     return (
       <p role="alert" className="text-sm text-destructive">
-        Collection ou progression indisponible. Vérifie le stockage et la connexion, puis réessaie.
+        {beta2
+          ? "Collection ou progression serveur indisponible. Vérifie ta connexion."
+          : "Collection ou progression indisponible. Vérifie le stockage et la connexion, puis réessaie."}
       </p>
     );
-  if (!draft || loading || !copies || !quests.state || !secrets.state || level.level === null)
+  if (!draft || loading || !copies || level.level === null)
     return <p className="text-sm text-muted-foreground">Chargement du profil…</p>;
 
   const activeSubscriptionAvatar = PLUS_AVATARS.find(
@@ -518,6 +713,7 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
   const displayUsername = userId ? usernameStatus.username ?? "Choisir un pseudo" : draft.username;
 
   return (
+    <>
     <form onSubmit={save} className="space-y-6 max-sm:space-y-4 max-sm:[&_input]:text-base max-sm:[&_select]:text-base max-sm:[&_select]:min-h-11">
       <section
         className={`rounded-2xl border border-amber-400/30 bg-gradient-to-br p-5 max-sm:p-3 ${progressionBanner
@@ -584,7 +780,7 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
               {draft.bio || "Une nouvelle aventure commence."}
             </p>
             <p className="mt-2 text-xs text-white/60">
-              Collection locale sur cet appareil
+              {beta2 ? "Collection synchronisée avec ton compte" : "Collection locale sur cet appareil"}
             </p>
           </div>
           <Button
@@ -941,7 +1137,9 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
             </DialogTitle>
             <DialogDescription>
               {selector === "avatar"
-                ? "Les avatars Légendaires sont accessibles à tous. Débloque les Mythiques en booster et les avatars Transcendance avec ton abonnement !"
+                ? beta2
+                  ? "Les avatars Légendaires sont accessibles à tous. Les autres avatars se débloquent en possédant leurs cartes."
+                  : "Les avatars Légendaires sont accessibles à tous. Débloque les Mythiques en booster et les avatars Transcendance avec ton abonnement !"
                 : "Choisis des cartes possédées dans ta collection."}
             </DialogDescription>
           </DialogHeader>
@@ -1034,6 +1232,8 @@ export default function PlayerProfileContent({ onSaved }: { onSaved: () => void 
         </DialogContent>
       </Dialog>
     </form>
+    {beta2 && <Beta2AccountSettings />}
+    </>
   );
 }
 

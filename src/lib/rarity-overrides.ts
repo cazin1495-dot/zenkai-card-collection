@@ -47,9 +47,5 @@ export async function saveRarityOverride(cardKey: string, rarity: CatalogRarity,
   if (isCatalogRarityLocked(cardKey)) {
     throw new Error("Cette rareté historique est protégée.");
   }
-  const { error } = await rarityClient.from("card_rarity_overrides").upsert(
-    { card_key: cardKey, rarity, updated_at: new Date().toISOString() },
-    { onConflict: "card_key" },
-  );
-  if (error) throw new Error(`Enregistrement de la rareté globale : ${error.message}`);
+  throw new Error("La modification des raretes est desactivee.");
 }

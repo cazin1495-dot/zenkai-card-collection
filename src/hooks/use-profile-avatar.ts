@@ -1,4 +1,8 @@
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/use-auth";
+import { collectionQuery } from "@/lib/queries";
+import { profileSettingsQuery } from "@/lib/profile-settings.beta2";
+import { useEffect, useMemo, useState } from "react";
 import { getGuestCollection } from "@/lib/guest-collection";
 import {
   getPlayerProfile,
@@ -11,7 +15,7 @@ import {
   customTranscendanceAsCard,
 } from "@/lib/transcendance-cards";
 
-export function useProfileAvatar(cards: Parameters<typeof profileCards>[0] | undefined) {
+function useLegacyProfileAvatar(cards: Parameters<typeof profileCards>[0] | undefined) {
   const [image, setImage] = useState<string | undefined>();
 
   useEffect(() => {
@@ -53,3 +57,51 @@ export function useProfileAvatar(cards: Parameters<typeof profileCards>[0] | und
 
   return image;
 }
+
+
+function useOnlineProfileAvatar(
+  cards: Parameters<typeof profileCards>[0] | undefined
+) {
+  const { session } = useAuth();
+  const userId = session?.user.id ?? "";
+
+  const settings = useQuery({
+    ...profileSettingsQuery(userId),
+    enabled: !!userId,
+  });
+
+  const collection = useQuery({
+    ...collectionQuery(userId),
+    enabled: !!userId,
+  });
+
+  const owned = useMemo(() => cards && collection.data ? profileCards(cards, collection.data) : [], [cards, collection.data]);
+  if (!cards || !settings.data || !collection.data ||
+      settings.isError || collection.isError) {
+    return undefined;
+  }
+
+  const selected = cards.find(card =>
+    card.id === settings.data.avatarCardId &&
+    (card.rarity === "legendaire" ||
+      owned.some(item => item.card.id === card.id))
+  );
+
+  const item = selected
+    ? owned.find(item => item.card.id === selected.id) ??
+      {
+        card: selected,
+        copy: {
+          card_id: selected.id,
+          transcended: false,
+        },
+      }
+    : owned[0];
+
+  return item ? profilePortrait(item).src ?? undefined : undefined;
+}
+
+export const useProfileAvatar =
+  import.meta.env.MODE === "beta2"
+    ? useOnlineProfileAvatar
+    : useLegacyProfileAvatar;

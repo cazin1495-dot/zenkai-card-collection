@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from "vitest";
+import { vi,  beforeEach, describe, expect, it } from "vitest";
 import { getPlus, plusAvatarImage, setPlus } from "./subscription";
 import { getGuestBalance } from "./guest-collection";
 
@@ -92,3 +92,10 @@ describe("exclusive subscription avatars", () => {
     expect(getGuestBalance()).toBe(guest ? 1500 : 500);
   });
 });
+
+
+ // Simulation des abonnements apres la beta.
+ // Le verrou reel reste actif dans le code de production.
+vi.mock("@/lib/subscription-policy", () => ({
+  SUBSCRIPTIONS_ENABLED: true,
+}));

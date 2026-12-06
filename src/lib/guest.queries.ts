@@ -1,3 +1,9 @@
+import { readBeta2Cards } from "./catalogue.beta2";
+import {
+  readBeta2Profile,
+  readBeta2Collection,
+  readBeta2Pity,
+} from "./player-data.beta2";
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -69,8 +75,17 @@ async function fetchJjkFromBrowser(): Promise<Card[]> {
 }
 
 export const cardsQuery = queryOptions({
-  queryKey: ["cards-v4"],
+  gcTime: 1000 * 60 * 60,
+  queryKey: [
+    import.meta.env.MODE === "beta2"
+      ? "beta2-catalogue-v1"
+      : "cards-v4"
+  ],
   queryFn: async () => {
+    if (import.meta.env.MODE === "beta2") {
+      return readBeta2Cards();
+    }
+
     const [base, jjk] = await Promise.all([getCards(), fetchJjkFromBrowser()]);
     const cleaned = base.filter((card) => !isTranscendanceCatalogCard(card));
     const existingIds = new Set(cleaned.map((c) => c.id));
@@ -83,6 +98,10 @@ export const profileQuery = (userId: string) =>
   queryOptions({
     queryKey: ["profile", userId],
     queryFn: async () => {
+      if (import.meta.env.MODE === "beta2") {
+        return readBeta2Profile(userId);
+      }
+
       const { data, error } = await supabase
         .from("profiles")
         .select("id, username, boosters_stored, stock_updated_at")
@@ -97,6 +116,10 @@ export const collectionQuery = (userId: string) =>
   queryOptions({
     queryKey: ["collection", userId],
     queryFn: async () => {
+      if (import.meta.env.MODE === "beta2") {
+        return readBeta2Collection(userId);
+      }
+
       const { data, error } = await supabase
         .from("user_cards")
         .select("id, card_id, obtained_at, transcended, awaken_attempted")
@@ -111,6 +134,10 @@ export const pityQuery = (userId: string) =>
   queryOptions({
     queryKey: ["pity", userId],
     queryFn: async () => {
+      if (import.meta.env.MODE === "beta2") {
+        return readBeta2Pity(userId);
+      }
+
       const { data, error } = await supabase
         .from("booster_pity")
         .select("counter")

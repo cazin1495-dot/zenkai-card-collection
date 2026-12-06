@@ -3,7 +3,9 @@ import { getMarketReferencePrice } from "@/lib/market-reference";
 import { isEventExclusiveCardId } from "@/lib/event-card-policy";
 import { Card, getCardMarketPrice, isTranscendanceCatalogCard } from "@/lib/cards";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { getBeta2Client } from "@/integrations/supabase/client.beta2";
+import { publishBeta2Sale, publishBeta2Auction } from "@/lib/market.beta2";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -24,6 +26,8 @@ type Props = {
   initialCopyId?: string;
   initialKind?: "fixed" | "auction";
   onClose: () => void;
+  onlineUserId?: string | undefined;
+  onOnlinePublished?: ((listing: Pick<MarketListing, "kind" | "cardName">) => void) | undefined;
   onPublished: (listing: MarketListing) => void;
 };
 
@@ -38,15 +42,26 @@ export function MarketSaleDialog({
   initialCopyId = "",
   initialKind = "fixed",
   onClose,
-  onPublished,
+  onPublished, onlineUserId, onOnlinePublished,
 }: Props) {
   const queryClient = useQueryClient();
+  const beta2 = import.meta.env.MODE === "beta2";
+  const lock = useRef(false);
+  const [busy, setBusy] = useState(false);
   const quotes = useMarketQuoteIndex();
 
   const byId = useMemo(() => new Map(cards.map((card) => [card.id, card])), [cards]);
-  const selectable = copies.filter(
+  const selectable = useMemo(() => copies.filter(
     copy => byId.has(copy.card_id) && !isEventExclusiveCardId(copy.card_id)
-  );
+  ), [copies, byId]);
+  const copyCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const copy of selectable) {
+      const key = `${copy.card_id}:${copy.transcended || !!copy.customTranscendance}`;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return counts;
+  }, [selectable]);
 
   function saleRarity(copy: GuestOwnedRow, card: Card) {
     return copy.transcended ||
@@ -118,7 +133,32 @@ export function MarketSaleDialog({
   const selected = selectable.find((copy) => copy.id === copyId);
   const last = selected && copies.filter((copy) => sameForm(copy, selected)).length === 1;
 
-  function publish() {
+  async function publish() {
+    if (lock.current) return;
+    if (beta2) {
+      if (!onlineUserId || !selected || !selectedCard) return;
+      const amount = Number(price);
+      const buyout = kind === "auction" && buyoutPrice.trim() ? Number(buyoutPrice) : null;
+      if (!Number.isSafeInteger(amount) || amount <= 0 ||
+          (buyout !== null && (!Number.isSafeInteger(buyout) || buyout <= amount))) {
+        toast.error("Prix invalide."); return;
+      }
+      if (last && !window.confirm(`C'est ton dernier exemplaire de ${selectedCard.name}. Le mettre en vente ?`)) return;
+      lock.current = true; setBusy(true);
+      try {
+        const current = await getBeta2Client().auth.getSession();
+        if (current.error || current.data.session?.user.id !== onlineUserId) throw new Error("Session indisponible");
+        if (kind === "fixed") await publishBeta2Sale(onlineUserId, selected.id, amount);
+        else await publishBeta2Auction(onlineUserId, selected.id, amount, Number(duration), buyout);
+        onOnlinePublished?.({ kind, cardName: selectedCard.name });
+        onClose();
+      } catch { toast.error("Publication non confirmée. Vérifie ta collection et tes annonces."); }
+      finally {
+        void Promise.all(["collection", "game", "profile", "beta2-market", "beta2-recycle-quote", "beta2-notifications", "beta2-albums", "beta2-missions"].map(key => queryClient.invalidateQueries({queryKey: [key]})));
+        lock.current = false; setBusy(false);
+      }
+      return;
+    }
     try {
       const current = getGuestCollection();
       const copy = current.find((item) => item.id === copyId);
@@ -179,7 +219,7 @@ export function MarketSaleDialog({
 
 
   return (
-    <Dialog open onOpenChange={(next) => !next && onClose()}>
+    <Dialog open onOpenChange={(next) => !next && !busy && onClose()}>
       <DialogContent onOpenAutoFocus={(e) => e.preventDefault()} className="max-h-[92vh] max-w-md overflow-y-auto border-white/10 bg-[#12151e] p-5 text-white max-sm:max-h-[88dvh] max-sm:w-[calc(100%_-_1.5rem)] max-sm:gap-3 max-sm:rounded-2xl max-sm:p-3">
         <DialogHeader className="text-left max-sm:pr-7">
           <DialogTitle className="text-xl font-extrabold tracking-tight text-white">Mettre en vente</DialogTitle>
@@ -217,7 +257,7 @@ export function MarketSaleDialog({
               <div className="mt-1.5 max-h-52 overflow-y-auto max-sm:max-h-[28dvh] rounded-xl border border-white/10 bg-[#191d28] p-1 shadow-xl">
                 {selectable.map((copy) => {
                   const c = byId.get(copy.card_id);
-                  const count = selectable.filter((item) => sameForm(item, copy)).length;
+                  const count = copyCounts.get(`${copy.card_id}:${copy.transcended || !!copy.customTranscendance}`) ?? 0;
                   const active = copy.id === copyId;
                   return (
                     <button
@@ -395,7 +435,7 @@ export function MarketSaleDialog({
         <Button
           variant="hero"
           className="mt-1 w-full rounded-xl py-5 text-sm font-extrabold max-sm:min-h-12"
-          disabled={!selected || !price || medianPrice <= 0}
+          disabled={busy || !selected || !price || medianPrice <= 0}
           onClick={publish}
         >
           Mettre en vente

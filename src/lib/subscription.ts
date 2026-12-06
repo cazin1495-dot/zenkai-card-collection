@@ -12,12 +12,16 @@ import { resolveSubscriptionTier } from "./subscription-tiers";
 export type PlusState = Pick<GuestPlus, "active" | "avatar" | "tier">;
 
 export function getSubscriptionTier(state?: PlusState | null) {
+  if (!SUBSCRIPTIONS_ENABLED) return "free" as const;
   return resolveSubscriptionTier(state?.active ?? false, state?.tier);
 }
 import { PLUS_AVATARS, canUseSubscriptionAvatar } from "./subscription-avatars";
 export { PLUS_AVATARS, canUseSubscriptionAvatar };
 
 export const PLUS_UPDATED = "zenkai:plus-updated";
+
+import { SUBSCRIPTIONS_ENABLED } from "./subscription-policy";
+export { SUBSCRIPTIONS_ENABLED };
 
 export function plusAvatarImage(
   id: string | null | undefined,
@@ -31,6 +35,7 @@ export function plusKey(userId: string) {
 }
 
 export function getPlus(userId: string | null, guest: boolean): PlusState {
+  if (!SUBSCRIPTIONS_ENABLED) return { active: false, avatar: null, tier: "free" };
   if (guest) return getGuestPlus();
   if (!userId || typeof window === "undefined") return { active: false, avatar: null };
   const raw = window.localStorage.getItem(plusKey(userId));
@@ -54,6 +59,17 @@ export function getPlus(userId: string | null, guest: boolean): PlusState {
 }
 
 export function setPlus(userId: string | null, guest: boolean, update: Partial<PlusState>) {
+  if (!SUBSCRIPTIONS_ENABLED) {
+    if (
+      update.active === true ||
+      (update.tier !== undefined && update.tier !== "free") ||
+      update.avatar != null
+    ) {
+      throw new Error("Abonnements indisponibles pendant la bêta.");
+    }
+    return 0;
+  }
+
   if (!userId && !guest) throw new Error("Connecte-toi ou utilise le mode invité.");
   if ([update.active, update.avatar, update.tier].filter(v => v !== undefined).length > 1)
     throw new Error("Une seule modification Zenkai+ à la fois.");

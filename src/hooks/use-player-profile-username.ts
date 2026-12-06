@@ -11,6 +11,8 @@ export function usePlayerProfileUsername() {
   const query = useQuery({ ...playerUsernameQuery(userId ?? ""), enabled: !!userId });
 
   useEffect(() => {
+    if (import.meta.env.MODE === "beta2") return;
+
     const refresh = () => {
       try {
         setLocalProfile(getPlayerProfile());
@@ -38,7 +40,9 @@ export function usePlayerProfileUsername() {
     ? localProfile.lockedUsername.username
     : null;
   return {
-    username: userId ? query.data ?? localLocked : localProfile?.username ?? null,
+    username: import.meta.env.MODE === "beta2"
+      ? query.data ?? null
+      : userId ? query.data ?? localLocked : localProfile?.username ?? null,
     serverUsername: userId ? query.data : undefined,
     isLoading: !!userId && query.isPending,
     isError: !!userId && query.isError,

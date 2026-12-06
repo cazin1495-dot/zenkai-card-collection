@@ -1,3 +1,8 @@
+import {
+  Beta2Preview,
+  beta2GameEnabled,
+  beta2PreviewPaths,
+} from "@/components/Beta2Preview";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -10,6 +15,10 @@ import {
   redirect,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import {
+  installChunkRecovery,
+  tryChunkRecovery,
+} from "@/lib/chunk-recovery";
 import { migrateGuestLevelRewards } from "@/lib/guest-collection";
 
 import appCss from "../styles.css?url";
@@ -49,6 +58,9 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
   useEffect(() => {
+    if (import.meta.env.PROD) {
+      tryChunkRecovery(error);
+    }
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
 
@@ -86,6 +98,17 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   beforeLoad: ({ location }) => {
+    if (import.meta.env.MODE === "beta2") {
+      if (
+        location.pathname !== "/auth" &&
+        (!beta2GameEnabled ||
+          !beta2PreviewPaths.has(location.pathname))
+      ) {
+        throw redirect({ to: "/auth", replace: true });
+      }
+      return;
+    }
+
     if (isOAuthCallbackPath(location.pathname)) {
       throw redirect({ to: "/", replace: true });
     }
@@ -125,6 +148,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  useEffect(() => {
+    if (!import.meta.env.PROD) return undefined;
+    return installChunkRecovery();
+  }, []);
+
   return (
     <html lang="fr" className="dark">
       <head>
@@ -138,38 +166,48 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+function LegacyRaritySync({
+  queryClient,
+}: {
+  queryClient: QueryClient;
+}) {
+  useSyncRarityOverrides(queryClient);
+  return null;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
-  useSyncRarityOverrides(queryClient);
-
   useEffect(() => {
     try {
-      migrateGuestLevelRewards();
+      if (import.meta.env.MODE !== "beta2") {
+        migrateGuestLevelRewards();
+      }
     } catch (error) {
       console.error("Migration des récompenses XP impossible :", error);
     }
   }, []);
 
-  useEffect(() => {
-    const onErr = (ev: ErrorEvent | PromiseRejectionEvent) => {
-      const msg = String("reason" in ev ? ev.reason : ev.message ?? "");
-      if (/ChunkLoadError|Loading chunk|Failed to fetch dynamically imported module|Importing a module script failed/i.test(msg)) {
-        if (!sessionStorage.getItem("zenkai_auto_reload")) {
-          sessionStorage.setItem("zenkai_auto_reload", "1");
-          window.location.reload();
-        }
-      }
-    };
-    window.addEventListener("error", onErr);
-    window.addEventListener("unhandledrejection", onErr);
-    return () => { window.removeEventListener("error", onErr); window.removeEventListener("unhandledrejection", onErr); };
-  }, []);
 
+
+
+  if (import.meta.env.MODE === "beta2") {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <Beta2Preview>
+            <Outlet />
+          </Beta2Preview>
+          <Toaster position="top-center" />
+        </AuthProvider>
+      </QueryClientProvider>
+    );
+  }
 
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
+        <LegacyRaritySync queryClient={queryClient} />
         <BetaGate>
         <SecretQuestEffects />
         <AuctionEffects />

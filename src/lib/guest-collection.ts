@@ -1,3 +1,4 @@
+import { SUBSCRIPTIONS_ENABLED } from "./subscription-policy";
 import { isEventExclusiveCardId } from "./event-card-policy";
 import type { OpeningXpBreakdown } from "./xp-rewards";
 import { MAX_LEVEL } from "./economy";
@@ -371,6 +372,10 @@ export function refreshGuestBoosterStock(
 }
 
 export function syncGuestBoosterCapacity(capacity: number) {
+  if (!SUBSCRIPTIONS_ENABLED) {
+    capacity = getSubscriptionStockCap("free");
+  }
+
   const state = readState();
   const stock = state.boosterStock ?? readLegacyBoosterStock();
   const next = refreshGuestBoosterStock(stock, Date.now(), capacity);
@@ -390,9 +395,11 @@ export function getGuestBoosterStock(capacity?: number): GuestBoosterStock {
 
   return refreshGuestBoosterStock(
     stock, Date.now(),
-    capacity ?? getSubscriptionStockCap(
-      resolveSubscriptionTier(state.plus.active, state.plus.tier)
-    )
+    !SUBSCRIPTIONS_ENABLED
+      ? getSubscriptionStockCap("free")
+      : capacity ?? getSubscriptionStockCap(
+          resolveSubscriptionTier(state.plus.active, state.plus.tier)
+        )
   );
 }
 
@@ -471,10 +478,21 @@ export function getGuestBalance() {
 }
 
 export function getGuestPlus() {
-  return readState().plus;
+  const plus = readState().plus;
+  if (!SUBSCRIPTIONS_ENABLED) {
+    return { ...plus, active: false, tier: "free" as const, avatar: null };
+  }
+  return plus;
 }
 
 export function setGuestPlusTier(tier: SubscriptionTier) {
+  if (!SUBSCRIPTIONS_ENABLED) {
+    if (tier !== "free") {
+      throw new Error("Abonnements indisponibles pendant la bêta.");
+    }
+    return 0;
+  }
+
   const state = readState();
   const active = tier !== "free";
   resolveSubscriptionTier(active, tier);
@@ -506,6 +524,13 @@ export function setGuestPlusTier(tier: SubscriptionTier) {
 }
 
 export function setGuestPlusActive(active: boolean) {
+  if (!SUBSCRIPTIONS_ENABLED) {
+    if (active) {
+      throw new Error("Abonnements indisponibles pendant la bêta.");
+    }
+    return 0;
+  }
+
   const state = readState();
   if (state.plus.tier !== undefined || state.plus.welcomeZenClaimed !== undefined) {
     const current = resolveSubscriptionTier(state.plus.active, state.plus.tier);
@@ -528,6 +553,13 @@ export function setGuestPlusActive(active: boolean) {
 }
 
 export function setGuestPlusAvatar(avatar: string | null) {
+  if (!SUBSCRIPTIONS_ENABLED) {
+    if (avatar !== null) {
+      throw new Error("Avatars exclusifs indisponibles pendant la bêta.");
+    }
+    return;
+  }
+
   const state = readState();
   if (avatar !== null && !canUseSubscriptionAvatar(
     avatar, resolveSubscriptionTier(state.plus.active, state.plus.tier)
@@ -538,6 +570,7 @@ export function setGuestPlusAvatar(avatar: string | null) {
 }
 
 export function plusRecyclePercent(active: boolean | SubscriptionTier) {
+  if (!SUBSCRIPTIONS_ENABLED) return 0;
   const tier = typeof active === "boolean"
     ? (active ? "plus" : "free")
     : active;
@@ -619,9 +652,11 @@ export function addGuestCollectionCards(
       throw new Error("Coût en boosters invalide.");
     }
 
-    const capacity = stockCapacity ?? getSubscriptionStockCap(
-      resolveSubscriptionTier(state.plus.active, state.plus.tier)
-    );
+    const capacity = !SUBSCRIPTIONS_ENABLED
+      ? getSubscriptionStockCap("free")
+      : stockCapacity ?? getSubscriptionStockCap(
+          resolveSubscriptionTier(state.plus.active, state.plus.tier)
+        );
     const stock = refreshGuestBoosterStock(
       state.boosterStock ?? readLegacyBoosterStock(),
       Date.now(), capacity
@@ -821,7 +856,9 @@ export function recycleGuestCollection(
 ) {
 
   const state = readState();
-  const active = bonusActive ?? resolveSubscriptionTier(state.plus.active, state.plus.tier);
+  const active = SUBSCRIPTIONS_ENABLED
+    ? bonusActive ?? resolveSubscriptionTier(state.plus.active, state.plus.tier)
+    : "free";
   const eligible = new Map(guestDuplicates(state.rows, cards).map((row) => [row.id, row]));
   const ids = new Set(copyIds);
   if (ids.size !== copyIds.length || ids.size === 0 || [...ids].some((id) => !eligible.has(id))) {

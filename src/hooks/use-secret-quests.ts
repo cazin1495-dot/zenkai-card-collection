@@ -1,12 +1,23 @@
 import { useEffect, useState } from "react";
 import { getSecretQuests, type SecretQuestState } from "@/lib/quests";
 
-export function useSecretQuests() {
+import { useAuth } from "@/hooks/use-auth";
+import { useQuery } from "@tanstack/react-query";
+import { readBeta2Secrets } from "@/lib/secrets.beta2";
+function useOnlineSecretQuests(){
+ const {session}=useAuth();
+ const id=session?.user.id??"";
+ const query=useQuery({queryKey:["beta2-secrets",id],queryFn:()=>readBeta2Secrets(id),enabled:!!id,refetchInterval:10000});
+ return {state:query.data??null,error:query.isError};
+}
+function useLocalSecretQuests() {
   const [snapshot, setSnapshot] = useState<{ state: SecretQuestState | null; error: boolean }>({
     state: null,
     error: false,
   });
   useEffect(() => {
+    if (import.meta.env.MODE === "beta2") return;
+
     const refresh = () => {
       try {
         setSnapshot({ state: getSecretQuests(), error: false });
@@ -24,3 +35,4 @@ export function useSecretQuests() {
   }, []);
   return snapshot;
 }
+export const useSecretQuests = import.meta.env.MODE === "beta2" ? useOnlineSecretQuests : useLocalSecretQuests;

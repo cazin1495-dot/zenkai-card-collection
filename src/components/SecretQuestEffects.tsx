@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   creditPendingSecrets,
@@ -21,7 +21,47 @@ const KONAMI = [
 ];
 const WORD = ["z", "e", "n", "k", "a", "i"];
 
-export function SecretQuestEffects() {
+import { useAuth } from "@/hooks/use-auth";
+import { useSecretQuests } from "@/hooks/use-secret-quests";
+import { useQueryClient } from "@tanstack/react-query";
+import { claimBeta2BrowserSecret } from "@/lib/secrets.beta2";
+function OnlineSecretEffects(){
+ const {session}=useAuth();
+ const userId=session?.user.id??"";
+ const qc=useQueryClient();
+ const {state,error}=useSecretQuests();
+ const seen=useRef<Set<SecretQuestId>|null>(null);
+ const [queue,setQueue]=useState<SecretQuestId[]>([]);
+ useEffect(()=>{
+  if(!state||error)return;
+  const next=new Set(state.claimed);
+  if(seen.current){const fresh=[...next].filter(id=>!seen.current?.has(id));if(fresh.length)setQueue(old=>[...old,...fresh]);}
+  seen.current=next;
+ },[state,error]);
+ useEffect(()=>{
+  if(!userId)return;
+  let keys:string[]=[];let clicks=0;let alive=true;
+  const running=new Set<string>();
+  async function unlock(id:"word"|"konami"|"clicker",sequence:string[]){
+   if(!seen.current||seen.current.has(id)||running.has(id))return;
+   running.add(id);
+   try{await claimBeta2BrowserSecret(userId,id,sequence);if(alive)await Promise.all(["beta2-secrets","game","profile","beta2-missions"].map(key=>qc.invalidateQueries({queryKey:[key,userId]})));}
+   catch{if(alive)toast.error("Succès secret non confirmé.");}finally{running.delete(id);}
+  }
+  function onKey(e:KeyboardEvent){
+   if(e.isComposing||e.ctrlKey||e.altKey||e.metaKey||(e.target instanceof Element&&e.target.closest("input,textarea,select,[contenteditable]:not([contenteditable='false']),[role='textbox']"))){keys=[];return;}
+   if(e.repeat)return;keys=[...keys,e.key.toLowerCase()].slice(-KONAMI.length);
+   if(keys.slice(-WORD.length).join(",")===WORD.join(","))void unlock("word",WORD);
+   if(keys.join(",")===KONAMI.join(","))void unlock("konami",KONAMI);
+  }
+  function onClick(e:MouseEvent){if(e.target instanceof Element&&e.target.closest("[data-secret-logo]")){if(++clicks===10){clicks=0;void unlock("clicker",Array(10).fill("logo"));}}else clicks=0;}
+  window.addEventListener("keydown",onKey);window.addEventListener("click",onClick);
+  return ()=>{alive=false;window.removeEventListener("keydown",onKey);window.removeEventListener("click",onClick);};
+ },[userId,qc]);
+ return <SecretReveal queue={queue} onClose={()=>setQueue(old=>old.slice(1))} online/>;
+}
+export function SecretQuestEffects(){return import.meta.env.MODE==="beta2"?<OnlineSecretEffects/>:<LegacySecretEffects/>;}
+function LegacySecretEffects() {
   const [queue, setQueue] = useState<SecretQuestId[]>([]);
   useEffect(() => {
     try {
@@ -84,6 +124,9 @@ export function SecretQuestEffects() {
       window.removeEventListener("zenkai:secret-unlocked", onUnlock);
     };
   }, []);
+  return <SecretReveal queue={queue} onClose={()=>setQueue(old=>old.slice(1))}/>;
+}
+function SecretReveal({queue,onClose,online=false}:{queue:SecretQuestId[],onClose:()=>void,online?:boolean}){
   const currentId = queue[0];
   const quest = SECRET_QUESTS.find((item) => item.id === currentId);
   if (!quest) return null;
@@ -98,7 +141,7 @@ export function SecretQuestEffects() {
         className="absolute inset-0 w-full cursor-pointer"
         onClick={(event) => {
           event.stopPropagation();
-          setQueue((current) => current.slice(1));
+          onClose();
         }}
       />
       <div
@@ -115,7 +158,7 @@ export function SecretQuestEffects() {
         <p className="mt-3 text-sm text-violet-200">{quest.action}</p>
         <div className="mt-4 rounded-xl border border-yellow-300/60 bg-amber-400/15 px-4 py-3 text-amber-100">
           <p className="text-sm font-bold text-amber-100">
-            Récompenses créditées :{" "}
+            {online ? "Succès confirmé par le serveur : " : "Récompenses créditées : "}
             <span className="text-lg font-black text-yellow-200">
               +{quest.zen.toLocaleString("fr-FR")} Zen · +{quest.xp} XP
             </span>

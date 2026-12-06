@@ -24355,7 +24355,7 @@
         "shonen",
         "protagoniste"
       ],
-      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/2946-Wr6RcgisCsbi.jpg",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b2946-Wr6RcgisCsbi.jpg",
       "popularity": 6600,
       "serverRarity": "commune"
     },
@@ -24373,7 +24373,7 @@
         "shonen",
         "protagoniste"
       ],
-      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/2945-HS6t9u16Tdce.jpg",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b2945-HS6t9u16Tdce.jpg",
       "popularity": 6300,
       "serverRarity": "commune"
     },
@@ -26155,7 +26155,7 @@
         "shonen",
         "protagoniste"
       ],
-      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b124147-y3uE9rBepdad.jpg",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/124147-y3uE9rBepdad.jpg",
       "popularity": 8300,
       "serverRarity": "non_commune"
     },
@@ -40105,7 +40105,7 @@
         "shonen",
         "protagoniste"
       ],
-      "image_url": "https://cdn.myanimelist.net/images/characters/13/531035.jpg",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b162724-MOaS8OsRvdyW.jpg",
       "popularity": 47000,
       "serverRarity": "mythique"
     },
@@ -40123,7 +40123,7 @@
         "shonen",
         "protagoniste"
       ],
-      "image_url": "https://cdn.myanimelist.net/images/characters/10/544348.jpg",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b169997-FxobpFzn9Ooa.png",
       "popularity": 21000,
       "serverRarity": "epique"
     },
@@ -90324,7 +90324,7 @@
         "shonen",
         "protagoniste"
       ],
-      "image_url": "https://archives.bulbagarden.net/media/upload/0/08/Legends_Arceus_Adaman.png",
+      "image_url": "https://legends.arceus.pokemon.com/assets/story/story_adaman.png",
       "popularity": 0,
       "sort_order": 25944,
       "serverRarity": "mythique"
@@ -159768,18 +159768,7 @@
         "duo"
       ]
     },
-    {
-      "id": "al-399972",
-      "drawable": true,
-      "transcendance": false,
-      "packs": [
-        "shonen",
-        "shojo",
-        "protagoniste",
-        "zenkai",
-        "duo"
-      ]
-    },
+    {"id":"al-399972","drawable":false,"transcendance":false,"packs":[]},
     {
       "id": "al-40339",
       "drawable": true,

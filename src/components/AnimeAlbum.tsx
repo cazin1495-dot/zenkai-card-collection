@@ -1,4 +1,38 @@
-import { useState } from "react";
+import { memo, useMemo, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { z } from "zod";
+import { getBeta2Client } from "@/integrations/supabase/client.beta2";
+const beta2 = import.meta.env.MODE === "beta2";
+const useAlbumQuests = beta2 ? (_id: string | null) => ({state: null, error: false}) : useQuests;
+const albumSchema = z.array(z.object({series: z.string(), total_cards: z.number().int().positive(), owned_cards: z.number().int().nonnegative(), completed: z.boolean(), claimed: z.boolean()}));
+function useOnlineAlbum(userId: string | null) {
+  const qc = useQueryClient();
+  const lock = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const online = useQuery({ queryKey: ["beta2-albums", userId], enabled: beta2 && !!userId,
+    queryFn: async () => {
+      const {data,error} = await getBeta2Client().rpc("album_state");
+      if (error) throw error;
+      return albumSchema.parse(data);
+    } });
+  async function claimOnline(series: string) {
+    if (!userId || lock.current || online.isError || !online.data?.some(item => item.series === series && item.completed && !item.claimed)) return;
+    lock.current = true; setBusy(true);
+    try {
+      const current = await getBeta2Client().auth.getSession();
+      if (current.error || current.data.session?.user.id !== userId) throw new Error("Session indisponible");
+      const result = await getBeta2Client().rpc("claim_album", {_series: series});
+      if (result.error) throw result.error;
+      toast.success("Récompense d'album réclamée !");
+    } catch { toast.error("Récompense non confirmée."); }
+    finally {
+      void Promise.all(["beta2-albums", "game", "profile", "beta2-missions", "beta2-notifications"].map(key => qc.invalidateQueries({queryKey:[key]})));
+      lock.current = false; setBusy(false);
+    }
+  }
+  return { online, busy, claimOnline };
+}
+const useAlbumRemote = beta2 ? useOnlineAlbum : (_id: string | null) => ({online: {data: undefined, isError: false}, busy: false, claimOnline: async (_series: string) => {}});
 import { Lock } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
@@ -10,6 +44,8 @@ import { ZoomableCollectionCard } from "@/components/CardZoom";
 import { useQuests } from "@/hooks/use-quests";
 import { isTranscendanceCatalogCard, RARITY, type Card } from "@/lib/cards";
 import { claimAlbum } from "@/lib/quests";
+
+const AlbumCard = memo(ZoomableCollectionCard);
 
 type Copy = { card_id: string; transcended: boolean; customTranscendance?: boolean | undefined };
 
@@ -24,40 +60,53 @@ export function AnimeAlbum({
 }) {
   const { session, guest } = useAuth();
   const notificationsScope = notificationScope(session?.user.id ?? null, guest);
-  const { state, error } = useQuests(userId);
+  const { state, error } = useAlbumQuests(userId);
+  const { online, busy, claimOnline } = useAlbumRemote(userId);
   const [selectedSeries, setSelectedSeries] = useState<string | null>(null);
   const [search, setSearch] = useState("");
-  const groups = new Map<string, Card[]>();
-  for (const card of cards) {
-    const series = card.series?.trim();
-    if (!series) continue;
-    const group = groups.get(series) ?? [];
-    if (!group.some((item) => item.id === card.id)) group.push(card);
-    groups.set(series, group);
-  }
-  const owned = new Map<string, Copy>();
-  for (const copy of copies) {
-    const existing = owned.get(copy.card_id);
-    if (!existing || copy.transcended || copy.customTranscendance) owned.set(copy.card_id, copy);
-  }
+  const groups = useMemo(() => {
+    const result = new Map<string, Card[]>();
+    const ids = new Map<string, Set<string>>();
+    for (const card of cards) {
+      const series = card.series?.trim();
+      if (!series) continue;
+      const group = result.get(series) ?? [];
+      const seen = ids.get(series) ?? new Set<string>();
+      if (!seen.has(card.id)) { group.push(card); seen.add(card.id); }
+      result.set(series, group);
+      ids.set(series, seen);
+    }
+    return result;
+  }, [cards]);
+  const owned = useMemo(() => {
+    const result = new Map<string, Copy>();
+    for (const copy of copies) {
+      const existing = result.get(copy.card_id);
+      if (!existing || copy.transcended || copy.customTranscendance) result.set(copy.card_id, copy);
+    }
+    return result;
+  }, [copies]);
   const selectedGroup = selectedSeries ? groups.get(selectedSeries) : undefined;
   const searchKey = (value: string) =>
     value.trim().toLocaleLowerCase("fr").normalize("NFD").replace(/\p{M}/gu, "");
-  const filteredGroups = [...groups.entries()]
-    .sort(([a], [b]) => a.localeCompare(b, "fr"))
-    .filter(([series]) => searchKey(series).includes(searchKey(search)));
+  const filteredGroups = useMemo(() => {
+    const term = searchKey(search);
+    return [...groups.entries()]
+      .sort(([a], [b]) => a.localeCompare(b, "fr"))
+      .filter(([series]) => searchKey(series).includes(term));
+  }, [groups, search]);
   const count = selectedGroup?.filter((card) => owned.has(card.id)).length ?? 0;
-  const completed = !!selectedGroup && count === selectedGroup.length;
-  const claimed = selectedSeries !== null && state?.albums.includes(selectedSeries);
+  const onlineAlbum = online.data?.find(album => album.series === selectedSeries);
+  const completed = beta2 ? !!onlineAlbum?.completed : !!selectedGroup && count === selectedGroup.length;
+  const claimed = beta2 ? onlineAlbum?.claimed : selectedSeries !== null && state?.albums.includes(selectedSeries);
   return (
     <div className="mt-6 space-y-6">
       <p className="text-sm text-muted-foreground">
-        Albums calculés à partir du catalogue chargé et de la collection affichée. Les cartes sans
-        série sont exclues. Certaines exclusivités ne sont pas encore obtenables en ligne.
+        {beta2 ? "Les albums et leurs récompenses sont synchronisés avec ton compte." : "Albums calculés à partir du catalogue chargé et de la collection affichée. Les cartes sans série sont exclues. Certaines exclusivités ne sont pas encore obtenables en ligne."}
       </p>
-      {error && (
+      {(beta2 ? online.isError : error) && (
         <p role="alert" className="text-destructive">
-          Récompenses locales indisponibles : vérifie le stockage du navigateur.
+          {beta2 ? "Récompenses serveur indisponibles." : "Récompenses locales indisponibles : vérifie le stockage du navigateur."}
         </p>
       )}
       {!selectedGroup && (
@@ -129,7 +178,7 @@ export function AnimeAlbum({
                 return (
                   <div key={card.id} className="min-w-0">
                     {copy ? (
-                      <ZoomableCollectionCard
+                      <AlbumCard
                         card={card}
                         transcended={copy.transcended}
                         customTranscendance={copy.customTranscendance || custom}
@@ -170,8 +219,9 @@ export function AnimeAlbum({
             <Button
               className="mt-4 h-auto whitespace-normal text-left"
               variant={completed && !claimed ? "hero" : "glass"}
-              disabled={!state || !completed || !!claimed}
+              disabled={busy || (beta2 ? online.isError || !onlineAlbum : !state) || !completed || !!claimed}
               onClick={() => {
+                if (beta2) { void claimOnline(selectedSeries); return; }
                 try {
                   claimAlbum(userId, selectedSeries, cards, copies);
                   notifyGameSuccess(notificationsScope, "collection", `Album terminé ! +500 Zen locaux · Titre Maître ${selectedSeries}`);

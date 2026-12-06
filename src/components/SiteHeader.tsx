@@ -1,3 +1,4 @@
+import { readBeta2Missions } from "@/lib/missions.beta2";
 import { useProfileAvatar } from "@/hooks/use-profile-avatar";
 import { useSubscriptionUsernameColor } from "@/hooks/use-subscription-username-color";
 import { useEffect, useRef, useState } from "react";
@@ -7,7 +8,7 @@ import { toast } from "sonner";
 import { LogOut, Zap, Coins, Package, Layers, Sparkles, Repeat2, ShoppingBag, Store, Users, Menu, UserRound, ChevronDown, ScrollText, CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
-import { supabase } from "@/integrations/supabase/client";
+import { getZenkaiAuth } from "@/integrations/supabase/auth-client";
 import { signInWithGoogle } from "@/lib/auth";
 import { cardsQuery, profileQuery } from "@/lib/queries";
 import { gameQuery } from "@/lib/game";
@@ -35,6 +36,34 @@ const tabs = [
   { to: "/friends", label: "Amis", icon: Users },
 ] as const;
 
+const beta2 = import.meta.env.MODE === "beta2";
+
+function useLegacyMissionCount() {
+  const missions = useMissionData(null);
+  return missions.ready +
+    (missions.daily && !missions.daily.claimed ? 1 : 0);
+}
+
+function useOnlineMissionCount() {
+  const { session } = useAuth();
+
+  const missions = useQuery({
+    queryKey: ["beta2-missions", session?.user.id ?? ""],
+    queryFn: readBeta2Missions,
+    enabled: !!session,
+    refetchInterval: 15000,
+  });
+
+  if (missions.isError || !missions.data) return 0;
+
+  return missions.data.ready +
+    (missions.data.login["claimed"] === false ? 1 : 0);
+}
+
+const useHeaderMissionCount = beta2
+  ? useOnlineMissionCount
+  : useLegacyMissionCount;
+
 export function SiteHeader() {
   const { session, guest, leaveGuestMode } = useAuth();
   const notificationsScope = notificationScope(session?.user.id ?? null, guest);
@@ -42,15 +71,26 @@ export function SiteHeader() {
   const queryClient = useQueryClient();
   const profile = useQuery({ ...profileQuery(session?.user.id ?? ""), enabled: !!session });
   const cards = useQuery(cardsQuery);
-  const game = useQuery({ ...gameQuery(session?.user.id ?? ""), enabled: !!session });
+  const game = useQuery({
+    ...gameQuery(session?.user.id ?? ""),
+    enabled: !!session,
+    refetchInterval: beta2 ? 10000 : false,
+  });
   const plus = useZenkaiPlus();
   const usernameColor = useSubscriptionUsernameColor();
-   const missions = useMissionData(null);
-  const readyMissions = missions.ready + (missions.daily && !missions.daily.claimed ? 1 : 0);
+  const readyMissions = useHeaderMissionCount();
   const [now, setNow] = useState<number | null>(null);
   const [googleLoading, setGoogleLoading] = useState(false);
-  const [guestZen, setGuestZen] = useState<number | null>(null);
-  const [guestZenError, setGuestZenError] = useState(false);
+  const [localZen, setGuestZen] = useState<number | null>(null);
+  const [localZenError, setGuestZenError] = useState(false);
+  const guestZen = beta2
+    ? game.isError ? null : game.data?.coins ?? null
+    : localZen;
+
+  const guestZenError = beta2
+    ? game.isError
+    : localZenError;
+
   const usernameStatus = usePlayerProfileUsername();
   const mobileMenu = useRef<HTMLDetailsElement>(null);
   const desktopPlusMenu = useRef<HTMLDetailsElement>(null);
@@ -96,6 +136,8 @@ export function SiteHeader() {
   const closeMobileMenu = () => { if (mobileMenu.current) mobileMenu.current.open = false; };
   useEffect(() => { setNow(Date.now()); const timer = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(timer); }, []);
   useEffect(() => {
+    if (beta2) return;
+
     const celebrate = (event: Event) => {
       if (!(event instanceof CustomEvent)) return;
       const { from, to } = event.detail;
@@ -107,6 +149,8 @@ export function SiteHeader() {
     return () => window.removeEventListener("zenkai:level-up", celebrate);
   }, [notificationsScope]);
   useEffect(() => {
+    if (beta2) return;
+
     const refresh = () => {
       try {
         setGuestZen(getGuestBalance());
@@ -126,12 +170,18 @@ export function SiteHeader() {
       window.removeEventListener("storage", refresh);
     };
   }, []);
-  const stock = profile.data && now !== null ? boosterStock(profile.data.boosters_stored, profile.data.stock_updated_at, now).count : null;
+  const stock = beta2
+    ? game.isError ? null : game.data?.boosters_stored ?? null
+    : profile.data && now !== null
+      ? boosterStock(profile.data.boosters_stored, profile.data.stock_updated_at, now).count
+      : null;
   const profileAvatar = useProfileAvatar(cards.data);
   const avatar = profileAvatar ?? cards.data?.find(card => card.id === "al-246")?.image_url;
-  const plusActive = plus.state?.active === true && !plus.error;
+  const plusActive = !beta2 && plus.state?.active === true && !plus.error;
   const plusAvatar = plusAvatarImage(canUseSubscriptionAvatar(plus.state?.avatar, getSubscriptionTier(plus.state)) ? plus.state?.avatar : null, cards.data ?? []);
-  const playerName = usernameStatus.username ?? (usernameStatus.isError ? "Pseudo indisponible" : "Choisir un pseudo");
+  const playerName = usernameStatus.username ??
+    (beta2 ? game.data?.username : undefined) ??
+    (usernameStatus.isError ? "Pseudo indisponible" : "Choisir un pseudo");
   async function signInGoogle() {
     setGoogleLoading(true);
     try {
@@ -148,7 +198,23 @@ export function SiteHeader() {
     }
   }
   async function signOut() {
-    await queryClient.cancelQueries(); queryClient.clear(); await supabase.auth.signOut(); navigate({ to: "/auth", replace: true });
+    if (beta2) {
+      const { error } = await getZenkaiAuth().signOut({
+        scope: "local",
+      });
+
+      if (error) {
+        toast.error("Deconnexion impossible.");
+        return;
+      }
+
+      await queryClient.cancelQueries();
+      queryClient.clear();
+      await navigate({ to: "/auth", replace: true });
+      return;
+    }
+
+    await queryClient.cancelQueries(); queryClient.clear(); await getZenkaiAuth().signOut(); navigate({ to: "/auth", replace: true });
   }
   return <><header className="game-header sticky top-0 z-40 border-b border-border backdrop-blur-xl">
     <div className="game-header-inner mx-auto grid max-w-[100vw] grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-3 px-3 py-3 max-md:gap-x-1.5 max-md:gap-y-1.5 max-md:px-2 max-md:py-2 sm:px-4 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-x-4 lg:px-6 lg:py-2">
@@ -206,7 +272,7 @@ export function SiteHeader() {
         <div className="hidden shrink-0 2xl:block">
           <ZenkaiPlus cards={cards.data ?? []} />
         </div>
-        <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-white/5 px-3 py-2 text-xs font-semibold text-amber-400 max-md:gap-1 max-md:px-2 max-md:py-1.5 max-md:text-[10px]" role={guestZenError ? "alert" : undefined}><Coins className="size-4 shrink-0" aria-hidden />{guestZenError ? "Zen locaux indisponibles" : guestZen === null ? "…" : `${guestZen.toLocaleString("fr-FR")} Zen (local)`}</span>
+        <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-white/5 px-3 py-2 text-xs font-semibold text-amber-400 max-md:gap-1 max-md:px-2 max-md:py-1.5 max-md:text-[10px]" role={guestZenError ? "alert" : undefined}><Coins className="size-4 shrink-0" aria-hidden />{guestZenError ? (beta2 ? "Zen indisponibles" : "Zen locaux indisponibles") : guestZen === null ? "…" : `${guestZen.toLocaleString("fr-FR")} Zen${beta2 ? "" : " (local)"}`}</span>
         <Link
           to="/eveil"
           aria-label="Missions"

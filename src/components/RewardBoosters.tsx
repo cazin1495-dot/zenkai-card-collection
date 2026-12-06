@@ -20,14 +20,28 @@ const REWARDS = [
 
 type Props = {
   disabled?: boolean;
+  serverInventory?: Record<string, number> | undefined;
+  serverError?: boolean | undefined;
   onOpen: (booster: RewardBooster) => void;
 };
 
-export function RewardBoosters({ disabled, onOpen }: Props) {
-  const [inventory, setInventory] = useState<Partial<Record<RewardBooster, number>>>({});
-  const [error, setError] = useState(false);
+export function RewardBoosters({
+  disabled, onOpen, serverInventory, serverError
+}: Props) {
+  const beta2 = import.meta.env.MODE === "beta2";
+  const [localInventory, setInventory] = useState<Partial<Record<RewardBooster, number>>>({});
+  const [localError, setError] = useState(false);
+
+  const inventory = beta2
+    ? serverInventory ?? {}
+    : localInventory;
+
+  const error = beta2
+    ? !!serverError
+    : localError;
 
   useEffect(() => {
+    if (beta2) return;
     function refresh() {
       try {
         setInventory(getGuestState().levelRewards?.boosters ?? {});

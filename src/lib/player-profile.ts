@@ -1,3 +1,4 @@
+import { getBeta2Client } from "@/integrations/supabase/client.beta2";
 import { customBannerSchema } from "./profile-banner";
 import {
   PROFILE_COSMETICS,
@@ -131,7 +132,11 @@ export const playerUsernameKey = (userId: string) => ["player-username", userId]
 export const playerUsernameQuery = (userId: string) => queryOptions({
   queryKey: playerUsernameKey(userId),
   queryFn: async () => {
-    const { data, error } = await usernameClient.from("player_usernames").select("username").eq("user_id", userId).maybeSingle();
+    const { data, error } = await (
+      import.meta.env.MODE === "beta2"
+        ? getBeta2Client().from("player_usernames").select("username").eq("user_id", userId).maybeSingle()
+        : usernameClient.from("player_usernames").select("username").eq("user_id", userId).maybeSingle()
+    );
     if (error) throw error;
     return data ? z.string().trim().min(1).max(30).parse(data.username) : null;
   },
@@ -140,7 +145,11 @@ export const playerUsernameQuery = (userId: string) => queryOptions({
 });
 
 export async function claimPlayerUsername(userId: string, username: string) {
-  const { error } = await usernameClient.from("player_usernames").insert({ user_id: userId, username, locked: true });
+  const { error } = await (
+    import.meta.env.MODE === "beta2"
+      ? getBeta2Client().from("player_usernames").insert({ user_id: userId, username, locked: true })
+      : usernameClient.from("player_usernames").insert({ user_id: userId, username, locked: true })
+  );
   if (error) {
     if (error.code === "23505") throw new Error("Ce pseudo est déjà pris ou un pseudo est déjà attribué à ce compte.");
     throw new Error(`Impossible de réserver le pseudo : ${error.message}`);

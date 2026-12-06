@@ -3,7 +3,13 @@ import { UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
-const PlayerProfileContent = lazy(() => import("./PlayerProfileContent"));
+const beta2 = import.meta.env.MODE === "beta2";
+
+const PlayerProfileContent = lazy(() =>
+  beta2
+    ? import("./PlayerProfileContent")
+    : import("./PlayerProfileContent")
+);
 
 export function PlayerProfileDialog({ trigger }: { trigger?: ReactElement } = {}) {
   const [open, setOpen] = useState(false);
@@ -18,7 +24,9 @@ export function PlayerProfileDialog({ trigger }: { trigger?: ReactElement } = {}
         <DialogHeader className="max-sm:pr-7 max-sm:text-left">
           <DialogTitle>Profil du joueur</DialogTitle>
           <DialogDescription>
-            Personnalisation locale sur cet appareil ; le pseudo définitif est partagé en ligne.
+            {beta2
+              ? "Profil synchronisé avec ton compte Zenkai."
+              : "Personnalisation locale sur cet appareil ; le pseudo définitif est partagé en ligne."}
           </DialogDescription>
         </DialogHeader>
         {open && <Suspense fallback={<p>Chargement du profil…</p>}><PlayerProfileContent onSaved={() => setOpen(false)} /></Suspense>}

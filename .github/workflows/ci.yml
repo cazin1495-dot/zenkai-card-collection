@@ -46,6 +46,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx --no-install tsc --noEmit
-      - run: npm exec -- vitest run
+      - name: Tests generaux du jeu
+        run: npm exec -- vitest run --maxWorkers=2 --exclude src/components/BoosterPreviewDialog.test.tsx
+
+      - name: Tests complets de l'apercu par groupes
+        run: python3 -B scripts/test_booster_preview.py
       - run: npm run build
         if: success() || failure()

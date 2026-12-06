@@ -1,0 +1,49 @@
+import { getBeta2Client } from "@/integrations/supabase/client.beta2";
+import type { Database } from "@/integrations/supabase/types.beta2";
+
+type Functions = Database["public"]["Functions"];
+
+export type Beta2OpeningArgs = Functions["open_boosters"]["Args"];
+export type Beta2RecycleArgs = Functions["recycle_copies"]["Args"];
+
+export async function openBeta2Boosters(args: Beta2OpeningArgs) {
+  if (![1, 5, 10].includes(args._count)) {
+    throw new Error("Quantite de boosters invalide.");
+  }
+
+  if (!args._request_id) {
+    throw new Error("Identifiant de transaction obligatoire.");
+  }
+
+  const { data, error } = await getBeta2Client()
+    .rpc("open_boosters", args);
+
+  if (error) throw error;
+  if (data === null) throw new Error("Resultat du tirage indisponible.");
+
+  return data;
+}
+
+export async function readBeta2RecycleQuote() {
+  const { data, error } = await getBeta2Client()
+    .rpc("recycle_quote");
+
+  if (error) throw error;
+  return data;
+}
+
+export async function recycleBeta2Copies(args: Beta2RecycleArgs) {
+  const { data, error } = await getBeta2Client()
+    .rpc("recycle_copies", args);
+
+  if (error) throw error;
+  return data;
+}
+
+export async function readBeta2BoosterShop() {
+  const { data, error } = await getBeta2Client()
+    .rpc("booster_shop_state");
+
+  if (error) throw error;
+  return data;
+}

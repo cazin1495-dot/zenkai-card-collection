@@ -1,8 +1,9 @@
+import { getBeta2Client } from "@/integrations/supabase/client.beta2";
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { getPlayerXp, levelProgress } from "@/lib/level";
 
-export type GameState = { username: string; coins: number; xp: number; level: number; bonus_boosters: number; boosters_stored: number; stock_updated_at: string; reward_packs: Record<string, number>; cosmetics: Record<string, string | number | boolean>; mission_started_at: string; mission_opened: number; mission_recycled: number; mission_claims: string[] };
+export type GameState = { username: string; coins: number; xp: number; level: number; bonus_boosters: number; boosters_stored: number; stock_updated_at: string; reward_packs: Record<string, number>; cosmetics: Record<string, string | number | boolean | string[]>; mission_started_at: string; mission_opened: number; mission_recycled: number; mission_claims: string[] };
 
 export function parseOnlineGameState(data: unknown): GameState {
   if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("État du compte invalide.");
@@ -11,8 +12,15 @@ export function parseOnlineGameState(data: unknown): GameState {
   const number = (item: unknown): item is number => typeof item === "number" && Number.isSafeInteger(item) && item >= 0;
   const record = (item: unknown): item is Record<string, unknown> => !!item && typeof item === "object" && !Array.isArray(item);
   const rewards = (item: unknown): item is Record<string, number> => record(item) && Object.values(item).every(number);
-  const cosmetics = (item: unknown): item is Record<string, string | number | boolean> => record(item) &&
-    Object.values(item).every((entry) => typeof entry === "string" || typeof entry === "number" || typeof entry === "boolean");
+  const cosmetics = (item: unknown): item is Record<string, string | number | boolean | string[]> => record(item) &&
+    Object.entries(item).every(([key, entry]) =>
+      typeof entry === "string" ||
+      typeof entry === "number" ||
+      typeof entry === "boolean" ||
+      (key === "unlocked" &&
+        Array.isArray(entry) &&
+        entry.every(value => typeof value === "string"))
+    );
   if (
     typeof username !== "string" || !number(coins) || !number(xp) ||
     !number(level) || level < 1 || !number(bonus_boosters) ||
@@ -32,7 +40,11 @@ export function parseOnlineGameState(data: unknown): GameState {
 export const onlineMissionQuery = (userId: string) => queryOptions({
   queryKey: ["online-missions", userId],
   queryFn: async () => {
-    const { data, error } = await supabase.rpc("game_state");
+    const { data, error } = await (
+      import.meta.env.MODE === "beta2"
+        ? getBeta2Client().rpc("game_state")
+        : supabase.rpc("game_state")
+    );
     if (error) return null;
     return parseOnlineGameState(data);
   },
@@ -42,9 +54,20 @@ export const onlineMissionQuery = (userId: string) => queryOptions({
 export const gameQuery = (userId: string) => queryOptions({
   queryKey: ["game", userId],
   queryFn: async () => {
-    const { data, error } = await supabase.rpc("game_state");
-    if (error) return null;
+    const { data, error } = await (
+      import.meta.env.MODE === "beta2"
+        ? getBeta2Client().rpc("game_state")
+        : supabase.rpc("game_state")
+    );
+    if (error) {
+      if (import.meta.env.MODE === "beta2") throw error;
+      return null;
+    }
     const state = data as unknown as GameState;
+    if (import.meta.env.MODE === "beta2") {
+      return parseOnlineGameState(data);
+    }
+
     const localXp = getPlayerXp();
     const prog = levelProgress(localXp);
     return {

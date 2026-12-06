@@ -1,3 +1,4 @@
+import { beta2GameEnabled } from "@/components/Beta2Preview";
 import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
@@ -6,10 +7,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/use-auth";
-import { supabase } from "@/integrations/supabase/client";
+import { getZenkaiAuth } from "@/integrations/supabase/auth-client";
 import { lovable } from "@/integrations/lovable/index";
 import { canUseLocalGuestMode, signInWithGoogle } from "@/lib/auth";
 import { cn } from "@/lib/utils";
+import {
+  signInBeta2OAuth,
+  requestBeta2PasswordReset,
+  updateBeta2Password,
+} from "@/integrations/supabase/auth-actions.beta2";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -32,7 +38,8 @@ function GoogleLogo() {
 }
 
 function AuthPage() {
-  const { session, enterGuestMode } = useAuth();
+  const beta2 = import.meta.env.MODE === "beta2";
+  const { session, ready, enterGuestMode } = useAuth();
   const navigate = useNavigate();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
@@ -40,30 +47,112 @@ function AuthPage() {
   const [username, setUsername] = useState("");
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
 
   useEffect(() => {
-    if (session) navigate({ to: "/", replace: true });
-  }, [session, navigate]);
+    if (session && !beta2) navigate({ to: "/", replace: true });
+  }, [session, navigate, beta2]);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
+    if (loading) return;
     setLoading(true);
-    if (mode === "signin") {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) toast.error("E-mail ou mot de passe incorrect.");
-    } else {
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: { emailRedirectTo: window.location.origin, data: { username: username.trim() } },
-      });
-      if (error) toast.error(error.message);
-      else if (!data.session) setSent(true);
+
+    try {
+      if (mode === "signin") {
+        const { error } = await getZenkaiAuth()
+          .signInWithPassword({ email: email.trim(), password });
+
+        if (error) toast.error("E-mail ou mot de passe incorrect.");
+      } else {
+        const { data, error } = await getZenkaiAuth().signUp({
+          email: email.trim(),
+          password,
+          options: {
+            emailRedirectTo: beta2
+              ? window.location.origin + "/auth"
+              : window.location.origin,
+            data: { username: username.trim() },
+          },
+        });
+
+        if (error) toast.error(
+          beta2 ? "Inscription impossible. Vérifie les informations." : error.message
+        );
+        else if (!data.session) setSent(true);
+      }
+    } catch {
+      toast.error("Service indisponible. Réessaie.");
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
+  }
+
+  async function socialBeta2(provider: "google" | "discord") {
+    if (!beta2 || loading) return;
+    setLoading(true);
+
+    try {
+      const { error } = await signInBeta2OAuth(provider);
+      if (error) throw error;
+    } catch {
+      toast.error("Connexion impossible avec " + provider + ".");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function forgotPassword() {
+    if (!beta2 || loading) return;
+
+    if (!email.trim()) {
+      toast.error("Renseigne ton adresse e-mail.");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const { error } = await requestBeta2PasswordReset(email.trim());
+      if (error) throw error;
+      toast.success(
+        "Si un compte correspond à cette adresse, un lien pourra être envoyé."
+      );
+    } catch {
+      toast.error("Service indisponible. Réessaie.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function changePassword(e: FormEvent) {
+    e.preventDefault();
+    if (!beta2 || !session || loading) return;
+
+    if (newPassword.length < 8 || newPassword !== confirmPassword) {
+      toast.error("Vérifie les deux mots de passe.");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const { error } = await updateBeta2Password(newPassword);
+      if (error) throw error;
+
+      setNewPassword("");
+      setConfirmPassword("");
+      toast.success("Mot de passe enregistré.");
+    } catch {
+      toast.error("Modification impossible. Réessaie.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   async function social(provider: "google" | "lovable") {
+    if (beta2) return;
     setLoading(true);
     try {
       if (provider === "google") {
@@ -85,6 +174,66 @@ function AuthPage() {
     }
   }
 
+  if (beta2 && !ready) {
+    return <p className="p-6 text-center">Vérification de la session…</p>;
+  }
+
+  if (beta2 && session) {
+    return (
+      <div className="mx-auto flex max-w-md flex-col gap-4 px-4 py-14">
+        <h1 className="text-2xl font-black">ZENKAI BETA2</h1>
+        <p>Compte connecté avec succès.</p>
+        {beta2GameEnabled && <Button variant="hero" onClick={() => navigate({to:"/"})}>Accéder à Zenkai</Button>}
+
+
+
+        <details className="rounded-xl border border-border p-3">
+          <summary className="cursor-pointer text-sm">
+            Définir ou modifier mon mot de passe
+          </summary>
+          <form onSubmit={changePassword} className="mt-4 grid gap-3">
+          <Label htmlFor="new-password">Nouveau mot de passe</Label>
+          <Input id="new-password" type="password"
+            autoComplete="new-password"
+            required minLength={8}
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)} />
+          <Label htmlFor="confirm-password">Confirmation</Label>
+          <Input id="confirm-password" type="password"
+            autoComplete="new-password"
+            required minLength={8}
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)} />
+          <Button type="submit" disabled={loading}>
+            Enregistrer le mot de passe
+          </Button>
+        </form>
+        </details>
+        <p className="text-sm text-muted-foreground">
+          {beta2GameEnabled ? "Tes données sont synchronisées avec ton compte." : "Le jeu est en cours de validation."}
+        </p>
+        <Button
+          disabled={loading}
+          onClick={async () => {
+            setLoading(true);
+            try {
+              const { error } = await getZenkaiAuth().signOut({
+                scope: "local",
+              });
+              if (error) throw error;
+            } catch {
+              toast.error("Déconnexion impossible. Réessaie.");
+            } finally {
+              setLoading(false);
+            }
+          }}
+        >
+          Se déconnecter
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto flex max-w-md flex-col px-4 py-14">
       <div className="rounded-3xl border border-border bg-surface/70 p-6 shadow-glow backdrop-blur sm:p-8">
@@ -99,6 +248,22 @@ function AuthPage() {
           </div>
         ) : (
           <>
+            {beta2 && (
+              <div className="mt-6 grid gap-2">
+                <Button type="button" variant="glass"
+                  disabled={loading}
+                  onClick={() => socialBeta2("google")}>
+                  <GoogleLogo /> Continuer avec Google
+                </Button>
+                <Button type="button" variant="glass"
+                  disabled={loading}
+                  onClick={() => socialBeta2("discord")}>
+                  Continuer avec Discord
+                </Button>
+              </div>
+            )}
+
+            {!beta2 && <>
             <div className="mt-6 grid gap-2">
               <Button type="button" variant="glass" disabled={false} onClick={() => social("google")}>
                 <GoogleLogo /> Continuer avec Google
@@ -130,11 +295,13 @@ function AuthPage() {
               <span className="h-px flex-1 bg-border" /> ou <span className="h-px flex-1 bg-border" />
             </div>
 
+            </>}
+
             <form onSubmit={onSubmit} className="grid gap-4">
               {mode === "signup" && (
                 <div className="grid gap-1.5">
                   <Label htmlFor="username">Pseudo</Label>
-                  <Input id="username" required maxLength={24} value={username} onChange={(e) => setUsername(e.target.value)} />
+                  <Input id="username" required maxLength={beta2 ? 30 : 24} value={username} onChange={(e) => setUsername(e.target.value)} />
                 </div>
               )}
               <div className="grid gap-1.5">
@@ -143,11 +310,19 @@ function AuthPage() {
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="password">Mot de passe</Label>
-                <Input id="password" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
+                <Input id="password" type="password" required minLength={beta2 && mode === "signup" ? 8 : 6} value={password} onChange={(e) => setPassword(e.target.value)} />
               </div>
               <Button type="submit" variant="hero" size="lg" className="rounded-full" disabled={loading}>
                 {mode === "signin" ? "Se connecter" : "Créer mon compte"}
               </Button>
+              {beta2 && mode === "signin" && (
+                <button type="button"
+                  disabled={loading}
+                  className="text-sm text-primary hover:underline"
+                  onClick={forgotPassword}>
+                  Mot de passe oublié ?
+                </button>
+              )}
             </form>
           </>
         )}

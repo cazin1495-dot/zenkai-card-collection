@@ -1,13 +1,13 @@
 import { isDrawableCard } from "@/lib/drawable-cards";
 import { getDrawableTranscendances, getPackDropRate } from "@/lib/pack-drop-rates";
 import { previewPopularity } from "@/lib/featured-popularity";
-import { CATALOG_RARITIES, Card, PackId, Rarity, applyRemoteRarityOverrides, getUserRarityOverrides, inPack, isCatalogRarity, isCatalogRarityLocked, normalizeCatalogCard } from "@/lib/cards";
+import { Card, PackId, Rarity, inPack, normalizeCatalogCard } from "@/lib/cards";
 import { RARITY } from "@/lib/cards";
 import { RARITY_ORDER } from "@/lib/cards";
 
 import { isTranscendenceCatalogCard } from "@/lib/cards";
 import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { Eye, Heart, Pencil, X } from "lucide-react";
+import { Eye, Heart, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { notificationScope } from "@/lib/notifications";
@@ -25,7 +25,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { saveRarityOverride } from "@/lib/rarity-overrides";
+
 import { CUSTOM_TRANSCENDANCE_CARDS, customTranscendanceAsCard, type CustomTranscendanceCard } from "@/lib/transcendance-cards";
 import { useFavoriteCards } from "@/lib/favorites";
 import { cn } from "@/lib/utils";
@@ -95,8 +95,6 @@ export function BoosterPreviewDialog({
     }
   }, [pack]);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
-  const [editing, setEditing] = useState(false);
-  const [savingRarity, setSavingRarity] = useState(false);
   const [search, setSearch] = useState("");
   const titleRef = useRef<HTMLHeadingElement>(null);
   const deferredSearch = useDeferredValue(search);
@@ -110,7 +108,7 @@ export function BoosterPreviewDialog({
     setPagination({ pack, filter, favoritesOnly, open, search: deferredSearch, count: PREVIEW_PAGE_SIZE });
   }, [pack, filter, favoritesOnly, open, deferredSearch]);
   const overrides = useRarityOverrides();
-  const { favoriteCardIds, toggleFavorite } = useFavoriteCards();
+  const { favoriteCardIds, toggleFavorite, error: favoritesError } = useFavoriteCards();
   const favoriteIds = useMemo(() => new Set(favoriteCardIds), [favoriteCardIds]);
   const customForPack = useMemo(() => {
     const mergedCustomCards = [
@@ -221,6 +219,13 @@ export function BoosterPreviewDialog({
     }
   }, [hasTranscendance, filter]);
   const favoriteCount = useMemo(() => entries.filter((entry) => favoriteIds.has(entry.card.id)).length, [entries, favoriteIds]);
+  const rateLabels = useMemo(() => {
+    const rarities = new Set<Rarity>(RARITY_ORDER.filter(r =>
+      pack === "duo" ? r !== "transcendance" : r !== "duo" && (r !== "transcendance" || hasTranscendance)
+    ));
+    for (const entry of entries) rarities.add(entry.customTranscendance ? "transcendance" : entry.card.rarity);
+    return new Map([...rarities].map(rarity => [rarity, rateLabel(rarity, pack, customForPack)]));
+  }, [pack, customForPack, entries, hasTranscendance]);
   const filters: RarityFilter[] = ["all", ...RARITY_ORDER.filter((r) =>
     pack === "duo"
       ? r !== "transcendance"
@@ -274,21 +279,10 @@ export function BoosterPreviewDialog({
         )}
         <div className="flex flex-wrap gap-2">
           <Button type="button" size="sm" variant={favoritesOnly ? "hero" : "glass"} aria-pressed={favoritesOnly} onClick={() => setFavoritesOnly(!favoritesOnly)}>
-            ★ Mes favoris ({favoriteCount})
+            ★ Mes favoris ({favoritesError ? "…" : favoriteCount})
           </Button>
-          <Button type="button" size="sm" variant={editing ? "hero" : "glass"} aria-pressed={editing} onClick={() => setEditing(!editing)}>
-            <Pencil aria-hidden /> Éditer les raretés
-          </Button>
-          {editing && <Button type="button" size="sm" variant="glass" onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(`export const USER_RARITY_OVERRIDES = ${JSON.stringify(overrides, null, 2)} as const;`);
-              notifyGameSuccess(notificationsScope, "systeme", "Configuration copiée !");
-            } catch {
-              toast.error("Impossible de copier la configuration dans le presse-papiers.");
-            }
-          }}>Exporter ma config</Button>}
+
         </div>
-        {editing && <p className="text-xs text-muted-foreground">Seul le propriétaire peut enregistrer les raretés globales. Les tirages et gains des comptes connectés restent régis par le serveur. Les Transcendances restent liées aux copies.</p>}
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrer par rareté">
           {filters.map((rarity) => (
             <Button
@@ -303,7 +297,7 @@ export function BoosterPreviewDialog({
               {rarity === "all" ? "Toutes" : (
                 <>
                   {RARITY[rarity].label}
-                  <span className="text-[10px] opacity-75">{rateLabel(rarity, pack, customForPack)}</span>
+                  <span className="text-[10px] opacity-75">{rateLabels.get(rarity)}</span>
                 </>
               )}
             </Button>
@@ -320,17 +314,27 @@ export function BoosterPreviewDialog({
               return (
                 <article key={entry.id} className="mx-auto flex w-full max-w-44 flex-col items-center gap-2">
                   <div className="relative w-full">
-                    <PreviewAnimeCard card={entry.card} customTranscendance={entry.customTranscendance} compact preloadImages />
+                    <PreviewAnimeCard
+                      card={entry.card}
+                      customTranscendance={entry.customTranscendance}
+                      compact
+                      preloadImages
+                    />
                     <button
                       type="button"
                       aria-label={`${favoriteIds.has(entry.card.id) ? "Retirer" : "Ajouter"} ${favoriteName} ${favoriteIds.has(entry.card.id) ? "des" : "aux"} favoris`}
                       aria-pressed={favoriteIds.has(entry.card.id)}
-                      onClick={() => {
+                      onClick={async () => {
                         try {
-                          const added = toggleFavorite(entry.card.id);
+                          const result = toggleFavorite(entry.card.id);
+                          const added = typeof result === "boolean" ? result : await result;
+                          if (import.meta.env.MODE === "beta2") {
+                            toast.success(added ? "Ajouté à tes cartes favorites ★" : "Retiré de tes cartes favorites");
+                            return;
+                          }
                           notifyGameSuccess(notificationsScope, "collection", added ? "Ajouté à tes cartes favorites ★" : "Retiré de tes cartes favorites");
                         } catch {
-                          toast.error("Impossible d'enregistrer tes cartes favorites. Vérifie le stockage du navigateur.");
+                          toast.error("Impossible d'enregistrer tes cartes favorites. Vérifie ta connexion ou ton stockage.");
                         }
                       }}
                       className="absolute right-2 top-2 z-40 rounded-full bg-background/80 p-2 text-foreground/70 transition-colors hover:text-amber-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
@@ -339,42 +343,9 @@ export function BoosterPreviewDialog({
                     </button>
                   </div>
                   <p className="w-full text-center text-[10px] font-semibold text-muted-foreground">
-                    {RARITY[rarity].label} · {rateLabel(rarity, pack, customForPack)}
+                    {RARITY[rarity].label} · {rateLabels.get(rarity)}
                   </p>
-                  {editing && (entry.customTranscendance ? (
-                    <p className="text-center text-xs text-muted-foreground">Transcendance exclusive</p>
-                  ) : isCatalogRarityLocked(entry.card.id) ? (
-                    <p className="text-center text-xs text-amber-300">
-                      Rareté historique protégée
-                    </p>
-                  ) : (
-                    <select
-                      aria-label={`Rareté de ${entry.card.name}`}
-                      value={entry.card.rarity}
-                      disabled={savingRarity}
-                      onChange={async (event) => {
-                        const value = event.target.value;
-                        if (!isCatalogRarity(value)) {
-                          toast.error("Rareté invalide.");
-                          return;
-                        }
-                        try {
-                          setSavingRarity(true);
-                          await saveRarityOverride(entry.card.id, value, entry.card.name);
-                          applyRemoteRarityOverrides({ ...getUserRarityOverrides(), [entry.card.id]: value });
-                          notifyGameSuccess(notificationsScope, "systeme", "Rareté d'affichage enregistrée pour tous les joueurs.");
-                        } catch (error) {
-                          console.error(error);
-                          toast.error("Impossible d'enregistrer la rareté globale.");
-                        } finally {
-                          setSavingRarity(false);
-                        }
-                      }}
-                      className="w-full rounded-lg border border-amber-400/40 bg-violet-950 px-2 py-1 text-xs text-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
-                    >
-                      {CATALOG_RARITIES.map((option) => <option key={option} value={option}>{RARITY[option].label}</option>)}
-                    </select>
-                  ))}
+
                 </article>
               );
             })}

@@ -112,8 +112,8 @@ export function ZenkaiPlus({ cards = [] }: { cards?: readonly Card[] }) {
         <DialogHeader className="max-sm:pr-7 max-sm:text-left">
           <DialogTitle className="text-xl text-primary">Zenkai+</DialogTitle>
           <DialogDescription>
-            Choisis ton palier et personnalise ton expérience Zenkai.
-            Mode test gratuit, sans paiement ni abonnement réel.
+            Découvre les futurs abonnements Zenkai.
+            Disponibles après la bêta.
           </DialogDescription>
         </DialogHeader>
         {open && <Suspense fallback={<p>Chargement de Zenkai+…</p>}>

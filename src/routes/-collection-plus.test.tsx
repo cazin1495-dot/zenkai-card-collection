@@ -254,3 +254,10 @@ describe("guest Zenkai+ recycling", () => {
     await waitFor(() => expect(screen.queryByRole("button", { name: /Recycler ·/ })).toBeNull());
   });
 });
+
+
+ // Simulation des abonnements apres la beta.
+ // Le verrou reel reste actif dans le code de production.
+vi.mock("@/lib/subscription-policy", () => ({
+  SUBSCRIPTIONS_ENABLED: true,
+}));

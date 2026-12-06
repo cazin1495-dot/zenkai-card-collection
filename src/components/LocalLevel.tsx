@@ -5,13 +5,14 @@ import { SECRET_QUESTS } from "@/lib/quests";
 import { MAX_LEVEL, MILESTONES } from "@/lib/economy";
 import { getLevelReward } from "@/lib/level-rewards";
 
+const beta2 = import.meta.env.MODE === "beta2";
 const formatXP = (value: number) => value.toLocaleString("fr-FR");
 
 
 export function LocalLevel({ compact = false, horizontal = false }: { compact?: boolean; horizontal?: boolean }) {
   const { xp, error, level, progress, required } = useLevel();
   const secrets = useSecretQuests();
-  if (error) return <p role="alert" className="text-xs text-destructive">XP locale indisponible</p>;
+  if (error) return <p role="alert" className="text-xs text-destructive">{beta2 ? "XP serveur indisponible" : "XP locale indisponible"}</p>;
   if (xp === null || level === null || progress === null) return <p className="text-xs text-muted-foreground">Chargement XP…</p>;
   const isMax = level >= MAX_LEVEL;
   const needed = required ?? XP_PER_LEVEL;
@@ -81,7 +82,7 @@ export function LocalLevel({ compact = false, horizontal = false }: { compact?: 
       </div>
 
       <p className="text-xs text-muted-foreground">
-        {formatXP(xp)} XP au total · progression locale sur cet appareil
+        {formatXP(xp)} XP au total · {beta2 ? "progression du compte" : "progression locale sur cet appareil"}
       </p>
 
       {!isMax && nextReward && (
@@ -134,7 +135,7 @@ export function LocalLevel({ compact = false, horizontal = false }: { compact?: 
        <div role="progressbar" aria-label="Progression XP locale" aria-valuemin={0} aria-valuemax={required ?? XP_PER_LEVEL} aria-valuenow={progress} className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10">
       <div className="h-full bg-gradient-to-r from-violet-500 via-amber-400 to-yellow-200 shadow-[0_0_8px_#fbbf24]" style={{ width: `${Math.min(100, progress / (required ?? XP_PER_LEVEL) * 100)}%` }} />
     </div>
-    {!compact && <p className="mt-1 text-xs text-muted-foreground">{xp.toLocaleString("fr-FR")} XP au total · progression locale sur cet appareil</p>}
+    {!compact && <p className="mt-1 text-xs text-muted-foreground">{xp.toLocaleString("fr-FR")} XP au total · {beta2 ? "progression du compte" : "progression locale sur cet appareil"}</p>}
     {!compact && secrets.error && <p role="alert" className="mt-1 text-xs text-destructive">Titres locaux indisponibles</p>}
     {!compact && secrets.state && secrets.state.claimed.some((id) => SECRET_QUESTS.some((quest) => quest.id === id && "title" in quest)) &&
       <p className="mt-2 text-xs text-amber-200">Titres débloqués : {SECRET_QUESTS.filter((quest) => secrets.state?.claimed.includes(quest.id) && "title" in quest).map((quest) => "title" in quest ? quest.title : "").join(" · ")}</p>}

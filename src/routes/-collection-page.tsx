@@ -1,9 +1,13 @@
+import { Beta2RecycleDialog } from "@/components/Beta2RecycleDialog";
+import { readBeta2Collection } from "@/lib/player-data.beta2";
+import { getBeta2RecycleQuote, recycleBeta2Selection } from "@/lib/recycling.beta2";
+import { getBeta2Client } from "@/integrations/supabase/client.beta2";
 import { isEventExclusiveCardId } from "@/lib/event-card-policy";
 import { useMarketQuoteIndex, marketQuoteKey } from "@/lib/market-quotes";
 import { getMarketReferencePrice } from "@/lib/market-reference";
 import { SUBSCRIPTION_TIERS, type SubscriptionTier } from "@/lib/subscription-tiers";
 import { getSubscriptionTier } from "@/lib/subscription";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -45,10 +49,13 @@ const FILTERS: { id: Filter; label: string }[] = [
 const RECYCLABLE_RARITIES = ["commune", "non_commune", "rare", "epique", "legendaire", "mythique"] as const satisfies readonly CatalogRarity[];
 const DEFAULT_RECYCLE_RARITIES: readonly CatalogRarity[] = ["commune", "non_commune", "rare", "epique"];
 
+const MemoCollectionCard = memo(ZoomableCollectionCard);
+
 export function CollectionPage() {
   const { session, guest } = useAuth();
   const [albumView, setAlbumView] = useState(false);
-  const localCollection = true;
+  const beta2 = import.meta.env.MODE === "beta2";
+  const localCollection = !beta2;
   const userId = session?.user.id;
   const cards = useQuery(cardsQuery);
   const [displayCatalogue, setDisplayCatalogue] =
@@ -57,7 +64,7 @@ export function CollectionPage() {
   const catalogueReady = !!cards.data && !cards.isError;
 
   useEffect(() => {
-    if (cards.data) {
+    if (beta2 || cards.data) {
       setDisplayCatalogue(undefined);
       return;
     }
@@ -74,12 +81,29 @@ export function CollectionPage() {
       active = false;
     };
   }, [cards.data]);
-  const guestOwned = useQuery({ queryKey: ["guest-collection"], queryFn: getGuestCollection, enabled: true });
-  const plus = useQuery({ queryKey: ["guest-plus"], queryFn: getGuestPlus, enabled: true });
+  const guestOwned = useQuery({ queryKey: ["guest-collection"], queryFn: getGuestCollection, enabled: localCollection });
+  const plus = useQuery({ queryKey: ["guest-plus"], queryFn: getGuestPlus, enabled: localCollection });
   const accountPlus = useZenkaiPlus();
   const localBonus = getSubscriptionTier(session ? accountPlus.state : plus.data);
   const queryClient = useQueryClient();
-  const ownedRows = guestOwned.data;
+  const onlineOwned = useQuery({
+    queryKey: ["collection", userId ?? ""],
+    queryFn: () => readBeta2Collection(userId ?? ""),
+    enabled: beta2 && !!userId,
+  });
+
+  const onlineQuote = useQuery({
+    queryKey: ["beta2-recycle-quote", userId ?? ""],
+    queryFn: getBeta2RecycleQuote,
+    enabled: beta2 && !!userId,
+    staleTime: 0,
+  });
+
+  const recycleLock = useRef(false);
+  const onlineRecycleByCard = useMemo(() => new Map((onlineQuote.data?.groups ?? []).flatMap(group => group.copies.map(copy => [copy.card_id, copy] as const))), [onlineQuote.data]);
+  const ownedRows = beta2
+    ? onlineOwned.data
+    : guestOwned.data;
   const [recycling, setRecycling] = useState<string | null>(null);
   const [saleCopyId, setSaleCopyId] = useState<string | null>(null);
   const [detail, setDetail] = useState<CollectionEntry | null>(null);
@@ -99,6 +123,24 @@ export function CollectionPage() {
   }, [localCollection, queryClient]);
 
   async function recycle(card: Card) {
+    if (beta2) {
+      const quote = onlineQuote.data;
+      const copy = onlineRecycleByCard.get(card.id);
+      if (!userId || !recycleAvailable || !quote || !copy || recycleLock.current) return;
+      if (!window.confirm(`Recycler un doublon de ${card.name} pour ${copy.base_value} Zen ?`)) return;
+      recycleLock.current = true; setRecycling(copy.copy_id);
+      try {
+        const current = await getBeta2Client().auth.getSession();
+        if (current.error || current.data.session?.user.id !== userId) throw new Error("Session indisponible");
+        await recycleBeta2Selection(quote, [copy.copy_id]);
+        toast.success(`Doublon recyclé · +${copy.base_value} Zen`);
+      } catch { toast.error("Recyclage non confirmé. Vérifie ton solde et ta collection."); }
+      finally {
+        try { await Promise.all(["collection", "game", "profile", "beta2-recycle-quote", "beta2-albums", "beta2-missions", "beta2-notifications"].map(key => queryClient.invalidateQueries({queryKey:[key,userId]}))); }
+        finally { recycleLock.current = false; setRecycling(null); }
+      }
+      return;
+    }
     if (localCollection) {
       if (!catalogueReady || recycling || !guestOwned.data || !cards.data || !plus.data || plus.isError || (session && (!accountPlus.state || accountPlus.error))) return;
       const copy = guestDuplicates(guestOwned.data, cards.data).find((row) => row.card_id === card.id);
@@ -142,16 +184,16 @@ export function CollectionPage() {
     }
   }
 
-  const { favoriteCardIds } = useFavoriteCards();
+  const { favoriteCardIds, error: favoriteError } = useFavoriteCards();
   const favoriteIds = useMemo(() => new Set(favoriteCardIds), [favoriteCardIds]);
 
   const catalog = useMemo(() => [
-    ...(cards.data ?? [
+    ...(cards.data ?? (localCollection ? [
       ...(displayCatalogue ?? []).filter(
         card => !isChristmasCardId(card.id)
       ),
       ...CHRISTMAS_OFFERS.map(offer => offer.card),
-    ]),
+    ] : [])),
     ...(localCollection ? CUSTOM_TRANSCENDANCE_CARDS
       .filter((card) => guestOwned.data?.some((row) => row.card_id === card.id))
       .map(customTranscendanceAsCard) : []),
@@ -161,7 +203,7 @@ export function CollectionPage() {
     ownedRows ?? [],
     new Set(CUSTOM_TRANSCENDANCE_CARDS.map((card) => card.id)),
   ), [catalog, ownedRows]);
-  const packEntries = entries.filter((entry) => {
+  const packEntries = useMemo(() => entries.filter((entry) => {
     if (filter === "all") return true;
 
     if (filter === "christmas") {
@@ -171,7 +213,7 @@ export function CollectionPage() {
     return filter === "shonen"
       ? entry.card.category === "shonen"
       : inPack(entry.card, filter);
-  });
+  }), [entries, filter]);
 
   const christmasView = !albumView && filter === "christmas";
 
@@ -186,17 +228,20 @@ export function CollectionPage() {
       .filter(row => christmasIds.has(row.card_id))
       .map(row => row.card_id)
   ).size;
-  const rarityCounts = new Map<Rarity, number>();
-  for (const entry of packEntries) {
-    if (entry.count) rarityCounts.set(entry.rarity, (rarityCounts.get(entry.rarity) ?? 0) + 1);
-  }
+  const rarityCounts = useMemo(() => {
+    const counts = new Map<Rarity, number>();
+    for (const entry of packEntries) {
+      if (entry.count) counts.set(entry.rarity, (counts.get(entry.rarity) ?? 0) + 1);
+    }
+    return counts;
+  }, [packEntries]);
   const termeRecherche = animeSearch
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/tokyo mew mew power|mew mew power/g, "tokyo mew mew")
     .trim();
-  const filtered = packEntries.filter((entry) => {
+  const filtered = useMemo(() => packEntries.filter((entry) => {
     const correspondRarete = rarityFilter === "all" || entry.rarity === rarityFilter;
     const correspondFavori = !favoritesOnly || favoriteIds.has(entry.card.id);
     if (!correspondRarete || !correspondFavori) return false;
@@ -204,18 +249,22 @@ export function CollectionPage() {
     const animeNorm = String(entry.card.series ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
     const nomNorm = String(entry.card.name ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
     return animeNorm.includes(termeRecherche) || nomNorm.includes(termeRecherche);
-  });
-  const list = sortCollectionEntries(
+  }), [packEntries, rarityFilter, favoritesOnly, favoriteIds, termeRecherche]);
+  const list = useMemo(() => sortCollectionEntries(
     filterCollectionOwnership(
       filtered,
       christmasView || showUnowned
     ),
     sort
-  );
+  ), [filtered, christmasView, showUnowned, sort]);
   const recycleGroups = useMemo(() => guestRecycleGroups(
     guestOwned.data ?? [], cards.data ?? [], localBonus,
   ), [guestOwned.data, cards.data, localBonus]);
-  const duplicateCount = [...recycleGroups.values()].reduce((sum, group) => sum + group.copies.length, 0);
+  const duplicateCount = beta2
+    ? onlineQuote.data?.count ?? 0
+    : [...recycleGroups.values()].reduce(
+        (sum, group) => sum + group.copies.length, 0
+      );
   // ZENKAI - Reconnaissance des Transcendances personnalisees.
   const catalogIds = useMemo(() => new Set([
     ...(cards.data ?? []).map((card) => card.id),
@@ -224,8 +273,16 @@ export function CollectionPage() {
   const missingMetadata = !!guestOwned.data?.some((row) =>
     !row.transcended && !row.customTranscendance && !catalogIds.has(row.card_id),
   );
-  const recycleAvailable = localCollection && !!cards.data && !!guestOwned.data && !!plus.data &&
+  const localRecycleAvailable = localCollection && !!cards.data && !!guestOwned.data && !!plus.data &&
     !cards.isError && !guestOwned.isError && !plus.isError && (!session || (!!accountPlus.state && !accountPlus.error)) && !missingMetadata;
+
+  const recycleAvailable = beta2
+    ? !!userId && catalogueReady &&
+      !!onlineOwned.data && !onlineOwned.isError &&
+      !!onlineQuote.data && !onlineQuote.isError &&
+      !onlineQuote.isFetching &&
+      onlineQuote.data.count > 0
+    : localRecycleAvailable;
   function sellCopy(card: Card, transcended: boolean) {
     if (!catalogueReady) {
       toast.error("Actualisation du catalogue nécessaire.");
@@ -235,11 +292,11 @@ export function CollectionPage() {
       toast.error("Cette carte événementielle ne peut pas être vendue.");
       return;
     }
-    const copy = guestOwned.data?.filter((row) =>
+    const copy = ownedRows?.filter((row) =>
       row.card_id === card.id &&
       Boolean(
         row.transcended ||
-        row.customTranscendance ||
+        ("customTranscendance" in row && row.customTranscendance) ||
         isTranscendanceCatalogCard(card)
       ) === transcended
     ).sort((a, b) =>
@@ -258,8 +315,8 @@ export function CollectionPage() {
   const ownedInView = list.filter((entry) => entry.count > 0).length;
   const albumCatalog = useMemo(() => [...new Map([
     ...(cards.data ?? []),
-    ...CUSTOM_TRANSCENDANCE_CARDS.map(customTranscendanceAsCard),
-  ].map((card) => [card.id, card])).values()], [cards.data]);
+    ...(beta2 ? [] : CUSTOM_TRANSCENDANCE_CARDS.map(customTranscendanceAsCard)),
+  ].map((card) => [card.id, card])).values()], [cards.data, beta2]);
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-20 pt-10 max-sm:px-3 max-sm:pt-4 sm:px-6">
@@ -295,6 +352,18 @@ export function CollectionPage() {
           </Button>
         </div>
       )}
+      {beta2 && <p className="mt-5 text-sm text-muted-foreground">
+        Collection synchronisée avec ton compte Zenkai.
+      </p>}
+      {beta2 && (onlineOwned.isError || onlineQuote.isError) &&
+        <p role="alert" className="mt-3 text-sm text-destructive">
+          Données serveur indisponibles.
+          <Button variant="link" onClick={() => {
+            void onlineOwned.refetch();
+            void onlineQuote.refetch();
+          }}>Réessayer</Button>
+        </p>
+      }
       {localCollection && <p className="mt-5 text-sm text-muted-foreground">Collection locale sur cet appareil, disponible avec ou sans compte connecté. Le marché local est fictif.</p>}
       {localCollection && (guestOwned.isError || plus.isError) && <p role="alert" className="mt-3 text-sm text-destructive">Collection ou état Zenkai+ local indisponible : vérifie le stockage du navigateur.</p>}
       {localCollection && session && accountPlus.error && <p role="alert" className="mt-3 text-sm text-destructive">État Zenkai+ du profil indisponible : vérifie le stockage du navigateur.</p>}
@@ -313,7 +382,7 @@ export function CollectionPage() {
         <Button variant={albumView ? "hero" : "glass"} aria-pressed={albumView} onClick={() => setAlbumView(true)}>Album par Anime</Button>
       </div>
       {albumView ? (
-        cards.data && ownedRows ? <AnimeAlbum cards={albumCatalog} copies={ownedRows} userId={null} /> :
+        cards.data && ownedRows ? <AnimeAlbum cards={albumCatalog} copies={ownedRows} userId={beta2 ? userId ?? null : null} /> :
           <p className="mt-6 text-sm text-muted-foreground">Chargement du catalogue et de la collection…</p>
       ) : <>
       <div className="mt-4 grid grid-cols-2 gap-2 sm:hidden">
@@ -381,12 +450,11 @@ export function CollectionPage() {
           <option value="duplicates">Doublons (×N)</option>
           <option value="recent">Récemment obtenues</option>
         </select>
-        <Button variant={favoritesOnly ? "hero" : "glass"} className="max-sm:min-h-11 max-sm:px-2 max-sm:text-xs" aria-pressed={favoritesOnly} onClick={() => setFavoritesOnly(!favoritesOnly)}>★ Favoris uniquement</Button>
+        <Button variant={favoritesOnly ? "hero" : "glass"} className="max-sm:min-h-11 max-sm:px-2 max-sm:text-xs" aria-pressed={favoritesOnly} onClick={() => setFavoritesOnly(!favoritesOnly)}>★ {favoriteError ? "Favoris indisponibles" : "Favoris uniquement"}</Button>
         <Button variant="glass" aria-label="Recycler" className="max-sm:min-h-11 max-sm:px-2 max-sm:text-xs" disabled={!recycleAvailable} onClick={() => setRecycleOpen(true)}>
           <Recycle className="size-4" /> Recycler <span className="rounded-full bg-primary/20 px-2 py-0.5 text-xs text-primary">{recycleAvailable ? duplicateCount > 99 ? "99+" : duplicateCount : "—"}</span>
         </Button>
       </div>
-      {!localCollection && <p className="mt-2 text-xs text-muted-foreground">Le recyclage groupé en Zen concerne uniquement la collection locale.</p>}
       <div role="group" aria-label="Filtrer par rareté" className="mt-4 hidden max-w-full gap-2 overflow-x-auto pb-2 sm:flex sm:flex-wrap sm:overflow-visible">
         {(["all", ...RARITY_ORDER] as const).map((rarity) => (
           <Button key={rarity} variant={rarityFilter === rarity ? "hero" : "glass"} size="sm" className="min-h-11 shrink-0 sm:min-h-0" aria-pressed={rarityFilter === rarity} onClick={() => setRarityFilter(rarity)}>
@@ -501,7 +569,7 @@ export function CollectionPage() {
           const evolved = rarity === "transcendance";
           return <div key={`${card.id}-${rarity}`} className="flex flex-col items-center gap-2">
             <CollectionArtwork immediate={index < 12}>
-              <ZoomableCollectionCard card={card} count={count || undefined} locked={!count} transcended={entry.transcended} customTranscendance={entry.customTranscendance} />
+              <MemoCollectionCard card={card} count={count || undefined} locked={!count} transcended={entry.transcended} customTranscendance={entry.customTranscendance} />
               {favoriteIds.has(card.id) && <span role="img" aria-label="Carte favorite" className="pointer-events-none absolute right-2 top-2 z-40 rounded-full bg-background/80 p-1.5"><Heart aria-hidden className="size-4 fill-amber-400 text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.7)]" /></span>}
             </CollectionArtwork>
             {isChristmasCardId(card.id) && (
@@ -522,8 +590,9 @@ export function CollectionPage() {
               </p>
             )}
             {!!count && <Button variant="glass" size="sm" disabled={!catalogueReady && !isEventExclusiveCardId(card.id)} aria-label={`Détails ${card.name}${evolved ? " transcendée" : ""}`} onClick={() => setDetail(entry)} className="w-full">Détails</Button>}
-{localCollection && !!count && !isEventExclusiveCardId(card.id) && <Button variant="hero" size="sm" disabled={!catalogueReady} aria-label={`Vendre ${card.name}${entry.rarity === "transcendance" ? " transcendée" : ""}`} onClick={() => sellCopy(card, entry.rarity === "transcendance")} className="w-full">Vendre</Button>}
-            {count > 1 && !evolved && !isEventExclusiveCardId(card.id) && card.rarity !== "duo" && <Button variant="glass" size="sm" disabled={!catalogueReady || !!recycling || !plus.data || plus.isError || (!!session && (!accountPlus.state || accountPlus.error))} onClick={() => recycle(card)} className="h-auto w-full whitespace-normal text-[10px]"><Recycle className="size-3" /> {catalogueReady
+{!!count && !isEventExclusiveCardId(card.id) && <Button variant="hero" size="sm" disabled={!catalogueReady} aria-label={`Vendre ${card.name}${entry.rarity === "transcendance" ? " transcendée" : ""}`} onClick={() => sellCopy(card, entry.rarity === "transcendance")} className="w-full">Vendre</Button>}
+            {beta2 && count > 1 && !evolved && entry.rarity !== "transcendance" && onlineRecycleByCard.has(card.id) && <Button variant="glass" size="sm" disabled={!recycleAvailable || !!recycling} onClick={() => recycle(card)} className="h-auto w-full whitespace-normal text-[10px]"><Recycle className="size-3" /> Recycler · +{onlineRecycleByCard.get(card.id)?.base_value} Zen</Button>}
+            {localCollection && count > 1 && !evolved && !isEventExclusiveCardId(card.id) && card.rarity !== "duo" && <Button variant="glass" size="sm" disabled={!catalogueReady || !!recycling || !plus.data || plus.isError || (!!session && (!accountPlus.state || accountPlus.error))} onClick={() => recycle(card)} className="h-auto w-full whitespace-normal text-[10px]"><Recycle className="size-3" /> {catalogueReady
                 ? `Recycler · +${getCardRecycleValue(card) + plusRecycleBonus(getCardRecycleValue(card), localBonus)} Zen locaux`
                 : "Recyclage en attente"}</Button>}
           </div>;
@@ -539,22 +608,31 @@ export function CollectionPage() {
           <div className="mx-auto w-36"><ZoomableCollectionCard card={detail.card} transcended={detail.transcended} customTranscendance={detail.customTranscendance} count={detail.count} /></div>
           {(catalogueReady || isEventExclusiveCardId(detail.card.id)) &&
             <CardValues catalog={catalog} entry={detail} bonus={localCollection ? localBonus : "free"} />}
-          {localCollection && detail.count > 0 && !isEventExclusiveCardId(detail.card.id) && <Button variant="hero" disabled={!catalogueReady} onClick={() => { setDetail(null); sellCopy(detail.card, detail.rarity === "transcendance"); }}>Vendre</Button>}
+          {detail.count > 0 && !isEventExclusiveCardId(detail.card.id) && <Button variant="hero" disabled={!catalogueReady} onClick={() => { setDetail(null); sellCopy(detail.card, detail.rarity === "transcendance"); }}>Vendre</Button>}
         </DialogContent>
       </Dialog>}
-      {recycleOpen && recycleAvailable && cards.data && guestOwned.data && plus.data && <RecycleDialog
+      {localCollection && recycleOpen && recycleAvailable && cards.data && guestOwned.data && plus.data && <RecycleDialog
         cards={cards.data}
         copies={guestOwned.data}
         active={localBonus}
         userId={session?.user.id ?? null}
         onClose={() => setRecycleOpen(false)}
       />}
-      {localCollection && catalogueReady && saleCopyId && <MarketSaleDialog
+      {beta2 && recycleOpen && userId && onlineQuote.data &&
+        <Beta2RecycleDialog
+          userId={userId}
+          quote={onlineQuote.data}
+          onClose={() => setRecycleOpen(false)}
+        />
+      }
+      {catalogueReady && saleCopyId && <MarketSaleDialog
         cards={catalog}
-        copies={guestOwned.data ?? []}
+        copies={ownedRows ?? []}
+        onlineUserId={beta2 ? userId : undefined}
+        onOnlinePublished={listing => toast.success(`${listing.cardName} mise en vente sur le marché.`, { description: <Link to="/market" hash={listing.kind === "auction" ? "encheres" : ""}>Voir l’annonce</Link> })}
         initialCopyId={saleCopyId}
         onClose={() => setSaleCopyId(null)}
-        onPublished={(listing) => toast.success( `${listing.cardName} mise en vente sur le marché fictif.`, {
+        onPublished={(listing) => toast.success( `${listing.cardName} mise en vente sur le marché${beta2 ? "" : " fictif"}.`, {
           description: <Link to="/market" hash={listing.kind === "auction" ? "encheres" : ""}>Voir l'annonce</Link>,
         })}
       />}

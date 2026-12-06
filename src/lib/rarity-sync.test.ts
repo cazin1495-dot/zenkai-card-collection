@@ -19,11 +19,16 @@ describe("global rarity persistence", () => {
     await expect(fetchRarityOverrides()).rejects.toThrow("Rareté globale invalide");
   });
 
-  it("reports database failures on reads and writes", async () => {
+  it("reports database failures on reads", async () => {
     mocks.range.mockResolvedValueOnce({ data: null, error: { message: "table absente" } });
     await expect(fetchRarityOverrides()).rejects.toThrow("table absente");
-    mocks.upsert.mockResolvedValueOnce({ error: { message: "non autorisé" } });
-    await expect(saveRarityOverride("future-card-write-test", "rare")).rejects.toThrow("non autorisé");
+  });
+
+  it("blocks manual rarity changes for new cards", async () => {
+    await expect(saveRarityOverride("future-card-write-test", "rare"))
+      .rejects.toThrow("La modification des raretes est desactivee");
+
+    expect(mocks.upsert).not.toHaveBeenCalled();
   });
 
   it("loads every page of global overrides", async () => {

@@ -1,8 +1,6 @@
 import { CelestialOpeningDemo } from "@/components/CelestialOpeningDemo";
 import { SUBSCRIPTION_TIERS, type PaidTier, type SubscriptionTier } from "@/lib/subscription-tiers";
-import { getSubscriptionTier } from "@/lib/subscription";
-import { Button } from "@/components/ui/button";
-import { PLUS_AVATARS, plusAvatarImage, canUseSubscriptionAvatar } from "@/lib/subscription";
+import { PLUS_AVATARS, plusAvatarImage } from "@/lib/subscription";
 import type { Card } from "@/lib/cards";
 import type { useZenkaiPlus } from "@/hooks/use-zenkai-plus";
 type Props = {
@@ -13,12 +11,11 @@ type Props = {
   cards: readonly Card[];
   update: (value: { active?: boolean; avatar?: string; tier?: SubscriptionTier }) => void;
 };
-export default function ZenkaiPlusContent({ connected, guest, cards, update, state, error }: Props) {
+export default function ZenkaiPlusContent({ cards }: Props) {
   return <>
         <div className="grid gap-3 max-sm:gap-2 md:grid-cols-3">
           {(Object.keys(SUBSCRIPTION_TIERS) as PaidTier[]).map(tier => {
             const offer = SUBSCRIPTION_TIERS[tier];
-            const selected = getSubscriptionTier(state) === tier;
             const color = {
               plus: "border-sky-400/50 text-sky-400",
               premium: "border-violet-400/50 text-violet-400",
@@ -50,34 +47,16 @@ export default function ZenkaiPlusContent({ connected, guest, cards, update, sta
                     </>
                   )}
                 </ul>
-                <Button variant="glass" className="max-sm:min-h-11 max-sm:w-full max-sm:whitespace-normal"
-                  disabled={(!connected && !guest) || !state || error || selected}
-                  onClick={() => update({ tier })}>
-                  {selected ? "Abonnement actif" : `Activer ${offer.name} (Mode Test)`}
-                </Button>
+                <p className="rounded-xl border border-border p-3 text-center text-sm font-semibold text-muted-foreground">
+                  Disponible après la bêta
+                </p>
               </div>
             );
           })}
         </div>
         <p className="text-xs text-muted-foreground">
-          Mode test gratuit. Avantages locaux uniquement. Aucun paiement réel.
+          Les abonnements Zenkai ne sont pas disponibles pendant la bêta.
         </p>
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            État Zenkai+ indisponible : vérifie le stockage local.
-          </p>
-        )}
-        {!connected && !guest && (
-          <p className="text-sm text-muted-foreground">
-            Connecte-toi ou utilise le mode invité pour tester.
-          </p>
-        )}
-        {state?.active && (
-          <Button variant="outline" className="max-sm:min-h-11 max-sm:w-full" disabled={error}
-            onClick={() => update({ tier: "free" })}>
-            Désactiver {SUBSCRIPTION_TIERS[getSubscriptionTier(state) as PaidTier].name}
-          </Button>
-        )}
         <div>
           <h3 className="mb-3 text-sm font-bold">Avatars exclusifs Zenkai</h3>
           <div className="grid grid-cols-3 gap-3 max-sm:gap-2 sm:grid-cols-5">
@@ -85,9 +64,7 @@ export default function ZenkaiPlusContent({ connected, guest, cards, update, sta
               <button
                 key={avatar.id}
                 type="button"
-                disabled={error || !canUseSubscriptionAvatar(avatar.id, getSubscriptionTier(state))}
-                onClick={() => update({ avatar: avatar.id })}
-                aria-pressed={state?.avatar === avatar.id && canUseSubscriptionAvatar(avatar.id, getSubscriptionTier(state))}
+                disabled
                 className="min-w-0 rounded-xl border border-border p-2 text-center disabled:opacity-50 aria-pressed:border-primary max-sm:p-1.5"
               >
                 {plusAvatarImage(avatar.id, cards) ? (
@@ -97,7 +74,7 @@ export default function ZenkaiPlusContent({ connected, guest, cards, update, sta
                 )}
                 <span className="mt-1 block break-words text-xs max-sm:text-[10px]">{avatar.name}</span>
                 <span className={`mt-1 block text-[10px] font-bold ${index < 5 ? "text-sky-400" : index < 10 ? "text-violet-400" : "text-amber-400"}`}>
-                  {!canUseSubscriptionAvatar(avatar.id, getSubscriptionTier(state)) && "🔒 "}
+                  🔒
                   {index < 5 ? "PLUS" : index < 10 ? "PREMIUM" : "ULTIMATE"}
                 </span>
               </button>

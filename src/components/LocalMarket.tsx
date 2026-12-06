@@ -1,5 +1,5 @@
 import { settleGuestMarketWithQuotes } from "@/lib/market-settlement";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Gavel, Gem, Plus, ShoppingBag, Search } from "lucide-react";
 import { toast } from "sonner";
@@ -29,7 +29,32 @@ import {
   type MarketListing,
 } from "@/lib/guest-market";
 
+import { getBeta2Client } from "@/integrations/supabase/client.beta2";
+import { readBeta2Collection } from "@/lib/player-data.beta2";
+import { gameQuery } from "@/lib/game";
+import { readBeta2Market, buyBeta2Listing, bidBeta2Listing, buyoutBeta2Auction, cancelBeta2Listing, MARKET_PAGE_SIZE, type Beta2Listing } from "@/lib/market.beta2";
+
+const beta2 = import.meta.env.MODE === "beta2";
+const MarketAnimeCard = memo(AnimeCard);
 type MarketSnapshot = ReturnType<typeof getGuestMarket>;
+
+// Ce modele est destine exclusivement au rendu, jamais aux transactions locales.
+function viewListing(row: Beta2Listing, userId: string): MarketListing {
+  const mine = row.seller_id === userId;
+  return {
+    id: row.id, seller: mine ? "guest" : "npc", sellerName: row.seller_name,
+    kind: row.kind, cardId: row.card_id, cardName: row.card_name, rarity: row.rarity,
+    copy: row.card_form === "awakened" ? {
+      id: row.copy_id, card_id: row.card_id, obtained_at: row.created_at,
+      transcended: true, awaken_attempted: true,
+    } : null,
+    price: row.price, endAt: row.auction_ends_at ? Date.parse(row.auction_ends_at) : null,
+    npcAt: null, rivalAt: null, buyoutPrice: row.buyout_price,
+    bid: row.auction_bid, bidCount: row.auction_bid_count,
+    bidder: row.is_highest_bidder || row.auction_bidder_id === userId || row.buyer_id === userId ? "guest" : row.auction_bid !== null ? "npc" : null,
+    bidderName: null,
+  };
+}
 
 const MARKET_RARITIES: BaseRarity[] = [
   "commune", "non_commune", "rare", "epique",
@@ -47,25 +72,69 @@ export function LocalMarket() {
   const queryClient = useQueryClient();
   const cards = useQuery(cardsQuery);
   const overrides = useRarityOverrides();
-  const owned = useQuery({ queryKey: ["guest-collection"], queryFn: getGuestCollection });
-  const [snapshot, setSnapshot] = useState<MarketSnapshot | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const userId = session?.user.id ?? "";
+  const owned = useQuery({
+    queryKey: beta2 ? ["collection", userId] : ["guest-collection"],
+    queryFn: beta2 ? () => readBeta2Collection(userId) : getGuestCollection,
+    enabled: !beta2 || !!userId,
+  });
+  const [localSnapshot, setSnapshot] = useState<MarketSnapshot | null>(null);
+  const [localError, setError] = useState<string | null>(null);
+  const lock = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [page, setPage] = useState(0);
   const [now, setNow] = useState(() => Date.now());
-  const [tab, setTab] = useState<"fixed" | "auction" | "my-sales" | "my-auctions">(() =>
+  const [tab, setTabValue] = useState<"fixed" | "auction" | "my-sales" | "my-auctions">(() =>
     typeof window !== "undefined" && window.location.hash === "#encheres" ? "auction" : "fixed",
   );
+  function setTab(value: typeof tab) { setPage(0); setTabValue(value); }
+  const history = tab === "my-sales" || tab === "my-auctions";
+  const market = useQuery({ queryKey: ["beta2-market", userId, history, page],
+    queryFn: () => readBeta2Market(page, history), enabled: beta2 && !!userId,
+    staleTime: beta2 ? 5000 : 0,
+    refetchInterval: beta2 ? 10000 : false });
+  const game = useQuery({ ...gameQuery(userId), enabled: beta2 && !!userId });
+  const serverListings = useMemo(() => market.data?.map(row => viewListing(row, userId)), [market.data, userId]);
+  const serverById = useMemo(() => new Map((market.data ?? []).map(row => [row.id, row])), [market.data]);
+  const serverZen = game.data?.coins;
+  const snapshot = useMemo(() => beta2 ? (serverListings && serverZen !== undefined ? {
+    listings: serverListings, zen: serverZen,
+  } : null) : localSnapshot, [serverListings, serverZen, localSnapshot]);
+  const error = beta2 ? (market.isError || game.isError || owned.isError || cards.isError ? "Marché serveur indisponible." : null) : localError;
   const [dialogOpen, setDialogOpen] = useState(false);
+  async function runOnline(item: MarketListing, action: "buy" | "bid" | "buyout" | "cancel", amount?: number) {
+    if (!beta2 || !userId || lock.current || error) return;
+    const row = market.data?.find(row => row.id === item.id && row.status === "active");
+    if (!row) return;
+    lock.current = true; setBusy(true);
+    try {
+      const current = await getBeta2Client().auth.getSession();
+      if (current.error || current.data.session?.user.id !== userId) throw new Error("Session indisponible");
+      if (action === "buy") await buyBeta2Listing(row);
+      else if (action === "cancel") await cancelBeta2Listing(row);
+      else if (action === "buyout") await buyoutBeta2Auction(userId, row);
+      else if (amount !== undefined) await bidBeta2Listing(userId, row.id, amount);
+      else throw new Error("Montant manquant");
+      toast.success("Transaction confirmée.");
+      setBids(previous => { const next = {...previous}; delete next[item.id]; return next; });
+    } catch { toast.error("Transaction non confirmée. Vérifie tes données."); }
+    finally {
+      try { await Promise.all(["collection", "game", "profile", "beta2-market", "beta2-recycle-quote", "beta2-notifications", "beta2-albums", "beta2-missions"].map(key => queryClient.invalidateQueries({queryKey:[key]}))); }
+      finally { lock.current = false; setBusy(false); }
+    }
+  }
   const [rarityFilter, setRarityFilter] =
     useState<BaseRarity | "all">("all");
   const [search, setSearch] = useState("");
   const [bids, setBids] = useState<Record<string, string>>({});
    const catalog = useMemo<Card[]>(
-    () => [...(cards.data ?? (cards.isError ? DEMON_SLAYER_MYTHIC_CARDS.map((card) => normalizeCatalogCard(card, overrides)) : [])), ...CUSTOM_TRANSCENDANCE_CARDS.map(customTranscendanceAsCard)],
+    () => beta2 ? cards.data ?? [] : [...(cards.data ?? (cards.isError ? DEMON_SLAYER_MYTHIC_CARDS.map((card) => normalizeCatalogCard(card, overrides)) : [])), ...CUSTOM_TRANSCENDANCE_CARDS.map(customTranscendanceAsCard)],
     [cards.data, cards.isError, overrides],
   );
   const byId = useMemo(() => new Map<string, Card>(catalog.map((card) => [card.id, card])), [catalog]);
 
   const refresh = useCallback(() => {
+    if (beta2) return;
     try {
       setSnapshot(getGuestMarket());
       setError(null);
@@ -76,6 +145,7 @@ export function LocalMarket() {
   }, []);
 
   useEffect(() => {
+    if (beta2) return;
     refresh();
     if (!cards.data?.length && !cards.isError) return;
     try {
@@ -90,12 +160,13 @@ export function LocalMarket() {
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     const onUpdate = () => {
+      if (beta2) return;
       refresh();
       void queryClient.invalidateQueries({ queryKey: ["guest-collection"] });
     };
     window.addEventListener("zenkai:guest-updated", onUpdate);
     window.addEventListener("storage", onUpdate);
-    const unsubscribeRarity = subscribeUserRarityOverrides(refresh);
+    const unsubscribeRarity = beta2 ? () => {} : subscribeUserRarityOverrides(refresh);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener("zenkai:guest-updated", onUpdate);
@@ -105,6 +176,7 @@ export function LocalMarket() {
   }, [queryClient, refresh]);
 
   useEffect(() => {
+    if (beta2) return;
     const due = snapshot?.listings.some(
       (item) =>
         (item.endAt !== null && now >= item.endAt) ||
@@ -129,13 +201,14 @@ export function LocalMarket() {
   }, [snapshot, now, error, refresh, catalog, notificationsScope, queryClient]);
 
   useEffect(() => {
-    if (!snapshot || error || !catalog.length ||
+    if (beta2 || !snapshot || error || !catalog.length ||
         snapshot.listings.filter((item) => item.kind === "auction" && item.seller === "npc").length >= 6) return;
     try { ensureGuestAuctions(catalog); }
     catch (reason) { setError(reason instanceof Error ? reason.message : "Renouvellement des enchères impossible."); }
   }, [snapshot, error, catalog]);
 
   function run(action: () => void) {
+    if (beta2) return;
     try {
       action();
       refresh();
@@ -146,6 +219,7 @@ export function LocalMarket() {
   }
 
   function placeBid(item: MarketListing, amount: number) {
+    if (beta2) { void runOnline(item, "bid", amount); return; }
     run(() => {
       const result = bidOnGuestListing(item.id, amount);
       setBids((previous) => {
@@ -168,10 +242,10 @@ export function LocalMarket() {
   };
 
   const searchTerm = marketSearchKey(search);
-  const tabListings = (snapshot?.listings ?? [])
-    .filter(matchesTab);
+  const tabListings = useMemo(() => (snapshot?.listings ?? [])
+    .filter(matchesTab), [snapshot?.listings, tab]);
 
-  const filteredListings = tabListings.map(item => {
+  const filteredListings = useMemo(() => tabListings.map(item => {
     const card = byId.get(item.cardId);
     const rarity = item.copy?.transcended ||
       item.copy?.customTranscendance ||
@@ -188,45 +262,42 @@ export function LocalMarket() {
       card?.series ?? "",
       card?.title ?? "",
     ].some(value => marketSearchKey(value).includes(searchTerm)))
-  );
+  ), [tabListings, byId, rarityFilter, searchTerm]);
 
   return (
     <section className="mt-8 border-t border-border pt-7 max-sm:mt-4 max-sm:pt-3">
       <div className="flex flex-wrap items-center justify-between gap-3 max-sm:gap-2 max-sm:[&>button]:min-h-11 max-sm:[&>button]:w-full">
         <div>
-          <h2 className="text-xl font-bold">Marché local</h2>
+          <h2 className="text-xl font-bold">{beta2 ? "Marché Zenkai" : "Marché local"}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Simulation locale sur cet appareil : vendeurs, acheteurs et rivaux fictifs. La collection
-            et les Zen locaux sont distincts du compte connecté.
+            {beta2 ? "Échanges et ventes entre joueurs, synchronisés avec ton compte." : "Simulation locale sur cet appareil : vendeurs, acheteurs et rivaux fictifs. La collection et les Zen locaux sont distincts du compte connecté."}
           </p>
         </div>
         <Button
           variant="hero"
-          disabled={!snapshot || !!error || owned.isError}
+          disabled={busy || !snapshot || !!error || owned.isError}
           onClick={() => setDialogOpen(true)}
         >
           <Plus className="size-4" /> {tab === "auction" ? "Créer une enchère" : "Mettre une carte en vente"}
         </Button>
       </div>
       <p className="mt-2 text-xs text-muted-foreground">
-        Les offres sont débitées et réservées jusqu’à la clôture ; un rival fictif peut surenchérir.
-        Une vente fictive peut intervenir après 30 secondes. Les enchères sont réglées pendant que
-        le site est ouvert, ou à sa prochaine ouverture. Évite les transactions dans plusieurs onglets simultanément.
+        {beta2 ? "Les Zen des enchères sont réservés et la clôture est automatique côté serveur." : "Les offres sont débitées et réservées jusqu’à la clôture ; un rival fictif peut surenchérir. Une vente fictive peut intervenir après 30 secondes. Les enchères sont réglées pendant que le site est ouvert, ou à sa prochaine ouverture. Évite les transactions dans plusieurs onglets simultanément."}
       </p>
       <p className="mt-3 flex items-center gap-1 text-sm font-bold text-primary">
-        <Gem className="size-4" /> {snapshot?.zen ?? "…"} Zen locaux disponibles
+        <Gem className="size-4" /> {snapshot?.zen ?? "…"} {beta2 ? "Zen disponibles" : "Zen locaux disponibles"}
       </p>
       {error && (
         <div role="alert" className="mt-3 text-sm text-destructive">
           {error}{" "}
-          <Button variant="link" onClick={refresh}>
+          <Button variant="link" onClick={() => beta2 ? (void market.refetch(), void game.refetch(), void owned.refetch(), void cards.refetch()) : refresh()}>
             Réessayer
           </Button>
         </div>
       )}
       {cards.isError && (
         <p role="alert" className="mt-3 text-sm text-destructive">
-          Catalogue distant indisponible : seules les cartes intégrées restent disponibles.{" "}
+          {beta2 ? "Catalogue serveur indisponible." : "Catalogue distant indisponible : seules les cartes intégrées restent disponibles."}{" "}
           <Button variant="link" onClick={() => cards.refetch()}>
             Réessayer
           </Button>
@@ -234,7 +305,7 @@ export function LocalMarket() {
       )}
       {owned.isError && (
         <p role="alert" className="mt-3 text-sm text-destructive">
-          Collection locale indisponible.
+          {beta2 ? "Collection serveur indisponible." : "Collection locale indisponible."}
         </p>
       )}
 
@@ -258,14 +329,14 @@ export function LocalMarket() {
           aria-pressed={tab === "my-sales"}
           onClick={() => setTab("my-sales")}
         >
-          <ShoppingBag className="size-4" /> Mes ventes ({mySalesCount})
+          <ShoppingBag className="size-4" /> Mes ventes{!beta2 && ` (${mySalesCount})`}
         </Button>
         <Button
           variant={tab === "my-auctions" ? "hero" : "glass"}
           aria-pressed={tab === "my-auctions"}
           onClick={() => setTab("my-auctions")}
         >
-          <Gavel className="size-4" /> Mes enchères ({myAuctionsCount})
+          <Gavel className="size-4" /> Mes enchères{!beta2 && ` (${myAuctionsCount})`}
         </Button>
       </div>
       <div className="mt-4 space-y-3 rounded-xl border border-white/10 bg-surface p-3">
@@ -343,7 +414,7 @@ export function LocalMarket() {
         </div>
       </div>
 
-      {tab === "fixed" && snapshot && !snapshot.listings.some((item) => item.seller === "npc" && item.kind === "fixed") && (
+      {!beta2 && tab === "fixed" && snapshot && !snapshot.listings.some((item) => item.seller === "npc" && item.kind === "fixed") && (
         <Button
           className="mt-4"
           variant="glass"
@@ -370,6 +441,7 @@ export function LocalMarket() {
             const canRaise = item.bid === null ||
               Number.isSafeInteger(item.bid + Math.max(50, Math.ceil(item.bid * 0.1)));
             const minimum = item.kind === "auction" && canRaise ? minimumAuctionBid(item) : item.price;
+            const status = beta2 ? serverById.get(item.id)?.status : "active";
             const expired = item.endAt !== null && now >= item.endAt;
             const countdown = item.endAt === null ? null : auctionCountdown(item.endAt, now);
             return (
@@ -378,7 +450,7 @@ export function LocalMarket() {
                 className="flex min-w-0 flex-col rounded-xl border border-amber-400/25 bg-gradient-to-b from-violet-950/50 to-surface p-2 sm:p-3"
               >
                 {card && (item.kind === "auction" || item.rarity === "transcendance" || item.rarity === "duo") ? (
-                  <AnimeCard card={card} transcended={item.copy?.transcended} customTranscendance={item.rarity === "transcendance" && !item.copy?.transcended} compact />
+                  <MarketAnimeCard card={card} transcended={item.copy?.transcended} customTranscendance={item.rarity === "transcendance" && !item.copy?.transcended} compact />
                 ) : card?.image_url && (
                   <img loading="lazy" decoding="async"
                     src={card.image_url}
@@ -403,17 +475,21 @@ export function LocalMarket() {
                     <p className="mt-1 text-xs">Enchère actuelle : {item.bid === null ? "aucune" : `${item.bid} Zen`}</p>
                     <p className="mt-1 text-xs">{item.bidCount} offre{item.bidCount > 1 ? "s" : ""} · Meilleur enchérisseur :{" "}
                       <span className={item.bidder === "guest" ? "font-bold text-amber-300" : ""}>
-                        {item.bidder === "guest" ? "Toi" : item.bidder === "npc" ? item.bidderName ?? "Rival fictif" : "aucun"}
+                        {item.bidder === "guest" ? "Toi" : item.bidder === "npc" ? item.bidderName ?? (beta2 ? "Autre joueur" : "Rival fictif") : "aucun"}
                       </span>
                     </p>
                     <p className={`mt-1 text-xs ${countdown?.urgent ? "font-bold text-amber-400" : "text-muted-foreground"}`}>
                       {countdown?.label}
                     </p>
-                    {item.seller === "guest" && item.buyoutPrice !== null && <p className="mt-1 text-xs text-amber-300">Achat immédiat : {item.buyoutPrice.toLocaleString("fr-FR")} Zen</p>}
+                    {(beta2 || item.seller === "guest") && item.buyoutPrice !== null && <p className="mt-1 text-xs text-amber-300">Achat immédiat : {item.buyoutPrice.toLocaleString("fr-FR")} Zen</p>}
                   </>
                 )}
                 <div className="mt-auto min-w-0 pt-3 max-sm:pt-2 max-sm:[&_button]:h-auto max-sm:[&_button]:min-h-11 max-sm:[&_button]:max-w-full max-sm:[&_button]:whitespace-normal max-sm:[&_button]:px-2 max-sm:[&_button]:text-xs max-sm:[&_input]:min-w-0 max-sm:[&_input]:text-base">
-                  {expired ? (
+                  {beta2 && status !== "active" ? (
+                    <p className="text-sm font-bold text-amber-300">{status === "sold" ? "Vendue" : "Annulée"}</p>
+                  ) : beta2 && expired ? (
+                    <p className="text-xs text-muted-foreground">Clôture automatique en cours</p>
+                  ) : expired ? (
                     <Button variant="glass" size="sm" className="w-full" disabled={!!error} onClick={() => run(() => settleGuestMarketWithQuotes(queryClient)?.forEach((message) => notifyGameSuccess(notificationsScope, "marche", message)))}>
                       Clôturer / Réclamer
                     </Button>
@@ -422,9 +498,9 @@ export function LocalMarket() {
                       variant="glass"
                       size="sm"
                       className="w-full"
-                      disabled={expired || !!error || item.bid !== null}
+                      disabled={busy || expired || !!error || item.bid !== null}
                       onClick={() =>
-                        run(() => {
+                        beta2 ? void runOnline(item, "cancel") : run(() => {
                           cancelGuestListing(item.id);
                           toast.success("Copie rendue à la collection.");
                         })
@@ -437,9 +513,9 @@ export function LocalMarket() {
                       variant="hero"
                       size="sm"
                       className="w-full"
-                      disabled={!!error}
+                      disabled={busy || !!error}
                       onClick={() =>
-                        run(() => {
+                        beta2 ? void runOnline(item, "buy") : run(() => {
                           buyGuestListing(item.id);
                           toast.success(`${item.cardName} ajoutée à ta collection.`);
                         })
@@ -455,7 +531,7 @@ export function LocalMarket() {
                           variant="hero"
                           size="sm"
                           className="h-auto min-h-11 min-w-0 flex-1 whitespace-normal"
-                          disabled={expired || !!error || !canRaise}
+                          disabled={busy || expired || !!error || !canRaise}
                           onClick={() => placeBid(item, minimum)}
                         >
                           Enchérir (+50 Zen / +10 %)
@@ -464,8 +540,8 @@ export function LocalMarket() {
                           variant="glass"
                           size="sm"
                           className="h-auto min-h-11 min-w-0 flex-1 whitespace-normal border-amber-200 bg-amber-400 font-bold text-slate-950 hover:bg-amber-300 hover:text-slate-950"
-                          disabled={expired || !!error}
-                          onClick={() => run(() => {
+                          disabled={busy || expired || !!error}
+                          onClick={() => beta2 ? void runOnline(item, "buyout") : run(() => {
                             buyoutGuestAuction(item.id);
                             toast.success(`Achat immédiat : ${item.cardName} ajoutée à ta collection !`);
                           })}
@@ -491,7 +567,7 @@ export function LocalMarket() {
                         variant="glass"
                         size="sm"
                         className="w-full"
-                        disabled={expired || !!error || !canRaise}
+                        disabled={busy || expired || !!error || !canRaise}
                         onClick={() => placeBid(item, Number(bids[item.id] ?? minimum))}
                       >
                         Enchérir ce montant
@@ -504,17 +580,24 @@ export function LocalMarket() {
           })}
       </div>
 
+      {beta2 && <div className="mt-4 flex items-center justify-between gap-2">
+        <Button variant="glass" disabled={busy || page === 0} onClick={() => setPage(p => p - 1)}>Précédent</Button>
+        <span className="text-xs">Page {page + 1} · filtres sur cette page</span>
+        <Button variant="glass" disabled={busy || (market.data?.length ?? 0) < MARKET_PAGE_SIZE} onClick={() => setPage(p => p + 1)}>Suivant</Button>
+      </div>}
           {dialogOpen && (
         <MarketSaleDialog
           cards={catalog}
           copies={owned.data ?? []}
+          onlineUserId={beta2 ? userId : undefined}
+          onOnlinePublished={listing => { setTab(listing.kind); setRarityFilter("all"); setSearch(""); toast.success(`${listing.cardName} mise en vente sur le marché.`); }}
           initialKind={tab === "auction" || tab === "my-auctions" ? "auction" : "fixed"}
           onClose={() => setDialogOpen(false)}
           onPublished={(listing) => {
             setTab(listing.kind);
             setRarityFilter("all");
             setSearch("");
-            toast.success(`${listing.cardName} mise en vente dans le marché fictif.`);
+            toast.success(`${listing.cardName} mise en vente${beta2 ? " sur le marché" : " dans le marché fictif"}.`);
           }}
         />
       )}

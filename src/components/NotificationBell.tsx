@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { readBeta2Notifications, changeBeta2Notification } from "@/lib/notifications.beta2";
+const beta2 = import.meta.env.MODE === "beta2";
 import { Bell, BellOff, Check, CheckCheck, X, Trash2, ArrowRight } from "lucide-react";
 import {
   type GameNotification,
@@ -32,9 +34,25 @@ export function NotificationBell({ scope, onNavigate }: {
   const menu = useRef<HTMLDetailsElement>(null);
   const [items, setItems] = useState<GameNotification[]>([]);
   const [error, setError] = useState(false);
+  const refreshRef = useRef<() => void>(() => {});
+  const lock = useRef(false);
 
   useEffect(() => {
+    let active = true;
+    let loading = false;
+    if (beta2) { setItems([]); setError(false); }
     const refresh = () => {
+      if (beta2) {
+        if (!scope?.startsWith("account:") || loading) return;
+        loading = true;
+        void readBeta2Notifications(scope.slice(8)).then(rows => {
+          if (active) { setItems(rows); setError(false); }
+        }).catch(() => {
+          if (active) { setItems([]); setError(true); }
+        }).finally(() => { loading = false; });
+        return;
+      }
+
       if (!scope) {
         setItems([]);
         setError(false);
@@ -62,13 +80,18 @@ export function NotificationBell({ scope, onNavigate }: {
       }
     };
 
+    refreshRef.current = refresh;
     refresh();
+    const timer = beta2 ? window.setInterval(refresh, 15000) : undefined;
     window.addEventListener(NOTIFICATIONS_EVENT, refresh);
     window.addEventListener("storage", refresh);
     document.addEventListener("pointerdown", closeOutside);
     document.addEventListener("keydown", closeOnEscape);
 
     return () => {
+      active = false;
+      refreshRef.current = () => {};
+      if (timer !== undefined) window.clearInterval(timer);
       window.removeEventListener(NOTIFICATIONS_EVENT, refresh);
       window.removeEventListener("storage", refresh);
       document.removeEventListener("pointerdown", closeOutside);
@@ -78,8 +101,16 @@ export function NotificationBell({ scope, onNavigate }: {
 
   const unread = items.filter(item => !item.read).length;
 
-  function run(action: (scope: string) => void) {
+  function run(action: (scope: string) => void, online: "read"|"all"|"remove"|"clear", id?: string) {
     if (!scope) return;
+    if (beta2) {
+      if (!scope.startsWith("account:") || lock.current) return;
+      lock.current = true;
+      void changeBeta2Notification(scope.slice(8), online, id).then(() => {
+        refreshRef.current();
+      }).catch(() => setError(true)).finally(() => { lock.current = false; });
+      return;
+    }
     try {
       action(scope);
     } catch {
@@ -116,7 +147,7 @@ export function NotificationBell({ scope, onNavigate }: {
           <button
             type="button"
             disabled={error || unread === 0}
-            onClick={() => run((scope) => markAllNotificationsRead(scope, "marche"))}
+            onClick={() => run((scope) => markAllNotificationsRead(scope, "marche"), "all")}
             className="flex items-center gap-1 text-xs text-amber-300 disabled:opacity-40"
           >
             <CheckCheck className="size-4" /> Tout lire
@@ -126,7 +157,9 @@ export function NotificationBell({ scope, onNavigate }: {
         <div className="max-h-[50vh] overflow-y-auto">
           {error ? (
             <p role="alert" className="p-5 text-center text-xs text-red-400">
-              Impossible de lire ou modifier les notifications locales.
+              {import.meta.env.MODE === "beta2"
+                ? "Notifications serveur indisponibles. Réessaie dans quelques instants."
+                : "Impossible de lire ou modifier les notifications locales."}
             </p>
           ) : items.length === 0 ? (
             <div className="flex flex-col items-center gap-3 p-8 text-muted-foreground">
@@ -154,7 +187,7 @@ export function NotificationBell({ scope, onNavigate }: {
                     href={destination}
                     onClick={(event) => {
                       if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-                      run((scope) => markNotificationRead(scope, item.id));
+                      run((scope) => markNotificationRead(scope, item.id), "read", item.id);
                       if (onNavigate) {
                         event.preventDefault();
                         if (menu.current) menu.current.open = false;
@@ -174,7 +207,7 @@ export function NotificationBell({ scope, onNavigate }: {
                   aria-label="Marquer comme lu"
                   title="Marquer comme lu"
                   className="p-2 text-muted-foreground hover:text-amber-300"
-                  onClick={() => run((scope) => markNotificationRead(scope, item.id))}
+                  onClick={() => run((scope) => markNotificationRead(scope, item.id), "read", item.id)}
                 >
                   <Check className="size-4" />
                 </button>
@@ -184,7 +217,7 @@ export function NotificationBell({ scope, onNavigate }: {
                 aria-label="Supprimer la notification"
                 title="Supprimer la notification"
                 className="p-2 text-muted-foreground hover:text-red-400"
-                onClick={() => run((scope) => removeNotification(scope, item.id))}
+                onClick={() => run((scope) => removeNotification(scope, item.id), "remove", item.id)}
               >
                 <X className="size-4" />
               </button>
@@ -197,7 +230,7 @@ export function NotificationBell({ scope, onNavigate }: {
           <button
             type="button"
             disabled={error || items.length === 0}
-            onClick={() => run((scope) => clearNotifications(scope, "marche"))}
+            onClick={() => run((scope) => clearNotifications(scope, "marche"), "clear")}
             className="inline-flex items-center gap-2 text-xs text-muted-foreground hover:text-red-400 disabled:opacity-40"
           >
             <Trash2 className="size-3.5" /> Effacer les notifications

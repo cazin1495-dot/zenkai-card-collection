@@ -7,78 +7,26 @@ vi.mock("@/hooks/use-auth", () => ({
   useAuth: () => ({ session: null, guest: true }),
 }));
 
-describe("Zenkai+ local demo", () => {
+describe("Abonnements pendant la beta", () => {
   beforeEach(() => localStorage.clear());
 
-  it("activates once, selects an avatar, and can be disabled and reactivated", async () => {
+  it("interdit les activations et les recompenses payantes", async () => {
+    const balance = getGuestBalance();
+
     render(<ZenkaiPlus />);
-    fireEvent.click(screen.getByRole("button", { name: "Zenkai+" }));
-    expect(screen.getByText(/mode test gratuit/i)).toBeTruthy();
-    const activate = await screen.findByRole("button", { name: "Activer Zenkai+ (Mode Test)" });
-    await waitFor(() => expect(activate).toBeEnabled());
-    fireEvent.click(activate);
-    expect(getGuestBalance()).toBe(800);
-    const avatar = screen.getByRole("button", { name: "Goku Ultra Instinct PLUS" });
-    fireEvent.click(avatar);
-    expect(avatar).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(screen.getByRole("button", { name: "Désactiver Zenkai+" }));
-    fireEvent.click(screen.getByRole("button", { name: "Activer Zenkai+ (Mode Test)" }));
-    expect(getGuestBalance()).toBe(800);
-    expect(screen.getByRole("button", { name: "Goku Ultra Instinct PLUS" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-  });
-});
-
-describe("subscription offers", () => {
-  beforeEach(() => localStorage.clear());
-
-  it("unlocks avatars progressively without repeating welcome rewards", async () => {
-    render(<ZenkaiPlus />);
-    fireEvent.click(screen.getByRole("button", { name: "Zenkai+" }));
-
-    const activate = await screen.findByRole("button", {
-      name: "Activer Zenkai+ (Mode Test)",
-    });
-
-    fireEvent.click(activate);
-    expect(getGuestBalance()).toBe(800);
-    expect(screen.getByRole("button", { name: /Sasuke/ })).toBeDisabled();
-    expect(screen.getByRole("button", { name: /Sung Jinwoo/ })).toBeDisabled();
-
     fireEvent.click(screen.getByRole("button", {
-      name: "Activer Zenkai Premium (Mode Test)",
+      name: "Zenkai+",
     }));
 
-    expect(getGuestBalance()).toBe(1100);
-    expect(screen.getByRole("button", { name: /Sasuke/ })).toBeEnabled();
-    expect(screen.getByRole("button", { name: /Sung Jinwoo/ })).toBeDisabled();
+    expect((await screen.findAllByText(
+      /Disponible après la bêta/i
+    )).length).toBeGreaterThan(0);
 
-    fireEvent.click(screen.getByRole("button", {
-      name: "Activer Zenkai Ultimate (Mode Test)",
-    }));
+    expect(screen.queryAllByRole("button", {
+      name: /Activer Zenkai/i,
+    })).toHaveLength(0);
 
-    expect(getGuestBalance()).toBe(1500);
-    const avatar = screen.getByRole("button", { name: /Sung Jinwoo/ });
-    expect(avatar).toBeEnabled();
-    fireEvent.click(avatar);
-    expect(avatar).toHaveAttribute("aria-pressed", "true");
-
-    fireEvent.click(screen.getByRole("button", {
-      name: "Activer Zenkai+ (Mode Test)",
-    }));
-
-    expect(avatar).toBeDisabled();
-    expect(avatar).toHaveAttribute("aria-pressed", "false");
-
-    fireEvent.click(screen.getByRole("button", {
-      name: "Activer Zenkai Ultimate (Mode Test)",
-    }));
-
-    expect(avatar).toBeEnabled();
-    expect(avatar).toHaveAttribute("aria-pressed", "true");
-    expect(getGuestBalance()).toBe(1500);
+    expect(getGuestBalance()).toBe(balance);
   });
 });
 
