@@ -56,6 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [router, queryClient]);
 
   useEffect(() => {
+    if (import.meta.env.MODE === "beta2") return;
     if (!state.ready) return;
 
     const syncCapacity = () => {

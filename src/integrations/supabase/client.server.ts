@@ -30,6 +30,12 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
 }
 
 function createSupabaseAdminClient() {
+    if (import.meta.env.MODE === "beta2"
+      || process.env['SUPABASE_URL']?.replace(/\/+$/, '')
+        === "https://bhrmgwfwvnlhzztyihbl.supabase.co") {
+      throw new Error("Client administrateur historique interdit en Beta2.");
+    }
+
   const SUPABASE_URL = process.env['SUPABASE_URL'];
   const SUPABASE_SERVICE_ROLE_KEY = process.env['SUPABASE_SERVICE_ROLE_KEY'];
 

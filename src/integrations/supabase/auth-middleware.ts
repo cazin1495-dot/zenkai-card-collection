@@ -33,6 +33,12 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
 
 export const requireSupabaseAuth = createMiddleware({ type: 'function' }).server(
   async ({ next }) => {
+    if (import.meta.env.MODE === "beta2"
+      || process.env['SUPABASE_URL']?.replace(/\/+$/, '')
+        === "https://bhrmgwfwvnlhzztyihbl.supabase.co") {
+      throw new Error("Authentification serveur historique interdite en Beta2.");
+    }
+
     
     const SUPABASE_URL = process.env['SUPABASE_URL'];
     const SUPABASE_PUBLISHABLE_KEY = process.env['SUPABASE_PUBLISHABLE_KEY'];

@@ -6,6 +6,10 @@ import { supabase } from './client'
 // the browser never attaches the bearer token to serverFn RPCs.
 export const attachSupabaseAuth = createMiddleware({ type: 'function' }).client(
   async ({ next }) => {
+    if (import.meta.env.MODE === "beta2") {
+      throw new Error("Transmission de session historique interdite en Beta2.");
+    }
+
     const { data } = await supabase.auth.getSession()
     const token = data.session?.access_token
     return next({

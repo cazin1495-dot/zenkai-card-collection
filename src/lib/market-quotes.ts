@@ -8,8 +8,22 @@ let bourseClient: SupabaseClient | undefined;
 export function getBourseClient(): SupabaseClient {
   if (bourseClient) return bourseClient;
 
-  const url = import.meta.env["VITE_BOURSE_SUPABASE_URL"];
-  const key = import.meta.env["VITE_BOURSE_SUPABASE_KEY"];
+  const beta2 = import.meta.env.MODE === "beta2";
+
+  const url = beta2
+    ? import.meta.env["VITE_SUPABASE_URL"]
+    : import.meta.env["VITE_BOURSE_SUPABASE_URL"];
+
+  const key = beta2
+    ? import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"]
+    : import.meta.env["VITE_BOURSE_SUPABASE_KEY"];
+
+  if (
+    beta2 &&
+    url !== "https://bhrmgwfwvnlhzztyihbl.supabase.co"
+  ) {
+    throw new Error("Destination Bourse Beta2 incorrecte.");
+  }
 
   if (!url || !key || !key.startsWith("sb_publishable_")) {
     throw new Error("Configuration Bourse manquante ou invalide.");
@@ -20,10 +34,26 @@ export function getBourseClient(): SupabaseClient {
       persistSession: false,
       autoRefreshToken: false,
       detectSessionInUrl: false,
-      storageKey: "zenkai-bourse-readonly",
+      storageKey: beta2
+        ? "zenkai-beta2-bourse-readonly"
+        : "zenkai-bourse-readonly",
     },
     global: {
       fetch: (input, init) => {
+        if (beta2) {
+          const target = new URL(
+            typeof input === "string"
+              ? input
+              : input instanceof URL
+                ? input.href
+                : input.url
+          );
+
+          if (target.origin !== url) {
+            throw new Error("Destination Bourse interdite.");
+          }
+        }
+
         const headers = new Headers(
           input instanceof Request ? input.headers : undefined
         );
@@ -38,7 +68,11 @@ export function getBourseClient(): SupabaseClient {
 
         headers.set("apikey", key);
 
-        return fetch(input, { ...init, headers });
+        return fetch(input, {
+          ...init,
+          headers,
+          ...(beta2 ? { redirect: "error" as const } : {}),
+        });
       },
     },
   });

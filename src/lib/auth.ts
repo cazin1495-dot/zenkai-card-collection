@@ -3,6 +3,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { betaEnded, hasBetaAccess } from "./beta";
 
 export async function signInWithGoogle() {
+  if (import.meta.env.MODE === "beta2") {
+    throw new Error("Connexion Google Beta2 non configuree.");
+  }
   try {
     const res = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
     if (!res?.error) return res;
@@ -25,11 +28,13 @@ export function isDevelopmentAccess() {
 }
 
 export function canUseLocalGuestMode() {
+  if (import.meta.env.MODE === "beta2") return false;
   if (isDevelopmentAccess()) return true;
   return typeof window !== "undefined" && !betaEnded() && hasBetaAccess();
 }
 
 export function connexionDeveloppeur() {
+  if (import.meta.env.MODE === "beta2") return;
   if (typeof window === "undefined" || !isDevelopmentAccess()) return;
   try { setLocalGuestMode(true); } catch { return; }
   window.location.href = "/";
@@ -44,6 +49,7 @@ export function isLocalGuestMode() {
 }
 
 export function setLocalGuestMode(enabled: boolean) {
+  if (import.meta.env.MODE === "beta2") return;
   if (typeof window === "undefined") return;
   if (enabled && canUseLocalGuestMode()) window.localStorage.setItem(LOCAL_GUEST_KEY, "true");
   else window.localStorage.removeItem(LOCAL_GUEST_KEY);

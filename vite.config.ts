@@ -82,9 +82,10 @@ const baseConfig = defineViteConfig(async (env) => {
 
 
 // ZENKAI - Actualisation automatique en developpement.
-const codespaceHost = process.env["CODESPACE_NAME"]
-  ? `${process.env["CODESPACE_NAME"]}-8080.${process.env["GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN"] || "app.github.dev"}`
-  : undefined;
+const codespaceHost = (port: number) =>
+  process.env["CODESPACE_NAME"]
+    ? `${process.env["CODESPACE_NAME"]}-${port}.${process.env["GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN"] || "app.github.dev"}`
+    : undefined;
 
 const zenkaiDevReload: Plugin = {
   name: "zenkai-dev-auto-reload",
@@ -125,10 +126,14 @@ export default defineViteConfig(async (env) =>
     plugins: [zenkaiDevReload],
     ...(env.command === "serve" ? {
       server: {
-        ...(codespaceHost ? {
+        ...(env.mode === "beta2" ? {
+          port: 8081,
+          strictPort: true,
+        } : {}),
+        ...(codespaceHost(env.mode === "beta2" ? 8081 : 8080) ? {
           ws: {
             protocol: "wss" as const,
-            host: codespaceHost,
+            host: codespaceHost(env.mode === "beta2" ? 8081 : 8080),
             clientPort: 443,
           },
         } : {}),
