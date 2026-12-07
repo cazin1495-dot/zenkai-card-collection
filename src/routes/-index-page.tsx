@@ -1,3 +1,4 @@
+import { onlineBoosterSeconds } from "@/lib/booster-stock.beta2";
 import { readBeta2Missions } from "@/lib/missions.beta2";
 import { readBeta2Collection } from "@/lib/player-data.beta2";
 import {
@@ -579,6 +580,12 @@ export function BoostersPage() {
     if (!beta2) return;
 
     const refresh = () => {
+      if (!game.isError && game.data?.stockTiming) {
+        setNextBoosterSec(onlineBoosterSeconds(game.data.stockTiming, Date.now()));
+        return;
+      }
+
+      // Compatibility with older game_state payloads, before migration 058.
       const updated = Date.parse(game.data?.stock_updated_at ?? "");
 
       if (

@@ -1,3 +1,4 @@
+import { adventProfileCosmetic } from "@/lib/advent-profile";
 import {
   useState,
   type ReactElement,
@@ -20,6 +21,7 @@ import { cardArt } from "@/lib/cards";
 import { PROFILE_FRAMES } from "@/lib/player-profile";
 import {
   PROFILE_COSMETICS,
+  ADVENT_EQUIPMENT,
   type CosmeticCategory,
 } from "@/lib/profile-cosmetics";
 import {
@@ -62,11 +64,11 @@ function FriendProfileHeader({
   profile: FriendProfile;
 }) {
   function activeCosmetic(category: CosmeticCategory) {
+    const id = profile.equipped_cosmetics[category];
+    // The authenticated friend RPC returns saved, server-authorized equipment.
     return PROFILE_COSMETICS.find(item =>
-      item.id === profile.equipped_cosmetics[category] &&
-      item.category === category &&
-      item.level <= profile.level
-    );
+      item.id === id && item.category === category && item.level <= profile.level
+    ) ?? ADVENT_EQUIPMENT.find(item => item.id === id && item.category === category);
   }
 
   const progressionFrame = activeCosmetic("frame");
@@ -160,7 +162,8 @@ function FriendProfileHeader({
           <p className="break-words font-display text-xl font-black text-amber-200 max-sm:text-lg">
             {profile.username}
           </p>
-          <p className="mt-1 break-words text-sm font-bold text-violet-200">
+          <p className="mt-1 break-words text-sm font-bold text-violet-200"
+            style={{ color: adventProfileCosmetic("title", profile.equipped_title)?.color }}>
             {profile.equipped_title}
           </p>
           <p className="mt-2 whitespace-pre-wrap break-words text-sm text-white/75">

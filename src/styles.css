@@ -4043,3 +4043,49 @@ img.zenkai-card-illustration:not(.silhouette) {
     user-select: none;
   }
 }
+
+
+/* Advent 2026 profile cosmetics */
+.profile-frame.profile-frame-noel_2026_flocon,
+.profile-frame.profile-frame-noel_2026_couronne,
+.profile-frame.profile-frame-noel_2026_relique {
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+  background: #10243b;
+  box-shadow: none;
+}
+.profile-frame.profile-frame-noel_2026_flocon::before,
+.profile-frame.profile-frame-noel_2026_couronne::before,
+.profile-frame.profile-frame-noel_2026_relique::before { content: none; }
+.profile-frame.profile-frame-noel_2026_flocon::after,
+.profile-frame.profile-frame-noel_2026_couronne::after,
+.profile-frame.profile-frame-noel_2026_relique::after {
+  content: "";
+  position: absolute;
+  inset: -12%;
+  z-index: 4;
+  pointer-events: none;
+  background: var(--advent-frame-image) center / contain no-repeat;
+  border: 0;
+  border-radius: 0;
+  animation: none;
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+.profile-frame-noel_2026_flocon { --advent-frame-image: url('/advent-2026/flocon.svg'); }
+.profile-frame-noel_2026_couronne { --advent-frame-image: url('/advent-2026/couronne.svg'); }
+.profile-frame-noel_2026_relique { --advent-frame-image: url('/advent-2026/relique.svg'); }
+.profile-progression-banner.profile-banner-noel_2026_nuit {
+  background-image: linear-gradient(90deg, #02061766, #02061722), url('/advent-2026/nuit.svg');
+  background-size: cover;
+  background-position: center;
+  border-color: #93c5fd80;
+}
+.profile-progression-banner.profile-banner-noel_2026_final {
+  background-image: linear-gradient(90deg, #02061755, #02061722), url('/advent-2026/noel.svg');
+  background-size: cover;
+  background-position: center;
+  border-color: #eac77b;
+}

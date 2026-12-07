@@ -10,6 +10,8 @@ import { cardsQuery } from "@/lib/queries";
 import { gameQuery } from "@/lib/game";
 import { readEventShop, pendingShopOrder, buyShopOrder, type ShopOrder } from "@/lib/shop.beta2";
 import { CHRISTMAS_OFFERS } from "@/lib/christmas-cards";
+import { AdventCalendar } from "@/components/AdventCalendar";
+import { adventStateQuery, adventClosed, adventAvailableCount } from "@/lib/advent.beta2";
 export function Beta2Shop(){
  const {session}=useAuth();
  const userId=session?.user.id ?? "";
@@ -18,6 +20,18 @@ export function Beta2Shop(){
 function Shop({userId}:{userId:string}){
  const qc=useQueryClient();
  const game=useQuery(gameQuery(userId));
+ const advent=useQuery(adventStateQuery(userId));
+ const [tab,setTab]=useState<"shop"|"advent">("shop");
+ const showAdvent=!advent.data || !adventClosed(advent.data);
+ const availableGifts=advent.data && !advent.isError ? adventAvailableCount(advent.data) : 0;
+ useEffect(()=>{
+  const state=advent.data;
+  if(!state?.active)return;
+  const boundary=state.next_unlock_at ?? state.closes_at;
+  const delay=Math.max(0,Date.parse(boundary)-Date.parse(state.server_time));
+  const timer=window.setTimeout(()=>void qc.invalidateQueries({queryKey:["beta2-advent-2026",userId]}),delay+100);
+  return ()=>window.clearTimeout(timer);
+ },[advent.data,qc,userId]);
  const catalog=useQuery(cardsQuery);
  const event=useQuery({queryKey:["beta2-event-shop",userId],queryFn:()=>readEventShop(userId),refetchInterval:15000});
  const [pending,setPending]=useState<ShopOrder|null>(null);
@@ -41,6 +55,11 @@ function Shop({userId}:{userId:string}){
   {storageError && <p role="alert">Stockage des demandes indisponible. Aucun achat possible.</p>}
   {pending && <Button className="mt-4" disabled={busy||storageError} onClick={()=>void buy(pending)}>Confirmer l'achat en attente (sans double débit)</Button>}
 
+  {showAdvent && <nav aria-label="Rubriques de la boutique" className="mt-6 grid grid-cols-2 gap-2">
+    <Button type="button" aria-pressed={tab==="shop"} variant={tab==="shop"?"default":"outline"} className="h-auto min-h-12 whitespace-normal" onClick={()=>setTab("shop")}><ShoppingBag className="size-4 shrink-0"/> Boutique</Button>
+    <Button type="button" aria-pressed={tab==="advent"} variant={tab==="advent"?"default":"outline"} className="relative h-auto min-h-12 whitespace-normal" onClick={()=>setTab("advent")}><Gift className="size-4 shrink-0"/> Calendrier de l’Avent{availableGifts>0 && <span aria-label={`${availableGifts} cadeaux disponibles`} className="absolute -right-1 -top-1 rounded-full bg-red-600 px-1.5 text-xs text-white">{availableGifts}</span>}</Button>
+  </nav>}
+  {showAdvent && tab==="advent" ? <AdventCalendar userId={userId} state={advent.data} failed={advent.isError} retry={()=>void advent.refetch()}/> : <>
   <div className="mt-8">
     <section className="relative overflow-hidden rounded-3xl border border-amber-400/40 bg-gradient-to-br from-emerald-950 via-slate-950 to-red-950 p-6 text-center sm:p-12">
 
@@ -200,5 +219,6 @@ function Shop({userId}:{userId:string}){
 
 
 <div className="mt-8 flex justify-center"><Button variant="glass" asChild><Link to="/collection">Ma collection</Link></Button></div>
+ </>}
  </div>;
 }

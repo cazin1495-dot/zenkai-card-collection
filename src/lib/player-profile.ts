@@ -1,10 +1,11 @@
 import { getBeta2Client } from "@/integrations/supabase/client.beta2";
 import { customBannerSchema } from "./profile-banner";
 import {
-  PROFILE_COSMETICS,
   canEquipCosmetic,
   getShowcaseCapacity,
   type CosmeticCategory,
+  type CosmeticId,
+  getProfileCosmetic,
 } from "./profile-cosmetics";
 import { PROFILE_BANNERS, SUBSCRIPTION_TITLES, hasProfileTier } from "./subscription-profile";
 import type { SubscriptionTier } from "./subscription-tiers";
@@ -22,13 +23,8 @@ export const PLAYER_PROFILE_UPDATED = "zenkai:player-profile-updated";
 
 const showcaseSlot = z.string().min(1).nullable();
 
-const cosmeticIds = PROFILE_COSMETICS.map(item => item.id);
-
-const cosmeticIdSchema = z.custom<
-  (typeof PROFILE_COSMETICS)[number]["id"]
->(value =>
-  typeof value === "string" &&
-  cosmeticIds.some(id => id === value)
+const cosmeticIdSchema = z.custom<CosmeticId>(value =>
+  typeof value === "string" && getProfileCosmetic(value) !== undefined
 );
 
 const equippedCosmeticsSchema = z.object({

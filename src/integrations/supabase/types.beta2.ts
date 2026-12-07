@@ -314,6 +314,8 @@ isOneToOne: false
               "id": string,"username": string
             }[]
                            },
+advent_2026_state: { Args: Record<PropertyKey, never>; Returns: Json };
+claim_advent_2026: { Args: { _day: number }; Returns: Json };
 "game_state":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },

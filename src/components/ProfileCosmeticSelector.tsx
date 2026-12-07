@@ -1,6 +1,9 @@
+import { adventProfileCosmetic } from "@/lib/advent-profile";
 import { Crown, Frame, Image, Lock, Sparkles } from "lucide-react";
 import {
   PROFILE_COSMETICS,
+  ADVENT_EQUIPMENT,
+  getProfileCosmetic,
   canEquipCosmetic,
   type CosmeticCategory,
   type EquippedCosmetics,
@@ -15,16 +18,19 @@ const CATEGORIES = [
 
 type Props = {
   unlocked: readonly string[];
+  includeAdvent?: boolean;
   equipped: EquippedCosmetics;
   onChange: (value: EquippedCosmetics) => void;
 };
 
 export function ProfileCosmeticSelector({
   unlocked,
+  includeAdvent = false,
   equipped,
   onChange,
 }: Props) {
-  const unlockedCount = PROFILE_COSMETICS.filter(
+  const itemsAll = includeAdvent ? [...PROFILE_COSMETICS, ...ADVENT_EQUIPMENT] : PROFILE_COSMETICS;
+  const unlockedCount = itemsAll.filter(
     item => unlocked.includes(item.id)
   ).length;
 
@@ -34,9 +40,8 @@ export function ProfileCosmeticSelector({
     if (!id) {
       delete next[category];
     } else {
-      const cosmetic = PROFILE_COSMETICS.find(
-        item => item.id === id
-      );
+      const cosmetic = getProfileCosmetic(id);
+      if (!includeAdvent && adventProfileCosmetic(category, id)) return;
 
       if (!cosmetic || !canEquipCosmetic(id, category, unlocked)) {
         return;
@@ -60,14 +65,14 @@ export function ProfileCosmeticSelector({
         </h3>
 
         <p className="mt-1 text-xs text-muted-foreground">
-          {unlockedCount} / {PROFILE_COSMETICS.length} récompenses débloquées
+          {unlockedCount} / {itemsAll.length} récompenses débloquées
         </p>
 
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
           <div
             className="h-full rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-400"
             style={{
-              width: `${unlockedCount / PROFILE_COSMETICS.length * 100}%`,
+              width: `${unlockedCount / itemsAll.length * 100}%`,
             }}
           />
         </div>
@@ -76,7 +81,7 @@ export function ProfileCosmeticSelector({
       <div className="grid gap-3 sm:grid-cols-2">
         {CATEGORIES.map(category => {
           const Icon = category.icon;
-          const items = PROFILE_COSMETICS.filter(
+          const items = itemsAll.filter(
             item => item.category === category.id
           );
 
@@ -112,7 +117,9 @@ export function ProfileCosmeticSelector({
                     >
                       {item.name}
                       {!unlocked.includes(item.id)
-                        ? ` · Niveau ${item.level} requis`
+                        ? adventProfileCosmetic(item.category, item.id)
+                          ? ` · Cadeau du ${adventProfileCosmetic(item.category, item.id)?.day} décembre`
+                          : ` · Niveau ${item.level} requis`
                         : ""}
                     </option>
                   ))}
@@ -140,7 +147,9 @@ export function ProfileCosmeticSelector({
                   ) : (
                     <span className="flex items-center gap-1 text-muted-foreground">
                       <Lock className="size-3" />
-                      Niv. {item.level}
+                      {adventProfileCosmetic(item.category, item.id)
+                        ? `${adventProfileCosmetic(item.category, item.id)?.day} déc.`
+                        : `Niv. ${item.level}`}
                     </span>
                   )}
                 </div>

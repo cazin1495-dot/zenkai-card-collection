@@ -1,3 +1,5 @@
+import { ADVENT_PROFILE_COSMETICS } from "./advent-profile";
+
 export type CosmeticCategory =
   | "frame"
   | "aura"
@@ -36,14 +38,24 @@ export const PROFILE_COSMETICS = [
   { id: "banniere_zenkai_ultime", name: "Bannière Zenkai Ultime", category: "banner", level: 350, color: "#f0abfc" },
 ] as const satisfies readonly ProfileCosmetic[];
 
+// Separate catalogue: never included in the level-based unlock calculation.
+export const ADVENT_EQUIPMENT = ADVENT_PROFILE_COSMETICS
+  .filter(item => item.category !== "title")
+  .map(item => ({
+    id: item.id, name: item.label, category: item.category,
+    level: 0, color: item.color, eventDay: item.day,
+  }));
+
 export type CosmeticId =
-  (typeof PROFILE_COSMETICS)[number]["id"];
+  (typeof PROFILE_COSMETICS)[number]["id"] |
+  (typeof ADVENT_EQUIPMENT)[number]["id"];
 
 export type EquippedCosmetics =
   Partial<Record<CosmeticCategory, CosmeticId | undefined>>;
 
 export function getProfileCosmetic(id: string) {
-  return PROFILE_COSMETICS.find(item => item.id === id);
+  return PROFILE_COSMETICS.find(item => item.id === id) ??
+    ADVENT_EQUIPMENT.find(item => item.id === id);
 }
 
 export function canEquipCosmetic(

@@ -1,3 +1,5 @@
+import { adventStateQuery } from "@/lib/advent.beta2";
+import { ADVENT_PROFILE_COSMETICS, adventProfileCosmetic, ownsAdventProfileCosmetic } from "@/lib/advent-profile";
 import { readBeta2ProfileAlbums } from "@/lib/secrets.beta2";
 import { Beta2AccountSettings } from "@/components/Beta2AccountSettings";
 import { collectionQuery } from "@/lib/queries";
@@ -188,7 +190,25 @@ function ProfileContent({ onSaved }: { onSaved: () => void }) {
   const quests = useProfileQuests(userId);
   const secrets = useProfileSecrets();
   const level = useLevel();
-  const profileRewards = useProfileRewardsSource();
+  const baseProfileRewards = useProfileRewardsSource();
+  const advent = useQuery({
+    ...adventStateQuery(userId ?? ""),
+    enabled: beta2 && ready && !!userId,
+  });
+  const adventOwned = beta2 ? advent.data?.cosmetics ?? [] : [];
+  const profileRewards = {
+    error: baseProfileRewards.error || (beta2 && advent.isError),
+    rewards: baseProfileRewards.rewards && (!beta2 || !!advent.data)
+      ? {
+          ...baseProfileRewards.rewards,
+          unlockedCosmetics: [
+            ...baseProfileRewards.rewards.unlockedCosmetics,
+            ...ADVENT_PROFILE_COSMETICS.filter(item => item.category !== "title" &&
+              ownsAdventProfileCosmetic(item.category, item.id, adventOwned)).map(item => item.id),
+          ],
+        }
+      : null,
+  };
   const plus = useProfilePlus();
   const subscriptionTier = beta2 || plus.error
     ? "free"
@@ -338,6 +358,11 @@ function ProfileContent({ onSaved }: { onSaved: () => void }) {
           series,
           false
         ),
+        ...ADVENT_PROFILE_COSMETICS.filter(item => item.category === "title").map(item => ({
+          name: item.id,
+          unlocked: ownsAdventProfileCosmetic("title", item.id, adventOwned),
+          requirement: `Cadeau du ${item.day} décembre 2026`,
+        })),
         ...SUBSCRIPTION_TITLES.map(title => ({
           name: title.name,
           unlocked: false,
@@ -773,7 +798,8 @@ function ProfileContent({ onSaved }: { onSaved: () => void }) {
                 : undefined }}>
               {displayUsername || "Joueur"}
             </p>
-            <p className="mt-1 text-sm font-bold text-violet-200">
+            <p className="mt-1 text-sm font-bold text-violet-200"
+              style={beta2 && allowedTitles.has(draft.equippedTitle) ? { color: adventProfileCosmetic("title", draft.equippedTitle)?.color } : undefined}>
               {allowedTitles.has(draft.equippedTitle) ? draft.equippedTitle : "Titre indisponible"}
             </p>
             <p className="mt-2 text-sm text-white/75">
@@ -957,6 +983,7 @@ function ProfileContent({ onSaved }: { onSaved: () => void }) {
       )}
 
       <ProfileCosmeticSelector
+        includeAdvent={beta2}
         unlocked={profileRewards.rewards?.unlockedCosmetics ?? []}
         equipped={draft.equippedCosmetics ?? {}}
         onChange={equippedCosmetics =>

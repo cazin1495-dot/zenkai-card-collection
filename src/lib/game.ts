@@ -2,8 +2,9 @@ import { getBeta2Client } from "@/integrations/supabase/client.beta2";
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { getPlayerXp, levelProgress } from "@/lib/level";
+import { parseOnlineStockTiming, type OnlineStockTiming } from "@/lib/booster-stock.beta2";
 
-export type GameState = { username: string; coins: number; xp: number; level: number; bonus_boosters: number; boosters_stored: number; stock_updated_at: string; reward_packs: Record<string, number>; cosmetics: Record<string, string | number | boolean | string[]>; mission_started_at: string; mission_opened: number; mission_recycled: number; mission_claims: string[] };
+export type GameState = { username: string; coins: number; xp: number; level: number; bonus_boosters: number; boosters_stored: number; stock_updated_at: string; reward_packs: Record<string, number>; cosmetics: Record<string, string | number | boolean | string[]>; mission_started_at: string; mission_opened: number; mission_recycled: number; mission_claims: string[]; stockTiming?: OnlineStockTiming };
 
 export function parseOnlineGameState(data: unknown): GameState {
   if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("État du compte invalide.");
@@ -30,7 +31,9 @@ export function parseOnlineGameState(data: unknown): GameState {
     !mission_claims.every((item: unknown) => typeof item === "string") ||
     !rewards(reward_packs) || !cosmetics(cosmeticData)
   ) throw new Error("État du compte invalide.");
+  const stockTiming = parseOnlineStockTiming(data as Record<string, unknown>);
   return {
+    ...(stockTiming ? { stockTiming } : {}),
     username, coins, xp, level, bonus_boosters, boosters_stored, stock_updated_at,
     mission_started_at, mission_opened, mission_recycled, mission_claims,
     reward_packs, cosmetics: cosmeticData,
