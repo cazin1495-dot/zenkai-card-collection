@@ -1,0 +1,216 @@
+{
+  "series": [
+    {
+      "recherche": "Yowamushi Pedal",
+      "media": null,
+      "personnages": []
+    },
+    {
+      "recherche": "Free!",
+      "media": null,
+      "personnages": []
+    },
+    {
+      "recherche": "Chihayafuru",
+      "media": null,
+      "personnages": []
+    },
+    {
+      "recherche": "Tennis no Ouji-sama",
+      "media": null,
+      "personnages": []
+    },
+    {
+      "recherche": "Kaichou wa Maid-sama!",
+      "media": null,
+      "personnages": []
+    },
+    {
+      "recherche": "Tokyo Mew Mew",
+      "media": null,
+      "personnages": []
+    },
+    {
+      "recherche": "Ao Haru Ride",
+      "media": null,
+      "personnages": []
+    },
+    {
+      "recherche": "Psycho-Pass",
+      "media": null,
+      "personnages": []
+    },
+    {
+      "recherche": "Dorohedoro",
+      "media": null,
+      "personnages": []
+    },
+    {
+      "recherche": "Bishoujo Senshi Sailor Moon",
+      "media": null,
+      "personnages": []
+    },
+    {
+      "recherche": "Kamisama Hajimemashita",
+      "media": null,
+      "personnages": []
+    },
+    {
+      "recherche": "Lovely Complex",
+      "media": null,
+      "personnages": []
+    },
+    {
+      "recherche": "Skip Beat!",
+      "media": null,
+      "personnages": []
+    },
+    {
+      "recherche": "Akagami no Shirayuki-hime",
+      "media": null,
+      "personnages": []
+    },
+    {
+      "recherche": "Major",
+      "media": null,
+      "personnages": []
+    },
+    {
+      "recherche": "Baby Steps",
+      "media": null,
+      "personnages": []
+    },
+    {
+      "recherche": "Kaze ga Tsuyoku Fuiteiru",
+      "media": null,
+      "personnages": []
+    },
+    {
+      "recherche": "Tsurune: Kazemai Koukou Kyuudoubu",
+      "media": null,
+      "personnages": []
+    },
+    {
+      "recherche": "Golden Kamuy",
+      "media": null,
+      "personnages": []
+    },
+    {
+      "recherche": "Black Lagoon",
+      "media": null,
+      "personnages": []
+    },
+    {
+      "recherche": "Hellsing Ultimate",
+      "media": null,
+      "personnages": []
+    }
+  ],
+  "erreurs": [
+    {
+      "anime": "Yowamushi Pedal",
+      "page": 1,
+      "error": "HTTP Error 403: Forbidden"
+    },
+    {
+      "anime": "Free!",
+      "page": 1,
+      "error": "HTTP Error 403: Forbidden"
+    },
+    {
+      "anime": "Chihayafuru",
+      "page": 1,
+      "error": "HTTP Error 403: Forbidden"
+    },
+    {
+      "anime": "Tennis no Ouji-sama",
+      "page": 1,
+      "error": "HTTP Error 403: Forbidden"
+    },
+    {
+      "anime": "Kaichou wa Maid-sama!",
+      "page": 1,
+      "error": "HTTP Error 403: Forbidden"
+    },
+    {
+      "anime": "Tokyo Mew Mew",
+      "page": 1,
+      "error": "HTTP Error 403: Forbidden"
+    },
+    {
+      "anime": "Ao Haru Ride",
+      "page": 1,
+      "error": "HTTP Error 403: Forbidden"
+    },
+    {
+      "anime": "Psycho-Pass",
+      "page": 1,
+      "error": "HTTP Error 403: Forbidden"
+    },
+    {
+      "anime": "Dorohedoro",
+      "page": 1,
+      "error": "HTTP Error 403: Forbidden"
+    },
+    {
+      "anime": "Bishoujo Senshi Sailor Moon",
+      "page": 1,
+      "error": "HTTP Error 403: Forbidden"
+    },
+    {
+      "anime": "Kamisama Hajimemashita",
+      "page": 1,
+      "error": "HTTP Error 403: Forbidden"
+    },
+    {
+      "anime": "Lovely Complex",
+      "page": 1,
+      "error": "HTTP Error 403: Forbidden"
+    },
+    {
+      "anime": "Skip Beat!",
+      "page": 1,
+      "error": "HTTP Error 403: Forbidden"
+    },
+    {
+      "anime": "Akagami no Shirayuki-hime",
+      "page": 1,
+      "error": "HTTP Error 403: Forbidden"
+    },
+    {
+      "anime": "Major",
+      "page": 1,
+      "error": "HTTP Error 403: Forbidden"
+    },
+    {
+      "anime": "Baby Steps",
+      "page": 1,
+      "error": "HTTP Error 403: Forbidden"
+    },
+    {
+      "anime": "Kaze ga Tsuyoku Fuiteiru",
+      "page": 1,
+      "error": "HTTP Error 403: Forbidden"
+    },
+    {
+      "anime": "Tsurune: Kazemai Koukou Kyuudoubu",
+      "page": 1,
+      "error": "HTTP Error 403: Forbidden"
+    },
+    {
+      "anime": "Golden Kamuy",
+      "page": 1,
+      "error": "HTTP Error 403: Forbidden"
+    },
+    {
+      "anime": "Black Lagoon",
+      "page": 1,
+      "error": "HTTP Error 403: Forbidden"
+    },
+    {
+      "anime": "Hellsing Ultimate",
+      "page": 1,
+      "error": "HTTP Error 403: Forbidden"
+    }
+  ]
+}

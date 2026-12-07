@@ -1,0 +1,3017 @@
+{
+  "proposition_uniquement": true,
+  "mode_test_hors_ligne": false,
+  "total_brut": 2132,
+  "total_propose": 1938,
+  "total_catalogue_propose": 5966,
+  "univers": {
+    "Pokémon": 1742,
+    "NieR:Automata": 35,
+    "Dragon Quest : La Quête de Daï": 51,
+    "Genshin Impact": 110
+  },
+  "raretes": {
+    "non_commune": 371,
+    "epique": 198,
+    "commune": 848,
+    "rare": 376,
+    "legendaire": 131,
+    "mythique": 14
+  },
+  "pokemon_especes": 1025,
+  "pokemon_personnages_candidats": 717,
+  "mythiques": [
+    {
+      "id": "al-132494",
+      "name": "2B",
+      "series": "NieR:Automata",
+      "rarity": "mythique"
+    },
+    {
+      "id": "al-2473",
+      "name": "Sacha",
+      "series": "Pokémon",
+      "rarity": "mythique"
+    },
+    {
+      "id": "al-138298",
+      "name": "A2",
+      "series": "NieR:Automata",
+      "rarity": "mythique"
+    },
+    {
+      "id": "al-133041",
+      "name": "9S",
+      "series": "NieR:Automata",
+      "rarity": "mythique"
+    },
+    {
+      "id": "al-17947",
+      "name": "Cynthia",
+      "series": "Pokémon",
+      "rarity": "mythique"
+    },
+    {
+      "id": "al-7542",
+      "name": "Popp",
+      "series": "Dragon Quest : La Quête de Daï",
+      "rarity": "mythique"
+    },
+    {
+      "id": "al-6707",
+      "name": "Daï",
+      "series": "Dragon Quest : La Quête de Daï",
+      "rarity": "mythique"
+    },
+    {
+      "id": "al-13330",
+      "name": "Hyunckel",
+      "series": "Dragon Quest : La Quête de Daï",
+      "rarity": "mythique"
+    },
+    {
+      "id": "al-321126",
+      "name": "Cayenn",
+      "series": "Pokémon",
+      "rarity": "mythique"
+    },
+    {
+      "id": "al-331469",
+      "name": "Alisma",
+      "series": "Pokémon",
+      "rarity": "mythique"
+    },
+    {
+      "id": "pk-adamantin",
+      "name": "Adamantin",
+      "series": "Pokémon",
+      "rarity": "mythique"
+    },
+    {
+      "id": "gi-10000030",
+      "name": "Zhongli",
+      "series": "Genshin Impact",
+      "rarity": "mythique"
+    },
+    {
+      "id": "gi-10000052",
+      "name": "Raiden Shogun",
+      "series": "Genshin Impact",
+      "rarity": "mythique"
+    },
+    {
+      "id": "gi-10000087",
+      "name": "Neuvillette",
+      "series": "Genshin Impact",
+      "rarity": "mythique"
+    }
+  ],
+  "exclus": [
+    {
+      "id": "al-36309",
+      "nom": "Narrator",
+      "univers": "Pokemon",
+      "raison": "personnage générique",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b36309-6KM0riV4lqfN.jpg",
+      "alias": [
+        "Katarite (語り手)",
+        "Narration (ナレーション)",
+        "Narrador",
+        "Rozprávač",
+        "Vyprávěč",
+        "Dış ses",
+        "Narratore",
+        "Pripovjedač",
+        "Narradora",
+        "Рассказчик",
+        "Người dẫn chuyện",
+        "Tagapagsalaysay",
+        "내레이터",
+        "Erzählperson",
+        "מספר",
+        "Narrátor",
+        "讲述人",
+        "راوي",
+        "Forteller",
+        "Berättare",
+        "Αφηγητής",
+        "Narrate",
+        "旁白"
+      ]
+    },
+    {
+      "id": "al-3891",
+      "nom": "Pikachu",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b3891-edgrZOgCJ9do.jpg",
+      "alias": []
+    },
+    {
+      "id": "al-3937",
+      "nom": "Nyarth",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b3937-qBtTAn2SZqhB.png",
+      "alias": [
+        "Meowth",
+        "Nyaasu",
+        "Miaouss",
+        "Mauzi"
+      ]
+    },
+    {
+      "id": "al-5113",
+      "nom": "Mewtwo",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b5113-hDiwLUwrbz6q.png",
+      "alias": [
+        "Mewtu"
+      ]
+    },
+    {
+      "id": "al-7037",
+      "nom": "Blue",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b7037-jPXhdc4cuSPL.png",
+      "alias": [
+        "Green",
+        "Pesky Girl"
+      ]
+    },
+    {
+      "id": "al-8364",
+      "nom": "Lucario",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/8364.jpg",
+      "alias": []
+    },
+    {
+      "id": "al-136296",
+      "nom": "Koduck",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b136296-2N0Jp2pV8DeV.png",
+      "alias": [
+        "Psyduck",
+        "Psykokwak",
+        "Enton"
+      ]
+    },
+    {
+      "id": "al-25680",
+      "nom": "Gangar",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b25680-trcx01Kv1BuL.png",
+      "alias": [
+        "Gengar",
+        "Ectoplasma"
+      ]
+    },
+    {
+      "id": "al-216225",
+      "nom": "Gekkouga",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b216225-VQ9QOMfHrATC.jpg",
+      "alias": [
+        "Greninja",
+        "Amphinobi",
+        "Satoshi Gekkouga (サトシゲッコウガ)",
+        "Ash-Greninja",
+        "Sachanobi"
+      ]
+    },
+    {
+      "id": "al-8365",
+      "nom": "Mew",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b8365-nt9EMqyV3rrp.png",
+      "alias": []
+    },
+    {
+      "id": "al-135979",
+      "nom": "Eievui",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b135979-8fTB1j4rvc9E.jpg",
+      "alias": [
+        "Eevee",
+        "Évoli",
+        "Evoli"
+      ]
+    },
+    {
+      "id": "al-180037",
+      "nom": "Lizardon",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b180037-u3b2oiaWdfAm.png",
+      "alias": [
+        "Charizard",
+        "Dracaufeu",
+        "Glurak"
+      ]
+    },
+    {
+      "id": "al-35524",
+      "nom": "Iris",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b35524-gUFifWjLxuXW.png",
+      "alias": [
+        "Lilia"
+      ]
+    },
+    {
+      "id": "al-133224",
+      "nom": "Pocchama",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b133224-e024AiBEkKQY.png",
+      "alias": [
+        "Piplup"
+      ]
+    },
+    {
+      "id": "al-174858",
+      "nom": "Mimikkyu",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b174858-ciaGpCxWzzP7.png",
+      "alias": [
+        "Mimikyu",
+        "Mimiqui",
+        "Mimigma"
+      ]
+    },
+    {
+      "id": "al-181415",
+      "nom": "Zenigame",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b181415-PDKBuX4s07HF.png",
+      "alias": [
+        "Squirtle",
+        "Carapuce",
+        "Schiggy"
+      ]
+    },
+    {
+      "id": "al-53521",
+      "nom": "Togepy",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b53521-5reh4aWyEZfN.png",
+      "alias": [
+        "Togepi"
+      ]
+    },
+    {
+      "id": "al-177038",
+      "nom": "Fushigidane",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b177038-GJvYbR5PhCaE.png",
+      "alias": [
+        "Bulbasaur",
+        "Bulbizarre",
+        "Bisasam"
+      ]
+    },
+    {
+      "id": "al-177037",
+      "nom": "Kabigon",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b177037-VAWVNfkeSEpZ.png",
+      "alias": [
+        "Snorlax",
+        "Ronflex",
+        "Relaxo"
+      ]
+    },
+    {
+      "id": "al-302844",
+      "nom": "Nyahoja",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b302844-sVX5xGtV5Tia.png",
+      "alias": [
+        "Sprigatito"
+      ]
+    },
+    {
+      "id": "al-41464",
+      "nom": "Darkrai",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b41464-mYQATvgethYb.png",
+      "alias": []
+    },
+    {
+      "id": "al-142475",
+      "nom": "Kairyu",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b142475-s0UL21Qb4nr4.png",
+      "alias": [
+        "Dragonite",
+        "Dragoran",
+        "Dracolosse"
+      ]
+    },
+    {
+      "id": "al-149754",
+      "nom": "Purin",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b149754-CSC80DKDOKwW.png",
+      "alias": [
+        "Jigglypuff",
+        "Rondoudou",
+        "Pummeluff"
+      ]
+    },
+    {
+      "id": "al-306653",
+      "nom": "Captain Pikachu",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b306653-Dl3VfkJDYBqw.jpg",
+      "alias": []
+    },
+    {
+      "id": "al-176871",
+      "nom": "Mijumaru",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b176871-kTOvY3UZh3cc.png",
+      "alias": [
+        "Oshawott",
+        "Moustillon",
+        "Ottaro"
+      ]
+    },
+    {
+      "id": "al-144635",
+      "nom": "Sonans",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b144635-gUHUUYtPcxuV.png",
+      "alias": [
+        "Wobbuffet",
+        "Woingenau",
+        "Qulbutoké"
+      ]
+    },
+    {
+      "id": "al-141916",
+      "nom": "Mizugorou",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b141916-4VNEYwnGQaUm.png",
+      "alias": [
+        "Mudkip",
+        "Gobou",
+        "Hydropi"
+      ]
+    },
+    {
+      "id": "al-41131",
+      "nom": "Zorua",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b41131-OKecg2pY1ksv.png",
+      "alias": []
+    },
+    {
+      "id": "al-155650",
+      "nom": "Hibanny",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b155650-oTrYRlvmyF3p.png",
+      "alias": [
+        "Scorbunny"
+      ]
+    },
+    {
+      "id": "al-206205",
+      "nom": "Metamon",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b206205-ISeYalOdM1Zi.png",
+      "alias": [
+        "Ditto"
+      ]
+    },
+    {
+      "id": "al-305061",
+      "nom": "Hogator",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b305061-0GDGQLDYa1Dx.jpg",
+      "alias": [
+        "Fuecoco",
+        "Chochodile"
+      ]
+    },
+    {
+      "id": "al-190816",
+      "nom": "Chicorita",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b190816-kqKra8cXB63L.png",
+      "alias": [
+        "Chikorita",
+        "Germignon",
+        "Endivie"
+      ]
+    },
+    {
+      "id": "al-169027",
+      "nom": "Hikozaru",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b169027-phU6SpQvXhNc.png",
+      "alias": [
+        "Chimchar",
+        "Ouisticram",
+        "Panflam"
+      ]
+    },
+    {
+      "id": "al-177035",
+      "nom": "Hinoarashi",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b177035-KxSI2P8NyBrU.png",
+      "alias": [
+        "Cyndaquil",
+        "Héricendre",
+        "Feurigel"
+      ]
+    },
+    {
+      "id": "al-177041",
+      "nom": "Waninoko",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b177041-FkSUUBpwUSxE.png",
+      "alias": [
+        "Totodile",
+        "Kaiminus",
+        "Karnimani"
+      ]
+    },
+    {
+      "id": "al-41132",
+      "nom": "Zoroark",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b41132-p1Qk2wOeZrMZ.jpg",
+      "alias": []
+    },
+    {
+      "id": "al-346568",
+      "nom": "Mokuroo",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b346568-DhYaJ8Sz2s27.png",
+      "alias": [
+        "Rowlet"
+      ]
+    },
+    {
+      "id": "al-177023",
+      "nom": "Tsutarja",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b177023-OPOk2SetMEWH.png",
+      "alias": [
+        "Snivy",
+        "Vipélierre",
+        "Serpifeu"
+      ]
+    },
+    {
+      "id": "al-322914",
+      "nom": "Absol",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b322914-mgBQujcKTITL.png",
+      "alias": [
+        "Disaster Pokémon (わざわいポケモン)"
+      ]
+    },
+    {
+      "id": "al-206362",
+      "nom": "Glacia",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b206362-t3JfnlWSLAVI.png",
+      "alias": [
+        "Glaceon",
+        "Glaziola",
+        "Givrali"
+      ]
+    },
+    {
+      "id": "al-129503",
+      "nom": "Rotom Pokédex",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/n129503-SQqWEa98gFho.png",
+      "alias": [
+        "Rotom illustrated encyclopedia"
+      ]
+    },
+    {
+      "id": "al-224575",
+      "nom": "Laplace",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b224575-QAmzeADDKgBh.png",
+      "alias": [
+        "Lapras",
+        "Lokhlass"
+      ]
+    },
+    {
+      "id": "al-130798",
+      "nom": "Suicune",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/n130798-VPn4jEmJ54mk.png",
+      "alias": []
+    },
+    {
+      "id": "al-183412",
+      "nom": "Rokon",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b183412-blAWVXEbEhVC.png",
+      "alias": [
+        "Vulpix",
+        "Goupix"
+      ]
+    },
+    {
+      "id": "al-243076",
+      "nom": "Gaburias",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b243076-okJP7tBKGcht.png",
+      "alias": [
+        "Garchomp",
+        "Knakrack"
+      ]
+    },
+    {
+      "id": "al-170073",
+      "nom": "Kucheat",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b170073-M9FOCmpne2He.png",
+      "alias": [
+        "Mawile",
+        "Flunkifer"
+      ]
+    },
+    {
+      "id": "al-311955",
+      "nom": "Masquernya",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b311955-dZauUZ944ECl.jpg",
+      "alias": [
+        "Meowscarada",
+        "Miascarade",
+        "Maskagato",
+        "마스카나",
+        "魔幻假面喵",
+        "魔幻假面喵"
+      ]
+    },
+    {
+      "id": "al-183415",
+      "nom": "Arbok",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b183415-Fn6bPT60u7N6.png",
+      "alias": []
+    },
+    {
+      "id": "al-149751",
+      "nom": "Gureggru",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b149751-CksceMVTsujR.png",
+      "alias": [
+        "Croagunk",
+        "Cradopaud",
+        "Glibunkel",
+        "Pitakguri"
+      ]
+    },
+    {
+      "id": "al-169028",
+      "nom": "Naetle",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b169028-wxKcFhl4DJB6.png",
+      "alias": [
+        "Turtwig",
+        "Chelast"
+      ]
+    },
+    {
+      "id": "al-177027",
+      "nom": "Emonga",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b177027-MdIhw3x6dA64.png",
+      "alias": [
+        "Emolga"
+      ]
+    },
+    {
+      "id": "al-177034",
+      "nom": "Heracros",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b177034-86PsQedjGC3P.png",
+      "alias": [
+        "Heracross",
+        "Scarhino",
+        "Skaraborn"
+      ]
+    },
+    {
+      "id": "al-178166",
+      "nom": "Kiteruguma",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b178166-r1yOWNkk7xVM.png",
+      "alias": [
+        "Bewear",
+        "Chelours",
+        "Kosturso"
+      ]
+    },
+    {
+      "id": "al-149426",
+      "nom": "Zippo",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b149426-xIpQcVFSfsD6.png",
+      "alias": []
+    },
+    {
+      "id": "al-181417",
+      "nom": "Butterfree",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b181417-eoHO3LlZby5L.png",
+      "alias": [
+        "Papilusion",
+        "Smettbo"
+      ]
+    },
+    {
+      "id": "al-174857",
+      "nom": "Zuruggu",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b174857-xepnjT895lPa.png",
+      "alias": [
+        "Scraggy",
+        "Zurrokex",
+        "Baggiguane"
+      ]
+    },
+    {
+      "id": "al-20514",
+      "nom": "Nanako",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b20514-YLrSoQPOgOqy.png",
+      "alias": [
+        "Casey"
+      ]
+    },
+    {
+      "id": "al-182970",
+      "nom": "Chandela",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b182970-UhX4BvyMX6Sd.png",
+      "alias": [
+        "Chandelure",
+        "Lugulabre",
+        "Skelabra"
+      ]
+    },
+    {
+      "id": "al-181419",
+      "nom": "Pigeon",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b181419-OzJ5QWcDIjkd.png",
+      "alias": [
+        "Pidgeotto",
+        "Roucoups",
+        "Tauboga"
+      ]
+    },
+    {
+      "id": "al-181700",
+      "nom": "Gar-chan",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b181700-mhY8Z7O5WL2n.png",
+      "alias": [
+        "Growlie"
+      ]
+    },
+    {
+      "id": "al-152206",
+      "nom": "Barri-chan",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b152206-TEBlsOK6TwyP.png",
+      "alias": [
+        "Mimey"
+      ]
+    },
+    {
+      "id": "al-160842",
+      "nom": "Akai Gyarados",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b160842-nwYX2YXL5olR.png",
+      "alias": [
+        "Red Gyarados"
+      ]
+    },
+    {
+      "id": "al-192414",
+      "nom": "Eipam",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b192414-qyNo6zmxFsOg.png",
+      "alias": [
+        "Aipom",
+        "Capumain",
+        "Griffel"
+      ]
+    },
+    {
+      "id": "al-149757",
+      "nom": "Beroringa",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b149757-1bfZbQc52ar1.png",
+      "alias": [
+        "Lickitung",
+        "Excelangue",
+        "Schlurp"
+      ]
+    },
+    {
+      "id": "al-183414",
+      "nom": "Matadogas",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b183414-OnOt3XEqrOjr.png",
+      "alias": [
+        "Weezing",
+        "Smogogo",
+        "Smogmog"
+      ]
+    },
+    {
+      "id": "al-244042",
+      "nom": "Buoysel",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b244042-3zS0apeGa986.png",
+      "alias": [
+        "Buizel",
+        "Bamelin"
+      ]
+    },
+    {
+      "id": "al-177020",
+      "nom": "Kibago",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b177020-gAGFbDm5bLvp.png",
+      "alias": [
+        "Axew",
+        "Coupenotte",
+        "Milza"
+      ]
+    },
+    {
+      "id": "al-250790",
+      "nom": "Nagisa",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b250790-9ZLEwvJOwjOZ.jpg",
+      "alias": [
+        "Sandy"
+      ]
+    },
+    {
+      "id": "al-152903",
+      "nom": "Wanpachi",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b152903-UOTrBckoJYHy.png",
+      "alias": [
+        "Yamper"
+      ]
+    },
+    {
+      "id": "al-156006",
+      "nom": "Strike",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b156006-5HHh4IkxyHBJ.png",
+      "alias": [
+        "Scyther"
+      ]
+    },
+    {
+      "id": "al-305057",
+      "nom": "Kuwassu",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b305057-cs5Om3CKhY5F.jpg",
+      "alias": [
+        "Quaxly",
+        "Coiffeton"
+      ]
+    },
+    {
+      "id": "al-149428",
+      "nom": "Papi",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b149428-1SJSiTLuAVoK.png",
+      "alias": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "al-149753",
+      "nom": "Pink Butterfree",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b149753-uQGTuvl6iOgX.png",
+      "alias": []
+    },
+    {
+      "id": "al-177028",
+      "nom": "Sunnygo",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b177028-ZlDEOOCOon8t.png",
+      "alias": [
+        "Corsola",
+        "Corayon",
+        "Corasonn"
+      ]
+    },
+    {
+      "id": "al-305064",
+      "nom": "Iwanko",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b305064-f6Tnck84Pldp.jpg",
+      "alias": [
+        "Rockruff",
+        "Rocabot"
+      ]
+    },
+    {
+      "id": "al-344700",
+      "nom": "Kuroi Rayquaza",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b344700-QhIkbY1rLgyW.png",
+      "alias": [
+        "Lucius's Rayquaza",
+        "Shiny Rayquaza",
+        "Black Rayquaza"
+      ]
+    },
+    {
+      "id": "al-192407",
+      "nom": "Mimirol",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b192407-UZFiUK0fVIg9.png",
+      "alias": [
+        "Buneary",
+        "Laporeille",
+        "Haspiror"
+      ]
+    },
+    {
+      "id": "al-149752",
+      "nom": "Michael",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b149752-tueegnPFQFft.png",
+      "alias": [
+        "Puka"
+      ]
+    },
+    {
+      "id": "al-177039",
+      "nom": "Betbeton",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b177039-dM5JMp9Bc1vB.png",
+      "alias": [
+        "Muk",
+        "Grotadmorv",
+        "Sleimok"
+      ]
+    },
+    {
+      "id": "al-177022",
+      "nom": "Pokabu",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b177022-dAD0cIpUJqBp.png",
+      "alias": [
+        "Tepig",
+        "Gruikui",
+        "Floink"
+      ]
+    },
+    {
+      "id": "al-305054",
+      "nom": "Soublades",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b305054-pcxp4iRNEAQx.jpg",
+      "alias": [
+        "Ceruledge",
+        "Malvalame"
+      ]
+    },
+    {
+      "id": "al-183410",
+      "nom": "Nyorozo",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b183410-4agiWT9YkxIW.png",
+      "alias": [
+        "Poliwhirl",
+        "Têtarte",
+        "Quaputzi"
+      ]
+    },
+    {
+      "id": "al-181416",
+      "nom": "Kingler",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b181416-O550UaSJ8shf.png",
+      "alias": [
+        "Krabboss"
+      ]
+    },
+    {
+      "id": "al-129429",
+      "nom": "Pikarla",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/n129429-wvXDSiiviyib.png",
+      "alias": []
+    },
+    {
+      "id": "al-378636",
+      "nom": "Yamirami",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b378636-hsKdnBGzHLwS.png",
+      "alias": [
+        "Sableye"
+      ]
+    },
+    {
+      "id": "al-180469",
+      "nom": "Iwark",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b180469-iL9DhgXFimuK.png",
+      "alias": [
+        "Onix"
+      ]
+    },
+    {
+      "id": "al-181802",
+      "nom": "Crobat",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b181802-e8WGYDT74IGI.png",
+      "alias": [
+        "Nostenfer",
+        "Iksbat"
+      ]
+    },
+    {
+      "id": "al-149425",
+      "nom": "Leon",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b149425-bDOAzzdlqdy3.png",
+      "alias": [
+        "Sparky"
+      ]
+    },
+    {
+      "id": "al-149756",
+      "nom": "Utsubot",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b149756-oS544JdOW6Oe.png",
+      "alias": [
+        "Victreebel",
+        "Empiflor",
+        "Sarzenia"
+      ]
+    },
+    {
+      "id": "al-181418",
+      "nom": "Isitsubute",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b181418-l5IKxRxdYlRf.png",
+      "alias": [
+        "Geodude",
+        "Racaillou",
+        "Kleinstein"
+      ]
+    },
+    {
+      "id": "al-183413",
+      "nom": "Hitodeman",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b183413-Eq2kf0HS3Lfz.png",
+      "alias": [
+        "Staryu",
+        "Stari",
+        "Sterndu"
+      ]
+    },
+    {
+      "id": "al-389185",
+      "nom": "Pippi",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b389185-qjjPl8pKBziV.png",
+      "alias": [
+        "Clefairy"
+      ]
+    },
+    {
+      "id": "al-192413",
+      "nom": "Habunake",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b192413-4fp6IPkFRPQ6.png",
+      "alias": [
+        "Seviper",
+        "Séviper",
+        "Vipitis"
+      ]
+    },
+    {
+      "id": "al-177021",
+      "nom": "Doryuzu",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b177021-Qhp5SKzzLMuc.png",
+      "alias": [
+        "Excadrill",
+        "Minotaupe",
+        "Stalobor"
+      ]
+    },
+    {
+      "id": "al-177025",
+      "nom": "Yanappu",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b177025-KXinf4GqsjmX.png",
+      "alias": [
+        "Pansage",
+        "Feuillajou",
+        "Vegimak"
+      ]
+    },
+    {
+      "id": "al-331610",
+      "nom": "Terapagos",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b331610-LhW2YXxiWHiL.jpg",
+      "alias": []
+    },
+    {
+      "id": "al-149755",
+      "nom": "Crystal Iwark",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b149755-RggswvLtaTDZ.png",
+      "alias": [
+        "Crystal Onix"
+      ]
+    },
+    {
+      "id": "al-177042",
+      "nom": "Yorunozuku",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b177042-Fw8S9RuT2S84.png",
+      "alias": [
+        "Noctowl",
+        "Noctuh"
+      ]
+    },
+    {
+      "id": "al-224571",
+      "nom": "Perap",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b224571-poJz5kHpeVjZ.png",
+      "alias": [
+        "Chatot",
+        "Pijako",
+        "Plaudagei"
+      ]
+    },
+    {
+      "id": "al-177083",
+      "nom": "Hahakomori",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b177083-JANkoLZsi4Ks.png",
+      "alias": [
+        "Leavanny",
+        "Manternel",
+        "Matrifol"
+      ]
+    },
+    {
+      "id": "al-355099",
+      "nom": "Kanuchan",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b355099-G7D1yruXRa3Y.jpg",
+      "alias": [
+        "어리짱",
+        "小鍛匠",
+        "小锻匠",
+        "Tinkatink",
+        "Forgerette",
+        "Forgita"
+      ]
+    },
+    {
+      "id": "al-183411",
+      "nom": "Bulu",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b183411-7s3VCnxLvXbP.png",
+      "alias": [
+        "Snubbull"
+      ]
+    },
+    {
+      "id": "al-190815",
+      "nom": "Gomazou",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b190815-cfbM9SYkD4iI.png",
+      "alias": [
+        "Phanpy"
+      ]
+    },
+    {
+      "id": "al-190817",
+      "nom": "Delibird",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b190817-F6hI788JmtGh.png",
+      "alias": [
+        "Cadoizo",
+        "Botogel"
+      ]
+    },
+    {
+      "id": "al-192408",
+      "nom": "Usokkie",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b192408-uavb4NbLQ50j.png",
+      "alias": [
+        "Sudowoodo",
+        "Simularbre",
+        "Mogelbaum"
+      ]
+    },
+    {
+      "id": "al-192410",
+      "nom": "Dokucale",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b192410-8OtRKrGpyL4I.png",
+      "alias": [
+        "Dustox",
+        "Papinox",
+        "Pudox"
+      ]
+    },
+    {
+      "id": "al-192411",
+      "nom": "Muskippa",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b192411-omOcj1Qcm2lw.png",
+      "alias": [
+        "Carnivine",
+        "Vortente",
+        "Venuflibis"
+      ]
+    },
+    {
+      "id": "al-277104",
+      "nom": "Fukamaru",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b277104-9bEtY4g5OnLf.png",
+      "alias": [
+        "Gible",
+        "Griknot",
+        "Kaumalat"
+      ]
+    },
+    {
+      "id": "al-177032",
+      "nom": "Maggyo",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b177032-S7MH3whWKLQz.png",
+      "alias": [
+        "Stunfisk",
+        "Limonde",
+        "Flunschlik"
+      ]
+    },
+    {
+      "id": "al-177084",
+      "nom": "Gamagaru",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b177084-G92bov6JqGGf.png",
+      "alias": [
+        "Palpitoad",
+        "Batracné",
+        "Mebrana"
+      ]
+    },
+    {
+      "id": "al-177132",
+      "nom": "Desumasu",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b177132-6aKEs4NQxiDh.png",
+      "alias": [
+        "Yamask",
+        "Tutafeh",
+        "Makabaja"
+      ]
+    },
+    {
+      "id": "al-184687",
+      "nom": "Negigaknigh",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b184687-mKs7aTaFqYmZ.png",
+      "alias": [
+        "Sirfetch'd"
+      ]
+    },
+    {
+      "id": "al-355103",
+      "nom": "Mibrim",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b355103-dwfc5WNaQYjp.jpg",
+      "alias": [
+        "몸지브림",
+        "迷布莉姆",
+        "Hatenna",
+        "Bibichut",
+        "Brimova"
+      ]
+    },
+    {
+      "id": "al-63357",
+      "nom": "Reporter",
+      "univers": "Pokemon",
+      "raison": "personnage générique",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b63357-eNXKqeoHtrju.png",
+      "alias": []
+    },
+    {
+      "id": "al-137400",
+      "nom": "Mama",
+      "univers": "Pokemon",
+      "raison": "personnage générique",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b137400-0qRJWxxZzEIw.png",
+      "alias": []
+    },
+    {
+      "id": "al-137403",
+      "nom": "Papa",
+      "univers": "Pokemon",
+      "raison": "personnage générique",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b137403-A1vAWrPBfws9.png",
+      "alias": []
+    },
+    {
+      "id": "al-244992",
+      "nom": "Josei",
+      "univers": "Pokemon",
+      "raison": "personnage générique",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b244992-LLQDZ5AHbFax.png",
+      "alias": [
+        "Woman",
+        "Grown-up woman"
+      ]
+    },
+    {
+      "id": "al-192412",
+      "nom": "Sabonea",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b192412-7GWsC876DW2n.png",
+      "alias": [
+        "Cacnea",
+        "Tuska"
+      ]
+    },
+    {
+      "id": "al-224568",
+      "nom": "Cotoise",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b224568-ODF7SXhfr1Rt.png",
+      "alias": [
+        "Torkoal",
+        "Chartor",
+        "Qurtel"
+      ]
+    },
+    {
+      "id": "al-192409",
+      "nom": "Mukubird",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b192409-pWOazrUTR3Rq.png",
+      "alias": [
+        "Staravia",
+        "Étourvol"
+      ]
+    },
+    {
+      "id": "al-177026",
+      "nom": "Ishizumai",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b177026-6IVNWYPDS43M.png",
+      "alias": [
+        "Dwebble",
+        "Crabicoque",
+        "Lithomith"
+      ]
+    },
+    {
+      "id": "al-177129",
+      "nom": "Koromori",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b177129-lqFPD95TweSI.png",
+      "alias": [
+        "Woobat",
+        "Chovsourir",
+        "Fleknoil"
+      ]
+    },
+    {
+      "id": "al-137003",
+      "nom": "Agoyon",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b137003-LwvfZ5fUfDIc.png",
+      "alias": [
+        "Naganadel"
+      ]
+    },
+    {
+      "id": "al-273931",
+      "nom": "Sarunori",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b273931-WkwaUlIV9bEA.png",
+      "alias": [
+        "Ouistempo",
+        "Chimpep"
+      ]
+    },
+    {
+      "id": "al-288049",
+      "nom": "Smartphone Rotom",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b288049-95pZSMCqtdYo.png",
+      "alias": [
+        "Rotom Phone",
+        "Rotom-fon"
+      ]
+    },
+    {
+      "id": "al-177040",
+      "nom": "Kentauros",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b177040-oo6AGVq28HG7.png",
+      "alias": [
+        "Tauros"
+      ]
+    },
+    {
+      "id": "al-182971",
+      "nom": "Shibirudon",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b182971-f3CfRWY9wT49.png",
+      "alias": [
+        "Eelektross",
+        "Ohmassacre",
+        "Zapplarang"
+      ]
+    },
+    {
+      "id": "al-270456",
+      "nom": "Tannin",
+      "univers": "Pokemon",
+      "raison": "personnage générique",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b270456-xAfX1HavqMpS.png",
+      "alias": [
+        "HomeroomTeacher"
+      ]
+    },
+    {
+      "id": "al-344701",
+      "nom": "Lucius no Fire",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b344701-vL9I9yKRnFQQ.png",
+      "alias": [
+        "Lucius's Moltres",
+        "Galarian Moltres",
+        "Galarian Fire"
+      ]
+    },
+    {
+      "id": "al-378637",
+      "nom": "Kiiro Lucario",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b378637-hEVLzBirg5oX.png",
+      "alias": [
+        "Yellow Lucario"
+      ]
+    },
+    {
+      "id": "al-149427",
+      "nom": "Cruise",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b149427-F8jSo4XZ91mg.png",
+      "alias": []
+    },
+    {
+      "id": "al-281243",
+      "nom": "Shounen",
+      "univers": "Pokemon",
+      "raison": "personnage générique",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b281243-IGs9KWcIlq4i.png",
+      "alias": []
+    },
+    {
+      "id": "al-177130",
+      "nom": "Tunbear",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b177130-DssKuOtgMjdq.png",
+      "alias": [
+        "Beartic",
+        "Polagriffe",
+        "Siberio"
+      ]
+    },
+    {
+      "id": "al-198083",
+      "nom": "Dageki",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b198083-XvU1TZUSObV6.png",
+      "alias": [
+        "Sawk",
+        "Karaclée",
+        "Karadonis"
+      ]
+    },
+    {
+      "id": "al-138663",
+      "nom": "Manager",
+      "univers": "Pokemon",
+      "raison": "personnage générique",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b138663-YaxrHiX1vLNX.png",
+      "alias": []
+    },
+    {
+      "id": "al-355098",
+      "nom": "Kaiden",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b355098-0xxdEHprLh1P.jpg",
+      "alias": [
+        "찌리비",
+        "電海燕",
+        "电海燕",
+        "Wattrel",
+        "Zapétrel",
+        "Voltrel"
+      ]
+    },
+    {
+      "id": "al-89412",
+      "nom": "Mama",
+      "univers": "Pokemon",
+      "raison": "personnage générique",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/89412-6lf8zq7UyRdE.jpg",
+      "alias": [
+        "Mom"
+      ]
+    },
+    {
+      "id": "al-244991",
+      "nom": "Gentleman",
+      "univers": "Pokemon",
+      "raison": "personnage générique",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b244991-kEbW9lHQDNbV.png",
+      "alias": []
+    },
+    {
+      "id": "al-245440",
+      "nom": "Shounen",
+      "univers": "Pokemon",
+      "raison": "personnage générique",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b245440-pEHrANJv9t25.png",
+      "alias": [
+        "Boy"
+      ]
+    },
+    {
+      "id": "al-247689",
+      "nom": "Announcer",
+      "univers": "Pokemon",
+      "raison": "personnage générique",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b247689-jRBpDl6Suyx3.png",
+      "alias": []
+    },
+    {
+      "id": "al-281242",
+      "nom": "Shounen",
+      "univers": "Pokemon",
+      "raison": "personnage générique",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b281242-x6fa2XkxulUl.png",
+      "alias": []
+    },
+    {
+      "id": "al-346637",
+      "nom": "Delvil",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b346637-1YxmxfDoOQX7.png",
+      "alias": [
+        "Houndour"
+      ]
+    },
+    {
+      "id": "al-221279",
+      "nom": "Wakamono C",
+      "univers": "Pokemon",
+      "raison": "personnage générique",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b221279-ybDxaaVKShwt.png",
+      "alias": [
+        "Young Man C",
+        "Randy"
+      ]
+    },
+    {
+      "id": "al-57035",
+      "nom": "Charles",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/57035.jpg",
+      "alias": [
+        "A☆Gilder"
+      ]
+    },
+    {
+      "id": "al-177024",
+      "nom": "Kenhallow",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b177024-9EXnqQl1zgiu.png",
+      "alias": [
+        "Unfezant",
+        "Déflaisan",
+        "Fasasnob"
+      ]
+    },
+    {
+      "id": "al-138657",
+      "nom": "Director",
+      "univers": "Pokemon",
+      "raison": "personnage générique",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b138657-GbnaFUabpu4i.png",
+      "alias": []
+    },
+    {
+      "id": "al-139021",
+      "nom": "Underling",
+      "univers": "Pokemon",
+      "raison": "personnage générique",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b139021-470GxdZpUd2n.png",
+      "alias": []
+    },
+    {
+      "id": "al-139022",
+      "nom": "Underling",
+      "univers": "Pokemon",
+      "raison": "personnage générique",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b139022-c9WXapkZUyVw.png",
+      "alias": []
+    },
+    {
+      "id": "al-203872",
+      "nom": "Curator",
+      "univers": "Pokemon",
+      "raison": "personnage générique",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b203872-954FqnvudonA.png",
+      "alias": []
+    },
+    {
+      "id": "al-205218",
+      "nom": "Drone Rotom",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b205218-GB1bRTxcxKBG.png",
+      "alias": []
+    },
+    {
+      "id": "al-206285",
+      "nom": "Boss",
+      "univers": "Pokemon",
+      "raison": "personnage générique",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b206285-7uvwowKGJABh.png",
+      "alias": []
+    },
+    {
+      "id": "al-331609",
+      "nom": "Ikirinko",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b331609-CMF3MZYDFVHA.jpg",
+      "alias": [
+        "Squawkabilly",
+        "Tapatoès"
+      ]
+    },
+    {
+      "id": "al-344699",
+      "nom": "Lucius no Oliva",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b344699-zK2Y0X1wcBGd.png",
+      "alias": [
+        "Lucius's Arboliva"
+      ]
+    },
+    {
+      "id": "al-346570",
+      "nom": "Pamo",
+      "univers": "Pokemon",
+      "raison": "espèce ou variante animée déjà couverte par le Pokédex",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b346570-IkQbDQY2uwWE.png",
+      "alias": [
+        "Pawmi"
+      ]
+    },
+    {
+      "id": "al-159778",
+      "nom": "Taxi no Untenshu",
+      "univers": "Pokemon",
+      "raison": "personnage générique",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b159778-2Mxpr26cfYfM.png",
+      "alias": [
+        "Taxi driver"
+      ]
+    },
+    {
+      "id": "al-312948",
+      "nom": "Otoko",
+      "univers": "Pokemon",
+      "raison": "personnage générique",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b312948-561kDBQ5TciD.jpg",
+      "alias": []
+    },
+    {
+      "id": "al-312950",
+      "nom": "Kodomo",
+      "univers": "Pokemon",
+      "raison": "personnage générique",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b312950-ul7xODi5cKMi.jpg",
+      "alias": []
+    },
+    {
+      "id": "al-312960",
+      "nom": "Kodomo",
+      "univers": "Pokemon",
+      "raison": "personnage générique",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b312960-CCb1TJvfqBlm.jpg",
+      "alias": []
+    },
+    {
+      "id": "al-312962",
+      "nom": "Kodomo",
+      "univers": "Pokemon",
+      "raison": "personnage générique",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b312962-w9FwCdYtzqkq.jpg",
+      "alias": []
+    },
+    {
+      "id": "al-312964",
+      "nom": "Shounin",
+      "univers": "Pokemon",
+      "raison": "personnage générique",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b312964-VXyGJP1o027M.jpg",
+      "alias": []
+    },
+    {
+      "id": "al-312965",
+      "nom": "Murabito",
+      "univers": "Pokemon",
+      "raison": "personnage générique",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b312965-uJLR4risxD5x.jpg",
+      "alias": []
+    },
+    {
+      "id": "al-312967",
+      "nom": "Murabito",
+      "univers": "Pokemon",
+      "raison": "personnage générique",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b312967-5RfJHZmMmyNA.jpg",
+      "alias": []
+    },
+    {
+      "id": "al-312969",
+      "nom": "Murabito",
+      "univers": "Pokemon",
+      "raison": "personnage générique",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b312969-Sio9ty3ZMZC5.jpg",
+      "alias": []
+    },
+    {
+      "id": "gi-10000901",
+      "nom": "Mavuika (Essai)",
+      "univers": "Genshin Impact",
+      "raison": "entrée de test",
+      "image_url": "https://enka.network/ui/UI_AvatarIcon_Mavuika.png",
+      "alias": [
+        "Mavuika (Trial)"
+      ]
+    },
+    {
+      "id": "gi-10000902",
+      "nom": "Hu Tao (essai)",
+      "univers": "Genshin Impact",
+      "raison": "entrée de test",
+      "image_url": "https://enka.network/ui/UI_AvatarIcon_Hutao.png",
+      "alias": [
+        "Hu Tao (Trial)"
+      ]
+    },
+    {
+      "id": "gi-11000046",
+      "nom": "Archon Pyro (test)",
+      "univers": "Genshin Impact",
+      "raison": "entrée de test",
+      "image_url": "https://enka.network/ui/UI_AvatarIcon_Qin.png",
+      "alias": [
+        "Pyro Archon (Test)"
+      ]
+    }
+  ],
+  "a_verifier": [
+    {
+      "id": "al-20513",
+      "nom": "Sakura",
+      "univers": "Pokemon",
+      "raison": "homonyme du catalogue proposé : ne pas fusionner automatiquement",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/20513.jpg",
+      "alias": []
+    },
+    {
+      "id": "al-333205",
+      "nom": "Kaede",
+      "univers": "Pokemon",
+      "raison": "homonyme du catalogue proposé : ne pas fusionner automatiquement",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b333205-sWLeNtv09Vqp.png",
+      "alias": [
+        "Katy",
+        "Araceli",
+        "Danpung (단풍)"
+      ]
+    },
+    {
+      "id": "al-36209",
+      "nom": "Emily",
+      "univers": "Pokemon",
+      "raison": "homonyme du catalogue proposé : ne pas fusionner automatiquement",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/36209.jpg",
+      "alias": []
+    },
+    {
+      "id": "al-34957",
+      "nom": "Azami",
+      "univers": "Pokemon",
+      "raison": "homonyme du catalogue proposé : ne pas fusionner automatiquement",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/34957.jpg",
+      "alias": [
+        "Anita"
+      ]
+    },
+    {
+      "id": "al-36346",
+      "nom": "Grace",
+      "univers": "Pokemon",
+      "raison": "homonyme du catalogue proposé : ne pas fusionner automatiquement",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b36346-zapTTZqC6RIb.jpg",
+      "alias": []
+    },
+    {
+      "id": "al-54061",
+      "nom": "Sarina",
+      "univers": "Pokemon",
+      "raison": "homonyme d’une priorité ; identité à vérifier",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/54061.jpg",
+      "alias": [
+        "Serena"
+      ]
+    },
+    {
+      "id": "al-54321",
+      "nom": "Anne",
+      "univers": "Pokemon",
+      "raison": "homonyme du catalogue proposé : ne pas fusionner automatiquement",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/54321.jpg",
+      "alias": [
+        "Annie Proctor "
+      ]
+    },
+    {
+      "id": "al-34674",
+      "nom": "Yuuka",
+      "univers": "Pokemon",
+      "raison": "homonyme du catalogue proposé : ne pas fusionner automatiquement",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/34674.jpg",
+      "alias": [
+        "Rhonda",
+        "Yūka"
+      ]
+    },
+    {
+      "id": "al-56113",
+      "nom": "Yuri",
+      "univers": "Pokemon",
+      "raison": "homonyme du catalogue proposé : ne pas fusionner automatiquement",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/56113.jpg",
+      "alias": [
+        "Daniela"
+      ]
+    },
+    {
+      "id": "al-62809",
+      "nom": "Flora",
+      "univers": "Pokemon",
+      "raison": "homonyme d’une priorité ; identité à vérifier",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/62809.jpg",
+      "alias": []
+    },
+    {
+      "id": "al-139395",
+      "nom": "Molly",
+      "univers": "Pokemon",
+      "raison": "homonyme du catalogue proposé : ne pas fusionner automatiquement",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b139395-ENP8NaCsZU1p.png",
+      "alias": []
+    },
+    {
+      "id": "al-270075",
+      "nom": "Honoka",
+      "univers": "Pokemon",
+      "raison": "homonyme du catalogue proposé : ne pas fusionner automatiquement",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b270075-LTnHzr5RRiEr.png",
+      "alias": [
+        "Harmony"
+      ]
+    },
+    {
+      "id": "al-259591",
+      "nom": "Sakura",
+      "univers": "Pokemon",
+      "raison": "homonyme du catalogue proposé : ne pas fusionner automatiquement",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b259591-Gm39sJnxKFZ9.jpg",
+      "alias": [
+        "Naoko"
+      ]
+    },
+    {
+      "id": "al-391136",
+      "nom": "Yuriko",
+      "univers": "Pokemon",
+      "raison": "homonyme du catalogue proposé : ne pas fusionner automatiquement",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b391136-QQ5OBzqMeD3i.jpg",
+      "alias": []
+    },
+    {
+      "id": "al-57045",
+      "nom": "Araragi Hakase",
+      "univers": "Pokemon",
+      "raison": "homonyme du catalogue proposé : ne pas fusionner automatiquement",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/57045.jpg",
+      "alias": [
+        "Cedric Juniper",
+        "Prof. Araragi"
+      ]
+    },
+    {
+      "id": "al-138749",
+      "nom": "Barry",
+      "univers": "Pokemon",
+      "raison": "homonyme du catalogue proposé : ne pas fusionner automatiquement",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b138749-Em0rIYJkRarw.png",
+      "alias": [
+        "Sherman"
+      ]
+    },
+    {
+      "id": "al-34937",
+      "nom": "Ryou",
+      "univers": "Pokemon",
+      "raison": "homonyme du catalogue proposé : ne pas fusionner automatiquement",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/34937.jpg",
+      "alias": [
+        "Rico"
+      ]
+    },
+    {
+      "id": "al-34951",
+      "nom": "Takuto",
+      "univers": "Pokemon",
+      "raison": "homonyme du catalogue proposé : ne pas fusionner automatiquement",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b34951-ynpavSS2eLZj.jpg",
+      "alias": [
+        "Tommy"
+      ]
+    },
+    {
+      "id": "al-37337",
+      "nom": "Isamu Akai",
+      "univers": "Pokemon",
+      "raison": "homonyme d’une priorité ; identité à vérifier",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/37337.jpg",
+      "alias": [
+        "Red"
+      ]
+    },
+    {
+      "id": "al-54365",
+      "nom": "Isao",
+      "univers": "Pokemon",
+      "raison": "homonyme du catalogue proposé : ne pas fusionner automatiquement",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/54365.jpg",
+      "alias": [
+        "Jonathan "
+      ]
+    },
+    {
+      "id": "al-55927",
+      "nom": "Hiroshi",
+      "univers": "Pokemon",
+      "raison": "homonyme du catalogue proposé : ne pas fusionner automatiquement",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/55927.jpg",
+      "alias": []
+    },
+    {
+      "id": "al-56569",
+      "nom": "Matthew",
+      "univers": "Pokemon",
+      "raison": "homonyme du catalogue proposé : ne pas fusionner automatiquement",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/56569.jpg",
+      "alias": [
+        "Mr. Matthews"
+      ]
+    },
+    {
+      "id": "al-57017",
+      "nom": "Leon",
+      "univers": "Pokemon",
+      "raison": "homonyme d’une priorité ; identité à vérifier",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/57017.jpg",
+      "alias": []
+    },
+    {
+      "id": "al-57027",
+      "nom": "Robert",
+      "univers": "Pokemon",
+      "raison": "homonyme du catalogue proposé : ne pas fusionner automatiquement",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/57027.jpg",
+      "alias": []
+    },
+    {
+      "id": "al-58905",
+      "nom": "Reiji",
+      "univers": "Pokemon",
+      "raison": "homonyme du catalogue proposé : ne pas fusionner automatiquement",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/58905.jpg",
+      "alias": [
+        "Ricky"
+      ]
+    },
+    {
+      "id": "al-131546",
+      "nom": "James",
+      "univers": "Pokemon",
+      "raison": "homonyme du catalogue proposé : ne pas fusionner automatiquement",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/n131546-qIA2aY0UCdPm.png",
+      "alias": [
+        "Hobbes"
+      ]
+    },
+    {
+      "id": "al-236261",
+      "nom": "Yuuto",
+      "univers": "Pokemon",
+      "raison": "homonyme du catalogue proposé : ne pas fusionner automatiquement",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b236261-w3QEx3BLqMRW.png",
+      "alias": [
+        "Yeardley"
+      ]
+    },
+    {
+      "id": "al-289929",
+      "nom": "Hirota",
+      "univers": "Pokemon",
+      "raison": "homonyme du catalogue proposé : ne pas fusionner automatiquement",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b289929-IjRNetiTnMky.png",
+      "alias": [
+        "Ellery"
+      ]
+    }
+  ],
+  "roles_provisoires": [
+    "al-132494",
+    "al-2473",
+    "al-138298",
+    "al-133041",
+    "al-87632",
+    "al-3854",
+    "al-17947",
+    "al-7035",
+    "al-2909",
+    "al-6841",
+    "al-7542",
+    "al-6707",
+    "al-159780",
+    "al-13330",
+    "al-321126",
+    "al-146598",
+    "al-331469",
+    "al-37369",
+    "pk-adamantin",
+    "gi-10000030",
+    "gi-10000046",
+    "gi-10000052",
+    "gi-10000087",
+    "al-37480",
+    "al-3966",
+    "al-125925",
+    "al-294410",
+    "al-7074",
+    "al-126016",
+    "al-7036",
+    "al-146667",
+    "al-167619",
+    "al-289725",
+    "al-126014",
+    "al-159785",
+    "al-7073",
+    "al-159784",
+    "al-131545",
+    "al-184614",
+    "al-304179",
+    "al-126017",
+    "al-27162",
+    "al-17112",
+    "al-87633",
+    "al-37490",
+    "al-4848",
+    "al-132771",
+    "al-37489",
+    "al-12906",
+    "al-159787",
+    "al-7558",
+    "al-130120",
+    "al-299753",
+    "al-26545",
+    "al-87634",
+    "al-17783",
+    "al-308648",
+    "al-212867",
+    "al-17283",
+    "al-159783",
+    "al-190467",
+    "al-7042",
+    "al-294409",
+    "al-18908",
+    "al-184621",
+    "al-12127",
+    "al-18909",
+    "al-328521",
+    "al-159786",
+    "al-311957",
+    "al-158860",
+    "al-18907",
+    "al-18957",
+    "al-23016",
+    "al-190457",
+    "al-6842",
+    "al-87637",
+    "al-33747",
+    "al-333208",
+    "al-7041",
+    "al-31689",
+    "al-129505",
+    "al-18933",
+    "al-131803",
+    "al-18934",
+    "al-30696",
+    "al-33751",
+    "al-18959",
+    "al-355094",
+    "al-14111",
+    "al-330995",
+    "al-33748",
+    "al-331971",
+    "al-12128",
+    "al-330993",
+    "al-17284",
+    "al-30682",
+    "al-308647",
+    "al-18936",
+    "al-311956",
+    "al-17282",
+    "al-30980",
+    "al-355096",
+    "al-7040",
+    "al-18906",
+    "al-35129",
+    "al-30678",
+    "al-18935",
+    "al-355095",
+    "al-18937",
+    "al-402256",
+    "al-18910",
+    "al-7039",
+    "al-330996",
+    "al-312947",
+    "al-138306",
+    "al-138302",
+    "al-138303",
+    "al-138301",
+    "al-138304",
+    "al-138307",
+    "al-148260",
+    "al-125930",
+    "al-13325",
+    "al-49741",
+    "al-317452",
+    "al-138305",
+    "al-13328",
+    "al-292834",
+    "al-35525",
+    "al-288076",
+    "al-289473",
+    "al-29184",
+    "al-56383",
+    "al-13326",
+    "al-13329",
+    "al-37492",
+    "al-71221",
+    "al-131079",
+    "al-165057",
+    "al-300232",
+    "al-300234",
+    "al-130094",
+    "al-144939",
+    "al-129506",
+    "al-19033",
+    "al-288077",
+    "al-289475",
+    "al-65167",
+    "al-19852",
+    "al-49915",
+    "al-297203",
+    "al-34710",
+    "al-304180",
+    "al-13327",
+    "al-266342",
+    "al-30979",
+    "al-25867",
+    "al-49917",
+    "al-202780",
+    "al-126019",
+    "al-87636",
+    "al-129504",
+    "al-378639",
+    "al-289474",
+    "al-34671",
+    "al-8368",
+    "al-30258",
+    "al-36771",
+    "al-134184",
+    "al-159792",
+    "al-347137",
+    "al-87635",
+    "al-137007",
+    "al-266341",
+    "al-135618",
+    "al-34188",
+    "al-19572",
+    "al-34677",
+    "al-134183",
+    "al-12432",
+    "al-270076",
+    "al-13331",
+    "al-218954",
+    "al-30978",
+    "al-54533",
+    "al-215219",
+    "al-233245",
+    "al-165058",
+    "al-218956",
+    "al-34313",
+    "al-43189",
+    "al-175963",
+    "al-12047",
+    "al-311951",
+    "al-252032",
+    "al-266340",
+    "al-233326",
+    "al-135620",
+    "al-137004",
+    "al-159782",
+    "al-29674",
+    "al-32094",
+    "al-251355",
+    "al-134185",
+    "al-300237",
+    "al-378635",
+    "al-160970",
+    "al-31047",
+    "al-33712",
+    "al-34707",
+    "al-34708",
+    "al-20520",
+    "al-34185",
+    "al-34189",
+    "al-42532",
+    "al-138748",
+    "al-131241",
+    "al-152906",
+    "al-205957",
+    "al-300238",
+    "al-319702",
+    "al-20866",
+    "al-29675",
+    "al-29676",
+    "al-34675",
+    "al-40312",
+    "al-57505",
+    "al-54347",
+    "al-31459",
+    "al-37367",
+    "al-39071",
+    "al-39598",
+    "al-40508",
+    "al-138745",
+    "al-138746",
+    "al-282735",
+    "al-239609",
+    "al-138656",
+    "al-156007",
+    "al-330035",
+    "al-272223",
+    "al-311952",
+    "al-241799",
+    "al-20519",
+    "al-34132",
+    "al-34673",
+    "al-34942",
+    "al-35131",
+    "al-35441",
+    "al-20510",
+    "al-20862",
+    "al-30679",
+    "al-30976",
+    "al-33749",
+    "al-35438",
+    "al-63145",
+    "al-139388",
+    "al-146293",
+    "al-202781",
+    "al-282736",
+    "al-131240",
+    "al-131552",
+    "al-137002",
+    "al-152904",
+    "al-157103",
+    "al-205217",
+    "al-295814",
+    "al-322327",
+    "al-308646",
+    "al-218958",
+    "al-266261",
+    "al-26635",
+    "al-26636",
+    "al-34709",
+    "al-35690",
+    "al-35997",
+    "al-35998",
+    "al-43869",
+    "al-56013",
+    "al-247670",
+    "al-247672",
+    "al-289143",
+    "al-20518",
+    "al-31000",
+    "al-31840",
+    "al-34678",
+    "al-35196",
+    "al-53517",
+    "al-54361",
+    "al-54363",
+    "al-18958",
+    "al-31460",
+    "al-34080",
+    "al-34173",
+    "al-35326",
+    "al-35439",
+    "al-35542",
+    "al-36596",
+    "al-37368",
+    "al-57037",
+    "al-62811",
+    "al-131236",
+    "al-132773",
+    "al-137005",
+    "al-12029",
+    "al-148259",
+    "al-159422",
+    "al-231849",
+    "al-313795",
+    "al-378640",
+    "al-89410",
+    "al-159776",
+    "al-31048",
+    "al-33463",
+    "al-33669",
+    "al-36019",
+    "al-36210",
+    "al-53771",
+    "al-247688",
+    "al-312556",
+    "al-29653",
+    "al-29654",
+    "al-31116",
+    "al-31117",
+    "al-31118",
+    "al-33670",
+    "al-34184",
+    "al-34187",
+    "al-34679",
+    "al-35545",
+    "al-36349",
+    "al-54079",
+    "al-54355",
+    "al-12740",
+    "al-34079",
+    "al-35098",
+    "al-35421",
+    "al-35422",
+    "al-35440",
+    "al-137848",
+    "al-137850",
+    "al-205214",
+    "al-36595",
+    "al-56563",
+    "al-56565",
+    "al-57023",
+    "al-57041",
+    "al-152335",
+    "al-138750",
+    "al-139381",
+    "al-130119",
+    "al-131239",
+    "al-159424",
+    "al-270455",
+    "al-305051",
+    "al-331970",
+    "al-385551",
+    "al-266754",
+    "al-83473",
+    "al-216458",
+    "al-249053",
+    "al-344640",
+    "al-12125",
+    "al-26543",
+    "al-31046",
+    "al-33850",
+    "al-46975",
+    "al-54337",
+    "al-270410",
+    "al-277186",
+    "al-281241",
+    "al-289279",
+    "al-382490",
+    "al-20517",
+    "al-20521",
+    "al-30977",
+    "al-33767",
+    "al-34186",
+    "al-34312",
+    "al-34940",
+    "al-34954",
+    "al-35543",
+    "al-36188",
+    "al-40840",
+    "al-42421",
+    "al-53383",
+    "al-53581",
+    "al-53591",
+    "al-53765",
+    "al-53767",
+    "al-53779",
+    "al-54069",
+    "al-54317",
+    "al-54341",
+    "al-54349",
+    "al-54351",
+    "al-55925",
+    "al-55931",
+    "al-55943",
+    "al-55945",
+    "al-28740",
+    "al-29380",
+    "al-31725",
+    "al-33625",
+    "al-35100",
+    "al-35420",
+    "al-35423",
+    "al-137849",
+    "al-137851",
+    "al-161063",
+    "al-206363",
+    "al-241257",
+    "al-340762",
+    "al-55125",
+    "al-56571",
+    "al-57031",
+    "al-62819",
+    "al-67573",
+    "al-138744",
+    "al-139380",
+    "al-139385",
+    "al-139396",
+    "al-202782",
+    "al-405027",
+    "al-130121",
+    "al-131802",
+    "al-134182",
+    "al-135614",
+    "al-138660",
+    "al-184685",
+    "al-208639",
+    "al-208641",
+    "al-270458",
+    "al-288356",
+    "al-321377",
+    "al-333207",
+    "al-355101",
+    "al-266753",
+    "al-311950",
+    "al-81341",
+    "al-259592",
+    "al-259593",
+    "al-259594",
+    "al-259595",
+    "al-216464",
+    "al-222949",
+    "al-252034",
+    "al-252035",
+    "al-252037",
+    "al-344637",
+    "al-344639",
+    "al-20659",
+    "al-26549",
+    "al-26645",
+    "al-34676",
+    "al-34706",
+    "al-35126",
+    "al-35128",
+    "al-36195",
+    "al-36338",
+    "al-36339",
+    "al-37821",
+    "al-53783",
+    "al-56011",
+    "al-137402",
+    "al-247690",
+    "al-271152",
+    "al-271153",
+    "al-312033",
+    "al-315908",
+    "al-20515",
+    "al-20867",
+    "al-34672",
+    "al-34936",
+    "al-34941",
+    "al-34943",
+    "al-34945",
+    "al-40780",
+    "al-53515",
+    "al-53585",
+    "al-53655",
+    "al-53753",
+    "al-53755",
+    "al-54059",
+    "al-54071",
+    "al-54331",
+    "al-54357",
+    "al-54367",
+    "al-54383",
+    "al-54385",
+    "al-55929",
+    "al-221281",
+    "al-221283",
+    "al-221284",
+    "al-12120",
+    "al-22556",
+    "al-31027",
+    "al-35099",
+    "al-35442",
+    "al-37267",
+    "al-38569",
+    "al-41996",
+    "al-56165",
+    "al-60925",
+    "al-139384",
+    "al-146295",
+    "al-362903",
+    "al-131549",
+    "al-131805",
+    "al-135616",
+    "al-135619",
+    "al-135621",
+    "al-135622",
+    "al-138661",
+    "al-138662",
+    "al-159423",
+    "al-205216",
+    "al-208638",
+    "al-305052",
+    "al-313798",
+    "al-327288",
+    "al-355104",
+    "al-378638",
+    "al-385552",
+    "al-89411",
+    "al-249548",
+    "al-249566",
+    "al-249569",
+    "al-216461",
+    "al-216462",
+    "al-216463",
+    "al-216466",
+    "al-252033",
+    "al-296721",
+    "al-344636",
+    "al-20522",
+    "al-26547",
+    "al-26646",
+    "al-26647",
+    "al-33464",
+    "al-35130",
+    "al-37815",
+    "al-56015",
+    "al-70251",
+    "al-247673",
+    "al-270529",
+    "al-270530",
+    "al-271154",
+    "al-281239",
+    "al-281240",
+    "al-286493",
+    "al-289144",
+    "al-289280",
+    "al-292061",
+    "al-295755",
+    "al-296095",
+    "al-312557",
+    "al-315907",
+    "al-20516",
+    "al-29331",
+    "al-29332",
+    "al-31113",
+    "al-31724",
+    "al-34935",
+    "al-34938",
+    "al-34939",
+    "al-34944",
+    "al-34946",
+    "al-34947",
+    "al-34948",
+    "al-34952",
+    "al-34955",
+    "al-35692",
+    "al-35756",
+    "al-35787",
+    "al-35788",
+    "al-35790",
+    "al-37031",
+    "al-40004",
+    "al-40348",
+    "al-40778",
+    "al-40786",
+    "al-40787",
+    "al-40788",
+    "al-40841",
+    "al-53513",
+    "al-53519",
+    "al-53579",
+    "al-53583",
+    "al-53587",
+    "al-53589",
+    "al-53649",
+    "al-53651",
+    "al-53653",
+    "al-53657",
+    "al-53659",
+    "al-53661",
+    "al-53751",
+    "al-53757",
+    "al-53775",
+    "al-53777",
+    "al-53781",
+    "al-54067",
+    "al-54075",
+    "al-54077",
+    "al-54315",
+    "al-54323",
+    "al-54325",
+    "al-54327",
+    "al-54329",
+    "al-54333",
+    "al-54335",
+    "al-54339",
+    "al-54343",
+    "al-54345",
+    "al-54353",
+    "al-54359",
+    "al-54713",
+    "al-55923",
+    "al-55933",
+    "al-55935",
+    "al-55937",
+    "al-55939",
+    "al-55941",
+    "al-221277",
+    "al-221278",
+    "al-221280",
+    "al-221282",
+    "al-221285",
+    "al-31424",
+    "al-205215",
+    "al-206361",
+    "al-241256",
+    "al-241258",
+    "al-340760",
+    "al-340761",
+    "al-340763",
+    "al-56077",
+    "al-56079",
+    "al-56115",
+    "al-56117",
+    "al-56119",
+    "al-56153",
+    "al-56167",
+    "al-56191",
+    "al-56551",
+    "al-56553",
+    "al-56557",
+    "al-56567",
+    "al-57003",
+    "al-57005",
+    "al-57007",
+    "al-57009",
+    "al-57011",
+    "al-57013",
+    "al-57015",
+    "al-57019",
+    "al-57021",
+    "al-57025",
+    "al-57029",
+    "al-57033",
+    "al-57039",
+    "al-57043",
+    "al-57047",
+    "al-57049",
+    "al-57051",
+    "al-57053",
+    "al-58231",
+    "al-62141",
+    "al-62805",
+    "al-62807",
+    "al-62813",
+    "al-62815",
+    "al-62817",
+    "al-63151",
+    "al-67571",
+    "al-67591",
+    "al-74013",
+    "al-81435",
+    "al-301515",
+    "al-302764",
+    "al-340770",
+    "al-139382",
+    "al-139383",
+    "al-139386",
+    "al-139387",
+    "al-139389",
+    "al-139390",
+    "al-139391",
+    "al-139392",
+    "al-139393",
+    "al-146294",
+    "al-146296",
+    "al-146297",
+    "al-131237",
+    "al-131238",
+    "al-131547",
+    "al-131548",
+    "al-131550",
+    "al-131551",
+    "al-131553",
+    "al-131799",
+    "al-132769",
+    "al-132770",
+    "al-132772",
+    "al-134179",
+    "al-134180",
+    "al-134181",
+    "al-135615",
+    "al-135617",
+    "al-137001",
+    "al-137006",
+    "al-138655",
+    "al-138658",
+    "al-138659",
+    "al-138664",
+    "al-138665",
+    "al-139020",
+    "al-201232",
+    "al-201233",
+    "al-203871",
+    "al-203873",
+    "al-205559",
+    "al-208640",
+    "al-231848",
+    "al-236259",
+    "al-236260",
+    "al-236262",
+    "al-270459",
+    "al-288355",
+    "al-289886",
+    "al-289928",
+    "al-289930",
+    "al-305063",
+    "al-308644",
+    "al-313796",
+    "al-313797",
+    "al-331611",
+    "al-333206",
+    "al-355100",
+    "al-385553",
+    "al-402257",
+    "al-402258",
+    "al-159790",
+    "al-272224",
+    "al-216460",
+    "al-216467",
+    "al-218955",
+    "al-218957",
+    "al-241800",
+    "al-241804",
+    "al-252036",
+    "al-252038",
+    "al-266262",
+    "al-368651",
+    "al-296722",
+    "al-297206",
+    "al-297207",
+    "gi-10000002",
+    "gi-10000003",
+    "gi-10000005",
+    "gi-10000006",
+    "gi-10000007",
+    "gi-10000014",
+    "gi-10000015",
+    "gi-10000016",
+    "gi-10000020",
+    "gi-10000021",
+    "gi-10000022",
+    "gi-10000023",
+    "gi-10000024",
+    "gi-10000025",
+    "gi-10000026",
+    "gi-10000027",
+    "gi-10000029",
+    "gi-10000031",
+    "gi-10000032",
+    "gi-10000034",
+    "gi-10000035",
+    "gi-10000036",
+    "gi-10000037",
+    "gi-10000038",
+    "gi-10000039",
+    "gi-10000041",
+    "gi-10000042",
+    "gi-10000043",
+    "gi-10000044",
+    "gi-10000045",
+    "gi-10000047",
+    "gi-10000048",
+    "gi-10000049",
+    "gi-10000050",
+    "gi-10000051",
+    "gi-10000053",
+    "gi-10000054",
+    "gi-10000055",
+    "gi-10000056",
+    "gi-10000057",
+    "gi-10000058",
+    "gi-10000059",
+    "gi-10000060",
+    "gi-10000061",
+    "gi-10000062",
+    "gi-10000063",
+    "gi-10000064",
+    "gi-10000065",
+    "gi-10000066",
+    "gi-10000067",
+    "gi-10000068",
+    "gi-10000069",
+    "gi-10000070",
+    "gi-10000071",
+    "gi-10000072",
+    "gi-10000073",
+    "gi-10000074",
+    "gi-10000076",
+    "gi-10000077",
+    "gi-10000078",
+    "gi-10000079",
+    "gi-10000080",
+    "gi-10000081",
+    "gi-10000082",
+    "gi-10000083",
+    "gi-10000084",
+    "gi-10000085",
+    "gi-10000086",
+    "gi-10000088",
+    "gi-10000089",
+    "gi-10000090",
+    "gi-10000091",
+    "gi-10000092",
+    "gi-10000093",
+    "gi-10000094",
+    "gi-10000095",
+    "gi-10000097",
+    "gi-10000098",
+    "gi-10000099",
+    "gi-10000100",
+    "gi-10000101",
+    "gi-10000102",
+    "gi-10000103",
+    "gi-10000104",
+    "gi-10000105",
+    "gi-10000106",
+    "gi-10000107",
+    "gi-10000108",
+    "gi-10000109",
+    "gi-10000110",
+    "gi-10000111",
+    "gi-10000112",
+    "gi-10000113",
+    "gi-10000114",
+    "gi-10000115",
+    "gi-10000116",
+    "gi-10000119",
+    "gi-10000120",
+    "gi-10000121",
+    "gi-10000122",
+    "gi-10000123",
+    "gi-10000124"
+  ],
+  "images_non_verifiees": 1938
+}

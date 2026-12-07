@@ -1,0 +1,1954 @@
+{
+  "projet": "Zenkai",
+  "statut": "RARETES_VALIDEES",
+  "categorie_prevue": "shonen",
+  "personnages_total": 70,
+  "personnages_uniques": 70,
+  "series": [
+    {
+      "anime": "One Piece",
+      "total": 8,
+      "personnages": [
+        {
+          "id_anilist": 3331,
+          "id_zenkai_propose": "al-3331",
+          "nom": "Teach Marshall",
+          "nom_recherche": "Marshall D. Teach",
+          "alias": [
+            "Kurohige (黒ひげ)",
+            "Blackbeard"
+          ],
+          "img": "b3331-7ZJDc4BNv9Yp.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b3331-7ZJDc4BNv9Yp.jpg",
+          "favoris": 1042,
+          "source": "https://anilist.co/character/3331",
+          "source_media": [
+            {
+              "title": {
+                "romaji": "ONE PIECE",
+                "english": "ONE PIECE"
+              }
+            },
+            {
+              "title": {
+                "romaji": "HUNGRY DAYS: Aoharu ka yo.",
+                "english": null
+              }
+            },
+            {
+              "title": {
+                "romaji": "ONE PIECE STAMPEDE",
+                "english": "One Piece: Stampede"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Kinen Satsuei",
+                "english": null
+              }
+            }
+          ],
+          "rarete_proposee": "mythique",
+          "rarete_validee": "mythique",
+          "role_zenkai": "antagoniste"
+        },
+        {
+          "id_anilist": 54495,
+          "id_zenkai_propose": "al-54495",
+          "nom": "Linlin Charlotte",
+          "nom_recherche": "Charlotte Linlin",
+          "alias": [
+            "Big Mom",
+            "Olin"
+          ],
+          "img": "b54495-3x1TzSzPEOLd.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b54495-3x1TzSzPEOLd.jpg",
+          "favoris": 217,
+          "source": "https://anilist.co/character/54495",
+          "source_media": [
+            {
+              "title": {
+                "romaji": "ONE PIECE",
+                "english": "ONE PIECE"
+              }
+            },
+            {
+              "title": {
+                "romaji": "ONE PIECE FILM: RED",
+                "english": "One Piece Film: Red"
+              }
+            }
+          ],
+          "rarete_proposee": "mythique",
+          "rarete_validee": "mythique",
+          "role_zenkai": "antagoniste"
+        },
+        {
+          "id_anilist": 2749,
+          "id_zenkai_propose": "al-2749",
+          "nom": "Crocodile",
+          "nom_recherche": "Crocodile",
+          "alias": [
+            "Mr. 0",
+            "Crocoboy",
+            "Sir Crocodile",
+            "Desert King"
+          ],
+          "img": "b2749-e8ebEBN1SlS2.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b2749-e8ebEBN1SlS2.png",
+          "favoris": 2006,
+          "source": "https://anilist.co/character/2749",
+          "source_media": [
+            {
+              "title": {
+                "romaji": "ONE PIECE",
+                "english": "ONE PIECE"
+              }
+            },
+            {
+              "title": {
+                "romaji": "ONE PIECE: Episode of Alabasta - Sabaku no Oujo to Kaizoku-tachi",
+                "english": "One Piece: The Desert Princess and the Pirates, Adventures in Alabasta"
+              }
+            },
+            {
+              "title": {
+                "romaji": "HUNGRY DAYS: Aoharu ka yo.",
+                "english": null
+              }
+            },
+            {
+              "title": {
+                "romaji": "ONE PIECE STAMPEDE",
+                "english": "One Piece: Stampede"
+              }
+            },
+            {
+              "title": {
+                "romaji": "ONE PIECE: Episode of Alabasta - Sabaku no Oujo to Kaizoku-tachi",
+                "english": null
+              }
+            },
+            {
+              "title": {
+                "romaji": "Kinen Satsuei",
+                "english": null
+              }
+            },
+            {
+              "title": {
+                "romaji": "ONE PIECE×KAWAISOUNI! Kono Boushi wo Omae ni Azukeru",
+                "english": null
+              }
+            },
+            {
+              "title": {
+                "romaji": "ONE PIECE FAN LETTER",
+                "english": "ONE PIECE FAN LETTER"
+              }
+            }
+          ],
+          "rarete_proposee": "legendaire",
+          "rarete_validee": "legendaire",
+          "role_zenkai": "antagoniste"
+        },
+        {
+          "id_anilist": 1541,
+          "id_zenkai_propose": "al-1541",
+          "nom": "Enel",
+          "nom_recherche": "Enel",
+          "alias": [
+            "Eneru",
+            "God"
+          ],
+          "img": "b1541-6c8RouunoL88.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b1541-6c8RouunoL88.jpg",
+          "favoris": 859,
+          "source": "https://anilist.co/character/1541",
+          "source_media": [
+            {
+              "title": {
+                "romaji": "ONE PIECE",
+                "english": "ONE PIECE"
+              }
+            },
+            {
+              "title": {
+                "romaji": "ONE PIECE: Episode of Sorajima",
+                "english": "One Piece: Episode of Skypiea"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Kyutai Panic Adventure Returns!!!",
+                "english": null
+              }
+            }
+          ],
+          "rarete_proposee": "legendaire",
+          "rarete_validee": "legendaire",
+          "role_zenkai": "antagoniste"
+        },
+        {
+          "id_anilist": 4887,
+          "id_zenkai_propose": "al-4887",
+          "nom": "Arlong",
+          "nom_recherche": "Arlong",
+          "alias": [
+            "Arlong the Saw"
+          ],
+          "img": "b4887-hMOqSSpR5jFc.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b4887-hMOqSSpR5jFc.jpg",
+          "favoris": 135,
+          "source": "https://anilist.co/character/4887",
+          "source_media": [
+            {
+              "title": {
+                "romaji": "ONE PIECE",
+                "english": "ONE PIECE"
+              }
+            },
+            {
+              "title": {
+                "romaji": "ONE PIECE: Mezase! Kaizoku Yakyuu Ou",
+                "english": null
+              }
+            },
+            {
+              "title": {
+                "romaji": "ONE PIECE: Episode of Nami - Koukaishi no Namida to Nakama no Kizuna",
+                "english": null
+              }
+            },
+            {
+              "title": {
+                "romaji": "ONE PIECE: Episode of East Blue - Luffy to 4-nin no Nakama no Daibouken",
+                "english": "One Piece: Episode of East Blue"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Kyutai Panic Adventure!",
+                "english": null
+              }
+            },
+            {
+              "title": {
+                "romaji": "Kinen Satsuei",
+                "english": null
+              }
+            }
+          ],
+          "rarete_proposee": "epique",
+          "rarete_validee": "epique",
+          "role_zenkai": "antagoniste"
+        },
+        {
+          "id_anilist": 7454,
+          "id_zenkai_propose": "al-7454",
+          "nom": "Moria Gecko",
+          "nom_recherche": "Gecko Moria",
+          "alias": [],
+          "img": "b7454-WN77wNFvGtp8.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b7454-WN77wNFvGtp8.png",
+          "favoris": 97,
+          "source": "https://anilist.co/character/7454",
+          "source_media": [
+            {
+              "title": {
+                "romaji": "ONE PIECE",
+                "english": "ONE PIECE"
+              }
+            },
+            {
+              "title": {
+                "romaji": "ONE PIECE \"3D2Y\": Ace no shi wo Koete! Luffy Nakama to no Chikai",
+                "english": "One Piece 3D2Y: Overcome Ace’s Death! Luffy’s Vow to his Friends"
+              }
+            },
+            {
+              "title": {
+                "romaji": "HUNGRY DAYS: Aoharu ka yo.",
+                "english": null
+              }
+            },
+            {
+              "title": {
+                "romaji": "Kinen Satsuei",
+                "english": null
+              }
+            },
+            {
+              "title": {
+                "romaji": "ONE PIECE FAN LETTER",
+                "english": "ONE PIECE FAN LETTER"
+              }
+            }
+          ],
+          "rarete_proposee": "epique",
+          "rarete_validee": "epique",
+          "role_zenkai": "antagoniste"
+        },
+        {
+          "id_anilist": 40266,
+          "id_zenkai_propose": "al-40266",
+          "nom": "Hody Jones",
+          "nom_recherche": "Hody Jones",
+          "alias": [
+            "Hordy"
+          ],
+          "img": "b40266-TlrcPrnszeIu.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b40266-TlrcPrnszeIu.jpg",
+          "favoris": 22,
+          "source": "https://anilist.co/character/40266",
+          "source_media": [
+            {
+              "title": {
+                "romaji": "ONE PIECE",
+                "english": "ONE PIECE"
+              }
+            },
+            {
+              "title": {
+                "romaji": "ONE PIECE: Gyojin Tou-hen",
+                "english": "One Piece Log: Fish-Man Island Saga"
+              }
+            }
+          ],
+          "rarete_proposee": "rare",
+          "rarete_validee": "rare",
+          "role_zenkai": "antagoniste"
+        },
+        {
+          "id_anilist": 46109,
+          "id_zenkai_propose": "al-46109",
+          "nom": "Kaidou",
+          "alias": [
+            "Hundred Beasts",
+            "King of the Beasts",
+            "The Strongest Creature",
+            "Wise King"
+          ],
+          "img": "b46109-MT7Hm4Bk93In.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b46109-MT7Hm4Bk93In.png",
+          "favoris": 522,
+          "source": "https://anilist.co/character/46109",
+          "source_media": [
+            {
+              "title": {
+                "romaji": "ONE PIECE",
+                "english": "ONE PIECE"
+              }
+            }
+          ],
+          "rarete_proposee": "mythique",
+          "rarete_validee": "mythique",
+          "role_zenkai": "antagoniste"
+        }
+      ]
+    },
+    {
+      "anime": "Demon Slayer",
+      "total": 9,
+      "personnages": [
+        {
+          "id_anilist": 129132,
+          "id_zenkai_propose": "al-129132",
+          "nom": "Muzan Kibutsuji",
+          "nom_recherche": "Muzan Kibutsuji",
+          "alias": [
+            "Tsukihiko",
+            "Toshikuni"
+          ],
+          "img": "b129132-4nIZakUZ1o8W.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b129132-4nIZakUZ1o8W.jpg",
+          "favoris": 2124,
+          "source": "https://anilist.co/character/129132",
+          "source_media": [
+            {
+              "title": {
+                "romaji": "Kimetsu no Yaiba",
+                "english": "Demon Slayer: Kimetsu no Yaiba"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Kimetsu no Yaiba: Yuukaku-hen",
+                "english": "Demon Slayer: Kimetsu no Yaiba Entertainment District Arc"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Kimetsu no Yaiba: Katanakaji no Sato-hen",
+                "english": "Demon Slayer: Kimetsu no Yaiba Swordsmith Village Arc"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Kimetsu no Yaiba: Hashira Geiko-hen",
+                "english": "Demon Slayer: Kimetsu no Yaiba Hashira Training Arc"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Kimetsu no Yaiba: Mugenjou-hen Movie 1 - Akaza Sairai",
+                "english": "Demon Slayer: Kimetsu no Yaiba Infinity Castle"
+              }
+            }
+          ],
+          "rarete_proposee": "mythique",
+          "rarete_validee": "mythique",
+          "role_zenkai": "antagoniste"
+        },
+        {
+          "id_anilist": 144591,
+          "id_zenkai_propose": "al-144591",
+          "nom": "Douma",
+          "nom_recherche": "Douma",
+          "alias": [
+            "Upper Moon Two"
+          ],
+          "img": "b144591-v2yrXtHorZFS.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b144591-v2yrXtHorZFS.png",
+          "favoris": 1248,
+          "source": "https://anilist.co/character/144591",
+          "source_media": [
+            {
+              "title": {
+                "romaji": "Kimetsu no Yaiba: Yuukaku-hen",
+                "english": "Demon Slayer: Kimetsu no Yaiba Entertainment District Arc"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Kimetsu no Yaiba: Katanakaji no Sato-hen",
+                "english": "Demon Slayer: Kimetsu no Yaiba Swordsmith Village Arc"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Kimetsu no Yaiba: Mugenjou-hen Movie 1 - Akaza Sairai",
+                "english": "Demon Slayer: Kimetsu no Yaiba Infinity Castle"
+              }
+            }
+          ],
+          "rarete_proposee": "mythique",
+          "rarete_validee": "mythique",
+          "role_zenkai": "antagoniste"
+        },
+        {
+          "id_anilist": 139735,
+          "id_zenkai_propose": "al-139735",
+          "nom": "Gyuutarou",
+          "nom_recherche": "Gyuutarou",
+          "alias": [
+            "Gyutaro",
+            "Gyuutarou Shabana"
+          ],
+          "img": "b139735-o4G63Po27zND.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b139735-o4G63Po27zND.png",
+          "favoris": 876,
+          "source": "https://anilist.co/character/139735",
+          "source_media": [
+            {
+              "title": {
+                "romaji": "Kimetsu no Yaiba: Mugen Ressha-hen (TV)",
+                "english": "Demon Slayer: Kimetsu no Yaiba Mugen Train Arc"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Kimetsu no Yaiba: Yuukaku-hen",
+                "english": "Demon Slayer: Kimetsu no Yaiba Entertainment District Arc"
+              }
+            }
+          ],
+          "rarete_proposee": "legendaire",
+          "rarete_validee": "legendaire",
+          "role_zenkai": "antagoniste"
+        },
+        {
+          "id_anilist": 260323,
+          "id_zenkai_propose": "al-260323",
+          "nom": "Hantengu",
+          "nom_recherche": "Hantengu",
+          "alias": [],
+          "img": "b260323-2zytvxsXp7rG.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b260323-2zytvxsXp7rG.png",
+          "favoris": 54,
+          "source": "https://anilist.co/character/260323",
+          "source_media": [
+            {
+              "title": {
+                "romaji": "Kimetsu no Yaiba: Katanakaji no Sato-hen",
+                "english": "Demon Slayer: Kimetsu no Yaiba Swordsmith Village Arc"
+              }
+            }
+          ],
+          "rarete_proposee": "epique",
+          "rarete_validee": "epique",
+          "role_zenkai": "antagoniste"
+        },
+        {
+          "id_anilist": 205590,
+          "id_zenkai_propose": "al-205590",
+          "nom": "Gyokko",
+          "nom_recherche": "Gyokko",
+          "alias": [
+            "Upper Moon Five",
+            "Managi"
+          ],
+          "img": "b205590-mNWuXG5oPw4g.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b205590-mNWuXG5oPw4g.jpg",
+          "favoris": 32,
+          "source": "https://anilist.co/character/205590",
+          "source_media": [
+            {
+              "title": {
+                "romaji": "Kimetsu no Yaiba: Katanakaji no Sato-hen",
+                "english": "Demon Slayer: Kimetsu no Yaiba Swordsmith Village Arc"
+              }
+            }
+          ],
+          "rarete_proposee": "epique",
+          "rarete_validee": "epique",
+          "role_zenkai": "antagoniste"
+        },
+        {
+          "id_anilist": 139736,
+          "id_zenkai_propose": "al-139736",
+          "nom": "Nakime",
+          "nom_recherche": "Nakime",
+          "alias": [
+            "琵琶鬼",
+            "Biwa Demon"
+          ],
+          "img": "b139736-CrfqAqlktDTP.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b139736-CrfqAqlktDTP.png",
+          "favoris": 77,
+          "source": "https://anilist.co/character/139736",
+          "source_media": [
+            {
+              "title": {
+                "romaji": "Kimetsu no Yaiba",
+                "english": "Demon Slayer: Kimetsu no Yaiba"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Kimetsu no Yaiba: Katanakaji no Sato-hen",
+                "english": "Demon Slayer: Kimetsu no Yaiba Swordsmith Village Arc"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Kimetsu no Yaiba: Hashira Geiko-hen",
+                "english": "Demon Slayer: Kimetsu no Yaiba Hashira Training Arc"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Kimetsu no Yaiba: Mugenjou-hen Movie 1 - Akaza Sairai",
+                "english": "Demon Slayer: Kimetsu no Yaiba Infinity Castle"
+              }
+            }
+          ],
+          "rarete_proposee": "epique",
+          "rarete_validee": "epique",
+          "role_zenkai": "antagoniste"
+        },
+        {
+          "id_anilist": 165862,
+          "id_zenkai_propose": "al-165862",
+          "nom": "Kaigaku",
+          "nom_recherche": "Kaigaku",
+          "alias": [],
+          "img": "b165862-G9PpuvlEsfdN.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b165862-G9PpuvlEsfdN.jpg",
+          "favoris": 50,
+          "source": "https://anilist.co/character/165862",
+          "source_media": [
+            {
+              "title": {
+                "romaji": "Kimetsu no Yaiba",
+                "english": "Demon Slayer: Kimetsu no Yaiba"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Kimetsu no Yaiba: Hashira Geiko-hen",
+                "english": "Demon Slayer: Kimetsu no Yaiba Hashira Training Arc"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Kimetsu no Yaiba: Mugenjou-hen Movie 1 - Akaza Sairai",
+                "english": "Demon Slayer: Kimetsu no Yaiba Infinity Castle"
+              }
+            }
+          ],
+          "rarete_proposee": "epique",
+          "rarete_validee": "epique",
+          "role_zenkai": "antagoniste"
+        },
+        {
+          "id_anilist": 139734,
+          "id_zenkai_propose": "al-139734",
+          "nom": "Daki",
+          "alias": [
+            "Warabihime",
+            "Upper Moon Six"
+          ],
+          "img": "b139734-ZEy1ccFcwjaK.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b139734-ZEy1ccFcwjaK.jpg",
+          "favoris": 931,
+          "source": "https://anilist.co/character/139734",
+          "source_media": [
+            {
+              "title": {
+                "romaji": "Kimetsu no Yaiba: Yuukaku-hen",
+                "english": "Demon Slayer: Kimetsu no Yaiba Entertainment District Arc"
+              }
+            }
+          ],
+          "rarete_proposee": "legendaire",
+          "rarete_validee": "legendaire",
+          "role_zenkai": "antagoniste"
+        },
+        {
+          "id_anilist": 141918,
+          "id_zenkai_propose": "al-141918",
+          "nom": "Kokushibo",
+          "alias": [
+            "Upper Moon One"
+          ],
+          "img": "b141918-Bfgq88XJFOPz.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b141918-Bfgq88XJFOPz.png",
+          "favoris": 1117,
+          "source": "https://anilist.co/character/141918",
+          "source_media": [
+            {
+              "title": {
+                "romaji": "Kimetsu no Yaiba: Katanakaji no Sato-hen",
+                "english": "Demon Slayer: Kimetsu no Yaiba Swordsmith Village Arc"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Kimetsu no Yaiba: Mugenjou-hen Movie 1 - Akaza Sairai",
+                "english": "Demon Slayer: Kimetsu no Yaiba Infinity Castle"
+              }
+            }
+          ],
+          "rarete_proposee": "mythique",
+          "rarete_validee": "mythique",
+          "role_zenkai": "antagoniste"
+        }
+      ]
+    },
+    {
+      "anime": "My Hero Academia",
+      "total": 8,
+      "personnages": [
+        {
+          "id_anilist": 126378,
+          "id_zenkai_propose": "al-126378",
+          "nom": "Dabi",
+          "nom_recherche": "Dabi",
+          "alias": [],
+          "img": "b126378-RFSljq5koy5U.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b126378-RFSljq5koy5U.png",
+          "favoris": 5515,
+          "source": "https://anilist.co/character/126378",
+          "source_media": [
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 2",
+                "english": "My Hero Academia Season 2"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 3",
+                "english": "My Hero Academia Season 3"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 4",
+                "english": "My Hero Academia Season 4"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia THE MOVIE: Heroes:Rising",
+                "english": "My Hero Academia: Heroes Rising"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 5",
+                "english": "My Hero Academia Season 5"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 6",
+                "english": "My Hero Academia Season 6"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 7",
+                "english": "My Hero Academia Season 7"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia THE MOVIE: YOU'RE NEXT",
+                "english": "My Hero Academia: You’re Next"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia FINAL SEASON",
+                "english": "My Hero Academia FINAL SEASON"
+              }
+            }
+          ],
+          "rarete_proposee": "mythique",
+          "rarete_validee": "mythique",
+          "role_zenkai": "antagoniste"
+        },
+        {
+          "id_anilist": 125619,
+          "id_zenkai_propose": "al-125619",
+          "nom": "Himiko Toga",
+          "nom_recherche": "Himiko Toga",
+          "alias": [
+            "トガヒミコ"
+          ],
+          "img": "b125619-iQxQoGHJvjRJ.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b125619-iQxQoGHJvjRJ.png",
+          "favoris": 6120,
+          "source": "https://anilist.co/character/125619",
+          "source_media": [
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 2",
+                "english": "My Hero Academia Season 2"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 3",
+                "english": "My Hero Academia Season 3"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 4",
+                "english": "My Hero Academia Season 4"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia THE MOVIE: Heroes:Rising",
+                "english": "My Hero Academia: Heroes Rising"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 5",
+                "english": "My Hero Academia Season 5"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 6",
+                "english": "My Hero Academia Season 6"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 7",
+                "english": "My Hero Academia Season 7"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia FINAL SEASON",
+                "english": "My Hero Academia FINAL SEASON"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia No. 170+1: More",
+                "english": "My Hero Academia More"
+              }
+            }
+          ],
+          "rarete_proposee": "mythique",
+          "rarete_validee": "mythique",
+          "role_zenkai": "antagoniste"
+        },
+        {
+          "id_anilist": 89589,
+          "id_zenkai_propose": "al-89589",
+          "nom": "Jin Bubaigawara",
+          "nom_recherche": "Jin Bubaigawara",
+          "alias": [
+            "Twice (トゥワイス)"
+          ],
+          "img": "b89589-0ICQRy2iXj2l.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b89589-0ICQRy2iXj2l.png",
+          "favoris": 2016,
+          "source": "https://anilist.co/character/89589",
+          "source_media": [
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 3",
+                "english": "My Hero Academia Season 3"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 4",
+                "english": "My Hero Academia Season 4"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia THE MOVIE: Heroes:Rising",
+                "english": "My Hero Academia: Heroes Rising"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 5",
+                "english": "My Hero Academia Season 5"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 6",
+                "english": "My Hero Academia Season 6"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 7",
+                "english": "My Hero Academia Season 7"
+              }
+            }
+          ],
+          "rarete_proposee": "legendaire",
+          "rarete_validee": "legendaire",
+          "role_zenkai": "antagoniste"
+        },
+        {
+          "id_anilist": 126067,
+          "id_zenkai_propose": "al-126067",
+          "nom": "Chizome Akaguro",
+          "nom_recherche": "Chizome Akaguro",
+          "alias": [
+            "Hero Killer: Stain",
+            "Hero Goroshi: Stain (ヒーロー殺しステイン)",
+            "Stendhal (スタンダール)"
+          ],
+          "img": "b126067-ZL6sRFyaqX9c.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b126067-ZL6sRFyaqX9c.png",
+          "favoris": 1066,
+          "source": "https://anilist.co/character/126067",
+          "source_media": [
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 2",
+                "english": "My Hero Academia Season 2"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 3",
+                "english": "My Hero Academia Season 3"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 6",
+                "english": "My Hero Academia Season 6"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 7",
+                "english": "My Hero Academia Season 7"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia FINAL SEASON",
+                "english": "My Hero Academia FINAL SEASON"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Vigilante: Boku no Hero Academia ILLEGALS",
+                "english": "My Hero Academia: Vigilantes"
+              }
+            }
+          ],
+          "rarete_proposee": "legendaire",
+          "rarete_validee": "legendaire",
+          "role_zenkai": "antagoniste"
+        },
+        {
+          "id_anilist": 126357,
+          "id_zenkai_propose": "al-126357",
+          "nom": "Kai Chisaki",
+          "nom_recherche": "Kai Chisaki",
+          "alias": [
+            "Overhaul (オーバーホール)"
+          ],
+          "img": "126357-d5wTLYqKchRv.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/126357-d5wTLYqKchRv.jpg",
+          "favoris": 1856,
+          "source": "https://anilist.co/character/126357",
+          "source_media": [
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 3",
+                "english": "My Hero Academia Season 3"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 4",
+                "english": "My Hero Academia Season 4"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 6",
+                "english": "My Hero Academia Season 6"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia FINAL SEASON",
+                "english": "My Hero Academia FINAL SEASON"
+              }
+            }
+          ],
+          "rarete_proposee": "legendaire",
+          "rarete_validee": "legendaire",
+          "role_zenkai": "antagoniste"
+        },
+        {
+          "id_anilist": 141750,
+          "id_zenkai_propose": "al-141750",
+          "nom": "Muscular",
+          "nom_recherche": "Muscular",
+          "alias": [],
+          "img": "b141750-k9JlDcS6wkdi.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b141750-k9JlDcS6wkdi.png",
+          "favoris": 33,
+          "source": "https://anilist.co/character/141750",
+          "source_media": [
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 3",
+                "english": "My Hero Academia Season 3"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 6",
+                "english": "My Hero Academia Season 6"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 7",
+                "english": "My Hero Academia Season 7"
+              }
+            }
+          ],
+          "rarete_proposee": "rare",
+          "rarete_validee": "rare",
+          "role_zenkai": "antagoniste"
+        },
+        {
+          "id_anilist": 141748,
+          "id_zenkai_propose": "al-141748",
+          "nom": "Atsuhiro  Sako",
+          "nom_recherche": "Atsuhiro Sako",
+          "alias": [
+            "Mr. Compress",
+            "Mister"
+          ],
+          "img": "b141748-ZlmszNufZ2me.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b141748-ZlmszNufZ2me.png",
+          "favoris": 204,
+          "source": "https://anilist.co/character/141748",
+          "source_media": [
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 3",
+                "english": "My Hero Academia Season 3"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 4",
+                "english": "My Hero Academia Season 4"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia THE MOVIE: Heroes:Rising",
+                "english": "My Hero Academia: Heroes Rising"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 5",
+                "english": "My Hero Academia Season 5"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 6",
+                "english": "My Hero Academia Season 6"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 7",
+                "english": "My Hero Academia Season 7"
+              }
+            }
+          ],
+          "rarete_proposee": "epique",
+          "rarete_validee": "epique",
+          "role_zenkai": "antagoniste"
+        },
+        {
+          "id_anilist": 126005,
+          "id_zenkai_propose": "al-126005",
+          "nom": "Shuuichi Iguchi",
+          "alias": [
+            "Spinner (スピナー)"
+          ],
+          "img": "126005-4MLIKsaBXnhu.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/126005-4MLIKsaBXnhu.png",
+          "favoris": 99,
+          "source": "https://anilist.co/character/126005",
+          "source_media": [
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 3",
+                "english": "My Hero Academia Season 3"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 4",
+                "english": "My Hero Academia Season 4"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia THE MOVIE: Heroes:Rising",
+                "english": "My Hero Academia: Heroes Rising"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 5",
+                "english": "My Hero Academia Season 5"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 6",
+                "english": "My Hero Academia Season 6"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia 7",
+                "english": "My Hero Academia Season 7"
+              }
+            },
+            {
+              "title": {
+                "romaji": "Boku no Hero Academia FINAL SEASON",
+                "english": "My Hero Academia FINAL SEASON"
+              }
+            }
+          ],
+          "rarete_proposee": "rare",
+          "rarete_validee": "rare",
+          "role_zenkai": "antagoniste"
+        }
+      ]
+    },
+    {
+      "anime": "Bleach",
+      "total": 8,
+      "personnages": [
+        {
+          "id_anilist": 68537,
+          "id_zenkai_propose": "al-68537",
+          "nom": "Yhwach",
+          "nom_recherche": "Yhwach",
+          "alias": [
+            "Juhabach",
+            "Quincy King",
+            "The Almighty",
+            "Yuhabaha"
+          ],
+          "img": "b68537-iUYuTUyHRJpf.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b68537-iUYuTUyHRJpf.png",
+          "favoris": 748,
+          "source": "https://anilist.co/character/68537",
+          "source_media": [
+            {
+              "title": {
+                "romaji": "BLEACH: Sennen Kessen-hen",
+                "english": "BLEACH: Thousand-Year Blood War"
+              }
+            },
+            {
+              "title": {
+                "romaji": "BLEACH: Sennen Kessen-hen - Ketsubetsu-tan",
+                "english": "BLEACH: Thousand-Year Blood War - The Separation"
+              }
+            },
+            {
+              "title": {
+                "romaji": "BLEACH: Sennen Kessen-hen - Soukoku-tan",
+                "english": "BLEACH: Thousand-Year Blood War - The Conflict"
+              }
+            },
+            {
+              "title": {
+                "romaji": "BLEACH 20th PV",
+                "english": "BLEACH 20th Anime Anniversary Official Trailer"
+              }
+            },
+            {
+              "title": {
+                "romaji": "BLEACH: Sennen Kessen-hen - Kashin-tan",
+                "english": "BLEACH: Thousand-Year Blood War - The Calamity"
+              }
+            }
+          ],
+          "rarete_proposee": "mythique",
+          "rarete_validee": "mythique",
+          "role_zenkai": "antagoniste"
+        },
+        {
+          "id_anilist": 71949,
+          "id_zenkai_propose": "al-71949",
+          "nom": "Jugram Haschwalth",
+          "nom_recherche": "Jugram Haschwalth",
+          "alias": [
+            "Jugo"
+          ],
+          "img": "b71949-wcakVhS04k9t.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b71949-wcakVhS04k9t.png",
+          "favoris": 379,
+          "source": "https://anilist.co/character/71949",
+          "source_media": [
+            {
+              "title": {
+                "romaji": "BLEACH: Sennen Kessen-hen",
+                "english": "BLEACH: Thousand-Year Blood War"
+              }
+            },
+            {
+              "title": {
+                "romaji": "BLEACH: Sennen Kessen-hen - Ketsubetsu-tan",
+                "english": "BLEACH: Thousand-Year Blood War - The Separation"
+              }
+            },
+            {
+              "title": {
+                "romaji": "BLEACH: Sennen Kessen-hen - Soukoku-tan",
+                "english": "BLEACH: Thousand-Year Blood War - The Conflict"
+              }
+            },
+            {
+              "title": {
+                "romaji": "BLEACH: Sennen Kessen-hen - Kashin-tan",
+                "english": "BLEACH: Thousand-Year Blood War - The Calamity"
+              }
+            }
+          ],
+          "rarete_proposee": "legendaire",
+          "rarete_validee": "legendaire",
+          "role_zenkai": "antagoniste"
+        },
+        {
+          "id_anilist": 64663,
+          "id_zenkai_propose": "al-64663",
+          "nom": "As Nodt",
+          "nom_recherche": "As Nodt",
+          "alias": [
+            "Äs Nödt",
+            "The Fear"
+          ],
+          "img": "b64663-jwXgeNNZgRgQ.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b64663-jwXgeNNZgRgQ.jpg",
+          "favoris": 232,
+          "source": "https://anilist.co/character/64663",
+          "source_media": [
+            {
+              "title": {
+                "romaji": "BLEACH: Sennen Kessen-hen",
+                "english": "BLEACH: Thousand-Year Blood War"
+              }
+            },
+            {
+              "title": {
+                "romaji": "BLEACH: Sennen Kessen-hen - Ketsubetsu-tan",
+                "english": "BLEACH: Thousand-Year Blood War - The Separation"
+              }
+            }
+          ],
+          "rarete_proposee": "epique",
+          "rarete_validee": "epique",
+          "role_zenkai": "antagoniste"
+        },
+        {
+          "id_anilist": 64511,
+          "id_zenkai_propose": "al-64511",
+          "nom": "Bambietta Basterbine",
+          "nom_recherche": "Bambietta Basterbine",
+          "alias": [
+            "Bambina",
+            "Bambi"
+          ],
+          "img": "b64511-zr1ivnK8qPF2.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b64511-zr1ivnK8qPF2.jpg",
+          "favoris": 582,
+          "source": "https://anilist.co/character/64511",
+          "source_media": [
+            {
+              "title": {
+                "romaji": "BLEACH: Sennen Kessen-hen",
+                "english": "BLEACH: Thousand-Year Blood War"
+              }
+            },
+            {
+              "title": {
+                "romaji": "BLEACH: Sennen Kessen-hen - Ketsubetsu-tan",
+                "english": "BLEACH: Thousand-Year Blood War - The Separation"
+              }
+            },
+            {
+              "title": {
+                "romaji": "BLEACH: Sennen Kessen-hen - Soukoku-tan",
+                "english": "BLEACH: Thousand-Year Blood War - The Conflict"
+              }
+            }
+          ],
+          "rarete_proposee": "legendaire",
+          "rarete_validee": "legendaire",
+          "role_zenkai": "antagoniste"
+        },
+        {
+          "id_anilist": 72097,
+          "id_zenkai_propose": "al-72097",
+          "nom": "Bazz-B",
+          "nom_recherche": "Bazz-B",
+          "alias": [
+            "Bazzard Black"
+          ],
+          "img": "b72097-JfuCqBWH3eHG.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b72097-JfuCqBWH3eHG.png",
+          "favoris": 167,
+          "source": "https://anilist.co/character/72097",
+          "source_media": [
+            {
+              "title": {
+                "romaji": "BLEACH: Sennen Kessen-hen",
+                "english": "BLEACH: Thousand-Year Blood War"
+              }
+            },
+            {
+              "title": {
+                "romaji": "BLEACH: Sennen Kessen-hen - Ketsubetsu-tan",
+                "english": "BLEACH: Thousand-Year Blood War - The Separation"
+              }
+            },
+            {
+              "title": {
+                "romaji": "BLEACH: Sennen Kessen-hen - Soukoku-tan",
+                "english": "BLEACH: Thousand-Year Blood War - The Conflict"
+              }
+            },
+            {
+              "title": {
+                "romaji": "BLEACH: Sennen Kessen-hen - Kashin-tan",
+                "english": "BLEACH: Thousand-Year Blood War - The Calamity"
+              }
+            }
+          ],
+          "rarete_proposee": "epique",
+          "rarete_validee": "epique",
+          "role_zenkai": "antagoniste"
+        },
+        {
+          "id_anilist": 239946,
+          "id_zenkai_propose": "al-239946",
+          "nom": "Lille Barro",
+          "nom_recherche": "Lille Barro",
+          "alias": [
+            "Rije Baro"
+          ],
+          "img": "b239946-B6xoVJN0F6pa.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b239946-B6xoVJN0F6pa.png",
+          "favoris": 38,
+          "source": "https://anilist.co/character/239946",
+          "source_media": [
+            {
+              "title": {
+                "romaji": "BLEACH: Sennen Kessen-hen",
+                "english": "BLEACH: Thousand-Year Blood War"
+              }
+            },
+            {
+              "title": {
+                "romaji": "BLEACH: Sennen Kessen-hen - Ketsubetsu-tan",
+                "english": "BLEACH: Thousand-Year Blood War - The Separation"
+              }
+            },
+            {
+              "title": {
+                "romaji": "BLEACH: Sennen Kessen-hen - Soukoku-tan",
+                "english": "BLEACH: Thousand-Year Blood War - The Conflict"
+              }
+            }
+          ],
+          "rarete_proposee": "legendaire",
+          "rarete_validee": "legendaire",
+          "role_zenkai": "antagoniste"
+        },
+        {
+          "id_anilist": 87085,
+          "id_zenkai_propose": "al-87085",
+          "nom": "Askin Nakk Le Vaar",
+          "nom_recherche": "Askin Nakk Le Vaar",
+          "alias": [],
+          "img": "b87085-Palc4QziNCjO.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b87085-Palc4QziNCjO.png",
+          "favoris": 164,
+          "source": "https://anilist.co/character/87085",
+          "source_media": [
+            {
+              "title": {
+                "romaji": "BLEACH: Sennen Kessen-hen",
+                "english": "BLEACH: Thousand-Year Blood War"
+              }
+            },
+            {
+              "title": {
+                "romaji": "BLEACH: Sennen Kessen-hen - Ketsubetsu-tan",
+                "english": "BLEACH: Thousand-Year Blood War - The Separation"
+              }
+            },
+            {
+              "title": {
+                "romaji": "BLEACH: Sennen Kessen-hen - Soukoku-tan",
+                "english": "BLEACH: Thousand-Year Blood War - The Conflict"
+              }
+            },
+            {
+              "title": {
+                "romaji": "BLEACH: Sennen Kessen-hen - Kashin-tan",
+                "english": "BLEACH: Thousand-Year Blood War - The Calamity"
+              }
+            }
+          ],
+          "rarete_proposee": "legendaire",
+          "rarete_validee": "legendaire",
+          "role_zenkai": "antagoniste"
+        },
+        {
+          "id_anilist": 135187,
+          "id_zenkai_propose": "al-135187",
+          "nom": "Gerard Valkyrie",
+          "nom_recherche": "Gerard Valkyrie",
+          "alias": [],
+          "img": "b135187-W88g77Uq7ufv.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b135187-W88g77Uq7ufv.png",
+          "favoris": 29,
+          "source": "https://anilist.co/character/135187",
+          "source_media": [
+            {
+              "title": {
+                "romaji": "BLEACH: Sennen Kessen-hen - Ketsubetsu-tan",
+                "english": "BLEACH: Thousand-Year Blood War - The Separation"
+              }
+            },
+            {
+              "title": {
+                "romaji": "BLEACH: Sennen Kessen-hen - Soukoku-tan",
+                "english": "BLEACH: Thousand-Year Blood War - The Conflict"
+              }
+            },
+            {
+              "title": {
+                "romaji": "BLEACH: Sennen Kessen-hen - Kashin-tan",
+                "english": "BLEACH: Thousand-Year Blood War - The Calamity"
+              }
+            }
+          ],
+          "rarete_proposee": "legendaire",
+          "rarete_validee": "legendaire",
+          "role_zenkai": "antagoniste"
+        }
+      ]
+    },
+    {
+      "anime": "Moriarty the Patriot",
+      "total": 37,
+      "personnages": [
+        {
+          "id_anilist": 151486,
+          "id_zenkai_propose": "al-151486",
+          "nom": "William Moriarty",
+          "alias": [
+            "Will",
+            "Liam",
+            "Will-bo",
+            "Little Will"
+          ],
+          "img": "b151486-rAFZZZm0Byu0.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b151486-rAFZZZm0Byu0.png",
+          "favoris": 4692,
+          "role_source": "MAIN",
+          "rarete_proposee": "mythique",
+          "rarete_validee": "mythique",
+          "role_zenkai": "protagoniste"
+        },
+        {
+          "id_anilist": 151495,
+          "id_zenkai_propose": "al-151495",
+          "nom": "Sherlock Holmes",
+          "alias": [
+            "Sherly"
+          ],
+          "img": "b151495-MQz2Bntpg1sO.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b151495-MQz2Bntpg1sO.png",
+          "favoris": 2181,
+          "role_source": "MAIN",
+          "rarete_proposee": "mythique",
+          "rarete_validee": "mythique",
+          "role_zenkai": "protagoniste"
+        },
+        {
+          "id_anilist": 151489,
+          "id_zenkai_propose": "al-151489",
+          "nom": "Albert Moriarty",
+          "alias": [],
+          "img": "b151489-luCWYq86nKc2.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b151489-luCWYq86nKc2.png",
+          "favoris": 864,
+          "role_source": "MAIN",
+          "rarete_proposee": "legendaire",
+          "rarete_validee": "legendaire",
+          "role_zenkai": "protagoniste"
+        },
+        {
+          "id_anilist": 151488,
+          "id_zenkai_propose": "al-151488",
+          "nom": "Louis Moriarty",
+          "alias": [],
+          "img": "b151488-73KDsEi7BJGl.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b151488-73KDsEi7BJGl.png",
+          "favoris": 712,
+          "role_source": "MAIN",
+          "rarete_proposee": "legendaire",
+          "rarete_validee": "legendaire",
+          "role_zenkai": "protagoniste"
+        },
+        {
+          "id_anilist": 151490,
+          "id_zenkai_propose": "al-151490",
+          "nom": "Sebastian Moran",
+          "alias": [],
+          "img": "b151490-cxIe19kBnHcs.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b151490-cxIe19kBnHcs.png",
+          "favoris": 655,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": "legendaire",
+          "rarete_validee": "legendaire",
+          "role_zenkai": "protagoniste"
+        },
+        {
+          "id_anilist": 151491,
+          "id_zenkai_propose": "al-151491",
+          "nom": "Fred Porlock",
+          "alias": [],
+          "img": "b151491-ND6O87myBETP.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b151491-ND6O87myBETP.png",
+          "favoris": 254,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": "epique",
+          "rarete_validee": "epique",
+          "role_zenkai": "protagoniste"
+        },
+        {
+          "id_anilist": 151496,
+          "id_zenkai_propose": "al-151496",
+          "nom": "John Watson",
+          "alias": [],
+          "img": "b151496-1aCcxynt5xoU.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b151496-1aCcxynt5xoU.png",
+          "favoris": 170,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": "epique",
+          "rarete_validee": "epique",
+          "role_zenkai": "protagoniste"
+        },
+        {
+          "id_anilist": 151492,
+          "id_zenkai_propose": "al-151492",
+          "nom": "Mycroft Holmes",
+          "alias": [],
+          "img": "b151492-JHwmy6E995na.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b151492-JHwmy6E995na.png",
+          "favoris": 144,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": "epique",
+          "rarete_validee": "epique",
+          "role_zenkai": "protagoniste"
+        },
+        {
+          "id_anilist": 151487,
+          "id_zenkai_propose": "al-151487",
+          "nom": "Hudson",
+          "alias": [
+            "Miss Hudson (ミスハドソン)"
+          ],
+          "img": "b151487-t2SS10P0l5GT.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b151487-t2SS10P0l5GT.png",
+          "favoris": 62,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": "rare",
+          "rarete_validee": "rare",
+          "role_zenkai": "protagoniste"
+        },
+        {
+          "id_anilist": 195960,
+          "id_zenkai_propose": "al-195960",
+          "nom": "Blitz Enders",
+          "alias": [],
+          "img": "b195960-uJpkW2WgSmtR.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b195960-uJpkW2WgSmtR.png",
+          "favoris": 14,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": "rare",
+          "rarete_validee": "rare",
+          "role_zenkai": "antagoniste"
+        },
+        {
+          "id_anilist": 196059,
+          "id_zenkai_propose": "al-196059",
+          "nom": "Gregory Lestrade",
+          "alias": [
+            "George,Greg"
+          ],
+          "img": "b196059-qoGSKnuATk6X.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b196059-qoGSKnuATk6X.jpg",
+          "favoris": 14,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": "rare",
+          "rarete_validee": "rare",
+          "role_zenkai": "protagoniste"
+        },
+        {
+          "id_anilist": 196062,
+          "id_zenkai_propose": "al-196062",
+          "nom": "Wiggins",
+          "alias": [],
+          "img": "b196062-7e11JSHWOuSa.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b196062-7e11JSHWOuSa.png",
+          "favoris": 10,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": "rare",
+          "rarete_validee": "rare",
+          "role_zenkai": "protagoniste"
+        },
+        {
+          "id_anilist": 195954,
+          "id_zenkai_propose": "al-195954",
+          "nom": "Michelle",
+          "alias": [],
+          "img": "b195954-RpvE0J4Agutg.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b195954-RpvE0J4Agutg.png",
+          "favoris": 4,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": "non_commune",
+          "rarete_validee": "non_commune",
+          "role_zenkai": "protagoniste"
+        },
+        {
+          "id_anilist": 218638,
+          "id_zenkai_propose": "al-218638",
+          "nom": "Dudley Bale",
+          "alias": [],
+          "img": "b218638-l47mTIqglD9o.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b218638-l47mTIqglD9o.jpg",
+          "favoris": 4,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": "non_commune",
+          "rarete_validee": "non_commune",
+          "role_zenkai": "antagoniste"
+        },
+        {
+          "id_anilist": 195949,
+          "id_zenkai_propose": "al-195949",
+          "nom": "Burton",
+          "alias": [],
+          "img": "b195949-jd0Q91BqAhEt.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b195949-jd0Q91BqAhEt.png",
+          "favoris": 2,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": "commune",
+          "rarete_validee": "commune",
+          "role_zenkai": "protagoniste"
+        },
+        {
+          "id_anilist": 195986,
+          "id_zenkai_propose": "al-195986",
+          "nom": "Lucian Atwood",
+          "alias": [],
+          "img": "b195986-ifO93KsCnIBG.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b195986-ifO93KsCnIBG.png",
+          "favoris": 2,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": "non_commune",
+          "rarete_validee": "non_commune",
+          "role_zenkai": "protagoniste"
+        },
+        {
+          "id_anilist": 195952,
+          "id_zenkai_propose": "al-195952",
+          "nom": "Belfor Shishaku",
+          "alias": [],
+          "img": "b195952-WdwINF1feket.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b195952-WdwINF1feket.png",
+          "favoris": 1,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": "commune",
+          "rarete_validee": "commune",
+          "role_zenkai": "protagoniste"
+        },
+        {
+          "id_anilist": 195955,
+          "id_zenkai_propose": "al-195955",
+          "nom": "Moriarty Hakushaku",
+          "alias": [
+            "Count Moriarty"
+          ],
+          "img": "b195955-SSCWyXiYGRcF.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b195955-SSCWyXiYGRcF.png",
+          "favoris": 1,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": "non_commune",
+          "rarete_validee": "non_commune",
+          "role_zenkai": "protagoniste"
+        },
+        {
+          "id_anilist": 195956,
+          "id_zenkai_propose": "al-195956",
+          "nom": "Moriarty Fuujin",
+          "alias": [
+            "Mrs. Moriarty"
+          ],
+          "img": "b195956-AyyaPglXSlF3.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b195956-AyyaPglXSlF3.png",
+          "favoris": 1,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": "non_commune",
+          "rarete_validee": "non_commune",
+          "role_zenkai": "antagoniste"
+        },
+        {
+          "id_anilist": 195957,
+          "id_zenkai_propose": "al-195957",
+          "nom": "William Moriarty (original)",
+          "alias": [],
+          "img": "b195957-uUWPM0kN9ZDa.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b195957-uUWPM0kN9ZDa.png",
+          "favoris": 1,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": "non_commune",
+          "rarete_validee": "non_commune",
+          "role_zenkai": "antagoniste",
+          "nom_source": "William Moriarty"
+        },
+        {
+          "id_anilist": 195958,
+          "id_zenkai_propose": "al-195958",
+          "nom": "Roddy",
+          "alias": [],
+          "img": "b195958-twf0gqeFnAbq.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b195958-twf0gqeFnAbq.png",
+          "favoris": 1,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": "commune",
+          "rarete_validee": "commune",
+          "role_zenkai": "protagoniste"
+        },
+        {
+          "id_anilist": 196060,
+          "id_zenkai_propose": "al-196060",
+          "nom": "Jefferson Hope",
+          "alias": [],
+          "img": "b196060-e0xBQGObA7rf.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b196060-e0xBQGObA7rf.png",
+          "favoris": 1,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": "non_commune",
+          "rarete_validee": "non_commune",
+          "role_zenkai": "protagoniste"
+        },
+        {
+          "id_anilist": 375514,
+          "id_zenkai_propose": "al-375514",
+          "nom": "Frida Macauley",
+          "alias": [],
+          "img": "b375514-2taJX9UbAOdA.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b375514-2taJX9UbAOdA.png",
+          "favoris": 1,
+          "role_source": "BACKGROUND",
+          "rarete_proposee": "commune",
+          "rarete_validee": "commune",
+          "role_zenkai": "protagoniste"
+        },
+        {
+          "id_anilist": 191735,
+          "id_zenkai_propose": "al-191735",
+          "nom": "El",
+          "alias": [],
+          "img": "b191735-29DovYehN4ce.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b191735-29DovYehN4ce.png",
+          "favoris": 0,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": "commune",
+          "rarete_validee": "commune",
+          "role_zenkai": "protagoniste"
+        },
+        {
+          "id_anilist": 151494,
+          "id_zenkai_propose": "al-151494",
+          "nom": "Irene Adler",
+          "alias": [],
+          "img": "b151494-Dk4hwJqilsw6.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b151494-Dk4hwJqilsw6.png",
+          "favoris": 421,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": "legendaire",
+          "rarete_validee": "legendaire",
+          "role_zenkai": "protagoniste"
+        },
+        {
+          "id_anilist": 196268,
+          "id_zenkai_propose": "al-196268",
+          "nom": "Von Herder",
+          "alias": [
+            "Q "
+          ],
+          "img": "b196268-UZ08tuHY5AaK.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b196268-UZ08tuHY5AaK.png",
+          "favoris": 105,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": "epique",
+          "rarete_validee": "epique",
+          "role_zenkai": "protagoniste"
+        },
+        {
+          "id_anilist": 151493,
+          "id_zenkai_propose": "al-151493",
+          "nom": "Jack Renfield",
+          "alias": [
+            "Jack The Ripper"
+          ],
+          "img": "b151493-ZWe0dXiamoPn.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b151493-ZWe0dXiamoPn.png",
+          "favoris": 45,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": "rare",
+          "rarete_validee": "rare",
+          "role_zenkai": "protagoniste"
+        },
+        {
+          "id_anilist": 203142,
+          "id_zenkai_propose": "al-203142",
+          "nom": "Charles Milverton",
+          "alias": [],
+          "img": "b203142-lcerGiYopdSq.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b203142-lcerGiYopdSq.png",
+          "favoris": 22,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": "epique",
+          "rarete_validee": "epique",
+          "role_zenkai": "antagoniste"
+        },
+        {
+          "id_anilist": 196874,
+          "id_zenkai_propose": "al-196874",
+          "nom": "Zach Patterson",
+          "alias": [],
+          "img": "b196874-FFAPXRBu7ptC.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b196874-FFAPXRBu7ptC.jpg",
+          "favoris": 14,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": "rare",
+          "rarete_validee": "rare",
+          "role_zenkai": "protagoniste"
+        },
+        {
+          "id_anilist": 207595,
+          "id_zenkai_propose": "al-207595",
+          "nom": "Adam Whiteley",
+          "alias": [],
+          "img": "b207595-n7cQjRPP1ESt.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b207595-n7cQjRPP1ESt.jpg",
+          "favoris": 10,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": "rare",
+          "rarete_validee": "rare",
+          "role_zenkai": "protagoniste"
+        },
+        {
+          "id_anilist": 208216,
+          "id_zenkai_propose": "al-208216",
+          "nom": "Sam Whiteley",
+          "alias": [],
+          "img": "b208216-YRkv8c5dSb23.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b208216-YRkv8c5dSb23.png",
+          "favoris": 2,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": "commune",
+          "rarete_validee": "commune",
+          "role_zenkai": "protagoniste"
+        },
+        {
+          "id_anilist": 208351,
+          "id_zenkai_propose": "al-208351",
+          "nom": "Gosling",
+          "alias": [],
+          "img": "b208351-GzZ8XgPfisbr.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b208351-GzZ8XgPfisbr.png",
+          "favoris": 2,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": "commune",
+          "rarete_validee": "commune",
+          "role_zenkai": "protagoniste"
+        },
+        {
+          "id_anilist": 208867,
+          "id_zenkai_propose": "al-208867",
+          "nom": "Mary Morstan",
+          "alias": [],
+          "img": "b208867-NmqxkFF0vv8D.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b208867-NmqxkFF0vv8D.png",
+          "favoris": 2,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": "non_commune",
+          "rarete_validee": "non_commune",
+          "role_zenkai": "protagoniste"
+        },
+        {
+          "id_anilist": 196873,
+          "id_zenkai_propose": "al-196873",
+          "nom": "Kate",
+          "alias": [],
+          "img": "b196873-tQOLUW6rNIH4.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b196873-tQOLUW6rNIH4.png",
+          "favoris": 1,
+          "role_source": "BACKGROUND",
+          "rarete_proposee": "commune",
+          "rarete_validee": "commune",
+          "role_zenkai": "protagoniste"
+        },
+        {
+          "id_anilist": 208350,
+          "id_zenkai_propose": "al-208350",
+          "nom": "Harry",
+          "alias": [],
+          "img": "b208350-1pbE3ED821sD.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b208350-1pbE3ED821sD.png",
+          "favoris": 1,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": "commune",
+          "rarete_validee": "commune",
+          "role_zenkai": "protagoniste"
+        },
+        {
+          "id_anilist": 203383,
+          "id_zenkai_propose": "al-203383",
+          "nom": "Arterton",
+          "alias": [],
+          "img": "b203383-Zf3RiVAbVkgM.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b203383-Zf3RiVAbVkgM.png",
+          "favoris": 0,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": "commune",
+          "rarete_validee": "commune",
+          "role_zenkai": "antagoniste"
+        },
+        {
+          "id_anilist": 206289,
+          "id_zenkai_propose": "al-206289",
+          "nom": "Baxter",
+          "alias": [],
+          "img": "b206289-RmYV3caTykv2.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b206289-RmYV3caTykv2.png",
+          "favoris": 0,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": "commune",
+          "rarete_validee": "commune",
+          "role_zenkai": "protagoniste"
+        }
+      ]
+    }
+  ],
+  "exclusions": [
+    {
+      "id_anilist": 90112,
+      "raison": "Mauvaise correspondance de recherche"
+    },
+    {
+      "id_anilist": 126071,
+      "raison": "Mauvaise correspondance de recherche"
+    },
+    {
+      "id_anilist": 30785,
+      "raison": "Mauvaise correspondance de recherche"
+    }
+  ],
+  "audit": {
+    "references_comparees": 6656,
+    "collisions_identifiants_images": 0
+  },
+  "repartition_raretes": {
+    "mythique": 11,
+    "legendaire": 16,
+    "epique": 14,
+    "rare": 10,
+    "non_commune": 8,
+    "commune": 11
+  },
+  "repartition_roles": {
+    "antagoniste": 39,
+    "protagoniste": 31
+  }
+}

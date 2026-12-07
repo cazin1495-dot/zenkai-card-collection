@@ -1,0 +1,563 @@
+ZENKAI — VAGUE 2 — PROPOSITION DE RARETÉS
+353 cartes candidates • 14 animes
+Proposition à valider. Rôles et affichage des images à contrôler.
+
+Mythique : 3
+Légendaire : 14
+Épique : 43
+Rare : 67
+Peu commune : 97
+Commune : 129
+
+================================================================
+Baby Steps — sport — 30 cartes
+================================================================
+
+LÉGENDAIRE (1)
+- Eiichirou Maruo [al-31667]
+
+ÉPIQUE (3)
+- Natsu Takasaki [al-43447]
+- Takuma Egawa [al-43444]
+- Souji Ike [al-72399]
+
+RARE (5)
+- Takuya Miyagawa [al-72377]
+- Yoshiaki Ide [al-72389]
+- Ryuuhei Aoi [al-72367]
+- Hiroshi Araya [al-72373]
+- Kojirou Kageyama [al-43445]
+
+PEU COMMUNE (8)
+- Yuu Nabae [al-72383]
+- Hana Yokoyama [al-72359]
+- Miura [al-72365]
+- Ryou Oobayashi [al-72375]
+- Hiromi Iwasa [al-72379]
+- Megumi Nakajou [al-72397]
+- Morimoto [al-43448]
+- Yuuki Tajima [al-43449]
+
+COMMUNE (13)
+- Masumi Makihara [al-72361]
+- Akiko Kousaka [al-72363]
+- Himeko Sasaki [al-72369]
+- Nariyuki Koshimizu [al-72371]
+- Takayuki Okada [al-72387]
+- Mike [al-72401]
+- Kazuya Maruo [al-72411]
+- Sanae Maruo [al-72413]
+- Yukichi Fukazawa [al-88869]
+- Azusa Sumiyoshi [al-139795]
+- Iwasa's coach [al-139796]
+- Mother  Iwasa [al-139797]
+- Takahashi Kousuke [al-139799]
+
+================================================================
+Run with the Wind — sport — 15 cartes
+================================================================
+
+LÉGENDAIRE (1)
+- Haiji Kiyose [al-128425]
+
+ÉPIQUE (2)
+- Kakeru Kurahara [al-128424]
+- Akane Kashiwazaki [al-128557]
+
+RARE (4)
+- Yukihiko Iwakura [al-128554]
+- Takashi Sugiyama [al-128551]
+- Akihiro Hirata [al-128556]
+- Kazuma Fujioka [al-128418]
+
+PEU COMMUNE (5)
+- Musa Kamala [al-128555]
+- Tarou Jou [al-128553]
+- Jirou Jou [al-128552]
+- Youhei Sakaguchi [al-128560]
+- Hanako Katsuta [al-128558]
+
+COMMUNE (3)
+- Nira [al-128420]
+- Kousuke Sakaki [al-128421]
+- Genichirou Tazaki [al-128422]
+
+================================================================
+Ahiru no Sora — sport — 32 cartes
+================================================================
+
+LÉGENDAIRE (1)
+- Sora Kurumatani [al-9641]
+
+ÉPIQUE (4)
+- Kenji Natsume [al-49059]
+- Chiaki Hanazono [al-10363]
+- Momoharu Hanazono [al-10362]
+- Kaname Shigeyoshi [al-71285]
+
+RARE (5)
+- Ryuuhei Nabeshima [al-69821]
+- Nao Nanao [al-80403]
+- Madoka Yabuuchi [al-80405]
+- Fuwa Hyou [al-80237]
+- Shinichi Chiba [al-148262]
+
+PEU COMMUNE (9)
+- Shinichi Yasuhara [al-49061]
+- Tokitaka Tokiwa [al-148265]
+- Sei Shiraishi [al-148270]
+- Yozan Kamiki [al-148267]
+- Masahiro Saki [al-148261]
+- Katsumi Takahashi [al-148264]
+- Yuka Kurumatani [al-151127]
+- Yukinari Kojima [al-148266]
+- Masayoshi Satsuki [al-166222]
+
+COMMUNE (13)
+- Tarou Kabachi [al-148263]
+- Shigenobu Yakuma [al-148269]
+- Youko Kokubu [al-80407]
+- Shingo Katori [al-148268]
+- Tomohisa Kurumatani [al-151124]
+- Yone Kurumatani [al-166218]
+- Yuu [al-166220]
+- Harumi Tominaga [al-80409]
+- Rei Niimi [al-80411]
+- Sachi Funakoshi [al-151125]
+- Sayuri Wakamori [al-151126]
+- Hasebe [al-166221]
+- Kazushi Kashiwagi [al-182880]
+
+================================================================
+DAYS — sport — 24 cartes
+================================================================
+
+ÉPIQUE (3)
+- Tsukushi Tsukamoto [al-90021]
+- Jin Kazama [al-90029]
+- Hisahito Mizuki [al-90023]
+
+RARE (5)
+- Atsushi Kimishita [al-90024]
+- Chikako Ubukata [al-90027]
+- Yuuta Usui [al-90028]
+- Kiichi Ooshiba [al-90026]
+- Sho Nakijin [al-120437]
+
+PEU COMMUNE (7)
+- Hiroyuki Kurusu [al-120435]
+- Jiro Haibara [al-120440]
+- Katsutoshi Nakazawa [al-90025]
+- Sayuri Tachibana [al-90022]
+- Susumu Inohara [al-120439]
+- Tetsuya Nitobe [al-120436]
+- Nozomi Tsukamoto [al-179028]
+
+COMMUNE (9)
+- Genichirou Taira [al-179030]
+- Shuuji Narukami [al-179033]
+- Naoki Shiratori [al-120438]
+- Mayumi Himura [al-179035]
+- Hayase Takanobu [al-136647]
+- Yuuji Maruoka [al-179032]
+- Shizuka Ura [al-179027]
+- Takafumi Kai [al-179031]
+- Atomu Isurugi [al-179034]
+
+================================================================
+Snow White with the Red Hair — shojo — 14 cartes
+================================================================
+
+LÉGENDAIRE (1)
+- Shirayuki [al-18323]
+
+ÉPIQUE (2)
+- Zen Wistaria [al-18324]
+- Obi [al-25273]
+
+RARE (4)
+- Ryuu [al-25483]
+- Kiki Seiran [al-18325]
+- Mitsuhide Rouen [al-18326]
+- Izana Wistaria [al-26484]
+
+PEU COMMUNE (4)
+- Raji Shenazard [al-75480]
+- Garack Gazeld [al-64659]
+- Kihal Toghrul [al-28424]
+- Mihaya [al-70831]
+
+COMMUNE (3)
+- Atri [al-136968]
+- Shuka [al-228983]
+- Haruka Koushaku [al-68139]
+
+================================================================
+Gakuen Alice — shojo — 25 cartes
+================================================================
+
+LÉGENDAIRE (1)
+- Mikan Sakura [al-2392]
+
+ÉPIQUE (3)
+- Natsume Hyuuga [al-2394]
+- Hotaru Imai [al-2393]
+- Ruka Nogi [al-5434]
+
+RARE (5)
+- Tsubasa Andou [al-5621]
+- Narumi Anjo [al-2396]
+- Mr. Bear [al-40017]
+- Youichi Hijiri [al-10410]
+- Sumire Shouda [al-6077]
+
+PEU COMMUNE (7)
+- Persona [al-6086]
+- Yuu Tobita [al-9361]
+- Kokoro Yome [al-34990]
+- Misaki Harada [al-5622]
+- Reo Mouri [al-9391]
+- Kaname Sonou [al-21309]
+- Noda [al-11740]
+
+COMMUNE (9)
+- Misaki [al-23818]
+- Kitsuneme [al-35077]
+- Nonoko Ogasawara [al-6078]
+- Anna Umenomiya [al-16717]
+- Subaru Imai [al-20525]
+- Yura Otonashi [al-35076]
+- Shuuichi Sakurano [al-54971]
+- Wakako Usami [al-35080]
+- Jinno [al-74910]
+
+================================================================
+Special A — shojo — 18 cartes
+================================================================
+
+LÉGENDAIRE (1)
+- Hikari Hanazono [al-6099]
+
+ÉPIQUE (2)
+- Kei Takishima [al-6100]
+- Tadashi Karino [al-7178]
+
+RARE (4)
+- Akira Toudou [al-7179]
+- Ryuu Tsuji [al-7180]
+- Megumi Yamamoto [al-6101]
+- Yahiro Saiga [al-12280]
+
+PEU COMMUNE (5)
+- Jun Yamamoto [al-6103]
+- Sui Takishima [al-15031]
+- Sakura Ushikubo [al-14146]
+- Satoru Takishima [al-14147]
+- Aoi Ogata [al-15498]
+
+COMMUNE (6)
+- Sumire Karino [al-25662]
+- Chitose Saiga [al-13008]
+- Atsushi Hanazono [al-17195]
+- Yui Oikawa [al-28768]
+- Hajime Kakei [al-13681]
+- Kaname Takishima [al-17351]
+
+================================================================
+Shugo Chara! — shojo — 50 cartes
+================================================================
+
+LÉGENDAIRE (2)
+- Amu Hinamori [al-5424]
+- Ikuto Tsukiyomi [al-5801]
+
+ÉPIQUE (4)
+- Utau Hoshina [al-5804]
+- Nadeshiko Fujisaki [al-5795]
+- Rima Mashiro [al-11570]
+- Tadase Hotori [al-5793]
+
+RARE (8)
+- Kukai Souma [al-5797]
+- Yoru [al-5802]
+- Miki [al-5683]
+- Su [al-5684]
+- Ran [al-5425]
+- Yaya Yuiki [al-5799]
+- Diamond [al-14257]
+- Kairi Sanjou [al-12912]
+
+PEU COMMUNE (13)
+- Temari [al-5796]
+- Kiseki [al-5794]
+- Eru [al-13306]
+- Kusu Kusu [al-13881]
+- Iru [al-15556]
+- Ami Hinamori [al-7104]
+- Yuu Nikaidou [al-5803]
+- Tsukasa Amakawa [al-13879]
+- Daichi [al-5798]
+- Pepe [al-5800]
+- Musashi [al-12913]
+- Shuraiya [al-24331]
+- Yukari Sanjou [al-11588]
+
+COMMUNE (23)
+- Seiichirou Suzuki [al-15557]
+- Zero [al-23968]
+- Kuuta [al-24067]
+- Misaki Watarai [al-80985]
+- Paaru [al-289709]
+- Marimo Hatanaka [al-15527]
+- Saaya Yamabuki [al-18861]
+- Ryousuke Yamada [al-20255]
+- Nobuko Saeki [al-20258]
+- Midori Hinamori [al-20268]
+- Tsumugu Hinamori [al-20269]
+- Kukai's Grandfather [al-20271]
+- Mifuyu Torii [al-21749]
+- Shuuji Hinamori [al-23926]
+- Takuya Nakagura [al-23958]
+- Yuki Hatoba [al-23959]
+- Kazuomi Hoshina [al-23969]
+- Tsukumo [al-23970]
+- Amanda Chichimaru [al-23971]
+- Manta [al-23972]
+- Shouta [al-24065]
+- Shion [al-36642]
+- Manami [al-80983]
+
+================================================================
+Full Moon — shojo — 13 cartes
+================================================================
+
+LÉGENDAIRE (1)
+- Mitsuki Kouyama [al-138]
+
+ÉPIQUE (2)
+- Takuto Kira [al-1805]
+- Meroko Yui [al-1806]
+
+RARE (3)
+- Izumi Rio [al-1822]
+- Eichi Sakurai [al-3684]
+- Keiichi Wakaouji [al-4870]
+
+PEU COMMUNE (4)
+- Jonathan [al-9703]
+- Fuzuki Koyama [al-4424]
+- Madoka Wakamatsu [al-4449]
+- Masami Ooshige [al-6569]
+
+COMMUNE (3)
+- Aoi Koga [al-9231]
+- Kumi [al-6469]
+- Taiki [al-9547]
+
+================================================================
+Golden Kamuy — seinen — 32 cartes
+================================================================
+
+MYTHIQUE (1)
+- Saichi Sugimoto [al-124704]
+
+LÉGENDAIRE (1)
+- Asirpa [al-124701]
+
+ÉPIQUE (4)
+- Hyakunosuke Ogata [al-125440]
+- Tokushirou Tsurumi [al-125442]
+- Yoshitake Shiraishi [al-124699]
+- Genjirou Tanigaki [al-125441]
+
+RARE (6)
+- Toshizou Hijikata [al-125422]
+- Hajime Tsukishima [al-131136]
+- Tatsuma Ushiyama [al-125443]
+- Inkarmat [al-129249]
+- Kiroranke [al-129247]
+- Kano Ienaga [al-129251]
+
+PEU COMMUNE (8)
+- Kouhei Nikaidou [al-127291]
+- Wilk [al-129220]
+- Retar [al-131137]
+- Ryuu [al-131135]
+- Tetsuzou Nihei [al-125438]
+- Osoma [al-129248]
+- Henmi Kazuo [al-131134]
+- Shinpachi Nagakura [al-125426]
+
+COMMUNE (12)
+- Huci [al-129254]
+- Makanakkuru [al-131885]
+- Noma [al-127815]
+- Shinpei Hidoro [al-132455]
+- Youhei Nikaidou [al-125439]
+- Tamai Gochou [al-127813]
+- Gotou [al-129250]
+- Toraji [al-131880]
+- Umeko [al-131882]
+- Okami Hidoro [al-132456]
+- Tamotsu Hidoro [al-132457]
+- Umakichi Kusuda [al-132458]
+
+================================================================
+Black Lagoon — seinen — 30 cartes
+================================================================
+
+MYTHIQUE (1)
+- Revy [al-458]
+
+LÉGENDAIRE (1)
+- Rokuro Okajima [al-459]
+
+ÉPIQUE (4)
+- Balalaika [al-461]
+- Roberta Cisneros [al-2762]
+- Eda [al-462]
+- Dutch [al-457]
+
+RARE (5)
+- Shenhua [al-9007]
+- Benny [al-460]
+- Bai Ji-Shin Chang [al-3450]
+- Leigharch [al-20264]
+- Garcia Lovelace [al-14238]
+
+PEU COMMUNE (8)
+- Yolanda [al-22186]
+- Bao [al-15758]
+- Boris [al-58147]
+- Masahiro Takenaka [al-22311]
+- Wentzel Ahbe [al-22188]
+- Rowan Pidgeon [al-22187]
+- The Captain [al-25551]
+- Spielberger [al-22520]
+
+COMMUNE (11)
+- Abrego [al-23188]
+- Ibraha [al-159107]
+- Biu Yuen [al-247828]
+- Luak [al-15755]
+- Chin [al-18956]
+- Verrocchio [al-22516]
+- Masuda [al-22517]
+- Ratchman [al-25548]
+- Fritz Stanford [al-25549]
+- Lord Alfred [al-25550]
+- Kageyama [al-47291]
+
+================================================================
+Hellsing Ultimate — seinen — 29 cartes
+================================================================
+
+MYTHIQUE (1)
+- Alucard [al-601]
+
+LÉGENDAIRE (1)
+- Seras Victoria [al-624]
+
+ÉPIQUE (4)
+- Integra Fairbrook Wingates Hellsing [al-603]
+- Alexander Anderson [al-606]
+- Walter C. Dornez [al-609]
+- The Major [al-613]
+
+RARE (5)
+- Pip Bernadotte [al-612]
+- Schrödinger [al-620]
+- Rip Van Winkle [al-616]
+- Taii [al-617]
+- Heinkel Wolfe [al-626]
+
+PEU COMMUNE (8)
+- Yumie Takagi [al-625]
+- Jan Valentine [al-621]
+- Enrico Maxwell [al-610]
+- Luke Valentine [al-622]
+- Zorin Blitz [al-619]
+- Shelby M. Penwood [al-76576]
+- Doc [al-623]
+- Tubalcain Alhambra [al-618]
+
+COMMUNE (10)
+- Arthur Hellsing [al-45137]
+- Cheddar Priest [al-78217]
+- Jessica [al-78995]
+- Leif aka Huger [al-78997]
+- Abraham Van Helsing [al-79605]
+- Shinpu [al-15820]
+- Richard Hellsing [al-37732]
+- Makube [al-51803]
+- Hugh Irons [al-50927]
+- Rob Walsh [al-74639]
+
+================================================================
+Jormungand — seinen — 28 cartes
+================================================================
+
+LÉGENDAIRE (1)
+- Koko Hekmatyar [al-33451]
+
+ÉPIQUE (3)
+- Sofia Velmer [al-38954]
+- Jonathan Mar [al-36566]
+- Chiquita [al-61763]
+
+RARE (5)
+- Schokolade [al-63853]
+- Lehm Brick [al-40941]
+- William Nelson [al-59435]
+- Minami Amada [al-64959]
+- Kasper Hekmatyar [al-61759]
+
+PEU COMMUNE (8)
+- Chinatsu [al-61957]
+- Lutz [al-59329]
+- Mildo [al-61911]
+- Karen Lo [al-65585]
+- Akihiko Tojo [al-59321]
+- Renato Socci [al-59439]
+- Ugo [al-59437]
+- Mao [al-59319]
+
+COMMUNE (11)
+- Liliane [al-66599]
+- Jerry Schatzberg [al-64939]
+- George Black [al-72199]
+- Chen Guoming [al-65311]
+- Curry [al-65583]
+- Orchestra [al-77689]
+- Dragan Nikolaevich [al-82667]
+- Mokoena [al-82713]
+- Lew [al-61913]
+- Amalia Torohovsky [al-82663]
+- Lee [al-82665]
+
+================================================================
+Ajin — seinen — 13 cartes
+================================================================
+
+LÉGENDAIRE (1)
+- Satou [al-89797]
+
+ÉPIQUE (3)
+- Kei Nagai [al-120726]
+- Kaito [al-120727]
+- Izumi Shimomura [al-120725]
+
+RARE (3)
+- Yuu Tosaki [al-122294]
+- Kou Nakano [al-120728]
+- Kouji Tanaka [al-122331]
+
+PEU COMMUNE (3)
+- Hirasawa [al-120651]
+- Ritsu Nagai [al-120650]
+- Masumi Okuyama [al-120852]
+
+COMMUNE (3)
+- Watanabe [al-122328]
+- Araki [al-122329]
+- Mitsuyoshi Hashiguchi [al-323546]

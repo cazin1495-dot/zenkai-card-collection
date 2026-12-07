@@ -1,0 +1,776 @@
+(
+set -euo pipefail
+umask 077
+
+python3 -B - <<'ZENKAI_PY'
+from pathlib import Path
+import shutil, tempfile, subprocess, sys
+
+assert Path("package.json").is_file() and Path("src/routes/__root.tsx").is_file(), "Lancer depuis le depot Zenkai"
+assert Path("node_modules/.bin/tsc").is_file(), "Dependances npm manquantes"
+changes = {}
+def get(path):
+    p = Path(path)
+    return changes.get(p, p.read_text())
+def edit(path, pairs):
+    p = Path(path)
+    s = get(path)
+    for old,new in pairs:
+        assert s.count(old)==1, (path, old[:120], s.count(old))
+        s = s.replace(old,new,1)
+    changes[p]=s
+def add(path, content):
+    p=Path(path)
+    assert not p.exists(), path
+    changes[p]=content.strip()+'\n'
+
+# Une seule commande : lot fonctionnel + optimisation, ou optimisation seule si le lot precedent existe.
+if Path("src/lib/notifications.beta2.ts").exists():
+    assert 'export const beta2GameEnabled' in get('src/components/Beta2Preview.tsx'), "Lot precedent incomplet"
+    assert 'function viewListing(' in get('src/components/LocalMarket.tsx'), "Lot precedent incomplet"
+    assert 'useOnlineFavoriteCards' in get('src/lib/favorites.ts'), "Lot precedent incomplet"
+    assert 'const onlineRecycleByCard' in get('src/routes/-collection-page.tsx'), "Lot precedent incomplet"
+    print("Lot fonctionnel precedent detecte : pas de double application")
+else:
+    exec(compile(
+        '# Catalogue : reduire les allers-retours, sans supprimer une seule carte.\n'
+        "edit('src/lib/catalogue.beta2.ts', [('.limit(500)', '.limit(1000)'), ('    if (data.length < 500) break;\\n', '')])\n"
+        'edit(\'src/lib/game.ts\', [(\'    if (error) return null;\\n    const state\', \'    if (error) {\\n      if (import.meta.env.MODE === "beta2") throw error;\\n      return null;\\n    }\\n    const state\')])\n'
+        "edit('src/lib/trades.beta2.ts', [('  transcended: z.boolean(),\\n});', '  transcended: z.boolean(),\\n  custom_transcendence: z.boolean(),\\n});')])\n"
+        '# Market adapter. Donnees serveur -> modele d affichage historique uniquement.\n'
+        "edit('src/lib/market.beta2.ts', [('  card_id: z.string(),','''  card_id: z.string(),\n"
+        '  card_name: z.string(),\n'
+        '  copy_id: z.string(),\n'
+        '  created_at: z.string(),\n'
+        '  rarity: z.enum(["commune", "non_commune", "rare", "epique", "legendaire", "mythique", "transcendance", "duo"]),\n'
+        '  auction_bid_count: zen,\n'
+        '  buyer_id: z.string().nullable().optional(),\n'
+        "  auction_bidder_id: z.string().nullable().optional(),''')])\n"
+        "edit('src/components/MarketSaleDialog.tsx', [\n"
+        '(\'import { useMemo, useState } from "react";\', \'\'\'import { useMemo, useRef, useState } from "react";\n'
+        'import { getBeta2Client } from "@/integrations/supabase/client.beta2";\n'
+        'import { publishBeta2Sale, publishBeta2Auction } from "@/lib/market.beta2";\'\'\'),\n'
+        '(\'  onPublished: (listing: MarketListing) => void;\', \'  onlineUserId?: string | undefined;\\n  onOnlinePublished?: ((listing: Pick<MarketListing, "kind" | "cardName">) => void) | undefined;\\n  onPublished: (listing: MarketListing) => void;\'),\n'
+        "('  onPublished,\\n}: Props)', '  onPublished, onlineUserId, onOnlinePublished,\\n}: Props)'),\n"
+        "('  const queryClient = useQueryClient();','''  const queryClient = useQueryClient();\n"
+        '  const beta2 = import.meta.env.MODE === "beta2";\n'
+        '  const lock = useRef(false);\n'
+        "  const [busy, setBusy] = useState(false);'''),\n"
+        "('  function publish() {\\n    try {\\n      const current = getGuestCollection();','''  async function publish() {\n"
+        '    if (lock.current) return;\n'
+        '    if (beta2) {\n'
+        '      if (!onlineUserId || !selected || !selectedCard) return;\n'
+        '      const amount = Number(price);\n'
+        '      const buyout = kind === "auction" && buyoutPrice.trim() ? Number(buyoutPrice) : null;\n'
+        '      if (!Number.isSafeInteger(amount) || amount <= 0 ||\n'
+        '          (buyout !== null && (!Number.isSafeInteger(buyout) || buyout <= amount))) {\n'
+        '        toast.error("Prix invalide."); return;\n'
+        '      }\n'
+        "      if (last && !window.confirm(`C'est ton dernier exemplaire de ${selectedCard.name}. Le mettre en vente ?`)) return;\n"
+        '      lock.current = true; setBusy(true);\n'
+        '      try {\n'
+        '        const current = await getBeta2Client().auth.getSession();\n'
+        '        if (current.error || current.data.session?.user.id !== onlineUserId) throw new Error("Session indisponible");\n'
+        '        if (kind === "fixed") await publishBeta2Sale(onlineUserId, selected.id, amount);\n'
+        '        else await publishBeta2Auction(onlineUserId, selected.id, amount, Number(duration), buyout);\n'
+        '        onOnlinePublished?.({ kind, cardName: selectedCard.name });\n'
+        '        onClose();\n'
+        '      } catch { toast.error("Publication non confirmée. Vérifie ta collection et tes annonces."); }\n'
+        '      finally {\n'
+        '        void Promise.all(["collection", "game", "profile", "beta2-market", "beta2-recycle-quote", "beta2-notifications", "beta2-albums", "beta2-missions"].map(key => queryClient.invalidateQueries({queryKey: [key]})));\n'
+        '        lock.current = false; setBusy(false);\n'
+        '      }\n'
+        '      return;\n'
+        '    }\n'
+        '    try {\n'
+        "      const current = getGuestCollection();'''),\n"
+        "('onOpenChange={(next) => !next && onClose()}', 'onOpenChange={(next) => !next && !busy && onClose()}'),\n"
+        "('disabled={!selected || !price || medianPrice <= 0}', 'disabled={busy || !selected || !price || medianPrice <= 0}')])\n"
+        '\n'
+        "edit('src/components/LocalMarket.tsx', [\n"
+        "('import { useCallback, useEffect, useMemo, useState }', 'import { useCallback, useEffect, useMemo, useRef, useState }'),\n"
+        '(\'type MarketSnapshot = ReturnType<typeof getGuestMarket>;\', \'\'\'import { getBeta2Client } from "@/integrations/supabase/client.beta2";\n'
+        'import { readBeta2Collection } from "@/lib/player-data.beta2";\n'
+        'import { gameQuery } from "@/lib/game";\n'
+        'import { readBeta2Market, buyBeta2Listing, bidBeta2Listing, buyoutBeta2Auction, cancelBeta2Listing, MARKET_PAGE_SIZE, type Beta2Listing } from "@/lib/market.beta2";\n'
+        '\n'
+        'const beta2 = import.meta.env.MODE === "beta2";\n'
+        'type MarketSnapshot = ReturnType<typeof getGuestMarket>;\n'
+        '\n'
+        '// Ce modele est destine exclusivement au rendu, jamais aux transactions locales.\n'
+        'function viewListing(row: Beta2Listing, userId: string): MarketListing {\n'
+        '  const mine = row.seller_id === userId;\n'
+        '  return {\n'
+        '    id: row.id, seller: mine ? "guest" : "npc", sellerName: row.seller_name,\n'
+        '    kind: row.kind, cardId: row.card_id, cardName: row.card_name, rarity: row.rarity,\n'
+        '    copy: row.card_form === "awakened" ? {\n'
+        '      id: row.copy_id, card_id: row.card_id, obtained_at: row.created_at,\n'
+        '      transcended: true, awaken_attempted: true,\n'
+        '    } : null,\n'
+        '    price: row.price, endAt: row.auction_ends_at ? Date.parse(row.auction_ends_at) : null,\n'
+        '    npcAt: null, rivalAt: null, buyoutPrice: row.buyout_price,\n'
+        '    bid: row.auction_bid, bidCount: row.auction_bid_count,\n'
+        '    bidder: row.is_highest_bidder || row.auction_bidder_id === userId || row.buyer_id === userId ? "guest" : row.auction_bid !== null ? "npc" : null,\n'
+        '    bidderName: null,\n'
+        '  };\n'
+        "}'''),\n"
+        '(\'  const owned = useQuery({ queryKey: ["guest-collection"], queryFn: getGuestCollection });\\n  const [snapshot, setSnapshot] = useState<MarketSnapshot | null>(null);\\n  const [error, setError] = useState<string | null>(null);\', \'\'\'  const userId = session?.user.id ?? "";\n'
+        '  const owned = useQuery({\n'
+        '    queryKey: beta2 ? ["collection", userId] : ["guest-collection"],\n'
+        '    queryFn: beta2 ? () => readBeta2Collection(userId) : getGuestCollection,\n'
+        '    enabled: !beta2 || !!userId,\n'
+        '  });\n'
+        '  const [localSnapshot, setSnapshot] = useState<MarketSnapshot | null>(null);\n'
+        '  const [localError, setError] = useState<string | null>(null);\n'
+        '  const lock = useRef(false);\n'
+        '  const [busy, setBusy] = useState(false);\n'
+        "  const [page, setPage] = useState(0);'''),\n"
+        "('const [tab, setTab] = useState<', 'const [tab, setTabValue] = useState<'),\n"
+        "('  const [dialogOpen, setDialogOpen] = useState(false);', '''  function setTab(value: typeof tab) { setPage(0); setTabValue(value); }\n"
+        '  const history = tab === "my-sales" || tab === "my-auctions";\n'
+        '  const market = useQuery({ queryKey: ["beta2-market", userId, history, page],\n'
+        '    queryFn: () => readBeta2Market(page, history), enabled: beta2 && !!userId,\n'
+        '    refetchInterval: beta2 ? 10000 : false });\n'
+        '  const game = useQuery({ ...gameQuery(userId), enabled: beta2 && !!userId });\n'
+        '  const snapshot = beta2 ? (market.data && game.data ? {\n'
+        '    listings: market.data.map(row => viewListing(row, userId)), zen: game.data.coins,\n'
+        '  } : null) : localSnapshot;\n'
+        '  const error = beta2 ? (market.isError || game.isError || owned.isError || cards.isError ? "Marché serveur indisponible." : null) : localError;\n'
+        '  const [dialogOpen, setDialogOpen] = useState(false);\n'
+        '  async function runOnline(item: MarketListing, action: "buy" | "bid" | "buyout" | "cancel", amount?: number) {\n'
+        '    if (!beta2 || !userId || lock.current || error) return;\n'
+        '    const row = market.data?.find(row => row.id === item.id && row.status === "active");\n'
+        '    if (!row) return;\n'
+        '    lock.current = true; setBusy(true);\n'
+        '    try {\n'
+        '      const current = await getBeta2Client().auth.getSession();\n'
+        '      if (current.error || current.data.session?.user.id !== userId) throw new Error("Session indisponible");\n'
+        '      if (action === "buy") await buyBeta2Listing(row);\n'
+        '      else if (action === "cancel") await cancelBeta2Listing(row);\n'
+        '      else if (action === "buyout") await buyoutBeta2Auction(userId, row);\n'
+        '      else if (amount !== undefined) await bidBeta2Listing(userId, row.id, amount);\n'
+        '      else throw new Error("Montant manquant");\n'
+        '      toast.success("Transaction confirmée.");\n'
+        '      setBids(previous => { const next = {...previous}; delete next[item.id]; return next; });\n'
+        '    } catch { toast.error("Transaction non confirmée. Vérifie tes données."); }\n'
+        '    finally {\n'
+        '      try { await Promise.all(["collection", "game", "profile", "beta2-market", "beta2-recycle-quote", "beta2-notifications", "beta2-albums", "beta2-missions"].map(key => queryClient.invalidateQueries({queryKey:[key]}))); }\n'
+        '      finally { lock.current = false; setBusy(false); }\n'
+        '    }\n'
+        "  }'''),\n"
+        "('() => [...(cards.data ?? (cards.isError ?', '() => beta2 ? cards.data ?? [] : [...(cards.data ?? (cards.isError ?'),\n"
+        "('  const refresh = useCallback(() => {\\n    try {', '  const refresh = useCallback(() => {\\n    if (beta2) return;\\n    try {'),\n"
+        "('    refresh();\\n    if (!cards.data?.length', '    if (beta2) return;\\n    refresh();\\n    if (!cards.data?.length'),\n"
+        "('    const onUpdate = () => {\\n      refresh();', '    const onUpdate = () => {\\n      if (beta2) return;\\n      refresh();'),\n"
+        "('    const unsubscribeRarity = subscribeUserRarityOverrides(refresh);', '    const unsubscribeRarity = beta2 ? () => {} : subscribeUserRarityOverrides(refresh);'),\n"
+        "('    const due = snapshot?.listings.some(', '    if (beta2) return;\\n    const due = snapshot?.listings.some('),\n"
+        "('    if (!snapshot || error || !catalog.length ||','    if (beta2 || !snapshot || error || !catalog.length ||'),\n"
+        "('  function run(action: () => void) {\\n    try {', '  function run(action: () => void) {\\n    if (beta2) return;\\n    try {'),\n"
+        '(\'  function placeBid(item: MarketListing, amount: number) {\\n    run\', \'  function placeBid(item: MarketListing, amount: number) {\\n    if (beta2) { void runOnline(item, "bid", amount); return; }\\n    run\'),\n'
+        '(\'<h2 className="text-xl font-bold">Marché local</h2>\', \'<h2 className="text-xl font-bold">{beta2 ? "Marché Zenkai" : "Marché local"}</h2>\'),\n'
+        '(\'Simulation locale sur cet appareil : vendeurs, acheteurs et rivaux fictifs. La collection\\n            et les Zen locaux sont distincts du compte connecté.\', \'{beta2 ? "Échanges et ventes entre joueurs, synchronisés avec ton compte." : "Simulation locale sur cet appareil : vendeurs, acheteurs et rivaux fictifs. La collection et les Zen locaux sont distincts du compte connecté."}\'),\n'
+        "('disabled={!snapshot || !!error || owned.isError}', 'disabled={busy || !snapshot || !!error || owned.isError}'),\n"
+        '(\'Les offres sont débitées et réservées jusqu’à la clôture ; un rival fictif peut surenchérir.\\n        Une vente fictive peut intervenir après 30 secondes. Les enchères sont réglées pendant que\\n        le site est ouvert, ou à sa prochaine ouverture. Évite les transactions dans plusieurs onglets simultanément.\', \'{beta2 ? "Les Zen des enchères sont réservés et la clôture est automatique côté serveur." : "Les offres sont débitées et réservées jusqu’à la clôture ; un rival fictif peut surenchérir. Une vente fictive peut intervenir après 30 secondes. Les enchères sont réglées pendant que le site est ouvert, ou à sa prochaine ouverture. Évite les transactions dans plusieurs onglets simultanément."}\'),\n'
+        '(\'Zen locaux disponibles\', \'{beta2 ? "Zen disponibles" : "Zen locaux disponibles"}\'),\n'
+        "('onClick={refresh}', 'onClick={() => beta2 ? (void market.refetch(), void game.refetch(), void owned.refetch(), void cards.refetch()) : refresh()}'),\n"
+        '(\'Catalogue distant indisponible : seules les cartes intégrées restent disponibles.\', \'{beta2 ? "Catalogue serveur indisponible." : "Catalogue distant indisponible : seules les cartes intégrées restent disponibles."}\'),\n'
+        '(\'Collection locale indisponible.\', \'{beta2 ? "Collection serveur indisponible." : "Collection locale indisponible."}\'),\n'
+        "('Mes ventes ({mySalesCount})', 'Mes ventes{!beta2 && ` (${mySalesCount})`}'),\n"
+        "('Mes enchères ({myAuctionsCount})', 'Mes enchères{!beta2 && ` (${myAuctionsCount})`}'),\n"
+        '(\'      {tab === "fixed" && snapshot && !snapshot.listings.some\', \'      {!beta2 && tab === "fixed" && snapshot && !snapshot.listings.some\'),\n'
+        '(\'            const expired = item.endAt\', \'\'\'            const status = beta2 ? market.data?.find(row => row.id === item.id)?.status : "active";\n'
+        "            const expired = item.endAt'''),\n"
+        '(\'item.bidderName ?? "Rival fictif"\', \'item.bidderName ?? (beta2 ? "Autre joueur" : "Rival fictif")\'),\n'
+        '(\'item.seller === "guest" && item.buyoutPrice !== null\', \'(beta2 || item.seller === "guest") && item.buyoutPrice !== null\'),\n'
+        '(\'                  {expired ? (\', \'\'\'                  {beta2 && status !== "active" ? (\n'
+        '                    <p className="text-sm font-bold text-amber-300">{status === "sold" ? "Vendue" : "Annulée"}</p>\n'
+        '                  ) : beta2 && expired ? (\n'
+        '                    <p className="text-xs text-muted-foreground">Clôture automatique en cours</p>\n'
+        "                  ) : expired ? ('''),\n"
+        "('disabled={expired || !!error || item.bid !== null}', 'disabled={busy || expired || !!error || item.bid !== null}'),\n"
+        '(\'onClick={() =>\\n                        run(() => {\\n                          cancelGuestListing(item.id);\', \'onClick={() =>\\n                        beta2 ? void runOnline(item, "cancel") : run(() => {\\n                          cancelGuestListing(item.id);\'),\n'
+        '(\'disabled={!!error}\\n                      onClick={() =>\\n                        run(() => {\\n                          buyGuestListing(item.id);\', \'disabled={busy || !!error}\\n                      onClick={() =>\\n                        beta2 ? void runOnline(item, "buy") : run(() => {\\n                          buyGuestListing(item.id);\'),\n'
+        '(\'onClick={() => run(() => {\\n                            buyoutGuestAuction(item.id);\', \'onClick={() => beta2 ? void runOnline(item, "buyout") : run(() => {\\n                            buyoutGuestAuction(item.id);\'),\n'
+        "('disabled={expired || !!error}\\n                          onClick', 'disabled={busy || expired || !!error}\\n                          onClick'),\n"
+        "('disabled={expired || !!error || !canRaise}\\n                          onClick', 'disabled={busy || expired || !!error || !canRaise}\\n                          onClick'),\n"
+        "('disabled={expired || !!error || !canRaise}\\n                        onClick', 'disabled={busy || expired || !!error || !canRaise}\\n                        onClick'),\n"
+        '(\'          {dialogOpen && (\', \'\'\'      {beta2 && <div className="mt-4 flex items-center justify-between gap-2">\n'
+        '        <Button variant="glass" disabled={busy || page === 0} onClick={() => setPage(p => p - 1)}>Précédent</Button>\n'
+        '        <span className="text-xs">Page {page + 1} · filtres sur cette page</span>\n'
+        '        <Button variant="glass" disabled={busy || (market.data?.length ?? 0) < MARKET_PAGE_SIZE} onClick={() => setPage(p => p + 1)}>Suivant</Button>\n'
+        '      </div>}\n'
+        "          {dialogOpen && ('''),\n"
+        '(\'          copies={owned.data ?? []}\', \'          copies={owned.data ?? []}\\n          onlineUserId={beta2 ? userId : undefined}\\n          onOnlinePublished={listing => { setTab(listing.kind); setRarityFilter("all"); setSearch(""); toast.success(`${listing.cardName} mise en vente sur le marché.`); }}\'),\n'
+        '(\'toast.success(`${listing.cardName} mise en vente dans le marché fictif.`);\',\'toast.success(`${listing.cardName} mise en vente${beta2 ? " sur le marché" : " dans le marché fictif"}.`);\')])\n'
+        'edit(\'src/routes/-market-page.tsx\', [(\'import { LocalMarket as LegacyLocalMarket } from "@/components/LocalMarket";\\nimport { Beta2Market } from "@/components/Beta2Market";\', \'import { LocalMarket } from "@/components/LocalMarket";\'), (\'const LocalMarket = import.meta.env.MODE === "beta2"\\n  ? Beta2Market\\n  : LegacyLocalMarket;\', \'\')])\n'
+        '# Reutilisation du dialogue de vente depuis la collection.\n'
+        "edit('src/routes/-collection-page.tsx', [\n"
+        "('const copy = guestOwned.data?.filter((row) =>', 'const copy = ownedRows?.filter((row) =>'),\n"
+        '(\'        row.customTranscendance ||\\n        isTranscendanceCatalogCard(card)\', \'        ("customTranscendance" in row && row.customTranscendance) ||\\n        isTranscendanceCatalogCard(card)\'),\n'
+        "('{localCollection && !!count && !isEventExclusiveCardId(card.id)', '{!!count && !isEventExclusiveCardId(card.id)'),\n"
+        "('{localCollection && detail.count > 0 && !isEventExclusiveCardId(detail.card.id)', '{detail.count > 0 && !isEventExclusiveCardId(detail.card.id)'),\n"
+        "('{localCollection && catalogueReady && saleCopyId && <MarketSaleDialog', '{catalogueReady && saleCopyId && <MarketSaleDialog'),\n"
+        '(\'copies={guestOwned.data ?? []}\\n        initialCopyId\', \'copies={ownedRows ?? []}\\n        onlineUserId={beta2 ? userId : undefined}\\n        onOnlinePublished={listing => toast.success(`${listing.cardName} mise en vente sur le marché.`, { description: <Link to="/market" hash={listing.kind === "auction" ? "encheres" : ""}>Voir l’annonce</Link> })}\\n        initialCopyId\'),\n'
+        '(\'`${listing.cardName} mise en vente sur le marché fictif.`\', \'`${listing.cardName} mise en vente sur le marché${beta2 ? "" : " fictif"}.`\'),\n'
+        "('...CUSTOM_TRANSCENDANCE_CARDS.map(customTranscendanceAsCard),\\n  ].map((card) => [card.id, card])).values()], [cards.data]);', '...(beta2 ? [] : CUSTOM_TRANSCENDANCE_CARDS.map(customTranscendanceAsCard)),\\n  ].map((card) => [card.id, card])).values()], [cards.data, beta2]);'),\n"
+        "('copies={ownedRows} userId={null}', 'copies={ownedRows} userId={beta2 ? userId ?? null : null}')])\n"
+        "edit('src/routes/-collection-page.tsx', [\n"
+        "('const { favoriteCardIds } = useFavoriteCards();', 'const { favoriteCardIds, error: favoriteError } = useFavoriteCards();'),\n"
+        '(\'★ Favoris uniquement</Button>\', \'★ {favoriteError ? "Favoris indisponibles" : "Favoris uniquement"}</Button>\')])\n'
+        '# Album : recompense exclusivement serveur dans Beta2.\n'
+        "edit('src/components/AnimeAlbum.tsx', [\n"
+        '(\'import { useState } from "react";\', \'\'\'import { useRef, useState } from "react";\n'
+        'import { useQuery, useQueryClient } from "@tanstack/react-query";\n'
+        'import { z } from "zod";\n'
+        'import { getBeta2Client } from "@/integrations/supabase/client.beta2";\n'
+        'const beta2 = import.meta.env.MODE === "beta2";\n'
+        'const useAlbumQuests = beta2 ? (_id: string | null) => ({state: null, error: false}) : useQuests;\n'
+        'const albumSchema = z.array(z.object({series: z.string(), total_cards: z.number().int().positive(), owned_cards: z.number().int().nonnegative(), completed: z.boolean(), claimed: z.boolean()}));\n'
+        'function useOnlineAlbum(userId: string | null) {\n'
+        '  const qc = useQueryClient();\n'
+        '  const lock = useRef(false);\n'
+        '  const [busy, setBusy] = useState(false);\n'
+        '  const online = useQuery({ queryKey: ["beta2-albums", userId], enabled: beta2 && !!userId,\n'
+        '    queryFn: async () => {\n'
+        '      const {data,error} = await getBeta2Client().rpc("album_state");\n'
+        '      if (error) throw error;\n'
+        '      return albumSchema.parse(data);\n'
+        '    } });\n'
+        '  async function claimOnline(series: string) {\n'
+        '    if (!userId || lock.current || online.isError || !online.data?.some(item => item.series === series && item.completed && !item.claimed)) return;\n'
+        '    lock.current = true; setBusy(true);\n'
+        '    try {\n'
+        '      const current = await getBeta2Client().auth.getSession();\n'
+        '      if (current.error || current.data.session?.user.id !== userId) throw new Error("Session indisponible");\n'
+        '      const result = await getBeta2Client().rpc("claim_album", {_series: series});\n'
+        '      if (result.error) throw result.error;\n'
+        '      toast.success("Récompense d\'album réclamée !");\n'
+        '    } catch { toast.error("Récompense non confirmée."); }\n'
+        '    finally {\n'
+        '      void Promise.all(["beta2-albums", "game", "profile", "beta2-missions", "beta2-notifications"].map(key => qc.invalidateQueries({queryKey:[key]})));\n'
+        '      lock.current = false; setBusy(false);\n'
+        '    }\n'
+        '  }\n'
+        '  return { online, busy, claimOnline };\n'
+        '}\n'
+        "const useAlbumRemote = beta2 ? useOnlineAlbum : (_id: string | null) => ({online: {data: undefined, isError: false}, busy: false, claimOnline: async (_series: string) => {}});'''),\n"
+        "('const { state, error } = useQuests(userId);', '''const { state, error } = useAlbumQuests(userId);\n"
+        "  const { online, busy, claimOnline } = useAlbumRemote(userId);'''),\n"
+        "('  const completed = !!selectedGroup && count === selectedGroup.length;\\n  const claimed = selectedSeries !== null && state?.albums.includes(selectedSeries);', '''  const onlineAlbum = online.data?.find(album => album.series === selectedSeries);\n"
+        '  const completed = beta2 ? !!onlineAlbum?.completed : !!selectedGroup && count === selectedGroup.length;\n'
+        "  const claimed = beta2 ? onlineAlbum?.claimed : selectedSeries !== null && state?.albums.includes(selectedSeries);'''),\n"
+        "('{error && (', '{(beta2 ? online.isError : error) && ('),\n"
+        '(\'Albums calculés à partir du catalogue chargé et de la collection affichée. Les cartes sans\\n        série sont exclues. Certaines exclusivités ne sont pas encore obtenables en ligne.\', \'{beta2 ? "Les albums et leurs récompenses sont synchronisés avec ton compte." : "Albums calculés à partir du catalogue chargé et de la collection affichée. Les cartes sans série sont exclues. Certaines exclusivités ne sont pas encore obtenables en ligne."}\'),\n'
+        '(\'Récompenses locales indisponibles : vérifie le stockage du navigateur.\', \'{beta2 ? "Récompenses serveur indisponibles." : "Récompenses locales indisponibles : vérifie le stockage du navigateur."}\'),\n'
+        "('disabled={!state || !completed || !!claimed}', 'disabled={busy || (beta2 ? online.isError || !onlineAlbum : !state) || !completed || !!claimed}'),\n"
+        "('                try {\\n                  claimAlbum(userId, selectedSeries, cards, copies);', '                if (beta2) { void claimOnline(selectedSeries); return; }\\n                try {\\n                  claimAlbum(userId, selectedSeries, cards, copies);')])\n"
+        '\n'
+        '# Synchroniser les favoris avec le compte, sans changer les favoris du mode developpement.\n'
+        "edit('src/lib/favorites.ts', [\n"
+        '(\'import { useMemo, useSyncExternalStore } from "react";\', \'\'\'import { useMemo, useRef, useSyncExternalStore } from "react";\n'
+        'import { useQuery, useQueryClient } from "@tanstack/react-query";\n'
+        'import { useAuth } from "@/hooks/use-auth";\n'
+        'import { getBeta2Client } from "@/integrations/supabase/client.beta2";\n'
+        'import { z } from "zod";\'\'\'),\n'
+        "('export function useFavoriteCards() {', 'function useLocalFavoriteCards() {'),\n"
+        "('  return { favoriteCardIds, toggleFavorite };\\n}', '''  return { favoriteCardIds, toggleFavorite, error: false };\n"
+        '}\n'
+        '\n'
+        'const favoritesSchema = z.union([\n'
+        '  z.array(z.string()),\n'
+        '  z.array(z.object({ card_id: z.string() })).transform(rows => rows.map(row => row.card_id)),\n'
+        '  z.object({card_ids: z.array(z.string())}).transform(row => row.card_ids),\n'
+        ']);\n'
+        '\n'
+        'function useOnlineFavoriteCards() {\n'
+        '  const { session } = useAuth();\n'
+        '  const userId = session?.user.id ?? "";\n'
+        '  const qc = useQueryClient();\n'
+        '  const lock = useRef(false);\n'
+        '  const key = ["beta2-favorites", userId];\n'
+        '  const query = useQuery({ queryKey: key, enabled: !!userId, queryFn: async () => {\n'
+        '    const { data, error } = await getBeta2Client().rpc("list_card_favorites");\n'
+        '    if (error) throw error;\n'
+        '    return [...new Set(favoritesSchema.parse(data))];\n'
+        '  }, staleTime: 15000 });\n'
+        '  async function toggleFavorite(cardId: string) {\n'
+        '    if (!userId || !query.data || query.isError || lock.current) throw new Error("Favoris indisponibles.");\n'
+        '    lock.current = true;\n'
+        '    try {\n'
+        '      const client = getBeta2Client();\n'
+        '      const current = await client.auth.getSession();\n'
+        '      if (current.error || current.data.session?.user.id !== userId) throw new Error("Session indisponible");\n'
+        '      const added = !query.data.includes(cardId);\n'
+        '      const { error } = await client.rpc("set_card_favorite", { _card_id: cardId, _favorite: added });\n'
+        '      if (error) throw error;\n'
+        '      qc.setQueryData<string[]>(key, previous => added ? [...new Set([...(previous ?? []), cardId])] : (previous ?? []).filter(id => id !== cardId));\n'
+        '      await qc.invalidateQueries({ queryKey: key });\n'
+        '      return added;\n'
+        '    } finally { lock.current = false; }\n'
+        '  }\n'
+        '  return { favoriteCardIds: query.data ?? [], toggleFavorite, error: query.isError };\n'
+        '}\n'
+        '\n'
+        'export const useFavoriteCards = import.meta.env.MODE === "beta2" ? useOnlineFavoriteCards : useLocalFavoriteCards;\'\'\')])\n'
+        '# Apercu absent du rapport de 64 fichiers : les motifs ci-dessous viennent du diagnostic precedent.\n'
+        "if Path('src/components/BoosterPreviewDialog.tsx').exists():\n"
+        "    edit('src/components/BoosterPreviewDialog.tsx', [\n"
+        "      ('const { favoriteCardIds, toggleFavorite } = useFavoriteCards();', 'const { favoriteCardIds, toggleFavorite, error: favoritesError } = useFavoriteCards();'),\n"
+        "      ('onClick={() => {\\n                        try {\\n                          const added = toggleFavorite(entry.card.id);', '''onClick={async () => {\n"
+        '                        try {\n'
+        '                          const result = toggleFavorite(entry.card.id);\n'
+        '                          const added = typeof result === "boolean" ? result : await result;\n'
+        '                          if (import.meta.env.MODE === "beta2") {\n'
+        '                            toast.success(added ? "Ajouté à tes cartes favorites ★" : "Retiré de tes cartes favorites");\n'
+        '                            return;\n'
+        "                          }'''),\n"
+        "      ('Impossible d\\'enregistrer tes cartes favorites. Vérifie le stockage du navigateur.', 'Impossible d\\'enregistrer tes cartes favorites. Vérifie ta connexion ou ton stockage.'),\n"
+        '      (\'★ Mes favoris ({favoriteCount})\', \'★ Mes favoris ({favoritesError ? "…" : favoriteCount})\')])\n'
+        'else:\n'
+        "    raise FileNotFoundError('src/components/BoosterPreviewDialog.tsx')\n"
+        '\n'
+        '# Cloche historique : conserver la categorie marche, brancher les RPC deja installees.\n'
+        'add(\'src/lib/notifications.beta2.ts\', \'\'\'import { z } from "zod";\n'
+        'import { getBeta2Client } from "@/integrations/supabase/client.beta2";\n'
+        'import type { GameNotification } from "./notifications";\n'
+        '\n'
+        'const category = z.enum(["progression", "missions", "social", "echanges", "marche", "collection", "plus", "evenements", "systeme"]);\n'
+        'const destination = z.enum(["/eveil", "/collection", "/friends", "/echanges", "/market", "/market#encheres"]);\n'
+        'const rowSchema = z.object({\n'
+        '  id: z.string().uuid(), category, message: z.string(),\n'
+        '  created_at: z.string().optional(), createdAt: z.number().optional(),\n'
+        '  read: z.boolean().optional(), is_read: z.boolean().optional(),\n'
+        '  read_at: z.string().nullable().optional(), destination: z.string().nullable().optional(),\n'
+        '});\n'
+        'export async function notificationClient(userId: string) {\n'
+        '  const client = getBeta2Client();\n'
+        '  const current = await client.auth.getSession();\n'
+        '  if (current.error || current.data.session?.user.id !== userId) throw new Error("Session indisponible");\n'
+        '  return client;\n'
+        '}\n'
+        'export async function readBeta2Notifications(userId: string): Promise<GameNotification[]> {\n'
+        '  const client = await notificationClient(userId);\n'
+        '  const {data,error} = await client.rpc("list_game_notifications", {_category:"marche"});\n'
+        '  if (error) throw error;\n'
+        '  return z.array(rowSchema).parse(data).map(row => {\n'
+        '    const createdAt = row.createdAt ?? Date.parse(row.created_at ?? "");\n'
+        '    const read = row.read ?? row.is_read ?? (row.read_at === undefined ? undefined : row.read_at !== null);\n'
+        '    if (!Number.isFinite(createdAt) || read === undefined) throw new Error("Notification invalide");\n'
+        '    const target = destination.safeParse(row.destination);\n'
+        '    return { id:row.id, category:row.category, message:row.message, createdAt, read, ...(target.success ? {destination:target.data} : {}) };\n'
+        '  });\n'
+        '}\n'
+        'export async function changeBeta2Notification(userId: string, action: "read"|"all"|"remove"|"clear", id?: string) {\n'
+        '  const client = await notificationClient(userId);\n'
+        '  const result = action === "all" ? await client.rpc("mark_all_game_notifications_read", {_category:"marche"}) :\n'
+        '    action === "clear" ? await client.rpc("clear_game_notifications", {_category:"marche"}) :\n'
+        '    action === "read" && id ? await client.rpc("mark_game_notification_read", {_notification_id:id}) :\n'
+        '    action === "remove" && id ? await client.rpc("remove_game_notification", {_notification_id:id}) : null;\n'
+        '  if (!result || result.error) throw new Error("Notification non modifiée");\n'
+        "}''')\n"
+        "edit('src/components/NotificationBell.tsx', [\n"
+        '(\'import { useEffect, useRef, useState } from "react";\', \'\'\'import { useEffect, useRef, useState } from "react";\n'
+        'import { readBeta2Notifications, changeBeta2Notification } from "@/lib/notifications.beta2";\n'
+        'const beta2 = import.meta.env.MODE === "beta2";\'\'\'),\n'
+        "('  const [error, setError] = useState(false);', '''  const [error, setError] = useState(false);\n"
+        '  const refreshRef = useRef<() => void>(() => {});\n'
+        "  const lock = useRef(false);'''),\n"
+        "('''    const refresh = () => {\n"
+        '      if (import.meta.env.MODE === "beta2") {\n'
+        '        setItems([]);\n'
+        '        setError(true);\n'
+        '        return;\n'
+        "      }''', '''    let active = true;\n"
+        '    let loading = false;\n'
+        '    if (beta2) { setItems([]); setError(false); }\n'
+        '    const refresh = () => {\n'
+        '      if (beta2) {\n'
+        '        if (!scope?.startsWith("account:") || loading) return;\n'
+        '        loading = true;\n'
+        '        void readBeta2Notifications(scope.slice(8)).then(rows => {\n'
+        '          if (active) { setItems(rows); setError(false); }\n'
+        '        }).catch(() => {\n'
+        '          if (active) { setItems([]); setError(true); }\n'
+        '        }).finally(() => { loading = false; });\n'
+        '        return;\n'
+        "      }'''),\n"
+        "('    refresh();\\n    window.addEventListener', '    refreshRef.current = refresh;\\n    refresh();\\n    const timer = beta2 ? window.setInterval(refresh, 15000) : undefined;\\n    window.addEventListener'),\n"
+        "('    return () => {\\n      window.removeEventListener', '''    return () => {\n"
+        '      active = false;\n'
+        '      refreshRef.current = () => {};\n'
+        '      if (timer !== undefined) window.clearInterval(timer);\n'
+        "      window.removeEventListener'''),\n"
+        "('''  function run(action: (scope: string) => void) {\n"
+        '    if (import.meta.env.MODE === "beta2" || !scope) return;\'\'\', \'\'\'  function run(action: (scope: string) => void, online: "read"|"all"|"remove"|"clear", id?: string) {\n'
+        '    if (!scope) return;\n'
+        '    if (beta2) {\n'
+        '      if (!scope.startsWith("account:") || lock.current) return;\n'
+        '      lock.current = true;\n'
+        '      void changeBeta2Notification(scope.slice(8), online, id).then(() => {\n'
+        '        refreshRef.current();\n'
+        '      }).catch(() => setError(true)).finally(() => { lock.current = false; });\n'
+        '      return;\n'
+        "    }'''),\n"
+        '(\'run((scope) => markAllNotificationsRead(scope, "marche"))\', \'run((scope) => markAllNotificationsRead(scope, "marche"), "all")\'),\n'
+        '(\'run((scope) => markNotificationRead(scope, item.id));\', \'run((scope) => markNotificationRead(scope, item.id), "read", item.id);\'),\n'
+        '(\'run((scope) => markNotificationRead(scope, item.id))}\', \'run((scope) => markNotificationRead(scope, item.id), "read", item.id)}\'),\n'
+        '(\'run((scope) => removeNotification(scope, item.id))\', \'run((scope) => removeNotification(scope, item.id), "remove", item.id)\'),\n'
+        '(\'run((scope) => clearNotifications(scope, "marche"))\', \'run((scope) => clearNotifications(scope, "marche"), "clear")\'),\n'
+        "('Notifications serveur en cours de raccordement.', 'Notifications serveur indisponibles. Réessaie dans quelques instants.')])\n"
+        '# Restituer la grille de recyclage du developpement, sur les valeurs du devis serveur.\n'
+        "edit('src/components/Beta2RecycleDialog.tsx', [\n"
+        '(\'import { useRef, useState } from "react";\', \'\'\'import { useRef, useState } from "react";\n'
+        'import { cn } from "@/lib/utils";\n'
+        'import { getBeta2Client } from "@/integrations/supabase/client.beta2";\n'
+        'const RARITIES = ["commune", "non_commune", "rare", "epique", "legendaire", "mythique"] as const;\'\'\'),\n'
+        '(\'const [selected, setSelected] = useState<string[]>([]);\',\'const [selected, setSelected] = useState<string[]>(() => quote.groups.filter(group => ["commune", "non_commune", "rare", "epique"].includes(group.rarity)).map(group => group.rarity));\'),\n'
+        "('      await recycleBeta2Selection(quote, ids);','''      const current = await getBeta2Client().auth.getSession();\n"
+        '      if (current.error || current.data.session?.user.id !== userId) throw new Error("Session indisponible");\n'
+        "      await recycleBeta2Selection(quote, ids);'''),\n"
+        '(\'className="max-h-[85dvh] overflow-y-auto"\',\'className="max-h-[90dvh] overflow-y-auto rounded-2xl border-primary/40 bg-surface"\'),\n'
+        "('''        {quote.groups.map(group => (\n"
+        '          <label key={group.rarity}\n'
+        '            className="flex items-center gap-3 rounded-xl border border-border p-3">\n'
+        '            <input\n'
+        '              type="checkbox"\n'
+        '              disabled={busy}\n'
+        '              checked={selected.includes(group.rarity)}\n'
+        '              onChange={event => {\n'
+        '                setSelected(previous =>\n'
+        '                  event.target.checked\n'
+        '                    ? [...previous, group.rarity]\n'
+        '                    : previous.filter(\n'
+        '                        value => value !== group.rarity\n'
+        '                      )\n'
+        '                );\n'
+        '              }}\n'
+        '            />\n'
+        '\n'
+        '            <span className="flex-1">\n'
+        '              {RARITY[group.rarity].label}\n'
+        '              {" · "}{group.count} doublons\n'
+        '            </span>\n'
+        '\n'
+        '            <span className="font-bold text-amber-400">\n'
+        '              +{group.gain.toLocaleString("fr-FR")} Zen\n'
+        '            </span>\n'
+        '          </label>\n'
+        '        ))}\'\'\',\'\'\'        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">\n'
+        '          {RARITIES.map(rarity => {\n'
+        '            const group = quote.groups.find(item => item.rarity === rarity);\n'
+        '            const count = group?.count ?? 0;\n'
+        '            return <button key={rarity} type="button" disabled={busy || !count}\n'
+        '              aria-pressed={selected.includes(rarity) && count > 0}\n'
+        '              onClick={() => setSelected(previous => previous.includes(rarity) ? previous.filter(id => id !== rarity) : [...previous, rarity])}\n'
+        '              className={cn("rounded-xl border bg-background p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50", selected.includes(rarity) && count ? "border-primary bg-primary/10" : "border-border")}>\n'
+        '              <span className={cn("block text-sm font-bold", RARITY[rarity].text)}>{RARITY[rarity].label}</span>\n'
+        '              <span className="mt-1 block text-xs text-muted-foreground">{count ? `×${count}` : "aucun"}</span>\n'
+        '              <span className="mt-1 block text-sm font-semibold text-primary">+{(group?.gain ?? 0).toLocaleString("fr-FR")} Zen</span>\n'
+        '            </button>;\n'
+        '          })}\n'
+        '        </div>\n'
+        '        <div className="flex flex-wrap justify-between gap-3">\n'
+        '          <Button variant="glass" disabled={busy} onClick={onClose}>Annuler</Button>\'\'\'),\n'
+        "('''        </Button>\n"
+        "      </DialogContent>''','''        </Button>\n"
+        '        </div>\n'
+        "      </DialogContent>''')])\n"
+        '\n'
+        '# Actualiser les compteurs apres les transactions.\n'
+        "edit('src/routes/-index-page.tsx', [('''        void queryClient.invalidateQueries({\n"
+        '          queryKey: ["collection", userId],\n'
+        "        });''','''        void queryClient.invalidateQueries({\n"
+        '          queryKey: ["collection", userId],\n'
+        '        });\n'
+        '        for (const key of ["beta2-missions", "beta2-albums", "beta2-recycle-quote", "beta2-notifications"]) {\n'
+        '          void queryClient.invalidateQueries({queryKey: [key, userId]});\n'
+        "        }''')])\n"
+        'edit(\'src/routes/echanges.tsx\', [(\'        qc.invalidateQueries({ queryKey: ["beta2-recycle-quote"] }),\',\'\'\'        qc.invalidateQueries({ queryKey: ["beta2-recycle-quote"] }),\n'
+        '        ...(beta2 ? ["beta2-albums", "beta2-missions", "beta2-notifications", "beta2-market"].map(key => qc.invalidateQueries({queryKey: [key]})) : []),\'\'\')])\n'
+        "edit('src/components/Beta2RecycleDialog.tsx', [('''    } finally {\n"
+        "      await Promise.all([''','''    } finally {\n"
+        "      try { await Promise.all(['''),('''      ]);\n"
+        '\n'
+        '      lock.current = false;\n'
+        '      setBusy(false);\'\'\',\'\'\'        ...["beta2-missions", "beta2-albums", "beta2-notifications"].map(key => queryClient.invalidateQueries({queryKey:[key,userId]})),\n'
+        '      ]); }\n'
+        "      finally { lock.current = false; setBusy(false); }''')])\n"
+        "# Conserver l'affichage original du recyclage individuel, avec devis serveur.\n"
+        "edit('src/routes/-collection-page.tsx', [\n"
+        '(\'import { getBeta2RecycleQuote } from "@/lib/recycling.beta2";\', \'\'\'import { getBeta2RecycleQuote, recycleBeta2Selection } from "@/lib/recycling.beta2";\n'
+        'import { getBeta2Client } from "@/integrations/supabase/client.beta2";\'\'\'),\n'
+        "('  const ownedRows = beta2', '''  const recycleLock = useRef(false);\n"
+        '  const onlineRecycleByCard = useMemo(() => new Map((onlineQuote.data?.groups ?? []).flatMap(group => group.copies.map(copy => [copy.card_id, copy] as const))), [onlineQuote.data]);\n'
+        "  const ownedRows = beta2'''),\n"
+        "('''    if (beta2) {\n"
+        '      if (recycleAvailable) setRecycleOpen(true);\n'
+        '      return;\n'
+        "    }''','''    if (beta2) {\n"
+        '      const quote = onlineQuote.data;\n'
+        '      const copy = onlineRecycleByCard.get(card.id);\n'
+        '      if (!userId || !recycleAvailable || !quote || !copy || recycleLock.current) return;\n'
+        '      if (!window.confirm(`Recycler un doublon de ${card.name} pour ${copy.base_value} Zen ?`)) return;\n'
+        '      recycleLock.current = true; setRecycling(copy.copy_id);\n'
+        '      try {\n'
+        '        const current = await getBeta2Client().auth.getSession();\n'
+        '        if (current.error || current.data.session?.user.id !== userId) throw new Error("Session indisponible");\n'
+        '        await recycleBeta2Selection(quote, [copy.copy_id]);\n'
+        '        toast.success(`Doublon recyclé · +${copy.base_value} Zen`);\n'
+        '      } catch { toast.error("Recyclage non confirmé. Vérifie ton solde et ta collection."); }\n'
+        '      finally {\n'
+        '        try { await Promise.all(["collection", "game", "profile", "beta2-recycle-quote", "beta2-albums", "beta2-missions", "beta2-notifications"].map(key => queryClient.invalidateQueries({queryKey:[key,userId]}))); }\n'
+        '        finally { recycleLock.current = false; setRecycling(null); }\n'
+        '      }\n'
+        '      return;\n'
+        "    }'''),\n"
+        '(\'\'\'            {localCollection && count > 1 && !evolved\'\'\',\'\'\'            {beta2 && count > 1 && !evolved && entry.rarity !== "transcendance" && onlineRecycleByCard.has(card.id) && <Button variant="glass" size="sm" disabled={!recycleAvailable || !!recycling} onClick={() => recycle(card)} className="h-auto w-full whitespace-normal text-[10px]"><Recycle className="size-3" /> Recycler · +{onlineRecycleByCard.get(card.id)?.base_value} Zen</Button>}\n'
+        "            {localCollection && count > 1 && !evolved''')])\n"
+        'edit(\'src/hooks/use-profile-avatar.ts\', [(\'import { useEffect, useState } from "react";\', \'import { useEffect, useMemo, useState } from "react";\'), (\'\'\'  if (!cards || !settings.data || !collection.data ||\n'
+        '      settings.isError || collection.isError) {\n'
+        '    return undefined;\n'
+        '  }\n'
+        '\n'
+        "  const owned = profileCards(cards, collection.data);''','''  const owned = useMemo(() => cards && collection.data ? profileCards(cards, collection.data) : [], [cards, collection.data]);\n"
+        '  if (!cards || !settings.data || !collection.data ||\n'
+        '      settings.isError || collection.isError) {\n'
+        '    return undefined;\n'
+        "  }''')])\n"
+        '# Preparation du verrou de production : reste ferme par defaut.\n'
+        "edit('src/components/Beta2Preview.tsx', [('export const beta2PreviewPaths = new Set([', '''export const beta2GameEnabled = beta2PrivatePreview || (\n"
+        '  !import.meta.env.DEV && import.meta.env["VITE_BETA2_PUBLIC_RELEASE"] === "1"\n'
+        ');\n'
+        '\n'
+        "export const beta2PreviewPaths = new Set(['''), ('if (!beta2PrivatePreview) {', 'if (!beta2GameEnabled) {')])\n"
+        "edit('src/routes/__root.tsx', [('  beta2PrivatePreview,', '  beta2GameEnabled,'), ('(!beta2PrivatePreview ||', '(!beta2GameEnabled ||')])\n"
+        'edit(\'src/routes/auth.tsx\', [(\'import { PlayerProfileDialog } from "@/components/PlayerProfile";\', \'import { beta2GameEnabled } from "@/components/Beta2Preview";\'), (\'        <PlayerProfileDialog />\', \'\'\'        {beta2GameEnabled && <Button variant="hero" onClick={() => navigate({to:"/"})}>Accéder à Zenkai</Button>}\'\'\'), (\'          Le raccordement du jeu est en cours.\', \'          {beta2GameEnabled ? "Tes données sont synchronisées avec ton compte." : "Le jeu est en cours de validation."}\')])\n'
+        '\n'
+        '# Harmoniser uniquement les libelles, pas les regles XP.\n'
+        "edit('src/components/LocalLevel.tsx', [\n"
+        '(\'const formatXP = (value: number)\', \'const beta2 = import.meta.env.MODE === "beta2";\\nconst formatXP = (value: number)\'),\n'
+        '(\'XP locale indisponible</p>\', \'{beta2 ? "XP serveur indisponible" : "XP locale indisponible"}</p>\'),\n'
+        '(\'{formatXP(xp)} XP au total · progression locale sur cet appareil\', \'{formatXP(xp)} XP au total · {beta2 ? "progression du compte" : "progression locale sur cet appareil"}\'),\n'
+        '(\'{xp.toLocaleString("fr-FR")} XP au total · progression locale sur cet appareil\', \'{xp.toLocaleString("fr-FR")} XP au total · {beta2 ? "progression du compte" : "progression locale sur cet appareil"}\')])\n'
+        '\n'
+        , "lot-fonctionnel", "exec"))
+
+# Optimisations de rendu: aucune modification des visuels, du catalogue ou des RPC.
+edit('src/components/LocalMarket.tsx', [
+('import { useCallback, useEffect, useMemo, useRef, useState }', 'import { memo, useCallback, useEffect, useMemo, useRef, useState }'),
+('const beta2 = import.meta.env.MODE === "beta2";', 'const beta2 = import.meta.env.MODE === "beta2";\nconst MarketAnimeCard = memo(AnimeCard);'),
+('''    refetchInterval: beta2 ? 10000 : false });''', '''    staleTime: beta2 ? 5000 : 0,
+    refetchInterval: beta2 ? 10000 : false });'''),
+('''  const snapshot = beta2 ? (market.data && game.data ? {
+    listings: market.data.map(row => viewListing(row, userId)), zen: game.data.coins,
+  } : null) : localSnapshot;''', '''  const serverListings = useMemo(() => market.data?.map(row => viewListing(row, userId)), [market.data, userId]);
+  const serverById = useMemo(() => new Map((market.data ?? []).map(row => [row.id, row])), [market.data]);
+  const serverZen = game.data?.coins;
+  const snapshot = useMemo(() => beta2 ? (serverListings && serverZen !== undefined ? {
+    listings: serverListings, zen: serverZen,
+  } : null) : localSnapshot, [serverListings, serverZen, localSnapshot]);'''),
+('''  const tabListings = (snapshot?.listings ?? [])
+    .filter(matchesTab);''', '''  const tabListings = useMemo(() => (snapshot?.listings ?? [])
+    .filter(matchesTab), [snapshot?.listings, tab]);'''),
+('''  const filteredListings = tabListings.map(item => {''', '''  const filteredListings = useMemo(() => tabListings.map(item => {'''),
+('''    ].some(value => marketSearchKey(value).includes(searchTerm)))
+  );''', '''    ].some(value => marketSearchKey(value).includes(searchTerm)))
+  ), [tabListings, byId, rarityFilter, searchTerm]);'''),
+('''market.data?.find(row => row.id === item.id)?.status''', '''serverById.get(item.id)?.status'''),
+('''<AnimeCard card={card} transcended={item.copy?.transcended}''','''<MarketAnimeCard card={card} transcended={item.copy?.transcended}''')])
+
+edit('src/components/MarketSaleDialog.tsx', [
+('''  const selectable = copies.filter(
+    copy => byId.has(copy.card_id) && !isEventExclusiveCardId(copy.card_id)
+  );''', '''  const selectable = useMemo(() => copies.filter(
+    copy => byId.has(copy.card_id) && !isEventExclusiveCardId(copy.card_id)
+  ), [copies, byId]);
+  const copyCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const copy of selectable) {
+      const key = `${copy.card_id}:${copy.transcended || !!copy.customTranscendance}`;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return counts;
+  }, [selectable]);'''),
+('''const count = selectable.filter((item) => sameForm(item, copy)).length;''', '''const count = copyCounts.get(`${copy.card_id}:${copy.transcended || !!copy.customTranscendance}`) ?? 0;''')])
+
+edit('src/routes/-collection-page.tsx', [
+('import { useEffect, useMemo, useRef, useState, type ReactNode }', 'import { memo, useEffect, useMemo, useRef, useState, type ReactNode }'),
+('export function CollectionPage() {', 'const MemoCollectionCard = memo(ZoomableCollectionCard);\n\nexport function CollectionPage() {'),
+('''  const packEntries = entries.filter((entry) => {''', '''  const packEntries = useMemo(() => entries.filter((entry) => {'''),
+('''      : inPack(entry.card, filter);
+  });''', '''      : inPack(entry.card, filter);
+  }), [entries, filter]);'''),
+('''  const rarityCounts = new Map<Rarity, number>();
+  for (const entry of packEntries) {
+    if (entry.count) rarityCounts.set(entry.rarity, (rarityCounts.get(entry.rarity) ?? 0) + 1);
+  }''', '''  const rarityCounts = useMemo(() => {
+    const counts = new Map<Rarity, number>();
+    for (const entry of packEntries) {
+      if (entry.count) counts.set(entry.rarity, (counts.get(entry.rarity) ?? 0) + 1);
+    }
+    return counts;
+  }, [packEntries]);'''),
+('''  const filtered = packEntries.filter((entry) => {''', '''  const filtered = useMemo(() => packEntries.filter((entry) => {'''),
+('''    return animeNorm.includes(termeRecherche) || nomNorm.includes(termeRecherche);
+  });
+  const list = sortCollectionEntries(''', '''    return animeNorm.includes(termeRecherche) || nomNorm.includes(termeRecherche);
+  }), [packEntries, rarityFilter, favoritesOnly, favoriteIds, termeRecherche]);
+  const list = useMemo(() => sortCollectionEntries('''),
+('''      christmasView || showUnowned
+    ),
+    sort
+  );''', '''      christmasView || showUnowned
+    ),
+    sort
+  ), [filtered, christmasView, showUnowned, sort]);'''),
+('''<ZoomableCollectionCard card={card} count={count || undefined}''', '''<MemoCollectionCard card={card} count={count || undefined}''')])
+
+edit('src/components/AnimeAlbum.tsx', [
+('import { useRef, useState } from "react";', 'import { memo, useMemo, useRef, useState } from "react";'),
+('type Copy = { card_id:', 'const AlbumCard = memo(ZoomableCollectionCard);\n\ntype Copy = { card_id:'),
+('''  const groups = new Map<string, Card[]>();
+  for (const card of cards) {
+    const series = card.series?.trim();
+    if (!series) continue;
+    const group = groups.get(series) ?? [];
+    if (!group.some((item) => item.id === card.id)) group.push(card);
+    groups.set(series, group);
+  }
+  const owned = new Map<string, Copy>();
+  for (const copy of copies) {
+    const existing = owned.get(copy.card_id);
+    if (!existing || copy.transcended || copy.customTranscendance) owned.set(copy.card_id, copy);
+  }''', '''  const groups = useMemo(() => {
+    const result = new Map<string, Card[]>();
+    const ids = new Map<string, Set<string>>();
+    for (const card of cards) {
+      const series = card.series?.trim();
+      if (!series) continue;
+      const group = result.get(series) ?? [];
+      const seen = ids.get(series) ?? new Set<string>();
+      if (!seen.has(card.id)) { group.push(card); seen.add(card.id); }
+      result.set(series, group);
+      ids.set(series, seen);
+    }
+    return result;
+  }, [cards]);
+  const owned = useMemo(() => {
+    const result = new Map<string, Copy>();
+    for (const copy of copies) {
+      const existing = result.get(copy.card_id);
+      if (!existing || copy.transcended || copy.customTranscendance) result.set(copy.card_id, copy);
+    }
+    return result;
+  }, [copies]);'''),
+('''  const filteredGroups = [...groups.entries()]
+    .sort(([a], [b]) => a.localeCompare(b, "fr"))
+    .filter(([series]) => searchKey(series).includes(searchKey(search)));''', '''  const filteredGroups = useMemo(() => {
+    const term = searchKey(search);
+    return [...groups.entries()]
+      .sort(([a], [b]) => a.localeCompare(b, "fr"))
+      .filter(([series]) => searchKey(series).includes(term));
+  }, [groups, search]);'''),
+('''<ZoomableCollectionCard
+                        card={card}''', '''<AlbumCard
+                        card={card}''')])
+
+edit('src/routes/-index-page.tsx', [
+('''  const ownedCardIds = ready && !guestCollection.isFetching && !guestCollection.isError && guestCollection.data
+    ? new Set(guestCollection.data.map((row) => row.card_id))
+    : null;''', '''  const ownedCardIds = useMemo(() => ready && !guestCollection.isFetching && !guestCollection.isError && guestCollection.data
+    ? new Set(guestCollection.data.map((row) => row.card_id))
+    : null, [ready, guestCollection.isFetching, guestCollection.isError, guestCollection.data]);''')])
+
+edit('src/lib/favorites.ts', [
+('''function useOnlineFavoriteCards() {''', '''const EMPTY_FAVORITES: string[] = [];
+
+function useOnlineFavoriteCards() {'''),
+('''favoriteCardIds: query.data ?? [], toggleFavorite''', '''favoriteCardIds: query.data ?? EMPTY_FAVORITES, toggleFavorite''')])
+
+# Catalogue : eliminer les colonnes inutilisees serait un changement du contrat de lecture.
+# Conserver la pagination serveur, la totalite des champs et le cache mutualise deja installe.
+# Le catalogue et les actions sensibles ne sont jamais remplaces par un cache local invente.
+# Apercu des boosters: garder les prechargements et le tri du developpement.
+edit('src/components/BoosterPreviewDialog.tsx', [
+('''  const favoriteCount = useMemo(() => entries.filter((entry) => favoriteIds.has(entry.card.id)).length, [entries, favoriteIds]);''', '''  const favoriteCount = useMemo(() => entries.filter((entry) => favoriteIds.has(entry.card.id)).length, [entries, favoriteIds]);
+  const rateLabels = useMemo(() => {
+    const rarities = new Set<Rarity>(RARITY_ORDER.filter(r =>
+      pack === "duo" ? r !== "transcendance" : r !== "duo" && (r !== "transcendance" || hasTranscendance)
+    ));
+    for (const entry of entries) rarities.add(entry.customTranscendance ? "transcendance" : entry.card.rarity);
+    return new Map([...rarities].map(rarity => [rarity, rateLabel(rarity, pack, customForPack)]));
+  }, [pack, customForPack, entries, hasTranscendance]);'''),
+('''{rateLabel(rarity, pack, customForPack)}</span>''', '''{rateLabels.get(rarity)}</span>'''),
+('''{RARITY[rarity].label} · {rateLabel(rarity, pack, customForPack)}''', '''{RARITY[rarity].label} · {rateLabels.get(rarity)}''')])
+
+# Enregistrer tous les changements ensemble, avec une sauvegarde par fichier.
+backup=Path(tempfile.mkdtemp(prefix="zenkai-lot-", dir=Path.home()))
+for p in changes:
+    if p.exists():
+        dest=backup/p; dest.parent.mkdir(parents=True,exist_ok=True); shutil.copy2(p,dest)
+for p,s in changes.items():
+    p.write_text(s)
+    print('OK -',p)
+print('SAUVEGARDE :',backup)
+
+
+def rollback():
+    for p, content in changes.items():
+        if p.exists() and p.read_text() != content:
+            print("MODIFICATION CONCURRENTE :", p, "non restauree")
+            continue
+        old = backup / p
+        if old.exists():
+            shutil.copy2(old, p)
+        elif p.exists():
+            p.unlink()
+    print("LOT ANNULE - fichiers anterieurs conserves", flush=True)
+
+def check(title, command, filename, restore=False, tail=25):
+    print("===== " + title + " =====", flush=True)
+    log = backup / filename
+    try:
+        with log.open("w", encoding="utf-8") as f:
+            result = subprocess.run(command, stdout=f, stderr=subprocess.STDOUT)
+    except BaseException:
+        if restore: rollback()
+        raise
+    text = log.read_text(encoding="utf-8", errors="replace").splitlines()
+    print("\n".join(text[-(100 if result.returncode else tail):]), flush=True)
+    if result.returncode:
+        if restore: rollback()
+        print("ECHEC - journal :", log, flush=True)
+        print("AUCUNE PUBLICATION", flush=True)
+        sys.exit(result.returncode)
+    print("OK - " + title, flush=True)
+
+check("TYPESCRIPT", ["./node_modules/.bin/tsc", "--noEmit"], "typescript.txt", restore=True)
+check("DIFF GIT", ["git", "diff", "--check"], "diff.txt", restore=True)
+
+# Tous les tests du depot sont lances ensemble ; aucun nouveau compte cree par ce script.
+check("TESTS GENERAUX", ["./node_modules/.bin/vitest", "run", "--reporter=dot"], "tests.txt", restore=True, tail=18)
+
+# Compilation locale uniquement. Le verrou de production reste FERME.
+# Ne jamais substituer les identifiants de l'ancien projet Supabase.
+build = r"""
+import {loadEnv} from 'vite';
+import {spawnSync} from 'node:child_process';
+const config = loadEnv('beta2', process.cwd(), '');
+const project = 'bhrmgwfwvnlhzztyihbl';
+const url = `https://${project}.supabase.co`;
+const key = config.VITE_SUPABASE_PUBLISHABLE_KEY;
+if (config.VITE_SUPABASE_URL !== url || !key) throw new Error('Configuration Beta2 incorrecte.');
+const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/PASSWORD|SECRET|TOKEN|SERVICE_ROLE|PRIVATE_KEY|DATABASE_URL|DIRECT_URL|POSTGRES|SUPABASE.*KEY/i.test(name)));
+Object.assign(env, {NODE_ENV:'production', SUPABASE_PROJECT_ID:project, SUPABASE_URL:url, SUPABASE_PUBLISHABLE_KEY:key, VITE_SUPABASE_PROJECT_ID:project, VITE_SUPABASE_URL:url, VITE_SUPABASE_PUBLISHABLE_KEY:key, VITE_BOURSE_SUPABASE_URL:url, VITE_BOURSE_SUPABASE_KEY:key, VITE_BETA2_PRIVATE_PREVIEW:'0', VITE_BETA2_PUBLIC_RELEASE:'0'});
+const result = spawnSync('npm', ['run','build','--','--mode','beta2'], {env, stdio:'inherit'});
+if (result.error) throw result.error;
+process.exit(result.status ?? 1);
+"""
+check("COMPILATION BETA2 - ACCES PUBLIC FERME", ["node", "--input-type=module", "-e", build], "build-beta2.txt", tail=30)
+print("===== LOT APPLIQUE ET VALIDATION LOCALE TERMINEE =====", flush=True)
+print("Sauvegarde et journaux :", backup, flush=True)
+print("Aucune migration SQL, aucune publication, aucune modification du catalogue.", flush=True)
+print("Les tests reels des RPC et la validation Cloudflare restent necessaires.", flush=True)
+
+ZENKAI_PY
+)

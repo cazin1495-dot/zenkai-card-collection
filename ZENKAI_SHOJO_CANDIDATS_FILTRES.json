@@ -1,0 +1,5327 @@
+{
+  "projet": "Zenkai",
+  "source": "AniList",
+  "date_export": "2026-12-05T19:48:47.259Z",
+  "categorie_prevue": "shojo",
+  "statut": "CANDIDATS_FILTRES_A_VALIDER",
+  "objectif_booster": 1000,
+  "cartes_shojo_actuelles": 834,
+  "objectif_ajouts": 166,
+  "series_demandees": 15,
+  "series_recuperees": 15,
+  "personnages_uniques": 189,
+  "series": [
+    {
+      "anime": "Wotakoi",
+      "recherche": "Wotaku ni Koi wa Muzukashii",
+      "titre_romaji": "Wotaku ni Koi wa Muzukashii",
+      "titre_anglais": "Wotakoi: Love is Hard for Otaku",
+      "id_anime": 99578,
+      "source": "https://anilist.co/anime/99578",
+      "total": 12,
+      "autres_personnages_disponibles": false,
+      "personnages": [
+        {
+          "id_anilist": 122189,
+          "id_zenkai_propose": "al-122189",
+          "nom": "Hirotaka Nifuji",
+          "alias": [
+            "Hiro",
+            "Hirotakantius"
+          ],
+          "img": "b122189-ai5CYyRv1CAH.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b122189-ai5CYyRv1CAH.png",
+          "favoris": 4279,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 122191,
+          "id_zenkai_propose": "al-122191",
+          "nom": "Hanako Koyanagi",
+          "alias": [
+            "Hana"
+          ],
+          "img": "b122191-sigwgpeam2U1.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b122191-sigwgpeam2U1.png",
+          "favoris": 3041,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 122190,
+          "id_zenkai_propose": "al-122190",
+          "nom": "Narumi Momose",
+          "alias": [
+            "Naru",
+            "Narus",
+            "*naru*"
+          ],
+          "img": "b122190-3VC3pxCguyu7.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b122190-3VC3pxCguyu7.png",
+          "favoris": 2795,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 122192,
+          "id_zenkai_propose": "al-122192",
+          "nom": "Tarou Kabakura",
+          "alias": [
+            "Kaba",
+            "Bakakura",
+            "KBKR"
+          ],
+          "img": "b122192-qnLmMg3YaGNd.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b122192-qnLmMg3YaGNd.png",
+          "favoris": 2009,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 122193,
+          "id_zenkai_propose": "al-122193",
+          "nom": "Naoya Nifuji",
+          "alias": [
+            "Nao"
+          ],
+          "img": "122193-fRNWPtZ1iLdG.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/122193-fRNWPtZ1iLdG.jpg",
+          "favoris": 737,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 124023,
+          "id_zenkai_propose": "al-124023",
+          "nom": "Kou Sakuragi",
+          "alias": [],
+          "img": "b124023-5EE8eXTKDGyg.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b124023-5EE8eXTKDGyg.jpg",
+          "favoris": 699,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 179958,
+          "id_zenkai_propose": "al-179958",
+          "nom": "Yoshiki Ichijou",
+          "alias": [
+            "Yo-kun"
+          ],
+          "img": "b179958-WigSemwnUGdS.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b179958-WigSemwnUGdS.png",
+          "favoris": 8,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 204416,
+          "id_zenkai_propose": "al-204416",
+          "nom": "Kensuke Mitsui",
+          "alias": [
+            "Ken-chan"
+          ],
+          "img": "b204416-OMM1anuq2m5U.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b204416-OMM1anuq2m5U.jpg",
+          "favoris": 5,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 179960,
+          "id_zenkai_propose": "al-179960",
+          "nom": "Chiba",
+          "alias": [],
+          "img": "b179960-RdKX9HrDB7KU.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b179960-RdKX9HrDB7KU.jpg",
+          "favoris": 2,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 179959,
+          "id_zenkai_propose": "al-179959",
+          "nom": "Doumoto",
+          "alias": [],
+          "img": "b179959-Z0rIyNJyGzVl.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b179959-Z0rIyNJyGzVl.jpg",
+          "favoris": 1,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 179961,
+          "id_zenkai_propose": "al-179961",
+          "nom": "Aiba",
+          "alias": [],
+          "img": "b179961-mv8VcgTwdq2G.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b179961-mv8VcgTwdq2G.jpg",
+          "favoris": 1,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 179962,
+          "id_zenkai_propose": "al-179962",
+          "nom": "Baba",
+          "alias": [],
+          "img": "b179962-a2PBLlSA631X.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b179962-a2PBLlSA631X.jpg",
+          "favoris": 1,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        }
+      ],
+      "total_initial": 12,
+      "doublons_exclus": 0,
+      "en_reserve": 0
+    },
+    {
+      "anime": "A Sign of Affection",
+      "recherche": "Yubisaki to Renren",
+      "titre_romaji": "Yubisaki to Renren",
+      "titre_anglais": "A Sign of Affection",
+      "id_anime": 166794,
+      "source": "https://anilist.co/anime/166794",
+      "total": 14,
+      "autres_personnages_disponibles": true,
+      "personnages": [
+        {
+          "id_anilist": 179809,
+          "id_zenkai_propose": "al-179809",
+          "nom": "Yuki Itose",
+          "alias": [
+            "ゆき"
+          ],
+          "img": "b179809-pxG89n30MGwl.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b179809-pxG89n30MGwl.jpg",
+          "favoris": 2188,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 179810,
+          "id_zenkai_propose": "al-179810",
+          "nom": "Itsuomi Nagi",
+          "alias": [
+            "Itsu"
+          ],
+          "img": "b179810-E34imq24Z2Gw.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b179810-E34imq24Z2Gw.jpg",
+          "favoris": 1886,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 206489,
+          "id_zenkai_propose": "al-206489",
+          "nom": "Oushi Ashioki",
+          "alias": [],
+          "img": "b206489-6Ewj3mocooVc.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b206489-6Ewj3mocooVc.png",
+          "favoris": 418,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 246023,
+          "id_zenkai_propose": "al-246023",
+          "nom": "Shin Iryuu",
+          "alias": [
+            "Shinshin"
+          ],
+          "img": "b246023-JY3YgmQALjHM.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b246023-JY3YgmQALjHM.png",
+          "favoris": 367,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 206490,
+          "id_zenkai_propose": "al-206490",
+          "nom": "Rin Fujishiro",
+          "alias": [
+            "rinrin-09090202"
+          ],
+          "img": "b206490-zXi4Z96IDuW3.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b206490-zXi4Z96IDuW3.png",
+          "favoris": 151,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 206491,
+          "id_zenkai_propose": "al-206491",
+          "nom": "Kyouya Nagi",
+          "alias": [
+            "Kyou",
+            "Kyo"
+          ],
+          "img": "b206491-VP37C9wssba3.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b206491-VP37C9wssba3.png",
+          "favoris": 99,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 282662,
+          "id_zenkai_propose": "al-282662",
+          "nom": "Emma Nakasono",
+          "alias": [],
+          "img": "b282662-eMBZCTHgAIto.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b282662-eMBZCTHgAIto.png",
+          "favoris": 78,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 323964,
+          "id_zenkai_propose": "al-323964",
+          "nom": "Izumi Yoshiki",
+          "alias": [],
+          "img": "b323964-U32mFNVSu18z.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b323964-U32mFNVSu18z.png",
+          "favoris": 10,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 323965,
+          "id_zenkai_propose": "al-323965",
+          "nom": "Madoka Sakurase",
+          "alias": [],
+          "img": "b323965-9MbWSn6DGHb9.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b323965-9MbWSn6DGHb9.png",
+          "favoris": 7,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 323163,
+          "id_zenkai_propose": "al-323163",
+          "nom": "Motoki Ichishima",
+          "alias": [],
+          "img": "b323163-YNKkPLlCPHGq.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b323163-YNKkPLlCPHGq.png",
+          "favoris": 3,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 327619,
+          "id_zenkai_propose": "al-327619",
+          "nom": "Konno",
+          "alias": [],
+          "img": "b327619-cnTxu6t5Z6dQ.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b327619-cnTxu6t5Z6dQ.png",
+          "favoris": 3,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 323164,
+          "id_zenkai_propose": "al-323164",
+          "nom": "Yuki no Haha",
+          "alias": [
+            "Yuki's Mother"
+          ],
+          "img": "b323164-LVn9PrytpUME.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b323164-LVn9PrytpUME.png",
+          "favoris": 2,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 323162,
+          "id_zenkai_propose": "al-323162",
+          "nom": "Yasuhiro Sandanbata",
+          "alias": [
+            "Batayan (畑やん)"
+          ],
+          "img": "b323162-Zwm0KrxsELwt.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b323162-Zwm0KrxsELwt.png",
+          "favoris": 1,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 327618,
+          "id_zenkai_propose": "al-327618",
+          "nom": "Tsujimura",
+          "alias": [],
+          "img": "b327618-MGSkns4tcf9x.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b327618-MGSkns4tcf9x.png",
+          "favoris": 1,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        }
+      ],
+      "total_initial": 25,
+      "doublons_exclus": 0,
+      "en_reserve": 11
+    },
+    {
+      "anime": "Tamako Market",
+      "recherche": "Tamako Market",
+      "titre_romaji": "Tamako Market",
+      "titre_anglais": "Tamako Market",
+      "id_anime": 16417,
+      "source": "https://anilist.co/anime/16417",
+      "total": 25,
+      "autres_personnages_disponibles": true,
+      "personnages": [
+        {
+          "id_anilist": 74850,
+          "id_zenkai_propose": "al-74850",
+          "nom": "Tamako Kitashirakawa",
+          "alias": [
+            "Tama"
+          ],
+          "img": "b74850-D8ksLbb9p9cw.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b74850-D8ksLbb9p9cw.png",
+          "favoris": 1272,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 75186,
+          "id_zenkai_propose": "al-75186",
+          "nom": "Mochizou Ooji",
+          "alias": [
+            "Mocchi"
+          ],
+          "img": "b75186-DlCvXVmZ7xQV.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b75186-DlCvXVmZ7xQV.png",
+          "favoris": 783,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 75082,
+          "id_zenkai_propose": "al-75082",
+          "nom": "Kanna Makino",
+          "alias": [],
+          "img": "b75082-UZLQGACELKnF.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b75082-UZLQGACELKnF.png",
+          "favoris": 538,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 75080,
+          "id_zenkai_propose": "al-75080",
+          "nom": "Midori Tokiwa",
+          "alias": [],
+          "img": "b75080-vPIpzTM4qxlt.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b75080-vPIpzTM4qxlt.png",
+          "favoris": 224,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 76979,
+          "id_zenkai_propose": "al-76979",
+          "nom": "Dera Mochimazzi",
+          "alias": [
+            "Tori (鳥)"
+          ],
+          "img": "76979.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/76979.jpg",
+          "favoris": 216,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 75184,
+          "id_zenkai_propose": "al-75184",
+          "nom": "Anko Kitashirakawa",
+          "alias": [
+            "An"
+          ],
+          "img": "b75184-IDcZnlkjhzg0.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b75184-IDcZnlkjhzg0.png",
+          "favoris": 196,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 75188,
+          "id_zenkai_propose": "al-75188",
+          "nom": "Shiori Asagiri",
+          "alias": [],
+          "img": "b75188-B5HZrFMdrj53.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b75188-B5HZrFMdrj53.jpg",
+          "favoris": 195,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 76060,
+          "id_zenkai_propose": "al-76060",
+          "nom": "Choi Mochimazzi",
+          "alias": [
+            "Otsuki (お付き)"
+          ],
+          "img": "b76060-M5jZofr7R9iZ.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b76060-M5jZofr7R9iZ.jpg",
+          "favoris": 107,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 75748,
+          "id_zenkai_propose": "al-75748",
+          "nom": "Kaoru Hanase",
+          "alias": [],
+          "img": "b75748-n4UomY5bzxn5.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b75748-n4UomY5bzxn5.jpg",
+          "favoris": 24,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 75418,
+          "id_zenkai_propose": "al-75418",
+          "nom": "Michiko Ooji",
+          "alias": [],
+          "img": "75418.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/75418.jpg",
+          "favoris": 23,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 75412,
+          "id_zenkai_propose": "al-75412",
+          "nom": "Mamedai Kitashirakawa",
+          "alias": [],
+          "img": "75412.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/75412.jpg",
+          "favoris": 15,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 76058,
+          "id_zenkai_propose": "al-76058",
+          "nom": "Mecha Mochimazzi",
+          "alias": [
+            "Ouji"
+          ],
+          "img": "76058.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/76058.jpg",
+          "favoris": 12,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 75750,
+          "id_zenkai_propose": "al-75750",
+          "nom": "Kunio Yaobi",
+          "alias": [],
+          "img": "75750.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/75750.jpg",
+          "favoris": 10,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 77591,
+          "id_zenkai_propose": "al-77591",
+          "nom": "Sayuri Yumoto",
+          "alias": [],
+          "img": "77591.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/77591.jpg",
+          "favoris": 8,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 78221,
+          "id_zenkai_propose": "al-78221",
+          "nom": "Hinako Kitashirakawa",
+          "alias": [],
+          "img": "78221-M5AqrumgzJvC.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/78221-M5AqrumgzJvC.jpg",
+          "favoris": 8,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 80853,
+          "id_zenkai_propose": "al-80853",
+          "nom": "Yuuko Kisaragi",
+          "alias": [],
+          "img": "80853.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/80853.jpg",
+          "favoris": 7,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 75754,
+          "id_zenkai_propose": "al-75754",
+          "nom": "Fumiko Mitsumura",
+          "alias": [],
+          "img": "75754.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/75754.jpg",
+          "favoris": 4,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 78225,
+          "id_zenkai_propose": "al-78225",
+          "nom": "Yuzuki",
+          "alias": [],
+          "img": "78225.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/78225.jpg",
+          "favoris": 3,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 78989,
+          "id_zenkai_propose": "al-78989",
+          "nom": "Juko Yagi",
+          "alias": [],
+          "img": "78989.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/78989.jpg",
+          "favoris": 3,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 75416,
+          "id_zenkai_propose": "al-75416",
+          "nom": "Gohei Ooji",
+          "alias": [],
+          "img": "75416.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/75416.jpg",
+          "favoris": 2,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 75758,
+          "id_zenkai_propose": "al-75758",
+          "nom": "Tomio Shimizu",
+          "alias": [],
+          "img": "75758.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/75758.jpg",
+          "favoris": 2,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 75766,
+          "id_zenkai_propose": "al-75766",
+          "nom": "Mari Uotani",
+          "alias": [],
+          "img": "b75766-3OwkjOse1rwz.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b75766-3OwkjOse1rwz.jpg",
+          "favoris": 2,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 78227,
+          "id_zenkai_propose": "al-78227",
+          "nom": "Tatsuya",
+          "alias": [],
+          "img": "78227.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/78227.jpg",
+          "favoris": 2,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 78229,
+          "id_zenkai_propose": "al-78229",
+          "nom": "Kaede",
+          "alias": [],
+          "img": "78229.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/78229.jpg",
+          "favoris": 2,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 160627,
+          "id_zenkai_propose": "al-160627",
+          "nom": "Inuyama",
+          "alias": [],
+          "img": "b160627-Pb4v9gXLvKNf.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b160627-Pb4v9gXLvKNf.png",
+          "favoris": 2,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        }
+      ],
+      "total_initial": 25,
+      "doublons_exclus": 0,
+      "en_reserve": 0
+    },
+    {
+      "anime": "Anohana",
+      "recherche": "Ano Hi Mita Hana no Namae wo Bokutachi wa Mada Shiranai",
+      "titre_romaji": "Ano Hi Mita Hana no Namae wo Bokutachi wa Mada Shiranai.",
+      "titre_anglais": "Anohana: The Flower We Saw That Day",
+      "id_anime": 9989,
+      "source": "https://anilist.co/anime/9989",
+      "total": 16,
+      "autres_personnages_disponibles": false,
+      "personnages": [
+        {
+          "id_anilist": 40592,
+          "id_zenkai_propose": "al-40592",
+          "nom": "Meiko Honma",
+          "alias": [
+            "Menma"
+          ],
+          "img": "b40592-mAEyaQyJu5oc.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b40592-mAEyaQyJu5oc.png",
+          "favoris": 2026,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 40593,
+          "id_zenkai_propose": "al-40593",
+          "nom": "Naruko Anjou",
+          "alias": [
+            "Anaru"
+          ],
+          "img": "b40593-3N05kRft0s8d.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b40593-3N05kRft0s8d.jpg",
+          "favoris": 1072,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 40591,
+          "id_zenkai_propose": "al-40591",
+          "nom": "Jinta Yadomi",
+          "alias": [
+            "Jintan",
+            "Leader"
+          ],
+          "img": "b40591-PFcHVI98QgnI.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b40591-PFcHVI98QgnI.jpg",
+          "favoris": 1025,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 40596,
+          "id_zenkai_propose": "al-40596",
+          "nom": "Tetsudo Hisakawa",
+          "alias": [
+            "Poppo"
+          ],
+          "img": "b40596-hm4I6Cal3EaS.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b40596-hm4I6Cal3EaS.jpg",
+          "favoris": 577,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 40594,
+          "id_zenkai_propose": "al-40594",
+          "nom": "Atsumu Matsuyuki",
+          "alias": [
+            "Yukiatsu"
+          ],
+          "img": "b40594-ZKnNeogrL2K0.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b40594-ZKnNeogrL2K0.jpg",
+          "favoris": 256,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 40595,
+          "id_zenkai_propose": "al-40595",
+          "nom": "Chiriko Tsurumi",
+          "alias": [
+            "Tsuruko"
+          ],
+          "img": "b40595-WWFvfCf4C8If.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b40595-WWFvfCf4C8If.jpg",
+          "favoris": 241,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 42942,
+          "id_zenkai_propose": "al-42942",
+          "nom": "Atsushi Yadomi",
+          "alias": [],
+          "img": "42942.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/42942.jpg",
+          "favoris": 71,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 42941,
+          "id_zenkai_propose": "al-42941",
+          "nom": "Satoshi Honma",
+          "alias": [],
+          "img": "42941.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/42941.jpg",
+          "favoris": 23,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 42943,
+          "id_zenkai_propose": "al-42943",
+          "nom": "Touko Yadomi",
+          "alias": [],
+          "img": "42943.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/42943.jpg",
+          "favoris": 22,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 42863,
+          "id_zenkai_propose": "al-42863",
+          "nom": "Irene Honma",
+          "alias": [],
+          "img": "42863.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/42863.jpg",
+          "favoris": 17,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 41943,
+          "id_zenkai_propose": "al-41943",
+          "nom": "Haruna",
+          "alias": [],
+          "img": "41943.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/41943.jpg",
+          "favoris": 6,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 41944,
+          "id_zenkai_propose": "al-41944",
+          "nom": "Aki",
+          "alias": [],
+          "img": "41944.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/41944.jpg",
+          "favoris": 4,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 42944,
+          "id_zenkai_propose": "al-42944",
+          "nom": "Minako",
+          "alias": [],
+          "img": "42944.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/42944.jpg",
+          "favoris": 3,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 42092,
+          "id_zenkai_propose": "al-42092",
+          "nom": "Naruko no Haha",
+          "alias": [
+            "Naruko's Mother"
+          ],
+          "img": "42092.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/42092.jpg",
+          "favoris": 2,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 44270,
+          "id_zenkai_propose": "al-44270",
+          "nom": "Yama",
+          "alias": [],
+          "img": "44270.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/44270.jpg",
+          "favoris": 2,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 42940,
+          "id_zenkai_propose": "al-42940",
+          "nom": "Manabu Honma",
+          "alias": [],
+          "img": "42940.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/42940.jpg",
+          "favoris": 1,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        }
+      ],
+      "total_initial": 16,
+      "doublons_exclus": 0,
+      "en_reserve": 0
+    },
+    {
+      "anime": "Rainbow Days",
+      "recherche": "Nijiiro Days",
+      "titre_romaji": "Nijiiro Days",
+      "titre_anglais": "Rainbow Days",
+      "id_anime": 21292,
+      "source": "https://anilist.co/anime/21292",
+      "total": 9,
+      "autres_personnages_disponibles": false,
+      "personnages": [
+        {
+          "id_anilist": 83685,
+          "id_zenkai_propose": "al-83685",
+          "nom": "Tsuyoshi Naoe",
+          "alias": [
+            "Tsuyopon",
+            "Nacchan"
+          ],
+          "img": "83685-4rFz5ZH5NnUV.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/83685-4rFz5ZH5NnUV.jpg",
+          "favoris": 149,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 89265,
+          "id_zenkai_propose": "al-89265",
+          "nom": "Mari Tsutsui",
+          "alias": [],
+          "img": "b89265-dTRlyxPqchMg.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b89265-dTRlyxPqchMg.jpg",
+          "favoris": 139,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 83683,
+          "id_zenkai_propose": "al-83683",
+          "nom": "Keiichi Katakura",
+          "alias": [
+            "Kei-chan"
+          ],
+          "img": "83683-lBzS7PwI6vW2.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/83683-lBzS7PwI6vW2.jpg",
+          "favoris": 134,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 89266,
+          "id_zenkai_propose": "al-89266",
+          "nom": "Anna Kobayakawa",
+          "alias": [],
+          "img": "b89266-D51uf1vcOnRW.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b89266-D51uf1vcOnRW.jpg",
+          "favoris": 121,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 82649,
+          "id_zenkai_propose": "al-82649",
+          "nom": "Tomoya Matsunaga",
+          "alias": [
+            "Mat-tsun"
+          ],
+          "img": "82649-57023cp130xU.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/82649-57023cp130xU.jpg",
+          "favoris": 114,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 83681,
+          "id_zenkai_propose": "al-83681",
+          "nom": "Natsuki Hashiba",
+          "alias": [
+            "Na-chan"
+          ],
+          "img": "83681-v2sUc1zsVURC.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/83681-v2sUc1zsVURC.jpg",
+          "favoris": 101,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 89267,
+          "id_zenkai_propose": "al-89267",
+          "nom": "Yukiko Asai",
+          "alias": [
+            "Yukirin"
+          ],
+          "img": "89267-dINSPCXGPjGT.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/89267-dINSPCXGPjGT.jpg",
+          "favoris": 96,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 89268,
+          "id_zenkai_propose": "al-89268",
+          "nom": "Nozomi Matsunaga",
+          "alias": [
+            "Nonon"
+          ],
+          "img": "89268-d6QBzDhdWBIg.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/89268-d6QBzDhdWBIg.jpg",
+          "favoris": 46,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 264681,
+          "id_zenkai_propose": "al-264681",
+          "nom": "Chiba",
+          "alias": [],
+          "img": "b264681-qfDIJQ6uUGMR.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b264681-qfDIJQ6uUGMR.jpg",
+          "favoris": 4,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        }
+      ],
+      "total_initial": 9,
+      "doublons_exclus": 0,
+      "en_reserve": 0
+    },
+    {
+      "anime": "Hitorijime My Hero",
+      "recherche": "Hitorijime My Hero",
+      "titre_romaji": "Hitorijime My Hero",
+      "titre_anglais": "Hitorijime My Hero",
+      "id_anime": 87494,
+      "source": "https://anilist.co/anime/87494",
+      "total": 18,
+      "autres_personnages_disponibles": false,
+      "personnages": [
+        {
+          "id_anilist": 122399,
+          "id_zenkai_propose": "al-122399",
+          "nom": "Kousuke Ooshiba",
+          "alias": [],
+          "img": "122399-bhvWwfbkxqNb.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/122399-bhvWwfbkxqNb.jpg",
+          "favoris": 423,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 122400,
+          "id_zenkai_propose": "al-122400",
+          "nom": "Masahiro Setagawa",
+          "alias": [],
+          "img": "b122400-oTyvPnQ4SXLt.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b122400-oTyvPnQ4SXLt.png",
+          "favoris": 349,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 122402,
+          "id_zenkai_propose": "al-122402",
+          "nom": "Asaya Hasekura",
+          "alias": [],
+          "img": "122402-JCm3hvlxTkOn.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/122402-JCm3hvlxTkOn.jpg",
+          "favoris": 181,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 122401,
+          "id_zenkai_propose": "al-122401",
+          "nom": "Kensuke Ooshiba",
+          "alias": [
+            "Ken"
+          ],
+          "img": "122401-cMtR70530ED3.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/122401-cMtR70530ED3.jpg",
+          "favoris": 138,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 237249,
+          "id_zenkai_propose": "al-237249",
+          "nom": "Mitsuru Fukushige",
+          "alias": [
+            "Shige",
+            "Cherry boy"
+          ],
+          "img": "b237249-QCwpMeQpvvkS.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b237249-QCwpMeQpvvkS.jpg",
+          "favoris": 4,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 237254,
+          "id_zenkai_propose": "al-237254",
+          "nom": "Tsunehito Houjou",
+          "alias": [],
+          "img": "b237254-iEYN6SyfP2XZ.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b237254-iEYN6SyfP2XZ.jpg",
+          "favoris": 4,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 237252,
+          "id_zenkai_propose": "al-237252",
+          "nom": "Natsuo",
+          "alias": [],
+          "img": "b237252-E6XBoiKsF04s.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b237252-E6XBoiKsF04s.jpg",
+          "favoris": 3,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 237250,
+          "id_zenkai_propose": "al-237250",
+          "nom": "Jirou Yoshida",
+          "alias": [
+            "Class Rep"
+          ],
+          "img": "b237250-Kdl5nps6z7DO.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b237250-Kdl5nps6z7DO.jpg",
+          "favoris": 1,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 237253,
+          "id_zenkai_propose": "al-237253",
+          "nom": "Tsuyoshi Yamabe",
+          "alias": [],
+          "img": "b237253-nK2zvMV4tOUb.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b237253-nK2zvMV4tOUb.jpg",
+          "favoris": 1,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 237251,
+          "id_zenkai_propose": "al-237251",
+          "nom": "Ayaka Houjou",
+          "alias": [
+            "支倉彩香 (Ayaka Hasekura)"
+          ],
+          "img": "b237251-9ZOE3wZPiTkY.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b237251-9ZOE3wZPiTkY.jpg",
+          "favoris": 0,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 400720,
+          "id_zenkai_propose": "al-400720",
+          "nom": "Yabase",
+          "alias": [],
+          "img": "b400720-EvtdyBNViPHZ.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b400720-EvtdyBNViPHZ.jpg",
+          "favoris": 0,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 400721,
+          "id_zenkai_propose": "al-400721",
+          "nom": "Megumi Setagawa",
+          "alias": [],
+          "img": "b400721-8EWWeeJYWot8.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b400721-8EWWeeJYWot8.jpg",
+          "favoris": 0,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 400722,
+          "id_zenkai_propose": "al-400722",
+          "nom": "Tooru",
+          "alias": [],
+          "img": "b400722-Cb3A9Vd8vhk3.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b400722-Cb3A9Vd8vhk3.jpg",
+          "favoris": 0,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 400723,
+          "id_zenkai_propose": "al-400723",
+          "nom": "Ryouko",
+          "alias": [],
+          "img": "b400723-FbIQEauDTwXr.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b400723-FbIQEauDTwXr.jpg",
+          "favoris": 0,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 400724,
+          "id_zenkai_propose": "al-400724",
+          "nom": "Monika Matsuzawa",
+          "alias": [],
+          "img": "b400724-zN8PvKceuoV9.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b400724-zN8PvKceuoV9.jpg",
+          "favoris": 0,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 400725,
+          "id_zenkai_propose": "al-400725",
+          "nom": "Satou",
+          "alias": [],
+          "img": "b400725-S7liIPzIwNj6.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b400725-S7liIPzIwNj6.jpg",
+          "favoris": 0,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 400847,
+          "id_zenkai_propose": "al-400847",
+          "nom": "Miho Ooshiba",
+          "alias": [],
+          "img": "b400847-lF8MYyZpfHy3.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b400847-lF8MYyZpfHy3.jpg",
+          "favoris": 0,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 400976,
+          "id_zenkai_propose": "al-400976",
+          "nom": "Yuusei Yuge",
+          "alias": [],
+          "img": "b400976-MbFVjjqzRIR1.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b400976-MbFVjjqzRIR1.jpg",
+          "favoris": 0,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        }
+      ],
+      "total_initial": 18,
+      "doublons_exclus": 0,
+      "en_reserve": 0
+    },
+    {
+      "anime": "Love and Lies",
+      "recherche": "Koi to Uso",
+      "titre_romaji": "Koi to Uso",
+      "titre_anglais": "LOVE and LIES",
+      "id_anime": 98320,
+      "source": "https://anilist.co/anime/98320",
+      "total": 18,
+      "autres_personnages_disponibles": true,
+      "personnages": [
+        {
+          "id_anilist": 121845,
+          "id_zenkai_propose": "al-121845",
+          "nom": "Misaki Takasaki",
+          "alias": [],
+          "img": "b121845-K2Nn8y8zZYgM.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b121845-K2Nn8y8zZYgM.jpg",
+          "favoris": 1123,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 121847,
+          "id_zenkai_propose": "al-121847",
+          "nom": "Ririna Sanada",
+          "alias": [
+            "りりな",
+            "Lilina",
+            "Sanadamushi",
+            "Snooty Sanada",
+            "Sanadamaru",
+            "Ririhyon",
+            "Riripipi",
+            "Lili-chan",
+            "Riri-chan"
+          ],
+          "img": "b121847-AWEhujKseTDm.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b121847-AWEhujKseTDm.jpg",
+          "favoris": 536,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 121848,
+          "id_zenkai_propose": "al-121848",
+          "nom": "Yuusuke Nisaka",
+          "alias": [
+            "Yuu-chan"
+          ],
+          "img": "b121848-VGF8msIIWc10.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b121848-VGF8msIIWc10.jpg",
+          "favoris": 247,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 121846,
+          "id_zenkai_propose": "al-121846",
+          "nom": "Yukari Nejima",
+          "alias": [
+            "Neji"
+          ],
+          "img": "b121846-CYgNdnGmzhQ2.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b121846-CYgNdnGmzhQ2.jpg",
+          "favoris": 61,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 123230,
+          "id_zenkai_propose": "al-123230",
+          "nom": "Shuu Igarashi",
+          "alias": [],
+          "img": "123230-IaFbkHZwMFxl.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/123230-IaFbkHZwMFxl.jpg",
+          "favoris": 25,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 123229,
+          "id_zenkai_propose": "al-123229",
+          "nom": "Motoi Yajima",
+          "alias": [],
+          "img": "b123229-WmcnxPWx4Pqc.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b123229-WmcnxPWx4Pqc.jpg",
+          "favoris": 21,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 122952,
+          "id_zenkai_propose": "al-122952",
+          "nom": "Kagetsu Ichijou",
+          "alias": [],
+          "img": "b122952-8dtABa7avjdJ.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b122952-8dtABa7avjdJ.png",
+          "favoris": 17,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 123520,
+          "id_zenkai_propose": "al-123520",
+          "nom": "Kidou Nisaka",
+          "alias": [
+            "Yuusuke's father (悠介の父)",
+            "Dad (お父さん)"
+          ],
+          "img": "123520-V4BC6nzxJWoT.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/123520-V4BC6nzxJWoT.jpg",
+          "favoris": 6,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 122951,
+          "id_zenkai_propose": "al-122951",
+          "nom": "Reina Aioi",
+          "alias": [],
+          "img": "b122951-FPxgXlVROjvH.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b122951-FPxgXlVROjvH.jpg",
+          "favoris": 4,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 123231,
+          "id_zenkai_propose": "al-123231",
+          "nom": "Ayano Katou",
+          "alias": [],
+          "img": "b123231-8xr8gbpJrTLl.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b123231-8xr8gbpJrTLl.png",
+          "favoris": 2,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 123517,
+          "id_zenkai_propose": "al-123517",
+          "nom": "Kaede Sanada",
+          "alias": [
+            "Ririna's mother (莉々奈の母)"
+          ],
+          "img": "123517-QBvUn66tzbqX.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/123517-QBvUn66tzbqX.jpg",
+          "favoris": 2,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 123522,
+          "id_zenkai_propose": "al-123522",
+          "nom": "Kizuna Nejima",
+          "alias": [],
+          "img": "123522-JFaPMCoaRjdY.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/123522-JFaPMCoaRjdY.jpg",
+          "favoris": 2,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 122953,
+          "id_zenkai_propose": "al-122953",
+          "nom": "Kenta Isezaki",
+          "alias": [],
+          "img": "122953-0Oni2fC8mPP9.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/122953-0Oni2fC8mPP9.jpg",
+          "favoris": 1,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 123516,
+          "id_zenkai_propose": "al-123516",
+          "nom": "Jurgen Sanada",
+          "alias": [
+            "Ririna's father (莉々奈の父)"
+          ],
+          "img": "123516-xcNImFaLEJNs.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/123516-xcNImFaLEJNs.jpg",
+          "favoris": 1,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 123518,
+          "id_zenkai_propose": "al-123518",
+          "nom": "Yuuji Nejima",
+          "alias": [
+            "Yukari's father (由佳吏の父)"
+          ],
+          "img": "123518-yzFQlf9XmlZE.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/123518-yzFQlf9XmlZE.jpg",
+          "favoris": 1,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 123519,
+          "id_zenkai_propose": "al-123519",
+          "nom": "Chisato Nejima",
+          "alias": [
+            "Yukari's mother (由佳吏の母)"
+          ],
+          "img": "123519-KC8RPVTRZ1QL.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/123519-KC8RPVTRZ1QL.jpg",
+          "favoris": 1,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 259196,
+          "id_zenkai_propose": "al-259196",
+          "nom": "Haruka Yoshiki",
+          "alias": [],
+          "img": "b259196-lszVOySstH6v.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b259196-lszVOySstH6v.png",
+          "favoris": 1,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 259280,
+          "id_zenkai_propose": "al-259280",
+          "nom": "Ryouka Doi",
+          "alias": [],
+          "img": "b259280-NgRfSpX1gbaZ.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b259280-NgRfSpX1gbaZ.png",
+          "favoris": 1,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        }
+      ],
+      "total_initial": 25,
+      "doublons_exclus": 0,
+      "en_reserve": 7
+    },
+    {
+      "anime": "Free!",
+      "recherche": "Free!",
+      "titre_romaji": "Free!",
+      "titre_anglais": "Free! -Iwatobi Swim Club-",
+      "id_anime": 18507,
+      "source": "https://anilist.co/anime/18507",
+      "total": 0,
+      "autres_personnages_disponibles": false,
+      "personnages": [],
+      "total_initial": 13,
+      "doublons_exclus": 13,
+      "en_reserve": 0
+    },
+    {
+      "anime": "Sasaki and Miyano",
+      "recherche": "Sasaki to Miyano",
+      "titre_romaji": "Sasaki to Miyano",
+      "titre_anglais": "Sasaki and Miyano",
+      "id_anime": 126288,
+      "source": "https://anilist.co/anime/126288",
+      "total": 11,
+      "autres_personnages_disponibles": false,
+      "personnages": [
+        {
+          "id_anilist": 164753,
+          "id_zenkai_propose": "al-164753",
+          "nom": "Shuumei Sasaki",
+          "alias": [],
+          "img": "b164753-AuS2lkQfZ0RA.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b164753-AuS2lkQfZ0RA.png",
+          "favoris": 1953,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 164752,
+          "id_zenkai_propose": "al-164752",
+          "nom": "Yoshikazu Miyano",
+          "alias": [
+            "Myaa-chan (みゃーちゃん)"
+          ],
+          "img": "b164752-M7GHzGQJGUpw.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b164752-M7GHzGQJGUpw.png",
+          "favoris": 1280,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 209018,
+          "id_zenkai_propose": "al-209018",
+          "nom": "Taiga Hirano",
+          "alias": [],
+          "img": "b209018-nicciuHDQPyc.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b209018-nicciuHDQPyc.jpg",
+          "favoris": 723,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 209019,
+          "id_zenkai_propose": "al-209019",
+          "nom": "Akira Kagiura",
+          "alias": [],
+          "img": "b209019-5vVZOPZKpHqy.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b209019-5vVZOPZKpHqy.jpg",
+          "favoris": 286,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 209025,
+          "id_zenkai_propose": "al-209025",
+          "nom": "Masato Hanzawa",
+          "alias": [],
+          "img": "b209025-v9OAoLPtFwem.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b209025-v9OAoLPtFwem.jpg",
+          "favoris": 239,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 209017,
+          "id_zenkai_propose": "al-209017",
+          "nom": "Jirou Ogasawara",
+          "alias": [],
+          "img": "b209017-UanA8gY5PHcj.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b209017-UanA8gY5PHcj.png",
+          "favoris": 218,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 209023,
+          "id_zenkai_propose": "al-209023",
+          "nom": "Tasuku Kuresawa",
+          "alias": [],
+          "img": "b209023-y3YEBqKMRpCK.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b209023-y3YEBqKMRpCK.png",
+          "favoris": 152,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 209026,
+          "id_zenkai_propose": "al-209026",
+          "nom": "Gonzaburou Tashiro",
+          "alias": [],
+          "img": "b209026-ZtKa70mt1RFD.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b209026-ZtKa70mt1RFD.jpg",
+          "favoris": 143,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 297288,
+          "id_zenkai_propose": "al-297288",
+          "nom": "Kyouji Shirahama",
+          "alias": [],
+          "img": "b297288-IzAq04sOUbCF.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b297288-IzAq04sOUbCF.png",
+          "favoris": 7,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 209020,
+          "id_zenkai_propose": "al-209020",
+          "nom": "Satoko Sasaki",
+          "alias": [],
+          "img": "b209020-j7BEHmTq0Hw0.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b209020-j7BEHmTq0Hw0.png",
+          "favoris": 5,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 208851,
+          "id_zenkai_propose": "al-208851",
+          "nom": "Nao Makimura",
+          "alias": [],
+          "img": "b208851-FIfGVa2hYlzn.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b208851-FIfGVa2hYlzn.png",
+          "favoris": 2,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        }
+      ],
+      "total_initial": 12,
+      "doublons_exclus": 0,
+      "en_reserve": 1
+    },
+    {
+      "anime": "Vampire Knight",
+      "recherche": "Vampire Knight",
+      "titre_romaji": "Vampire Knight",
+      "titre_anglais": "Vampire Knight",
+      "id_anime": 3457,
+      "source": "https://anilist.co/anime/3457",
+      "total": 0,
+      "autres_personnages_disponibles": false,
+      "personnages": [],
+      "total_initial": 19,
+      "doublons_exclus": 18,
+      "en_reserve": 1
+    },
+    {
+      "anime": "Nisekoi",
+      "recherche": "Nisekoi",
+      "titre_romaji": "Nisekoi",
+      "titre_anglais": "Nisekoi",
+      "id_anime": 18897,
+      "source": "https://anilist.co/anime/18897",
+      "total": 16,
+      "autres_personnages_disponibles": false,
+      "personnages": [
+        {
+          "id_anilist": 52723,
+          "id_zenkai_propose": "al-52723",
+          "nom": "Kosaki Onodera",
+          "alias": [
+            "Dera-chan",
+            "Onee-chan"
+          ],
+          "img": "b52723-YbLFn4JmoAVQ.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b52723-YbLFn4JmoAVQ.png",
+          "favoris": 5280,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 48391,
+          "id_zenkai_propose": "al-48391",
+          "nom": "Chitoge Kirisaki",
+          "alias": [
+            "Gorilla",
+            "Mistress",
+            "Honey",
+            "Half-san",
+            "Ojou-sama"
+          ],
+          "img": "b48391-SuJot8cVKjHj.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b48391-SuJot8cVKjHj.png",
+          "favoris": 3754,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 58885,
+          "id_zenkai_propose": "al-58885",
+          "nom": "Seishirou Tsugumi",
+          "alias": [
+            "Black Tiger"
+          ],
+          "img": "b58885-w07G5SNbFBBW.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b58885-w07G5SNbFBBW.png",
+          "favoris": 1359,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 66597,
+          "id_zenkai_propose": "al-66597",
+          "nom": "Marika Tachibana",
+          "alias": [
+            "Mari",
+            "Ojou-sama"
+          ],
+          "img": "b66597-uvxnKDUNlSJZ.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b66597-uvxnKDUNlSJZ.png",
+          "favoris": 754,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 48393,
+          "id_zenkai_propose": "al-48393",
+          "nom": "Raku Ichijou",
+          "alias": [
+            "Beansprout",
+            "Darling",
+            "Big Bro",
+            "Young Master"
+          ],
+          "img": "b48393-XwciXYkyzTMY.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b48393-XwciXYkyzTMY.png",
+          "favoris": 693,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 63489,
+          "id_zenkai_propose": "al-63489",
+          "nom": "Shuu Maiko",
+          "alias": [
+            "That Thing",
+            "Glasses Buddy"
+          ],
+          "img": "b63489-sWngkrUrniHK.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b63489-sWngkrUrniHK.png",
+          "favoris": 312,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 58281,
+          "id_zenkai_propose": "al-58281",
+          "nom": "Ruri Miyamoto",
+          "alias": [
+            "Glasses Buddy"
+          ],
+          "img": "b58281-8xcROGltvLfg.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b58281-8xcROGltvLfg.png",
+          "favoris": 282,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 82933,
+          "id_zenkai_propose": "al-82933",
+          "nom": "Claude Ringheart",
+          "alias": [
+            "Four-Eyes"
+          ],
+          "img": "b82933-lWeGWoKCqRjT.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b82933-lWeGWoKCqRjT.png",
+          "favoris": 19,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 82937,
+          "id_zenkai_propose": "al-82937",
+          "nom": "Ryuunosuke Sasaki",
+          "alias": [
+            "Ryuu"
+          ],
+          "img": "b82937-18852m4Oju7q.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b82937-18852m4Oju7q.png",
+          "favoris": 16,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 86129,
+          "id_zenkai_propose": "al-86129",
+          "nom": "Nanako Onodera",
+          "alias": [],
+          "img": "b86129-3FCJ9wntG4KJ.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b86129-3FCJ9wntG4KJ.png",
+          "favoris": 12,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 84909,
+          "id_zenkai_propose": "al-84909",
+          "nom": "Kyouko Nichihara",
+          "alias": [],
+          "img": "b84909-koW7R8uzzqdR.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b84909-koW7R8uzzqdR.png",
+          "favoris": 9,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 167794,
+          "id_zenkai_propose": "al-167794",
+          "nom": "Shinobu Honda",
+          "alias": [],
+          "img": "b167794-TxDVSJC2uY8J.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b167794-TxDVSJC2uY8J.png",
+          "favoris": 5,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 82935,
+          "id_zenkai_propose": "al-82935",
+          "nom": "Adelt Wogner Kirisaki",
+          "alias": [
+            "Adel"
+          ],
+          "img": "b82935-6V0TsIz5hLsz.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b82935-6V0TsIz5hLsz.png",
+          "favoris": 4,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 86127,
+          "id_zenkai_propose": "al-86127",
+          "nom": "Gen Tachibana",
+          "alias": [],
+          "img": "b86127-hg1Ogjb28PYJ.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b86127-hg1Ogjb28PYJ.jpg",
+          "favoris": 2,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 250828,
+          "id_zenkai_propose": "al-250828",
+          "nom": "Issei Ichijou",
+          "alias": [],
+          "img": "b250828-L8NYsSBJnTVo.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b250828-L8NYsSBJnTVo.png",
+          "favoris": 2,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 328478,
+          "id_zenkai_propose": "al-328478",
+          "nom": "Yoshino",
+          "alias": [],
+          "img": "b328478-1G6sWzOXUI6u.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b328478-1G6sWzOXUI6u.png",
+          "favoris": 0,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        }
+      ],
+      "total_initial": 16,
+      "doublons_exclus": 0,
+      "en_reserve": 0
+    },
+    {
+      "anime": "Le Garçon d'à côté",
+      "recherche": "Tonari no Kaibutsu-kun",
+      "titre_romaji": "Tonari no Kaibutsu-kun",
+      "titre_anglais": "My Little Monster",
+      "id_anime": 14227,
+      "source": "https://anilist.co/anime/14227",
+      "total": 21,
+      "autres_personnages_disponibles": false,
+      "personnages": [
+        {
+          "id_anilist": 37687,
+          "id_zenkai_propose": "al-37687",
+          "nom": "Haru Yoshida",
+          "alias": [],
+          "img": "n37687-5HRDRk3uvLJT.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/n37687-5HRDRk3uvLJT.png",
+          "favoris": 2094,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 37685,
+          "id_zenkai_propose": "al-37685",
+          "nom": "Shizuku Mizutani",
+          "alias": [
+            "Mitti",
+            "Study Bug"
+          ],
+          "img": "b37685-RTNZm8Tb7Sti.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b37685-RTNZm8Tb7Sti.jpg",
+          "favoris": 1305,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 37813,
+          "id_zenkai_propose": "al-37813",
+          "nom": "Asako Natsume",
+          "alias": [],
+          "img": "n37813-BR1PBL6j2ce7.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/n37813-BR1PBL6j2ce7.png",
+          "favoris": 443,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 54823,
+          "id_zenkai_propose": "al-54823",
+          "nom": "Kenji Yamaguchi",
+          "alias": [
+            "Yamaken"
+          ],
+          "img": "b54823-agi9Xzhek6Sr.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b54823-agi9Xzhek6Sr.png",
+          "favoris": 370,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 181123,
+          "id_zenkai_propose": "al-181123",
+          "nom": "Nagoya",
+          "alias": [],
+          "img": "b181123-IfGcCjCrWUdf.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b181123-IfGcCjCrWUdf.png",
+          "favoris": 226,
+          "role_source": "BACKGROUND",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 52617,
+          "id_zenkai_propose": "al-52617",
+          "nom": "Souhei Sasahara",
+          "alias": [
+            "Sasayan"
+          ],
+          "img": "n52617-c8hjMMMyw43h.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/n52617-c8hjMMMyw43h.png",
+          "favoris": 149,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 64079,
+          "id_zenkai_propose": "al-64079",
+          "nom": "Mitsuyoshi Misawa",
+          "alias": [
+            "Micchan"
+          ],
+          "img": "b64079-bHh1bAkOT6lQ.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b64079-bHh1bAkOT6lQ.jpg",
+          "favoris": 145,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 53087,
+          "id_zenkai_propose": "al-53087",
+          "nom": "Yuuzan Yoshida",
+          "alias": [],
+          "img": "b53087-flp6VRdroS5S.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b53087-flp6VRdroS5S.png",
+          "favoris": 125,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 54827,
+          "id_zenkai_propose": "al-54827",
+          "nom": "Chizuru Ooshima",
+          "alias": [
+            "Oojima",
+            "Chizuru Oshima"
+          ],
+          "img": "b54827-detoRGm9lM8y.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b54827-detoRGm9lM8y.png",
+          "favoris": 82,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 57363,
+          "id_zenkai_propose": "al-57363",
+          "nom": "Yuu Miyama",
+          "alias": [],
+          "img": "b57363-ArarNYxZ2kRP.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b57363-ArarNYxZ2kRP.jpg",
+          "favoris": 18,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 68367,
+          "id_zenkai_propose": "al-68367",
+          "nom": "Masahiro Ayanokouji",
+          "alias": [
+            "Mabo (マーボ)"
+          ],
+          "img": "b68367-qXucdwAj2ydt.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b68367-qXucdwAj2ydt.jpg",
+          "favoris": 14,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 57365,
+          "id_zenkai_propose": "al-57365",
+          "nom": "Takaya Mizutani",
+          "alias": [],
+          "img": "b57365-0VRRlxv3cAbK.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b57365-0VRRlxv3cAbK.jpg",
+          "favoris": 11,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 68369,
+          "id_zenkai_propose": "al-68369",
+          "nom": "Ryuuji Tomioka",
+          "alias": [
+            "Tomio (トミオ)"
+          ],
+          "img": "b68369-9HcKbvz1Iny2.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b68369-9HcKbvz1Iny2.jpg",
+          "favoris": 7,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 72745,
+          "id_zenkai_propose": "al-72745",
+          "nom": "Takashi Mizutani",
+          "alias": [],
+          "img": "b72745-8e7fcBkCqfBO.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b72745-8e7fcBkCqfBO.jpg",
+          "favoris": 6,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 73915,
+          "id_zenkai_propose": "al-73915",
+          "nom": "Kyouko Misawa",
+          "alias": [],
+          "img": "b73915-4olCpLR2cHN0.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b73915-4olCpLR2cHN0.jpg",
+          "favoris": 6,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 72743,
+          "id_zenkai_propose": "al-72743",
+          "nom": "Saeko Ninomiya",
+          "alias": [],
+          "img": "b72743-S6Oa0oouLWKl.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b72743-S6Oa0oouLWKl.jpg",
+          "favoris": 4,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 73919,
+          "id_zenkai_propose": "al-73919",
+          "nom": "Seta",
+          "alias": [],
+          "img": "b73919-HzqYRvFUIekF.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b73919-HzqYRvFUIekF.jpg",
+          "favoris": 4,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 76004,
+          "id_zenkai_propose": "al-76004",
+          "nom": "Yumeko",
+          "alias": [],
+          "img": "b76004-e6Oeju0pyi1z.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b76004-e6Oeju0pyi1z.jpg",
+          "favoris": 3,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 73917,
+          "id_zenkai_propose": "al-73917",
+          "nom": "Shimoyanagi",
+          "alias": [
+            "Yana"
+          ],
+          "img": "b73917-PT1DTWZQpFKd.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b73917-PT1DTWZQpFKd.jpg",
+          "favoris": 1,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 73923,
+          "id_zenkai_propose": "al-73923",
+          "nom": "Terashima",
+          "alias": [],
+          "img": "b73923-BKUqYYfBRknZ.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b73923-BKUqYYfBRknZ.jpg",
+          "favoris": 1,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 73921,
+          "id_zenkai_propose": "al-73921",
+          "nom": "Murakami",
+          "alias": [],
+          "img": "b73921-3wC3D3kqE2Gv.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b73921-3wC3D3kqE2Gv.jpg",
+          "favoris": 0,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        }
+      ],
+      "total_initial": 21,
+      "doublons_exclus": 0,
+      "en_reserve": 0
+    },
+    {
+      "anime": "Toradora!",
+      "recherche": "Toradora!",
+      "titre_romaji": "Toradora!",
+      "titre_anglais": "Toradora!",
+      "id_anime": 4224,
+      "source": "https://anilist.co/anime/4224",
+      "total": 13,
+      "autres_personnages_disponibles": true,
+      "personnages": [
+        {
+          "id_anilist": 12064,
+          "id_zenkai_propose": "al-12064",
+          "nom": "Taiga Aisaka",
+          "alias": [
+            "Palmtop Tiger"
+          ],
+          "img": "b12064-7PDN3ylIeAZn.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b12064-7PDN3ylIeAZn.png",
+          "favoris": 8486,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 12295,
+          "id_zenkai_propose": "al-12295",
+          "nom": "Ryuuji Takasu",
+          "alias": [
+            "Ryuu-chan",
+            "Taka-chan"
+          ],
+          "img": "b12295-d45uTNeJHuus.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b12295-d45uTNeJHuus.png",
+          "favoris": 3276,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 13725,
+          "id_zenkai_propose": "al-13725",
+          "nom": "Ami Kawashima",
+          "alias": [
+            "Amin",
+            "Bakachi",
+            "Stupid Chihuahua"
+          ],
+          "img": "b13725-Vk30kjvVT82z.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b13725-Vk30kjvVT82z.png",
+          "favoris": 2183,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 12305,
+          "id_zenkai_propose": "al-12305",
+          "nom": "Minori Kushieda",
+          "alias": [
+            "Minorin"
+          ],
+          "img": "b12305-AdKOcp0az9mq.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b12305-AdKOcp0az9mq.jpg",
+          "favoris": 2025,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 12307,
+          "id_zenkai_propose": "al-12307",
+          "nom": "Yasuko Takasu",
+          "alias": [
+            "Mirano",
+            "Ya-chan"
+          ],
+          "img": "b12307-MfkPmovIGCm9.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b12307-MfkPmovIGCm9.png",
+          "favoris": 479,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 12306,
+          "id_zenkai_propose": "al-12306",
+          "nom": "Yuusaku Kitamura",
+          "alias": [
+            "Maruo"
+          ],
+          "img": "b12306-Nb1orOh4UkpT.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b12306-Nb1orOh4UkpT.png",
+          "favoris": 444,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 17059,
+          "id_zenkai_propose": "al-17059",
+          "nom": "Inko-chan",
+          "alias": [],
+          "img": "b17059-fy0NnkTih1s5.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b17059-fy0NnkTih1s5.jpg",
+          "favoris": 254,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 86597,
+          "id_zenkai_propose": "al-86597",
+          "nom": "Stalker Otoko",
+          "alias": [
+            "Stalker Man"
+          ],
+          "img": "b86597-fSJgfgSkJvmS.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b86597-fSJgfgSkJvmS.png",
+          "favoris": 7,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 24011,
+          "id_zenkai_propose": "al-24011",
+          "nom": "Sena Hamada",
+          "alias": [],
+          "img": "24011.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/24011.jpg",
+          "favoris": 3,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 80711,
+          "id_zenkai_propose": "al-80711",
+          "nom": "Inage",
+          "alias": [],
+          "img": "b80711-jktVmzKJZcOn.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b80711-jktVmzKJZcOn.jpg",
+          "favoris": 1,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 80717,
+          "id_zenkai_propose": "al-80717",
+          "nom": "Seiji Takasu",
+          "alias": [],
+          "img": "b80717-Aov5Bg3Dwy7X.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b80717-Aov5Bg3Dwy7X.jpg",
+          "favoris": 1,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 80713,
+          "id_zenkai_propose": "al-80713",
+          "nom": "Murase",
+          "alias": [],
+          "img": "b80713-x3JnQ3RlNpYs.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b80713-x3JnQ3RlNpYs.jpg",
+          "favoris": 0,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 80715,
+          "id_zenkai_propose": "al-80715",
+          "nom": "Yuu Aisaka",
+          "alias": [
+            "Taiga's Mother (大河母)",
+            "Taiga Haha"
+          ],
+          "img": "b80715-bZMZqDGaujKK.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b80715-bZMZqDGaujKK.png",
+          "favoris": 0,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        }
+      ],
+      "total_initial": 25,
+      "doublons_exclus": 12,
+      "en_reserve": 0
+    },
+    {
+      "anime": "L'Étranger de la plage",
+      "recherche": "Umibe no Etranger",
+      "titre_romaji": "Umibe no Étranger",
+      "titre_anglais": "The Stranger by the Shore",
+      "id_anime": 112788,
+      "source": "https://anilist.co/anime/112788",
+      "total": 11,
+      "autres_personnages_disponibles": false,
+      "personnages": [
+        {
+          "id_anilist": 122188,
+          "id_zenkai_propose": "al-122188",
+          "nom": "Mio Chibana",
+          "alias": [],
+          "img": "b122188-6hwbkiFbSrQi.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b122188-6hwbkiFbSrQi.png",
+          "favoris": 1393,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 122187,
+          "id_zenkai_propose": "al-122187",
+          "nom": "Shun Hashimoto",
+          "alias": [],
+          "img": "b122187-ynVrytSQ36lu.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b122187-ynVrytSQ36lu.png",
+          "favoris": 1006,
+          "role_source": "MAIN",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 185791,
+          "id_zenkai_propose": "al-185791",
+          "nom": "Eri",
+          "alias": [],
+          "img": "b185791-JsRJBLP4BjgJ.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b185791-JsRJBLP4BjgJ.png",
+          "favoris": 62,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 182565,
+          "id_zenkai_propose": "al-182565",
+          "nom": "Sakurako",
+          "alias": [],
+          "img": "b182565-RyFcVA0BUgtj.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b182565-RyFcVA0BUgtj.png",
+          "favoris": 28,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 185793,
+          "id_zenkai_propose": "al-185793",
+          "nom": "Suzu",
+          "alias": [],
+          "img": "b185793-BoHqp4BbWii7.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b185793-BoHqp4BbWii7.png",
+          "favoris": 17,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 185792,
+          "id_zenkai_propose": "al-185792",
+          "nom": "Oba-chan",
+          "alias": [],
+          "img": "b185792-Y7L4g0Jg2sNH.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b185792-Y7L4g0Jg2sNH.png",
+          "favoris": 7,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 217890,
+          "id_zenkai_propose": "al-217890",
+          "nom": "Wada-kun",
+          "alias": [],
+          "img": "b217890-WJ622eYpKCOF.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b217890-WJ622eYpKCOF.png",
+          "favoris": 1,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 217886,
+          "id_zenkai_propose": "al-217886",
+          "nom": "Shun no Chichi",
+          "alias": [
+            "Shun's Dad"
+          ],
+          "img": "b217886-cS5uS9UP36N0.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b217886-cS5uS9UP36N0.png",
+          "favoris": 0,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 217887,
+          "id_zenkai_propose": "al-217887",
+          "nom": "Shun no Haha",
+          "alias": [
+            "Shun's Mom"
+          ],
+          "img": "b217887-Xb97nIMEkQqp.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b217887-Xb97nIMEkQqp.png",
+          "favoris": 0,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 217889,
+          "id_zenkai_propose": "al-217889",
+          "nom": "Mio no Haha",
+          "alias": [
+            "Mio's Mom"
+          ],
+          "img": "b217889-kCyDyTewsm3s.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b217889-kCyDyTewsm3s.png",
+          "favoris": 0,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 217891,
+          "id_zenkai_propose": "al-217891",
+          "nom": "Mimimama",
+          "alias": [],
+          "img": "b217891-p6lsienABUFn.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b217891-p6lsienABUFn.png",
+          "favoris": 0,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        }
+      ],
+      "total_initial": 12,
+      "doublons_exclus": 0,
+      "en_reserve": 1
+    },
+    {
+      "anime": "Sawako",
+      "recherche": "Kimi ni Todoke",
+      "titre_romaji": "Kimi ni Todoke",
+      "titre_anglais": "Kimi ni Todoke: From Me to You",
+      "id_anime": 6045,
+      "source": "https://anilist.co/anime/6045",
+      "total": 5,
+      "autres_personnages_disponibles": false,
+      "personnages": [
+        {
+          "id_anilist": 29976,
+          "id_zenkai_propose": "al-29976",
+          "nom": "Yuka",
+          "alias": [],
+          "img": "b29976-PkKUVaSsiGkB.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b29976-PkKUVaSsiGkB.jpg",
+          "favoris": 2,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 29981,
+          "id_zenkai_propose": "al-29981",
+          "nom": "Shino",
+          "alias": [],
+          "img": "b29981-jSwki1GzOn1R.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b29981-jSwki1GzOn1R.jpg",
+          "favoris": 2,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 30489,
+          "id_zenkai_propose": "al-30489",
+          "nom": "Haruka Katayama",
+          "alias": [],
+          "img": "b30489-GpMrlG5qnZcx.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b30489-GpMrlG5qnZcx.jpg",
+          "favoris": 2,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 316171,
+          "id_zenkai_propose": "al-316171",
+          "nom": "Keisuke Andou",
+          "alias": [
+            "Andy"
+          ],
+          "img": "b316171-t4lQvrhxS6uI.png",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b316171-t4lQvrhxS6uI.png",
+          "favoris": 2,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        },
+        {
+          "id_anilist": 29975,
+          "id_zenkai_propose": "al-29975",
+          "nom": "Yoshiyuki Arai",
+          "alias": [
+            "Zen"
+          ],
+          "img": "b29975-zoSTQEv8O5yD.jpg",
+          "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b29975-zoSTQEv8O5yD.jpg",
+          "favoris": 1,
+          "role_source": "SUPPORTING",
+          "rarete_proposee": null,
+          "rarete_validee": null,
+          "role_zenkai": null
+        }
+      ],
+      "total_initial": 22,
+      "doublons_exclus": 16,
+      "en_reserve": 1
+    }
+  ],
+  "erreurs": [],
+  "audit": {
+    "total_initial": 270,
+    "doublons_exclus": 59,
+    "reserve": 22,
+    "candidats_retenus": 189,
+    "catalogue_reference": "2026-12-05T19:28:50.384Z",
+    "doublons": [
+      {
+        "anime": "Free!",
+        "id_anilist": 83019,
+        "id_zenkai_propose": "al-83019",
+        "nom": "Rin Matsuoka",
+        "alias": [],
+        "img": "b83019-wCHpG1RDVVNC.png",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b83019-wCHpG1RDVVNC.png",
+        "favoris": 3577,
+        "role_source": "MAIN",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "al-83019",
+            "nom": "Rin Matsuoka",
+            "anime": "Free!",
+            "titre": "Free! • Rin Matsuoka",
+            "rarete": "legendaire",
+            "categorie": "sport",
+            "role": "antagoniste",
+            "popularite": 3574,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b83019-wCHpG1RDVVNC.png",
+            "pack_ids": [
+              "sport",
+              "antagoniste"
+            ],
+            "rarete_source": "legendaire",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Free!",
+        "id_anilist": 83023,
+        "id_zenkai_propose": "al-83023",
+        "nom": "Haruka Nanase",
+        "alias": [
+          "Haru"
+        ],
+        "img": "b83023-l6SV5nBLfVkv.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b83023-l6SV5nBLfVkv.jpg",
+        "favoris": 2547,
+        "role_source": "MAIN",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "al-83023",
+            "nom": "Haruka Nanase",
+            "anime": "Free!",
+            "titre": "Free! • Haruka Nanase",
+            "rarete": "mythique",
+            "categorie": "sport",
+            "role": "protagoniste",
+            "popularite": 2547,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b83023-l6SV5nBLfVkv.jpg",
+            "pack_ids": [
+              "sport",
+              "protagoniste"
+            ],
+            "rarete_source": "mythique",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Free!",
+        "id_anilist": 83027,
+        "id_zenkai_propose": "al-83027",
+        "nom": "Makoto Tachibana",
+        "alias": [],
+        "img": "b83027-SpFq12qbN0Dr.png",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b83027-SpFq12qbN0Dr.png",
+        "favoris": 2126,
+        "role_source": "MAIN",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "al-83027",
+            "nom": "Makoto Tachibana",
+            "anime": "Free!",
+            "titre": "Free! • Makoto Tachibana",
+            "rarete": "legendaire",
+            "categorie": "sport",
+            "role": "protagoniste",
+            "popularite": 2126,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b83027-SpFq12qbN0Dr.png",
+            "pack_ids": [
+              "sport",
+              "protagoniste"
+            ],
+            "rarete_source": "legendaire",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Free!",
+        "id_anilist": 83021,
+        "id_zenkai_propose": "al-83021",
+        "nom": "Nagisa Hazuki",
+        "alias": [],
+        "img": "b83021-dQ5ZGFG1gjFn.png",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b83021-dQ5ZGFG1gjFn.png",
+        "favoris": 1327,
+        "role_source": "MAIN",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "al-83021",
+            "nom": "Nagisa Hazuki",
+            "anime": "Free!",
+            "titre": "Free! • Nagisa Hazuki",
+            "rarete": "epique",
+            "categorie": "sport",
+            "role": "protagoniste",
+            "popularite": 1326,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b83021-dQ5ZGFG1gjFn.png",
+            "pack_ids": [
+              "sport",
+              "protagoniste"
+            ],
+            "rarete_source": "epique",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Free!",
+        "id_anilist": 83025,
+        "id_zenkai_propose": "al-83025",
+        "nom": "Rei Ryuugazaki",
+        "alias": [],
+        "img": "b83025-fRuvGmLSj3Iy.png",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b83025-fRuvGmLSj3Iy.png",
+        "favoris": 749,
+        "role_source": "MAIN",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "al-83025",
+            "nom": "Rei Ryuugazaki",
+            "anime": "Free!",
+            "titre": "Free! • Rei Ryuugazaki",
+            "rarete": "epique",
+            "categorie": "sport",
+            "role": "protagoniste",
+            "popularite": 749,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b83025-fRuvGmLSj3Iy.png",
+            "pack_ids": [
+              "sport",
+              "protagoniste"
+            ],
+            "rarete_source": "epique",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Free!",
+        "id_anilist": 85949,
+        "id_zenkai_propose": "al-85949",
+        "nom": "Gou Matsuoka",
+        "alias": [
+          "Kou "
+        ],
+        "img": "b85949-Bq21gQmHapYc.png",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b85949-Bq21gQmHapYc.png",
+        "favoris": 481,
+        "role_source": "MAIN",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "pc25-gou",
+            "nom": "Gou Matsuoka",
+            "anime": "Free!",
+            "titre": "Free! • Gou Matsuoka",
+            "rarete": "non_commune",
+            "categorie": "sport",
+            "role": "protagoniste",
+            "popularite": 8900,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b85949-Bq21gQmHapYc.png",
+            "pack_ids": [
+              "sport",
+              "protagoniste"
+            ],
+            "rarete_source": "non_commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Free!",
+        "id_anilist": 88486,
+        "id_zenkai_propose": "al-88486",
+        "nom": "Seijuurou Mikoshiba",
+        "alias": [],
+        "img": "b88486-4NbNXVgJ1aOG.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b88486-4NbNXVgJ1aOG.jpg",
+        "favoris": 265,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "pc25-mikoshiba",
+            "nom": "Seijuurou Mikoshiba",
+            "anime": "Free!",
+            "titre": "Free! • Seijuurou Mikoshiba",
+            "rarete": "non_commune",
+            "categorie": "sport",
+            "role": "antagoniste",
+            "popularite": 8800,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b88486-4NbNXVgJ1aOG.jpg",
+            "pack_ids": [
+              "sport",
+              "antagoniste"
+            ],
+            "rarete_source": "non_commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Free!",
+        "id_anilist": 88487,
+        "id_zenkai_propose": "al-88487",
+        "nom": "Aiichirou Nitori",
+        "alias": [
+          "Ai-chan"
+        ],
+        "img": "88487-xmMVFXbEccxp.png",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/88487-xmMVFXbEccxp.png",
+        "favoris": 132,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "c35-nitori",
+            "nom": "Aiichirou Nitori",
+            "anime": "Free!",
+            "titre": "Free! • Aiichirou Nitori",
+            "rarete": "commune",
+            "categorie": "sport",
+            "role": "protagoniste",
+            "popularite": 6200,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/88487-xmMVFXbEccxp.png",
+            "pack_ids": [
+              "sport",
+              "protagoniste"
+            ],
+            "rarete_source": "commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Free!",
+        "id_anilist": 85951,
+        "id_zenkai_propose": "al-85951",
+        "nom": "Miho Amakata",
+        "alias": [],
+        "img": "85951.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/85951.jpg",
+        "favoris": 51,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "c35-amakata",
+            "nom": "Miho Amakata",
+            "anime": "Free!",
+            "titre": "Free! • Miho Amakata",
+            "rarete": "commune",
+            "categorie": "sport",
+            "role": "protagoniste",
+            "popularite": 6100,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/85951.jpg",
+            "pack_ids": [
+              "sport",
+              "protagoniste"
+            ],
+            "rarete_source": "commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Free!",
+        "id_anilist": 88484,
+        "id_zenkai_propose": "al-88484",
+        "nom": "Gorou Sasabe",
+        "alias": [],
+        "img": "b88484-2D2pz6qYpyZy.png",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b88484-2D2pz6qYpyZy.png",
+        "favoris": 29,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "c35-sasabe",
+            "nom": "Gorou Sasabe",
+            "anime": "Free!",
+            "titre": "Free! • Gorou Sasabe",
+            "rarete": "commune",
+            "categorie": "sport",
+            "role": "protagoniste",
+            "popularite": 6000,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b88484-2D2pz6qYpyZy.png",
+            "pack_ids": [
+              "sport",
+              "protagoniste"
+            ],
+            "rarete_source": "commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Free!",
+        "id_anilist": 168915,
+        "id_zenkai_propose": "al-168915",
+        "nom": "Ran Tachibana",
+        "alias": [],
+        "img": "b168915-KpSzYeuwSRDd.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b168915-KpSzYeuwSRDd.jpg",
+        "favoris": 7,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "c35-ran",
+            "nom": "Ran Tachibana",
+            "anime": "Free!",
+            "titre": "Free! • Ran Tachibana",
+            "rarete": "commune",
+            "categorie": "sport",
+            "role": "protagoniste",
+            "popularite": 5900,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b168915-KpSzYeuwSRDd.jpg",
+            "pack_ids": [
+              "sport",
+              "protagoniste"
+            ],
+            "rarete_source": "commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Free!",
+        "id_anilist": 168917,
+        "id_zenkai_propose": "al-168917",
+        "nom": "Ren Tachibana",
+        "alias": [],
+        "img": "b168917-oh4na78xNI5w.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b168917-oh4na78xNI5w.jpg",
+        "favoris": 6,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "c35-ren",
+            "nom": "Ren Tachibana",
+            "anime": "Free!",
+            "titre": "Free! • Ren Tachibana",
+            "rarete": "commune",
+            "categorie": "sport",
+            "role": "protagoniste",
+            "popularite": 5900,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b168917-oh4na78xNI5w.jpg",
+            "pack_ids": [
+              "sport",
+              "protagoniste"
+            ],
+            "rarete_source": "commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Free!",
+        "id_anilist": 87459,
+        "id_zenkai_propose": "al-87459",
+        "nom": "Chigusa Hanamura",
+        "alias": [],
+        "img": "b87459-fX3bje0Xx32J.png",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b87459-fX3bje0Xx32J.png",
+        "favoris": 4,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "c35-chigusa",
+            "nom": "Chigusa Hanamura",
+            "anime": "Free!",
+            "titre": "Free! • Chigusa Hanamura",
+            "rarete": "commune",
+            "categorie": "sport",
+            "role": "protagoniste",
+            "popularite": 5800,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b87459-fX3bje0Xx32J.png",
+            "pack_ids": [
+              "sport",
+              "protagoniste"
+            ],
+            "rarete_source": "commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Vampire Knight",
+        "id_anilist": 3519,
+        "id_zenkai_propose": "al-3519",
+        "nom": "Zero Kiryuu",
+        "alias": [],
+        "img": "b3519-QMoDalu5JUFV.png",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b3519-QMoDalu5JUFV.png",
+        "favoris": 1353,
+        "role_source": "MAIN",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "al-3519",
+            "nom": "Zero Kiryuu",
+            "anime": "Vampire Knight",
+            "titre": "Vampire Knight • Zero Kiryuu",
+            "rarete": "legendaire",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 1355,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b3519-QMoDalu5JUFV.png",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "legendaire",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Vampire Knight",
+        "id_anilist": 3520,
+        "id_zenkai_propose": "al-3520",
+        "nom": "Kaname Kuran",
+        "alias": [],
+        "img": "b3520-iInHVo29txYz.png",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b3520-iInHVo29txYz.png",
+        "favoris": 733,
+        "role_source": "MAIN",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "al-3520",
+            "nom": "Kaname Kuran",
+            "anime": "Vampire Knight",
+            "titre": "Vampire Knight • Kaname Kuran",
+            "rarete": "epique",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 733,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b3520-iInHVo29txYz.png",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "epique",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Vampire Knight",
+        "id_anilist": 3518,
+        "id_zenkai_propose": "al-3518",
+        "nom": "Yuuki Cross",
+        "alias": [],
+        "img": "b3518-cwYuOCnqModI.png",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b3518-cwYuOCnqModI.png",
+        "favoris": 313,
+        "role_source": "MAIN",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "al-3518",
+            "nom": "Yuuki Cross",
+            "anime": "Vampire Knight",
+            "titre": "Vampire Knight • Yuuki Cross",
+            "rarete": "epique",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 313,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b3518-cwYuOCnqModI.png",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "epique",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Vampire Knight",
+        "id_anilist": 3592,
+        "id_zenkai_propose": "al-3592",
+        "nom": "Hanabusa Aidou",
+        "alias": [
+          "Idol"
+        ],
+        "img": "3592.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/3592.jpg",
+        "favoris": 169,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "al-3592",
+            "nom": "Hanabusa Aidou",
+            "anime": "Vampire Knight",
+            "titre": "Vampire Knight • Hanabusa Aidou",
+            "rarete": "rare",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 169,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/3592.jpg",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "rare",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Vampire Knight",
+        "id_anilist": 3595,
+        "id_zenkai_propose": "al-3595",
+        "nom": "Senri Shiki",
+        "alias": [],
+        "img": "b3595-p9AcxuoYljZG.png",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b3595-p9AcxuoYljZG.png",
+        "favoris": 128,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "al-3595",
+            "nom": "Senri Shiki",
+            "anime": "Vampire Knight",
+            "titre": "Vampire Knight • Senri Shiki",
+            "rarete": "rare",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 128,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b3595-p9AcxuoYljZG.png",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "rare",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Vampire Knight",
+        "id_anilist": 3593,
+        "id_zenkai_propose": "al-3593",
+        "nom": "Kaien Cross",
+        "alias": [
+          "Chairman",
+          "Headmaster"
+        ],
+        "img": "3593.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/3593.jpg",
+        "favoris": 102,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "al-3593",
+            "nom": "Kaien Cross",
+            "anime": "Vampire Knight",
+            "titre": "Vampire Knight • Kaien Cross",
+            "rarete": "rare",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 102,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/3593.jpg",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "rare",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Vampire Knight",
+        "id_anilist": 3591,
+        "id_zenkai_propose": "al-3591",
+        "nom": "Takuma Ichijou",
+        "alias": [],
+        "img": "b3591-N485uiGF0yQz.png",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b3591-N485uiGF0yQz.png",
+        "favoris": 84,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "al-3591",
+            "nom": "Takuma Ichijou",
+            "anime": "Vampire Knight",
+            "titre": "Vampire Knight • Takuma Ichijou",
+            "rarete": "non_commune",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 84,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b3591-N485uiGF0yQz.png",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "non_commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Vampire Knight",
+        "id_anilist": 3596,
+        "id_zenkai_propose": "al-3596",
+        "nom": "Rima Touya",
+        "alias": [],
+        "img": "b3596-ep8j0SDc5yor.png",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b3596-ep8j0SDc5yor.png",
+        "favoris": 69,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "al-3596",
+            "nom": "Rima Touya",
+            "anime": "Vampire Knight",
+            "titre": "Vampire Knight • Rima Touya",
+            "rarete": "non_commune",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 69,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b3596-ep8j0SDc5yor.png",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "non_commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Vampire Knight",
+        "id_anilist": 3590,
+        "id_zenkai_propose": "al-3590",
+        "nom": "Akatsuki Kain",
+        "alias": [],
+        "img": "b3590-uVk5MRLlyu64.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b3590-uVk5MRLlyu64.jpg",
+        "favoris": 68,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "al-3590",
+            "nom": "Akatsuki Kain",
+            "anime": "Vampire Knight",
+            "titre": "Vampire Knight • Akatsuki Kain",
+            "rarete": "non_commune",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 68,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b3590-uVk5MRLlyu64.jpg",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "non_commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Vampire Knight",
+        "id_anilist": 3599,
+        "id_zenkai_propose": "al-3599",
+        "nom": "Ichiru Kiryuu",
+        "alias": [],
+        "img": "b3599-YSYA5STkY79j.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b3599-YSYA5STkY79j.jpg",
+        "favoris": 41,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "al-3599",
+            "nom": "Ichiru Kiryuu",
+            "anime": "Vampire Knight",
+            "titre": "Vampire Knight • Ichiru Kiryuu",
+            "rarete": "non_commune",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 41,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b3599-YSYA5STkY79j.jpg",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "non_commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Vampire Knight",
+        "id_anilist": 3598,
+        "id_zenkai_propose": "al-3598",
+        "nom": "Toga Yagari",
+        "alias": [],
+        "img": "b3598-9Bd4v8HIPU8B.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b3598-9Bd4v8HIPU8B.jpg",
+        "favoris": 39,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "al-3598",
+            "nom": "Toga Yagari",
+            "anime": "Vampire Knight",
+            "titre": "Vampire Knight • Toga Yagari",
+            "rarete": "non_commune",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 39,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b3598-9Bd4v8HIPU8B.jpg",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "non_commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Vampire Knight",
+        "id_anilist": 3594,
+        "id_zenkai_propose": "al-3594",
+        "nom": "Ruka Souen",
+        "alias": [
+          "Luca"
+        ],
+        "img": "3594.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/3594.jpg",
+        "favoris": 32,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "al-3594",
+            "nom": "Ruka Souen",
+            "anime": "Vampire Knight",
+            "titre": "Vampire Knight • Ruka Souen",
+            "rarete": "commune",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 32,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/3594.jpg",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Vampire Knight",
+        "id_anilist": 3695,
+        "id_zenkai_propose": "al-3695",
+        "nom": "Maria Kurenai",
+        "alias": [],
+        "img": "3695.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/3695.jpg",
+        "favoris": 24,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "al-3695",
+            "nom": "Maria Kurenai",
+            "anime": "Vampire Knight",
+            "titre": "Vampire Knight • Maria Kurenai",
+            "rarete": "commune",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 24,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/3695.jpg",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Vampire Knight",
+        "id_anilist": 3597,
+        "id_zenkai_propose": "al-3597",
+        "nom": "Shizuka Hio",
+        "alias": [
+          "Mad Blooming Princess"
+        ],
+        "img": "3597.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/3597.jpg",
+        "favoris": 20,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "al-3597",
+            "nom": "Shizuka Hio",
+            "anime": "Vampire Knight",
+            "titre": "Vampire Knight • Shizuka Hio",
+            "rarete": "commune",
+            "categorie": "shojo",
+            "role": "antagoniste",
+            "popularite": 20,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/3597.jpg",
+            "pack_ids": [
+              "shojo",
+              "antagoniste"
+            ],
+            "rarete_source": "commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Vampire Knight",
+        "id_anilist": 12706,
+        "id_zenkai_propose": "al-12706",
+        "nom": "Sayori Wakaba",
+        "alias": [
+          "Yori"
+        ],
+        "img": "b12706-n5cx3KuuLuCU.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b12706-n5cx3KuuLuCU.jpg",
+        "favoris": 10,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "al-12706",
+            "nom": "Sayori Wakaba",
+            "anime": "Vampire Knight",
+            "titre": "Vampire Knight • Sayori Wakaba",
+            "rarete": "commune",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 10,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b12706-n5cx3KuuLuCU.jpg",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Vampire Knight",
+        "id_anilist": 23062,
+        "id_zenkai_propose": "al-23062",
+        "nom": "Seiren",
+        "alias": [],
+        "img": "b23062-ovTcAQQp4mRP.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b23062-ovTcAQQp4mRP.jpg",
+        "favoris": 7,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "al-23062",
+            "nom": "Seiren",
+            "anime": "Vampire Knight",
+            "titre": "Vampire Knight • Seiren",
+            "rarete": "commune",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 7,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b23062-ovTcAQQp4mRP.jpg",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Vampire Knight",
+        "id_anilist": 33699,
+        "id_zenkai_propose": "al-33699",
+        "nom": "Asatou Ichijou",
+        "alias": [
+          "Ichio"
+        ],
+        "img": "b33699-P66eKvdvuyal.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b33699-P66eKvdvuyal.jpg",
+        "favoris": 3,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "al-33699",
+            "nom": "Asatou Ichijou",
+            "anime": "Vampire Knight",
+            "titre": "Vampire Knight • Asatou Ichijou",
+            "rarete": "commune",
+            "categorie": "shojo",
+            "role": "antagoniste",
+            "popularite": 3,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b33699-P66eKvdvuyal.jpg",
+            "pack_ids": [
+              "shojo",
+              "antagoniste"
+            ],
+            "rarete_source": "commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Vampire Knight",
+        "id_anilist": 35896,
+        "id_zenkai_propose": "al-35896",
+        "nom": "Nadeshiko Shindou",
+        "alias": [],
+        "img": "b35896-VNeRpJIbwidJ.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b35896-VNeRpJIbwidJ.jpg",
+        "favoris": 1,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "al-35896",
+            "nom": "Nadeshiko Shindou",
+            "anime": "Vampire Knight",
+            "titre": "Vampire Knight • Nadeshiko Shindou",
+            "rarete": "commune",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 1,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b35896-VNeRpJIbwidJ.jpg",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Toradora!",
+        "id_anilist": 16833,
+        "id_zenkai_propose": "al-16833",
+        "nom": "Sumire Kanou",
+        "alias": [],
+        "img": "16833.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/16833.jpg",
+        "favoris": 89,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "pc25-sumire",
+            "nom": "Sumire Kanou",
+            "anime": "Toradora!",
+            "titre": "Toradora! • Sumire Kanou",
+            "rarete": "non_commune",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 8600,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/16833.jpg",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "non_commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Toradora!",
+        "id_anilist": 16402,
+        "id_zenkai_propose": "al-16402",
+        "nom": "Yuri Koigakubo",
+        "alias": [],
+        "img": "b16402-hNoi2ydS82X6.png",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b16402-hNoi2ydS82X6.png",
+        "favoris": 84,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "pc25-yuri",
+            "nom": "Yuri Koigakubo",
+            "anime": "Toradora!",
+            "titre": "Toradora! • Yuri Koigakubo",
+            "rarete": "non_commune",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 8500,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b16402-hNoi2ydS82X6.png",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "non_commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Toradora!",
+        "id_anilist": 17823,
+        "id_zenkai_propose": "al-17823",
+        "nom": "Kouji Haruta",
+        "alias": [],
+        "img": "b17823-EI5fCOcNDeX4.png",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b17823-EI5fCOcNDeX4.png",
+        "favoris": 84,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "pc25-haruta",
+            "nom": "Kouji Haruta",
+            "anime": "Toradora!",
+            "titre": "Toradora! • Kouji Haruta",
+            "rarete": "non_commune",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 8400,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b17823-EI5fCOcNDeX4.png",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "non_commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Toradora!",
+        "id_anilist": 19153,
+        "id_zenkai_propose": "al-19153",
+        "nom": "Hisamitsu Noto",
+        "alias": [],
+        "img": "b19153-A8q9ieU9kEkr.png",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b19153-A8q9ieU9kEkr.png",
+        "favoris": 34,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "pc25-noto",
+            "nom": "Hisamitsu Noto",
+            "anime": "Toradora!",
+            "titre": "Toradora! • Hisamitsu Noto",
+            "rarete": "non_commune",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 8300,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b19153-A8q9ieU9kEkr.png",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "non_commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Toradora!",
+        "id_anilist": 17319,
+        "id_zenkai_propose": "al-17319",
+        "nom": "Maya Kihara",
+        "alias": [],
+        "img": "17319.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/17319.jpg",
+        "favoris": 23,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "pc25-kihara",
+            "nom": "Maya Kihara",
+            "anime": "Toradora!",
+            "titre": "Toradora! • Maya Kihara",
+            "rarete": "non_commune",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 8200,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/17319.jpg",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "non_commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Toradora!",
+        "id_anilist": 20339,
+        "id_zenkai_propose": "al-20339",
+        "nom": "Sakura Kanou",
+        "alias": [],
+        "img": "b20339-uWCbCCDItfRE.png",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b20339-uWCbCCDItfRE.png",
+        "favoris": 13,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "pc25-sakura-tora",
+            "nom": "Sakura Kanou",
+            "anime": "Toradora!",
+            "titre": "Toradora! • Sakura Kanou",
+            "rarete": "non_commune",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 8200,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b20339-uWCbCCDItfRE.png",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "non_commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Toradora!",
+        "id_anilist": 19863,
+        "id_zenkai_propose": "al-19863",
+        "nom": "Nanako Kashii",
+        "alias": [],
+        "img": "19863.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/19863.jpg",
+        "favoris": 11,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "pc25-kashii",
+            "nom": "Nanako Kashii",
+            "anime": "Toradora!",
+            "titre": "Toradora! • Nanako Kashii",
+            "rarete": "non_commune",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 8100,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/19863.jpg",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "non_commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Toradora!",
+        "id_anilist": 41719,
+        "id_zenkai_propose": "al-41719",
+        "nom": "Kuroma",
+        "alias": [],
+        "img": "41719.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/41719.jpg",
+        "favoris": 5,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "c35-kuroma",
+            "nom": "Kuroma",
+            "anime": "Toradora!",
+            "titre": "Toradora! • Kuroma",
+            "rarete": "commune",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 5600,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/41719.jpg",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Toradora!",
+        "id_anilist": 80707,
+        "id_zenkai_propose": "al-80707",
+        "nom": "Yuriko Mitsui",
+        "alias": [],
+        "img": "b80707-cCyeNEIvLzJi.png",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b80707-cCyeNEIvLzJi.png",
+        "favoris": 5,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "c35-mitsui",
+            "nom": "Yuriko Mitsui",
+            "anime": "Toradora!",
+            "titre": "Toradora! • Yuriko Mitsui",
+            "rarete": "commune",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 5500,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b80707-cCyeNEIvLzJi.png",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Toradora!",
+        "id_anilist": 80709,
+        "id_zenkai_propose": "al-80709",
+        "nom": "Kouta Tomiie",
+        "alias": [],
+        "img": "b80709-ckqi7MJoCF5c.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b80709-ckqi7MJoCF5c.jpg",
+        "favoris": 3,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "c35-tomiie",
+            "nom": "Kouta Tomiie",
+            "anime": "Toradora!",
+            "titre": "Toradora! • Kouta Tomiie",
+            "rarete": "commune",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 5600,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b80709-ckqi7MJoCF5c.jpg",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Toradora!",
+        "id_anilist": 80719,
+        "id_zenkai_propose": "al-80719",
+        "nom": "Sonoko Takasu",
+        "alias": [],
+        "img": "b80719-iQW5mWDmuzBP.png",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b80719-iQW5mWDmuzBP.png",
+        "favoris": 3,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "c35-sonoko",
+            "nom": "Sonoko Takasu",
+            "anime": "Toradora!",
+            "titre": "Toradora! • Sonoko Takasu",
+            "rarete": "commune",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 5700,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b80719-iQW5mWDmuzBP.png",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Toradora!",
+        "id_anilist": 62271,
+        "id_zenkai_propose": "al-62271",
+        "nom": "Rikurou Aisaka",
+        "alias": [],
+        "img": "b62271-MiZao9vPmJ6E.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b62271-MiZao9vPmJ6E.jpg",
+        "favoris": 2,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "c35-rikurou",
+            "nom": "Rikurou Aisaka",
+            "anime": "Toradora!",
+            "titre": "Toradora! • Rikurou Aisaka",
+            "rarete": "commune",
+            "categorie": "shojo",
+            "role": "antagoniste",
+            "popularite": 5500,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b62271-MiZao9vPmJ6E.jpg",
+            "pack_ids": [
+              "shojo",
+              "antagoniste"
+            ],
+            "rarete_source": "commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Sawako",
+        "id_anilist": 6977,
+        "id_zenkai_propose": "al-6977",
+        "nom": "Sawako Kuronuma",
+        "alias": [
+          "Sadako"
+        ],
+        "img": "b6977-rCtlFRoYgE07.png",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b6977-rCtlFRoYgE07.png",
+        "favoris": 4651,
+        "role_source": "MAIN",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "knt-sawako",
+            "nom": "Sawako Kuronuma",
+            "anime": "Kimi ni Todoke",
+            "titre": "Kimi ni Todoke • Sawako Kuronuma",
+            "rarete": "mythique",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 45000,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b6977-rCtlFRoYgE07.png",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "mythique",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Sawako",
+        "id_anilist": 13531,
+        "id_zenkai_propose": "al-13531",
+        "nom": "Shouta Kazehaya",
+        "alias": [],
+        "img": "n13531-z66ipM6nJioi.png",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/n13531-z66ipM6nJioi.png",
+        "favoris": 2256,
+        "role_source": "MAIN",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "knt-kazehaya",
+            "nom": "Shouta Kazehaya",
+            "anime": "Kimi ni Todoke",
+            "titre": "Kimi ni Todoke • Shouta Kazehaya",
+            "rarete": "mythique",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 36000,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/n13531-z66ipM6nJioi.png",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "mythique",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Sawako",
+        "id_anilist": 13533,
+        "id_zenkai_propose": "al-13533",
+        "nom": "Ayane Yano",
+        "alias": [
+          "Yano-chin"
+        ],
+        "img": "b13533-h57wBVMsdCjo.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b13533-h57wBVMsdCjo.jpg",
+        "favoris": 1330,
+        "role_source": "MAIN",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "knt-ayane",
+            "nom": "Ayane Yano",
+            "anime": "Kimi ni Todoke",
+            "titre": "Kimi ni Todoke • Ayane Yano",
+            "rarete": "legendaire",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 21000,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b13533-h57wBVMsdCjo.jpg",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "legendaire",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Sawako",
+        "id_anilist": 13534,
+        "id_zenkai_propose": "al-13534",
+        "nom": "Ryuu Sanada",
+        "alias": [],
+        "img": "b13534-P70pfoclgBHM.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b13534-P70pfoclgBHM.jpg",
+        "favoris": 1211,
+        "role_source": "MAIN",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "knt-ryuu",
+            "nom": "Ryuu Sanada",
+            "anime": "Kimi ni Todoke",
+            "titre": "Kimi ni Todoke • Ryuu Sanada",
+            "rarete": "epique",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 15000,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b13534-P70pfoclgBHM.jpg",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "epique",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Sawako",
+        "id_anilist": 13532,
+        "id_zenkai_propose": "al-13532",
+        "nom": "Chizuru Yoshida",
+        "alias": [
+          "Chizu",
+          "Chi"
+        ],
+        "img": "b13532-9xdtRTIdE0UW.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b13532-9xdtRTIdE0UW.jpg",
+        "favoris": 1192,
+        "role_source": "MAIN",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "knt-chizuru",
+            "nom": "Chizuru Yoshida",
+            "anime": "Kimi ni Todoke",
+            "titre": "Kimi ni Todoke • Chizuru Yoshida",
+            "rarete": "legendaire",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 19500,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b13532-9xdtRTIdE0UW.jpg",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "legendaire",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Sawako",
+        "id_anilist": 14117,
+        "id_zenkai_propose": "al-14117",
+        "nom": "Ume Kurumizawa",
+        "alias": [
+          "Kurumi"
+        ],
+        "img": "b14117-zVBKFy2Qftpy.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b14117-zVBKFy2Qftpy.jpg",
+        "favoris": 423,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "knt-kurumi",
+            "nom": "Ume Kurumizawa",
+            "anime": "Kimi ni Todoke",
+            "titre": "Kimi ni Todoke • Ume Kurumizawa",
+            "rarete": "epique",
+            "categorie": "shojo",
+            "role": "antagoniste",
+            "popularite": 13500,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b14117-zVBKFy2Qftpy.jpg",
+            "pack_ids": [
+              "shojo",
+              "antagoniste"
+            ],
+            "rarete_source": "epique",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Sawako",
+        "id_anilist": 13535,
+        "id_zenkai_propose": "al-13535",
+        "nom": "Kazuichi Arai",
+        "alias": [
+          "Pin"
+        ],
+        "img": "b13535-Ab2YlBG5I0Pb.png",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b13535-Ab2YlBG5I0Pb.png",
+        "favoris": 287,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "knt-pin",
+            "nom": "Kazuichi Arai (Pin)",
+            "anime": "Kimi ni Todoke",
+            "titre": "Kimi ni Todoke • Kazuichi Arai (Pin)",
+            "rarete": "rare",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 10000,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b13535-Ab2YlBG5I0Pb.png",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "rare",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Sawako",
+        "id_anilist": 16725,
+        "id_zenkai_propose": "al-16725",
+        "nom": "Tooru Sanada",
+        "alias": [],
+        "img": "b16725-4NERwHO0OfaW.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b16725-4NERwHO0OfaW.jpg",
+        "favoris": 26,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "knt-tooru",
+            "nom": "Tooru Sanada",
+            "anime": "Kimi ni Todoke",
+            "titre": "Kimi ni Todoke • Tooru Sanada",
+            "rarete": "rare",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 8500,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b16725-4NERwHO0OfaW.jpg",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "rare",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Sawako",
+        "id_anilist": 30264,
+        "id_zenkai_propose": "al-30264",
+        "nom": "Souichi Jounouchi",
+        "alias": [
+          "Joe"
+        ],
+        "img": "b30264-PzYRM1bX7vJb.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b30264-PzYRM1bX7vJb.jpg",
+        "favoris": 17,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "knt-joe",
+            "nom": "Souichi Jounouchi",
+            "anime": "Kimi ni Todoke",
+            "titre": "Kimi ni Todoke • Souichi Jounouchi",
+            "rarete": "non_commune",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 7000,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b30264-PzYRM1bX7vJb.jpg",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "non_commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Sawako",
+        "id_anilist": 29979,
+        "id_zenkai_propose": "al-29979",
+        "nom": "Mr. Kuronuma",
+        "alias": [],
+        "img": "b29979-PdsslFui6X2U.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b29979-PdsslFui6X2U.jpg",
+        "favoris": 15,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "knt-pere",
+            "nom": "M. Kuronuma",
+            "anime": "Kimi ni Todoke",
+            "titre": "Kimi ni Todoke • M. Kuronuma",
+            "rarete": "commune",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 6000,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b29979-PdsslFui6X2U.jpg",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Sawako",
+        "id_anilist": 29980,
+        "id_zenkai_propose": "al-29980",
+        "nom": "Youko Kuronuma",
+        "alias": [],
+        "img": "b29980-58aZPb0x7XWr.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b29980-58aZPb0x7XWr.jpg",
+        "favoris": 15,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "pc25-youko-kuro",
+            "nom": "Youko Kuronuma",
+            "anime": "Kimi ni Todoke",
+            "titre": "Kimi ni Todoke • Youko Kuronuma",
+            "rarete": "non_commune",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 8200,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b29980-58aZPb0x7XWr.jpg",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "non_commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Sawako",
+        "id_anilist": 28460,
+        "id_zenkai_propose": "al-28460",
+        "nom": "Tomoko Endou",
+        "alias": [
+          "Tomo"
+        ],
+        "img": "b28460-7dCVg0MwgCgC.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b28460-7dCVg0MwgCgC.jpg",
+        "favoris": 12,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "pc25-tomoko-endou",
+            "nom": "Tomoko Endou",
+            "anime": "Kimi ni Todoke",
+            "titre": "Kimi ni Todoke • Tomoko Endou",
+            "rarete": "non_commune",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 8100,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b28460-7dCVg0MwgCgC.jpg",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "non_commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Sawako",
+        "id_anilist": 39586,
+        "id_zenkai_propose": "al-39586",
+        "nom": "Chigusa Takahashi",
+        "alias": [],
+        "img": "b39586-1Pj1vYS9Ns6f.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b39586-1Pj1vYS9Ns6f.jpg",
+        "favoris": 11,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "cn-chigusa",
+            "nom": "Chigusa Takahashi",
+            "anime": "Kimi ni Todoke",
+            "titre": "Kimi ni Todoke • Chigusa Takahashi",
+            "rarete": "commune",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 5600,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b39586-1Pj1vYS9Ns6f.jpg",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Sawako",
+        "id_anilist": 28461,
+        "id_zenkai_propose": "al-28461",
+        "nom": "Eriko Hirano",
+        "alias": [
+          "Ekko"
+        ],
+        "img": "b28461-APAt93ZQ5Pcm.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b28461-APAt93ZQ5Pcm.jpg",
+        "favoris": 10,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "cn-eriko",
+            "nom": "Eriko Hirano",
+            "anime": "Kimi ni Todoke",
+            "titre": "Kimi ni Todoke • Eriko Hirano",
+            "rarete": "commune",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 5500,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b28461-APAt93ZQ5Pcm.jpg",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Sawako",
+        "id_anilist": 29977,
+        "id_zenkai_propose": "al-29977",
+        "nom": "Genji Sanada",
+        "alias": [],
+        "img": "b29977-eKMMkfewpV4K.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b29977-eKMMkfewpV4K.jpg",
+        "favoris": 7,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "cn-genji",
+            "nom": "Genji Sanada",
+            "anime": "Kimi ni Todoke",
+            "titre": "Kimi ni Todoke • Genji Sanada",
+            "rarete": "commune",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 5600,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b29977-eKMMkfewpV4K.jpg",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "commune",
+            "eligible_booster": true
+          }
+        ]
+      },
+      {
+        "anime": "Sawako",
+        "id_anilist": 29978,
+        "id_zenkai_propose": "al-29978",
+        "nom": "Touta Kazehaya",
+        "alias": [],
+        "img": "b29978-ojqXMHvHSxJ7.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b29978-ojqXMHvHSxJ7.jpg",
+        "favoris": 5,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "deja_catalogue",
+        "cartes_existantes": [
+          {
+            "id": "cn-touta",
+            "nom": "Touta Kazehaya",
+            "anime": "Kimi ni Todoke",
+            "titre": "Kimi ni Todoke • Touta Kazehaya",
+            "rarete": "commune",
+            "categorie": "shojo",
+            "role": "protagoniste",
+            "popularite": 5500,
+            "image": "https://s4.anilist.co/file/anilistcdn/character/large/b29978-ojqXMHvHSxJ7.jpg",
+            "pack_ids": [
+              "shojo",
+              "protagoniste"
+            ],
+            "rarete_source": "commune",
+            "eligible_booster": true
+          }
+        ]
+      }
+    ],
+    "reserve_qualite": [
+      {
+        "anime": "A Sign of Affection",
+        "id_anilist": 67239,
+        "id_zenkai_propose": "al-67239",
+        "nom": "Suiren Shibazeki",
+        "alias": [
+          "Takane-chan",
+          "Takane no Hana"
+        ],
+        "img": "67239-2hXR8fZdEnBg.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/67239-2hXR8fZdEnBg.jpg",
+        "favoris": 94,
+        "role_source": "BACKGROUND",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "figuration_ou_personnage_generique_a_valider"
+      },
+      {
+        "anime": "A Sign of Affection",
+        "id_anilist": 70997,
+        "id_zenkai_propose": "al-70997",
+        "nom": "Taichi Kawasumi",
+        "alias": [],
+        "img": "b70997-OCZbG5sQcOxi.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b70997-OCZbG5sQcOxi.jpg",
+        "favoris": 42,
+        "role_source": "BACKGROUND",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "figuration_ou_personnage_generique_a_valider"
+      },
+      {
+        "anime": "A Sign of Affection",
+        "id_anilist": 323172,
+        "id_zenkai_propose": "al-323172",
+        "nom": "Joshikousei A",
+        "alias": [
+          "High School Girl A"
+        ],
+        "img": "b323172-DUHGIImk1uk7.png",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b323172-DUHGIImk1uk7.png",
+        "favoris": 1,
+        "role_source": "BACKGROUND",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "figuration_ou_personnage_generique_a_valider"
+      },
+      {
+        "anime": "A Sign of Affection",
+        "id_anilist": 323173,
+        "id_zenkai_propose": "al-323173",
+        "nom": "Joshikousei B",
+        "alias": [
+          "High School Girl B"
+        ],
+        "img": "b323173-wHMS9RoJGFJZ.png",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b323173-wHMS9RoJGFJZ.png",
+        "favoris": 1,
+        "role_source": "BACKGROUND",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "figuration_ou_personnage_generique_a_valider"
+      },
+      {
+        "anime": "A Sign of Affection",
+        "id_anilist": 323174,
+        "id_zenkai_propose": "al-323174",
+        "nom": "Joshidaisei A",
+        "alias": [
+          "Female College Student A"
+        ],
+        "img": "b323174-kxOlUNe3KVqY.png",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b323174-kxOlUNe3KVqY.png",
+        "favoris": 1,
+        "role_source": "BACKGROUND",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "figuration_ou_personnage_generique_a_valider"
+      },
+      {
+        "anime": "A Sign of Affection",
+        "id_anilist": 323175,
+        "id_zenkai_propose": "al-323175",
+        "nom": "Joshidaisei B",
+        "alias": [
+          "Female College Student B"
+        ],
+        "img": "b323175-urmsDvps642U.png",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b323175-urmsDvps642U.png",
+        "favoris": 1,
+        "role_source": "BACKGROUND",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "figuration_ou_personnage_generique_a_valider"
+      },
+      {
+        "anime": "A Sign of Affection",
+        "id_anilist": 323966,
+        "id_zenkai_propose": "al-323966",
+        "nom": "Joshidaisei",
+        "alias": [
+          "Female College Student"
+        ],
+        "img": "b323966-S8AaxfX7voYF.png",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b323966-S8AaxfX7voYF.png",
+        "favoris": 1,
+        "role_source": "BACKGROUND",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "figuration_ou_personnage_generique_a_valider"
+      },
+      {
+        "anime": "A Sign of Affection",
+        "id_anilist": 323970,
+        "id_zenkai_propose": "al-323970",
+        "nom": "Tomodachi A",
+        "alias": [
+          "Friend A"
+        ],
+        "img": "b323970-smFR0r9oCME8.png",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b323970-smFR0r9oCME8.png",
+        "favoris": 1,
+        "role_source": "BACKGROUND",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "figuration_ou_personnage_generique_a_valider"
+      },
+      {
+        "anime": "A Sign of Affection",
+        "id_anilist": 323971,
+        "id_zenkai_propose": "al-323971",
+        "nom": "Tomodachi B",
+        "alias": [
+          "Friend B"
+        ],
+        "img": "b323971-CoM0WvgBItZq.png",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b323971-CoM0WvgBItZq.png",
+        "favoris": 1,
+        "role_source": "BACKGROUND",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "figuration_ou_personnage_generique_a_valider"
+      },
+      {
+        "anime": "A Sign of Affection",
+        "id_anilist": 323168,
+        "id_zenkai_propose": "al-323168",
+        "nom": "Shanai Announce",
+        "alias": [
+          "Announcement in the Train"
+        ],
+        "img": "default.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/default.jpg",
+        "favoris": 0,
+        "role_source": "BACKGROUND",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "illustration_par_defaut"
+      },
+      {
+        "anime": "A Sign of Affection",
+        "id_anilist": 323170,
+        "id_zenkai_propose": "al-323170",
+        "nom": "Gaikokujin",
+        "alias": [
+          "Foreigner"
+        ],
+        "img": "b323170-fKHWmIATR71b.png",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b323170-fKHWmIATR71b.png",
+        "favoris": 0,
+        "role_source": "BACKGROUND",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "figuration_ou_personnage_generique_a_valider"
+      },
+      {
+        "anime": "Love and Lies",
+        "id_anilist": 36309,
+        "id_zenkai_propose": "al-36309",
+        "nom": "Narrator",
+        "alias": [
+          "Katarite (語り手)",
+          "Narration (ナレーション)",
+          "Narrador",
+          "Rozprávač",
+          "Vyprávěč",
+          "Dış ses",
+          "Narratore",
+          "Pripovjedač",
+          "Narradora",
+          "Рассказчик",
+          "Người dẫn chuyện",
+          "Tagapagsalaysay",
+          "내레이터",
+          "Narratore",
+          "Erzählperson",
+          "מספר",
+          "Narrátor",
+          "讲述人",
+          "راوي",
+          "Forteller",
+          "Berättare",
+          "Αφηγητής",
+          "Narrate",
+          "旁白"
+        ],
+        "img": "b36309-6KM0riV4lqfN.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b36309-6KM0riV4lqfN.jpg",
+        "favoris": 2194,
+        "role_source": "BACKGROUND",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "figuration_ou_personnage_generique_a_valider"
+      },
+      {
+        "anime": "Love and Lies",
+        "id_anilist": 123521,
+        "id_zenkai_propose": "al-123521",
+        "nom": "Youichi Nisaka",
+        "alias": [
+          "Big Bro (お兄さん)"
+        ],
+        "img": "123521-0aNWU33An4GY.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/123521-0aNWU33An4GY.jpg",
+        "favoris": 1,
+        "role_source": "BACKGROUND",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "figuration_ou_personnage_generique_a_valider"
+      },
+      {
+        "anime": "Love and Lies",
+        "id_anilist": 257033,
+        "id_zenkai_propose": "al-257033",
+        "nom": "Joshi Seito A",
+        "alias": [
+          "Female Student A"
+        ],
+        "img": "b257033-1XQga2cfHzKP.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b257033-1XQga2cfHzKP.jpg",
+        "favoris": 1,
+        "role_source": "BACKGROUND",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "figuration_ou_personnage_generique_a_valider"
+      },
+      {
+        "anime": "Love and Lies",
+        "id_anilist": 257034,
+        "id_zenkai_propose": "al-257034",
+        "nom": "Joshi Seito B",
+        "alias": [
+          "Female Student B"
+        ],
+        "img": "b257034-IZAhBvPovp1c.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b257034-IZAhBvPovp1c.jpg",
+        "favoris": 1,
+        "role_source": "BACKGROUND",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "figuration_ou_personnage_generique_a_valider"
+      },
+      {
+        "anime": "Love and Lies",
+        "id_anilist": 259195,
+        "id_zenkai_propose": "al-259195",
+        "nom": "Joshi Seito",
+        "alias": [
+          "Female Student"
+        ],
+        "img": "b259195-RtGV49lXZKay.png",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b259195-RtGV49lXZKay.png",
+        "favoris": 1,
+        "role_source": "BACKGROUND",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "figuration_ou_personnage_generique_a_valider"
+      },
+      {
+        "anime": "Love and Lies",
+        "id_anilist": 259198,
+        "id_zenkai_propose": "al-259198",
+        "nom": "Joshi Seito",
+        "alias": [
+          "Female Student"
+        ],
+        "img": "b259198-L3kIdYthGuYr.png",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b259198-L3kIdYthGuYr.png",
+        "favoris": 1,
+        "role_source": "BACKGROUND",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "figuration_ou_personnage_generique_a_valider"
+      },
+      {
+        "anime": "Love and Lies",
+        "id_anilist": 259199,
+        "id_zenkai_propose": "al-259199",
+        "nom": "Otenki Onee-san",
+        "alias": [
+          "Weather Reporter"
+        ],
+        "img": "b259199-B1wgCmgn29Nu.png",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/b259199-B1wgCmgn29Nu.png",
+        "favoris": 1,
+        "role_source": "BACKGROUND",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "figuration_ou_personnage_generique_a_valider"
+      },
+      {
+        "anime": "Sasaki and Miyano",
+        "id_anilist": 209021,
+        "id_zenkai_propose": "al-209021",
+        "nom": "Eimi Yokota",
+        "alias": [],
+        "img": "default.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/default.jpg",
+        "favoris": 1,
+        "role_source": "BACKGROUND",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "illustration_par_defaut"
+      },
+      {
+        "anime": "Vampire Knight",
+        "id_anilist": 30090,
+        "id_zenkai_propose": "al-30090",
+        "nom": "Maid",
+        "alias": [],
+        "img": "30090.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/30090.jpg",
+        "favoris": 1,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "figuration_ou_personnage_generique_a_valider"
+      },
+      {
+        "anime": "L'Étranger de la plage",
+        "id_anilist": 217892,
+        "id_zenkai_propose": "al-217892",
+        "nom": "Okinawa no Obaachan",
+        "alias": [],
+        "img": "default.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/default.jpg",
+        "favoris": 0,
+        "role_source": "BACKGROUND",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "illustration_par_defaut"
+      },
+      {
+        "anime": "Sawako",
+        "id_anilist": 316172,
+        "id_zenkai_propose": "al-316172",
+        "nom": "Shin Mikami",
+        "alias": [],
+        "img": "default.jpg",
+        "image_url": "https://s4.anilist.co/file/anilistcdn/character/large/default.jpg",
+        "favoris": 0,
+        "role_source": "SUPPORTING",
+        "rarete_proposee": null,
+        "rarete_validee": null,
+        "role_zenkai": null,
+        "motif": "illustration_par_defaut"
+      }
+    ],
+    "regles": "ID AniList, ID extrait des images AniList du catalogue, noms/alias normalisés et ordre des mots dans la même série. Les figurants et illustrations par défaut sont en réserve, sauf Nagoya (personnage nommé). Aucun classement validé."
+  }
+}

@@ -1,0 +1,5342 @@
+===== FONCTIONS SUPABASE =====
+CREATE OR REPLACE FUNCTION zenkai_private.mythic_seal_candidates()
+ RETURNS text[]
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+    SELECT zenkai_private.pack_candidates(
+        'shonen',
+        'mythique',
+        ARRAY[]::text[]
+    );
+$function$
+
+CREATE OR REPLACE FUNCTION public.redeem_mythic_seal(_request_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+    u uuid := auth.uid();
+    p public.profiles%ROWTYPE;
+    receipt zenkai_private.opening_receipts%ROWTYPE;
+    v_payload jsonb := '{"kind":"sceau_mythique"}';
+    v_result jsonb;
+    v_pool text[];
+    v_card text;
+    v_copy uuid;
+    v_available bigint;
+    v_xp integer;
+    v_new_collection boolean;
+BEGIN
+    IF u IS NULL THEN
+        RAISE EXCEPTION 'Authentification requise'
+            USING ERRCODE = '42501';
+    END IF;
+
+    IF _request_id IS NULL THEN
+        RAISE EXCEPTION 'Requete invalide'
+            USING ERRCODE = '22023';
+    END IF;
+
+    SELECT * INTO STRICT p
+    FROM public.profiles
+    WHERE id = u
+    FOR UPDATE;
+
+    -- Protection contre les requetes repetees.
+    SELECT * INTO receipt
+    FROM zenkai_private.opening_receipts
+    WHERE user_id = u
+      AND request_id = _request_id;
+
+    IF FOUND THEN
+        IF receipt.payload IS DISTINCT FROM v_payload THEN
+            RAISE EXCEPTION 'Identifiant de requete deja utilise'
+                USING ERRCODE = '22023';
+        END IF;
+
+        RETURN receipt.result;
+    END IF;
+
+    v_available := COALESCE(
+        (p.reward_packs ->> 'sceau_mythique')::bigint,
+        0
+    );
+
+    IF v_available < 1 THEN
+        RAISE EXCEPTION 'Aucun Sceau Mythique disponible';
+    END IF;
+
+    v_pool := zenkai_private.mythic_seal_candidates();
+
+    IF cardinality(v_pool) = 0 THEN
+        RAISE EXCEPTION 'Aucune carte Mythique disponible';
+    END IF;
+
+    -- Tirage uniforme realise uniquement par Supabase.
+    v_card := v_pool[
+        1 + floor(random() * cardinality(v_pool))::integer
+    ];
+
+    SELECT NOT EXISTS (
+        SELECT 1 FROM public.user_cards
+        WHERE user_id = u
+          AND card_id = v_card
+    ) INTO v_new_collection;
+
+    UPDATE public.profiles
+    SET reward_packs = jsonb_set(
+        reward_packs,
+        '{sceau_mythique}',
+        to_jsonb(v_available - 1),
+        true
+    )
+    WHERE id = u;
+
+    INSERT INTO public.user_cards (
+        user_id,
+        card_id,
+        transcended,
+        awaken_attempted
+    )
+    VALUES (u, v_card, false, false)
+    RETURNING id INTO v_copy;
+
+    v_xp := zenkai_private.record_discovery(u, v_card);
+
+    IF v_xp NOT IN (0, 800) THEN
+        RAISE EXCEPTION 'XP Mythique incorrecte';
+    END IF;
+
+    IF v_xp > 0 THEN
+        PERFORM zenkai_private.award_xp(u, v_xp);
+    END IF;
+
+    v_result := jsonb_build_object(
+        'request_id', _request_id,
+        'consumed_reward', 'sceau_mythique',
+        'zen_cost', 0,
+        'stock_used', 0,
+        'bonus_used', 0,
+        'booster_xp', 0,
+        'discovery_xp', v_xp,
+        'discoveries', CASE WHEN v_xp > 0
+            THEN '{"mythique":1}'::jsonb
+            ELSE '{}'::jsonb
+        END,
+        'cards', jsonb_build_array(
+            jsonb_build_object(
+                'user_card_id', v_copy,
+                'card_id', v_card,
+                'custom_transcendance', false,
+                'new_discovery', v_xp > 0,
+                'new_to_collection', v_new_collection
+            )
+        )
+    );
+
+    INSERT INTO zenkai_private.opening_receipts (
+        user_id, request_id, payload, result
+    )
+    VALUES (u, _request_id, v_payload, v_result);
+
+    RETURN v_result;
+END;
+$function$
+
+CREATE OR REPLACE FUNCTION zenkai_private.check_secret_zero(_user_id uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE
+    balance bigint;
+BEGIN
+    SELECT coins INTO STRICT balance
+    FROM public.profiles
+    WHERE id = _user_id
+    FOR UPDATE;
+
+    IF balance = 0 THEN
+        PERFORM zenkai_private.grant_secret(
+            _user_id, 'zero'
+        );
+    END IF;
+END;
+$function$
+
+CREATE OR REPLACE FUNCTION zenkai_private.process_opening_secrets(_user_id uuid, _opened_at timestamp with time zone, _count integer, _cards jsonb)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE
+    v_hour integer;
+    v_minute integer;
+    v_rare_count integer;
+BEGIN
+    v_hour := extract(
+        hour FROM _opened_at AT TIME ZONE 'UTC'
+    )::integer;
+
+    v_minute := extract(
+        minute FROM _opened_at AT TIME ZONE 'UTC'
+    )::integer;
+
+    IF v_hour < 5 THEN
+        PERFORM zenkai_private.grant_secret(
+            _user_id, 'night'
+        );
+    END IF;
+
+    IF v_hour = v_minute THEN
+        PERFORM zenkai_private.grant_secret(
+            _user_id, 'mirror'
+        );
+    END IF;
+
+    IF _count = 10 THEN
+        SELECT count(*)
+        INTO v_rare_count
+        FROM jsonb_array_elements(_cards) item
+        JOIN public.cards c
+            ON c.id = item ->> 'card_id'
+        WHERE c.rarity IN ('mythique','transcendance')
+           OR c.is_transcendance
+           OR c.is_custom_transcendance;
+
+        IF v_rare_count >= 2 THEN
+            PERFORM zenkai_private.grant_secret(
+                _user_id, 'miracle'
+            );
+        END IF;
+    END IF;
+END;
+$function$
+
+CREATE OR REPLACE FUNCTION zenkai_private.secret_after_opening()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+    opened_at timestamptz;
+BEGIN
+    -- Les Sceaux Mythiques ne sont pas des boosters.
+    IF NOT (NEW.payload ? 'pack') THEN
+        RETURN NEW;
+    END IF;
+
+    SELECT last_booster_at INTO STRICT opened_at
+    FROM public.profiles
+    WHERE id = NEW.user_id;
+
+    PERFORM zenkai_private.process_opening_secrets(
+        NEW.user_id,
+        opened_at,
+        (NEW.payload ->> 'count')::integer,
+        NEW.result -> 'cards'
+    );
+
+    RETURN NEW;
+END;
+$function$
+
+CREATE OR REPLACE FUNCTION zenkai_private.grant_secret(_user_id uuid, _secret text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE
+    reward zenkai_private.secret_rewards%ROWTYPE;
+BEGIN
+    SELECT * INTO STRICT reward
+    FROM zenkai_private.secret_rewards
+    WHERE secret_id = _secret;
+
+    PERFORM 1
+    FROM public.profiles
+    WHERE id = _user_id
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Profil introuvable';
+    END IF;
+
+    INSERT INTO zenkai_private.secret_claims (
+        user_id, secret_id
+    )
+    VALUES (_user_id, _secret)
+    ON CONFLICT (user_id, secret_id) DO NOTHING;
+
+    IF NOT FOUND THEN
+        RETURN false;
+    END IF;
+
+    UPDATE public.profiles
+    SET coins = coins
+        + zenkai_private.allocate_reward_zen(
+            _user_id,reward.zen,coins
+        )
+    WHERE id = _user_id;
+
+    PERFORM zenkai_private.award_xp(
+        _user_id, reward.xp
+    );
+
+    RETURN true;
+END;
+$function$
+
+CREATE OR REPLACE FUNCTION zenkai_private.secret_after_acquisition()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+    v_series text;
+    v_family text;
+    v_secret text;
+    v_target integer;
+    v_count integer;
+BEGIN
+    SELECT lower(btrim(series))
+    INTO STRICT v_series
+    FROM public.cards
+    WHERE id = NEW.card_id;
+
+    IF v_series = 'dragon ball'
+       OR v_series LIKE 'dragon ball %' THEN
+        v_family := 'dragon ball';
+        v_secret := 'dragon';
+        v_target := 7;
+
+    ELSIF v_series = 'one piece'
+       OR v_series LIKE 'one piece %' THEN
+        v_family := 'one piece';
+        v_secret := 'crew';
+        v_target := 10;
+
+    ELSE
+        RETURN NEW;
+    END IF;
+
+    PERFORM 1
+    FROM public.profiles
+    WHERE id = NEW.user_id
+    FOR UPDATE;
+
+    IF EXISTS (
+        SELECT 1
+        FROM zenkai_private.secret_claims
+        WHERE user_id = NEW.user_id
+          AND secret_id = v_secret
+    ) THEN
+        RETURN NEW;
+    END IF;
+
+    SELECT count(DISTINCT uc.card_id)
+    INTO v_count
+    FROM public.user_cards uc
+    JOIN public.cards c ON c.id = uc.card_id
+    WHERE uc.user_id = NEW.user_id
+      AND (
+          lower(btrim(c.series)) = v_family
+          OR lower(btrim(c.series)) LIKE v_family || ' %'
+      );
+
+    IF v_count >= v_target THEN
+        PERFORM zenkai_private.grant_secret(
+            NEW.user_id, v_secret
+        );
+    END IF;
+
+    RETURN NEW;
+END;
+$function$
+
+CREATE OR REPLACE FUNCTION zenkai_private.record_secret_recycle(_user_id uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE
+    v_total bigint;
+BEGIN
+    UPDATE public.profiles
+    SET recycled_total = recycled_total + 1
+    WHERE id = _user_id
+    RETURNING recycled_total INTO STRICT v_total;
+
+    IF v_total >= 50 THEN
+        PERFORM zenkai_private.grant_secret(
+            _user_id, 'recycle'
+        );
+    END IF;
+END;
+$function$
+
+CREATE OR REPLACE FUNCTION public.claim_browser_secret(_secret text, _sequence text[])
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+    u uuid := auth.uid();
+    expected text[];
+    awarded boolean;
+    reward zenkai_private.secret_rewards%ROWTYPE;
+BEGIN
+    IF u IS NULL THEN
+        RAISE EXCEPTION 'Authentification requise'
+            USING ERRCODE = '42501';
+    END IF;
+
+    expected := CASE _secret
+        WHEN 'word' THEN
+            ARRAY['z','e','n','k','a','i']
+        WHEN 'konami' THEN
+            ARRAY[
+                'arrowup','arrowup',
+                'arrowdown','arrowdown',
+                'arrowleft','arrowright',
+                'arrowleft','arrowright','b','a'
+            ]
+        WHEN 'clicker' THEN
+            array_fill('logo'::text, ARRAY[10])
+        ELSE NULL
+    END;
+
+    IF expected IS NULL
+       OR _sequence IS DISTINCT FROM expected THEN
+        RAISE EXCEPTION 'Sequence invalide'
+            USING ERRCODE = '22023';
+    END IF;
+
+    awarded := zenkai_private.grant_secret(
+        u, _secret
+    );
+
+    SELECT * INTO STRICT reward
+    FROM zenkai_private.secret_rewards
+    WHERE secret_id = _secret;
+
+    RETURN jsonb_build_object(
+        'id', _secret,
+        'awarded', awarded,
+        'zen', CASE WHEN awarded THEN reward.zen ELSE 0 END,
+        'xp', CASE WHEN awarded THEN reward.xp ELSE 0 END,
+        'title', reward.title
+    );
+END;
+$function$
+
+CREATE OR REPLACE FUNCTION public.secret_state()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+    u uuid := auth.uid();
+    v_ids jsonb;
+    v_rewards jsonb;
+    v_recycled bigint;
+BEGIN
+    IF u IS NULL THEN
+        RAISE EXCEPTION 'Authentification requise'
+            USING ERRCODE = '42501';
+    END IF;
+
+    SELECT recycled_total
+    INTO STRICT v_recycled
+    FROM public.profiles
+    WHERE id = u;
+
+    SELECT
+        COALESCE(
+            jsonb_agg(c.secret_id ORDER BY c.unlocked_at,c.secret_id),
+            '[]'::jsonb
+        ),
+        COALESCE(
+            jsonb_agg(
+                jsonb_build_object(
+                    'id', c.secret_id,
+                    'zen', r.zen,
+                    'xp', r.xp,
+                    'title', r.title
+                )
+                ORDER BY c.unlocked_at,c.secret_id
+            ),
+            '[]'::jsonb
+        )
+    INTO v_ids, v_rewards
+    FROM zenkai_private.secret_claims c
+    JOIN zenkai_private.secret_rewards r
+        ON r.secret_id = c.secret_id
+    WHERE c.user_id = u;
+
+    RETURN jsonb_build_object(
+        'unlocked', v_ids,
+        'claimed', v_ids,
+        'recycled', v_recycled,
+        'rewards', v_rewards
+    );
+END;
+$function$
+
+CREATE OR REPLACE FUNCTION public.booster_shop_state()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+    settings zenkai_private.booster_shop_settings%ROWTYPE;
+BEGIN
+    IF auth.uid() IS NULL THEN
+        RAISE EXCEPTION 'Authentification requise'
+            USING ERRCODE = '42501';
+    END IF;
+
+    SELECT * INTO STRICT settings
+    FROM zenkai_private.booster_shop_settings
+    WHERE singleton;
+
+    RETURN jsonb_build_object(
+        'enabled',settings.enabled,
+        'unit_price',settings.unit_price,
+        'quantities',jsonb_build_array(1,5,10),
+        'stock_type','bonus'
+    );
+END;
+$function$
+
+CREATE OR REPLACE FUNCTION public.buy_boosters(_count integer, _request_id uuid, _expected_total bigint)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+    u uuid := auth.uid();
+    p public.profiles%ROWTYPE;
+    settings zenkai_private.booster_shop_settings%ROWTYPE;
+    receipt zenkai_private.opening_receipts%ROWTYPE;
+    v_payload jsonb;
+    v_result jsonb;
+    v_cost bigint;
+BEGIN
+    IF u IS NULL THEN
+        RAISE EXCEPTION 'Authentification requise'
+            USING ERRCODE = '42501';
+    END IF;
+
+    IF _count IS NULL
+       OR _count NOT IN (1,5,10)
+       OR _request_id IS NULL
+       OR _expected_total IS NULL
+       OR _expected_total <= 0 THEN
+        RAISE EXCEPTION 'Achat invalide'
+            USING ERRCODE = '22023';
+    END IF;
+
+    v_payload := jsonb_build_object(
+        'kind','buy_boosters',
+        'count',_count,
+        'expected_total',_expected_total
+    );
+
+    -- Verrou economique du joueur.
+    SELECT * INTO STRICT p
+    FROM public.profiles
+    WHERE id = u
+    FOR UPDATE;
+
+    -- Retourner le resultat original si la requete
+    -- a deja ete traitee.
+    SELECT * INTO receipt
+    FROM zenkai_private.opening_receipts
+    WHERE user_id = u
+      AND request_id = _request_id;
+
+    IF FOUND THEN
+        IF receipt.payload IS DISTINCT FROM v_payload THEN
+            RAISE EXCEPTION 'Identifiant de requete deja utilise'
+                USING ERRCODE = '22023';
+        END IF;
+
+        RETURN receipt.result;
+    END IF;
+
+    SELECT * INTO STRICT settings
+    FROM zenkai_private.booster_shop_settings
+    WHERE singleton
+    FOR SHARE;
+
+    IF NOT settings.enabled THEN
+        RAISE EXCEPTION 'Boutique fermee';
+    END IF;
+
+    v_cost := settings.unit_price::bigint * _count;
+
+    IF v_cost <> _expected_total THEN
+        RAISE EXCEPTION 'Le prix a change';
+    END IF;
+
+    IF p.coins < v_cost THEN
+        RAISE EXCEPTION 'Solde de Zen insuffisant';
+    END IF;
+
+    -- Aucun changement du stock gratuit.
+    -- Aucun tirage ni attribution d'XP.
+    UPDATE public.profiles
+    SET coins = coins - v_cost,
+        bonus_boosters = bonus_boosters + _count
+    WHERE id = u
+    RETURNING * INTO STRICT p;
+
+    v_result := jsonb_build_object(
+        'request_id',_request_id,
+        'purchased',_count,
+        'unit_price',settings.unit_price,
+        'zen_cost',v_cost,
+        'bonus_boosters',p.bonus_boosters,
+        'coins',p.coins
+    );
+
+    -- Reutilisation du registre des requetes economiques.
+    -- Pas de cle pack : aucun secret d'ouverture declenche.
+    INSERT INTO zenkai_private.opening_receipts (
+        user_id,request_id,payload,result
+    )
+    VALUES (
+        u,_request_id,v_payload,v_result
+    );
+
+    RETURN v_result;
+END;
+$function$
+
+CREATE OR REPLACE FUNCTION public.event_shop_state()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+    u uuid := auth.uid();
+    settings zenkai_private.christmas_shop_settings%ROWTYPE;
+    v_now timestamptz := statement_timestamp();
+    v_open boolean;
+    v_balance bigint;
+    v_offers jsonb;
+BEGIN
+    IF u IS NULL THEN
+        RAISE EXCEPTION 'Authentification requise'
+            USING ERRCODE = '42501';
+    END IF;
+
+    SELECT * INTO STRICT settings
+    FROM zenkai_private.christmas_shop_settings
+    WHERE singleton;
+
+    SELECT coins INTO STRICT v_balance
+    FROM public.profiles WHERE id = u;
+
+    v_open := zenkai_private.christmas_is_open(
+        settings,v_now
+    );
+
+    SELECT coalesce(
+        jsonb_agg(
+            jsonb_build_object(
+                'card_id',o.card_id,
+                'name',c.name,
+                'rarity',c.rarity,
+                'price_zen',o.price_zen,
+                'on_sale',o.on_sale,
+                'available',v_open AND o.on_sale AND c.active,
+                'owned',EXISTS (
+                    SELECT 1 FROM public.user_cards uc
+                    WHERE uc.user_id = u
+                      AND uc.card_id = o.card_id
+                ),
+                'already_purchased',EXISTS (
+                    SELECT 1
+                    FROM zenkai_private.christmas_purchases cp
+                    WHERE cp.user_id = u
+                      AND cp.card_id = o.card_id
+                ),
+                'affordable',v_balance >= o.price_zen
+            )
+            ORDER BY o.card_id
+        ),
+        '[]'::jsonb
+    )
+    INTO v_offers
+    FROM zenkai_private.christmas_offers o
+    JOIN public.cards c ON c.id = o.card_id;
+
+    RETURN jsonb_build_object(
+        'event','noel-2026',
+        'enabled',settings.enabled,
+        'open',v_open,
+        'opens_at',settings.opens_at,
+        'closes_at',settings.closes_at,
+        'server_time',v_now,
+        'coins',v_balance,
+        'offers',v_offers
+    );
+END;
+$function$
+
+CREATE OR REPLACE FUNCTION public.event_shop_buy_card(_card_id text, _expected_price bigint, _request_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+    u uuid := auth.uid();
+    p public.profiles%ROWTYPE;
+    settings zenkai_private.christmas_shop_settings%ROWTYPE;
+    offer zenkai_private.christmas_offers%ROWTYPE;
+    receipt zenkai_private.opening_receipts%ROWTYPE;
+    v_now timestamptz;
+    v_copy uuid;
+    v_xp bigint;
+    v_balance bigint;
+    v_payload jsonb;
+    v_result jsonb;
+BEGIN
+    IF u IS NULL THEN
+        RAISE EXCEPTION 'Authentification requise'
+            USING ERRCODE = '42501';
+    END IF;
+
+    IF _card_id IS NULL
+       OR _card_id NOT LIKE 'noel-%'
+       OR _request_id IS NULL
+       OR _expected_price IS NULL
+       OR _expected_price <= 0 THEN
+        RAISE EXCEPTION 'Achat invalide'
+            USING ERRCODE = '22023';
+    END IF;
+
+    v_payload := jsonb_build_object(
+        'kind','christmas_purchase',
+        'card_id',_card_id,
+        'expected_price',_expected_price
+    );
+
+    -- Verrou economique du joueur.
+    SELECT * INTO STRICT p
+    FROM public.profiles
+    WHERE id = u
+    FOR UPDATE;
+
+    -- Protection contre les doubles debits.
+    SELECT * INTO receipt
+    FROM zenkai_private.opening_receipts
+    WHERE user_id = u
+      AND request_id = _request_id;
+
+    IF FOUND THEN
+        IF receipt.payload IS DISTINCT FROM v_payload THEN
+            RAISE EXCEPTION 'Identifiant deja utilise'
+                USING ERRCODE = '22023';
+        END IF;
+
+        RETURN receipt.result;
+    END IF;
+
+    SELECT * INTO STRICT settings
+    FROM zenkai_private.christmas_shop_settings
+    WHERE singleton
+    FOR SHARE;
+
+    SELECT * INTO offer
+    FROM zenkai_private.christmas_offers
+    WHERE card_id = _card_id
+    FOR SHARE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Carte de Noel introuvable';
+    END IF;
+
+    PERFORM 1
+    FROM public.cards c
+    WHERE c.id = _card_id
+      AND c.active
+      AND c.rarity = 'mythique'
+      AND cardinality(c.draw_packs) = 0
+      AND NOT c.is_transcendance
+      AND NOT c.is_custom_transcendance
+    FOR SHARE;
+
+    IF NOT FOUND OR NOT offer.on_sale THEN
+        RAISE EXCEPTION 'Carte indisponible';
+    END IF;
+
+    v_now := clock_timestamp();
+
+    IF NOT zenkai_private.christmas_is_open(
+        settings,v_now
+    ) THEN
+        RAISE EXCEPTION 'Boutique de Noel fermee';
+    END IF;
+
+    IF EXISTS (
+        SELECT 1 FROM public.user_cards
+        WHERE user_id = u AND card_id = _card_id
+    ) OR EXISTS (
+        SELECT 1 FROM zenkai_private.christmas_purchases
+        WHERE user_id = u AND card_id = _card_id
+    ) THEN
+        RAISE EXCEPTION 'Carte deja achetee ou possedee';
+    END IF;
+
+    IF offer.price_zen <> _expected_price THEN
+        RAISE EXCEPTION 'Le prix a change';
+    END IF;
+
+    IF p.coins < offer.price_zen THEN
+        RAISE EXCEPTION 'Solde de Zen insuffisant';
+    END IF;
+
+    -- Debit officiel.
+    UPDATE public.profiles
+    SET coins = coins - offer.price_zen
+    WHERE id = u;
+
+    -- Creation d'une copie normale, jamais transcendable.
+    INSERT INTO public.user_cards (
+        user_id,card_id,obtained_at,
+        transcended,awaken_attempted
+    )
+    VALUES (
+        u,_card_id,v_now,false,false
+    )
+    RETURNING id INTO STRICT v_copy;
+
+    INSERT INTO zenkai_private.christmas_purchases (
+        user_id,card_id,request_id,copy_id,
+        price_paid,purchased_at
+    )
+    VALUES (
+        u,_card_id,_request_id,v_copy,
+        offer.price_zen,v_now
+    );
+
+    -- XP de premiere decouverte.
+    v_xp := zenkai_private.record_discovery(
+        u,_card_id
+    );
+
+    IF v_xp > 0 THEN
+        PERFORM zenkai_private.award_xp(u,v_xp);
+    END IF;
+
+    SELECT coins INTO STRICT v_balance
+    FROM public.profiles WHERE id = u;
+
+    v_result := jsonb_build_object(
+        'request_id',_request_id,
+        'card_id',_card_id,
+        'user_card_id',v_copy,
+        'zen_cost',offer.price_zen,
+        'discovery_xp',v_xp,
+        'new_discovery',v_xp > 0,
+        'coins',v_balance,
+        'purchased_at',v_now
+    );
+
+    INSERT INTO zenkai_private.opening_receipts (
+        user_id,request_id,payload,result
+    )
+    VALUES (
+        u,_request_id,v_payload,v_result
+    );
+
+    RETURN v_result;
+END;
+$function$
+
+CREATE OR REPLACE FUNCTION public.claim_pending_zen()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+    u uuid := auth.uid();
+    balance bigint;
+    pending numeric;
+    credited bigint;
+BEGIN
+    IF u IS NULL THEN
+        RAISE EXCEPTION 'Authentification requise'
+            USING ERRCODE = '42501';
+    END IF;
+
+    SELECT coins INTO balance
+    FROM public.profiles
+    WHERE id = u
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Profil introuvable';
+    END IF;
+
+    SELECT amount INTO pending
+    FROM zenkai_private.pending_zen_rewards
+    WHERE user_id = u
+    FOR UPDATE;
+
+    pending := COALESCE(pending,0);
+
+    credited := LEAST(
+        pending,
+        GREATEST(
+            0::numeric,
+            9007199254740991::numeric
+                - balance
+                - zenkai_private.zen_commitments(u)
+        )
+    )::bigint;
+
+    IF credited > 0 THEN
+        UPDATE public.profiles
+        SET coins = coins + credited
+        WHERE id = u;
+
+        pending := pending - credited;
+
+        IF pending = 0 THEN
+            DELETE FROM zenkai_private.pending_zen_rewards
+            WHERE user_id = u;
+        ELSE
+            UPDATE zenkai_private.pending_zen_rewards
+            SET amount = pending,
+                updated_at = clock_timestamp()
+            WHERE user_id = u;
+        END IF;
+    END IF;
+
+    RETURN jsonb_build_object(
+        'credited',credited,
+        'coins',balance + credited,
+        'pending',pending::text
+    );
+END;
+$function$
+
+CREATE OR REPLACE FUNCTION public.pending_zen_state()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+    u uuid := auth.uid();
+    pending numeric;
+BEGIN
+    IF u IS NULL OR NOT EXISTS (
+        SELECT 1 FROM public.profiles
+        WHERE id = u
+    ) THEN
+        RAISE EXCEPTION 'Profil introuvable'
+            USING ERRCODE = '42501';
+    END IF;
+
+    SELECT amount INTO pending
+    FROM zenkai_private.pending_zen_rewards
+    WHERE user_id = u;
+
+    RETURN jsonb_build_object(
+        'pending',COALESCE(pending,0)::text
+    );
+END;
+$function$
+
+CREATE OR REPLACE FUNCTION public.save_player_profile_settings(_settings jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+    u uuid := auth.uid();
+    v_level integer;
+    v_capacity integer;
+    v_avatar text;
+    v_frame text;
+    v_card text;
+    v_category text;
+    v_cosmetic text;
+    v_banner jsonb;
+BEGIN
+    IF u IS NULL THEN
+        RAISE EXCEPTION 'Authentification requise'
+            USING ERRCODE = '42501';
+    END IF;
+
+    SELECT p.level INTO v_level
+    FROM public.profiles p
+    WHERE p.id = u
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Profil indisponible'
+            USING ERRCODE = '42501';
+    END IF;
+
+    IF jsonb_typeof(_settings)
+        IS DISTINCT FROM 'object'
+    THEN
+        RAISE EXCEPTION 'Profil invalide'
+            USING ERRCODE = '22023';
+    END IF;
+
+    IF NOT (_settings ?& ARRAY[
+        'bio',
+        'avatarCardId',
+        'avatarFrame',
+        'showcaseCardIds',
+        'equippedCosmetics',
+        'customBanner'
+    ])
+    OR (
+        _settings - ARRAY[
+            'bio',
+            'avatarCardId',
+            'avatarFrame',
+            'showcaseCardIds',
+            'equippedCosmetics',
+            'customBanner'
+        ]
+    ) <> '{}'::jsonb
+    THEN
+        RAISE EXCEPTION 'Champs de profil invalides'
+            USING ERRCODE = '22023';
+    END IF;
+
+    IF jsonb_typeof(_settings->'bio')
+        IS DISTINCT FROM 'string'
+        OR length(_settings->>'bio') > 160
+    THEN
+        RAISE EXCEPTION 'Biographie invalide'
+            USING ERRCODE = '22023';
+    END IF;
+
+    IF jsonb_typeof(_settings->'avatarCardId')
+        NOT IN ('string','null')
+    THEN
+        RAISE EXCEPTION 'Avatar invalide'
+            USING ERRCODE = '22023';
+    END IF;
+
+    v_avatar := _settings->>'avatarCardId';
+
+    IF v_avatar IS NOT NULL AND NOT EXISTS (
+        SELECT 1
+        FROM public.cards c
+        WHERE c.id = v_avatar
+        AND c.active
+        AND (
+            c.rarity::text = 'legendaire'
+            OR EXISTS (
+                SELECT 1
+                FROM public.user_cards uc
+                WHERE uc.user_id = u
+                AND uc.card_id = c.id
+            )
+        )
+    ) THEN
+        RAISE EXCEPTION 'Avatar non disponible'
+            USING ERRCODE = '22023';
+    END IF;
+
+    IF jsonb_typeof(_settings->'avatarFrame')
+        IS DISTINCT FROM 'string'
+    THEN
+        RAISE EXCEPTION 'Cadre invalide'
+            USING ERRCODE = '22023';
+    END IF;
+
+    v_frame := _settings->>'avatarFrame';
+
+    IF v_frame NOT IN (
+        'steel','solar','imperial','rainbow'
+    )
+    OR (v_frame = 'solar' AND v_level < 2)
+    OR (v_frame = 'imperial' AND v_level < 4)
+    OR (
+        v_frame = 'rainbow'
+        AND NOT EXISTS (
+            SELECT 1
+            FROM public.user_cards uc
+            JOIN public.cards c
+                ON c.id = uc.card_id
+            WHERE uc.user_id = u
+            AND (
+                uc.transcended
+                OR c.is_transcendance
+                OR c.rarity::text = 'transcendance'
+            )
+        )
+    ) THEN
+        RAISE EXCEPTION 'Cadre non debloque'
+            USING ERRCODE = '22023';
+    END IF;
+
+    v_capacity := 8
+        + CASE WHEN v_level >= 45 THEN 1 ELSE 0 END
+        + CASE WHEN v_level >= 90 THEN 1 ELSE 0 END
+        + CASE WHEN v_level >= 210 THEN 1 ELSE 0 END
+        + CASE WHEN v_level >= 315 THEN 1 ELSE 0 END;
+
+    IF jsonb_typeof(_settings->'showcaseCardIds')
+        IS DISTINCT FROM 'array'
+    THEN
+        RAISE EXCEPTION 'Vitrine invalide'
+            USING ERRCODE = '22023';
+    END IF;
+
+    IF jsonb_array_length(_settings->'showcaseCardIds')
+        NOT BETWEEN 8 AND v_capacity
+    THEN
+        RAISE EXCEPTION 'Capacite de vitrine depassee'
+            USING ERRCODE = '22023';
+    END IF;
+
+    IF EXISTS (
+        SELECT 1
+        FROM jsonb_array_elements(
+            _settings->'showcaseCardIds'
+        ) a(value)
+        WHERE jsonb_typeof(a.value)
+            NOT IN ('string','null')
+    ) THEN
+        RAISE EXCEPTION 'Carte de vitrine invalide'
+            USING ERRCODE = '22023';
+    END IF;
+
+    FOR v_card IN
+        SELECT jsonb_array_elements_text(
+            _settings->'showcaseCardIds'
+        )
+    LOOP
+        IF v_card IS NOT NULL AND NOT EXISTS (
+            SELECT 1
+            FROM public.user_cards uc
+            WHERE uc.user_id = u
+            AND uc.card_id = v_card
+        ) THEN
+            RAISE EXCEPTION 'Carte non possedee'
+                USING ERRCODE = '22023';
+        END IF;
+    END LOOP;
+
+    IF jsonb_typeof(_settings->'equippedCosmetics')
+        IS DISTINCT FROM 'object'
+    THEN
+        RAISE EXCEPTION 'Cosmetiques invalides'
+            USING ERRCODE = '22023';
+    END IF;
+
+    FOR v_category, v_cosmetic IN
+        SELECT key, value
+        FROM jsonb_each_text(
+            _settings->'equippedCosmetics'
+        )
+    LOOP
+        IF NOT EXISTS (
+            SELECT 1
+            FROM (VALUES
+                ('frame','cadre_argent',30),
+                ('frame','cadre_or',75),
+                ('frame','cadre_celeste',180),
+                ('frame','cadre_cosmique',285),
+                ('frame','cadre_ultime',345),
+
+                ('aura','aura_profil',120),
+                ('aura','aura_cosmique',150),
+                ('aura','aura_astrale',240),
+                ('aura','aura_divine',315),
+                ('aura','aura_ultime',350),
+
+                ('crown','couronne',150),
+                ('crown','couronne_celeste',300),
+                ('crown','couronne_ultime',350),
+
+                ('banner','banniere_personnalisable',105),
+                ('banner','banniere_divinite',150),
+                ('banner','banniere_animee_exclusive',270),
+                ('banner','banniere_omnipotence',345),
+                ('banner','banniere_zenkai_ultime',350)
+            ) c(category, id, required_level)
+            WHERE c.category = v_category
+            AND c.id = v_cosmetic
+            AND v_level >= c.required_level
+        ) THEN
+            RAISE EXCEPTION 'Cosmetique non debloque'
+                USING ERRCODE = '22023';
+        END IF;
+    END LOOP;
+
+    v_banner := _settings->'customBanner';
+
+    IF v_banner <> 'null'::jsonb THEN
+        IF v_level < 105
+        OR jsonb_typeof(v_banner)
+            IS DISTINCT FROM 'object'
+        THEN
+            RAISE EXCEPTION 'Banniere non debloquee'
+                USING ERRCODE = '22023';
+        END IF;
+
+        IF NOT (
+            v_banner ?& ARRAY[
+                'primary','secondary','angle','pattern'
+            ]
+        )
+        OR (
+            v_banner - ARRAY[
+                'primary','secondary','angle','pattern'
+            ]
+        ) <> '{}'::jsonb
+        OR jsonb_typeof(v_banner->'primary')
+            IS DISTINCT FROM 'string'
+        OR jsonb_typeof(v_banner->'secondary')
+            IS DISTINCT FROM 'string'
+        OR jsonb_typeof(v_banner->'pattern')
+            IS DISTINCT FROM 'string'
+        OR v_banner->'angle' NOT IN (
+            '90'::jsonb,'135'::jsonb,'180'::jsonb
+        )
+        OR v_banner->>'primary' NOT IN (
+            '#581c87','#0f172a','#1e40af',
+            '#9f1239','#854d0e','#065f46',
+            '#475569','#155e75','#111111','#86198f'
+        )
+        OR v_banner->>'secondary' NOT IN (
+            '#581c87','#0f172a','#1e40af',
+            '#9f1239','#854d0e','#065f46',
+            '#475569','#155e75','#111111','#86198f'
+        )
+        OR v_banner->>'pattern' NOT IN (
+            'none','stars','energy','geometry'
+        )
+        THEN
+            RAISE EXCEPTION 'Banniere invalide'
+                USING ERRCODE = '22023';
+        END IF;
+    END IF;
+
+    INSERT INTO public.player_profile_settings (
+        user_id, settings, updated_at
+    )
+    VALUES (u, _settings, now())
+    ON CONFLICT (user_id)
+    DO UPDATE SET
+        settings = EXCLUDED.settings,
+        updated_at = EXCLUDED.updated_at;
+
+    RETURN _settings;
+END;
+$function$
+
+===== SOURCES ACTUELLES =====
+
+===== src/components/PlayerProfileContent.tsx =====
+import { Beta2AccountSettings } from "@/components/Beta2AccountSettings";
+import { collectionQuery } from "@/lib/queries";
+import { gameQuery } from "@/lib/game";
+import { PROFILE_COSMETICS, getShowcaseCapacity } from "@/lib/profile-cosmetics";
+import { DEFAULT_PLAYER_PROFILE } from "@/lib/player-profile";
+import { profileSettingsQuery, saveBeta2Profile } from "@/lib/profile-settings.beta2";
+import type { CSSProperties } from "react";
+import { ProfileBannerEditor } from "@/components/ProfileBannerEditor";
+import {
+  DEFAULT_CUSTOM_BANNER,
+  customBannerGradient,
+} from "@/lib/profile-banner";
+import {
+  canEquipCosmetic,
+  getProfileCosmetic,
+  type CosmeticCategory,
+} from "@/lib/profile-cosmetics";
+import { useProfileRewards, readProfileRewards } from "@/hooks/use-profile-rewards";
+import { ProfileCosmeticSelector } from "@/components/ProfileCosmeticSelector";
+import { useZenkaiPlus } from "@/hooks/use-zenkai-plus";
+import { getSubscriptionTier, PLUS_AVATARS, canUseSubscriptionAvatar, setPlus } from "@/lib/subscription";
+import { PROFILE_BANNERS as BANNERS, SUBSCRIPTION_TITLES, hasProfileTier, USERNAME_COLORS } from "@/lib/subscription-profile";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactElement } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Crown, Lock, Sparkles, UserRound } from "lucide-react";
+import { toast } from "sonner";
+import { notifyGameSuccess } from "@/lib/game-notify";
+import { notificationScope } from "@/lib/notifications";
+import { AnimeCard } from "@/components/AnimeCard";
+import { LocalLevel } from "@/components/LocalLevel";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { useAuth } from "@/hooks/use-auth";
+import { useLevel } from "@/hooks/use-level";
+import { useQuests } from "@/hooks/use-quests";
+import { useSecretQuests } from "@/hooks/use-secret-quests";
+import { usePlayerProfileUsername } from "@/hooks/use-player-profile-username";
+import { supabase } from "@/integrations/supabase/client";
+import { getGuestCollection } from "@/lib/guest-collection";
+import { betaEnded, hasBetaWelcome, resetGuestBetaProgress } from "@/lib/beta";
+import { cardsQuery } from "@/lib/queries";
+import { CUSTOM_TRANSCENDANCE_CARDS, customTranscendanceAsCard } from "@/lib/transcendance-cards";
+import {
+  completedAlbumCount,
+  claimPlayerUsername,
+  getPlayerProfile,
+  PLAYER_PROFILE_UPDATED,
+  playerUsernameKey,
+  PROFILE_FRAMES,
+  profileCards,
+  profilePortrait,
+  profileRarityRank,
+  profileTitles,
+  savePlayerProfile,
+  unlockedProfileFrames,
+  validatePlayerProfile,
+  type PlayerProfile,
+  type ProfileCopy,
+} from "@/lib/player-profile";
+
+
+
+const beta2 = import.meta.env.MODE === "beta2";
+
+function useOnlineProfileCollection(
+  userId: string,
+  ready: boolean
+) {
+  return useQuery({
+    ...collectionQuery(userId),
+    enabled: ready && !!userId,
+  });
+}
+
+function useOnlineProfileSettings(
+  userId: string,
+  ready: boolean
+) {
+  return useQuery({
+    ...profileSettingsQuery(userId),
+    enabled: ready && !!userId,
+  });
+}
+
+const useProfileCollection = beta2
+  ? useOnlineProfileCollection
+  : (_userId: string, _ready: boolean) => ({
+      data: undefined,
+      isError: false,
+    });
+
+const useProfileSettings = beta2
+  ? useOnlineProfileSettings
+  : (_userId: string, _ready: boolean) => ({
+      data: undefined,
+      isError: false,
+    });
+
+const useProfileQuests = beta2
+  ? (_userId: string | null) => ({ state: null, error: false })
+  : useQuests;
+
+const useProfileSecrets = beta2
+  ? () => ({ state: null, error: false })
+  : useSecretQuests;
+
+const useProfilePlus = beta2
+  ? () => ({ state: null, error: false })
+  : useZenkaiPlus;
+
+function useOnlineProfileRewards() {
+  const level = useLevel();
+
+  if (level.level === null || level.error) {
+    return { rewards: null, error: level.error };
+  }
+
+  const current = level.level;
+
+  const extraShowcaseSlots =
+    Number(current >= 45) +
+    Number(current >= 90) +
+    Number(current >= 210) +
+    Number(current >= 315);
+
+  return {
+    rewards: {
+      unlockedCosmetics: PROFILE_COSMETICS
+        .filter(item => current >= item.level)
+        .map(item => item.id),
+      extraShowcaseSlots,
+      showcaseCapacity: getShowcaseCapacity(extraShowcaseSlots),
+    },
+    error: false,
+  };
+}
+
+const useProfileRewardsSource = beta2
+  ? useOnlineProfileRewards
+  : useProfileRewards;
+
+export default function PlayerProfileContent({
+  onSaved,
+}: {
+  onSaved: () => void;
+}) {
+  const { session } = useAuth();
+
+  return (
+    <ProfileContent
+      key={session?.user.id ?? "guest"}
+      onSaved={onSaved}
+    />
+  );
+}
+
+function ProfileContent({ onSaved }: { onSaved: () => void }) {
+  const { session, ready, guest } = useAuth();
+  const userId = session?.user.id ?? null;
+  const usernameStatus = usePlayerProfileUsername();
+  const client = useQueryClient();
+  const catalog = useQuery(cardsQuery);
+  const local = useQuery({
+    queryKey: ["guest-collection"],
+    queryFn: getGuestCollection,
+    enabled: ready && !beta2,
+  });
+
+  const online = useProfileCollection(
+    userId ?? "", ready
+  );
+
+  const settings = useProfileSettings(
+    userId ?? "", ready
+  );
+
+  const copies: readonly ProfileCopy[] | undefined =
+    beta2 ? online.data : local.data;
+
+  const quests = useProfileQuests(userId);
+  const secrets = useProfileSecrets();
+  const level = useLevel();
+  const profileRewards = useProfileRewardsSource();
+  const plus = useProfilePlus();
+  const subscriptionTier = beta2 || plus.error
+    ? "free"
+    : getSubscriptionTier(plus.state);
+
+  const [draft, setDraft] = useState<PlayerProfile | null>(null);
+  const [profileError, setProfileError] = useState(false);
+  const [selector, setSelector] = useState<"avatar" | number | null>(null);
+  const [search, setSearch] = useState("");
+  const [avatarChoice, setAvatarChoice] = useState<string | null | undefined>(undefined);
+
+  useEffect(() => {
+    setAvatarChoice(undefined);
+  }, [userId, guest]);
+  const [betaWelcome, setBetaWelcome] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const saveLock = useRef(false);
+  const [newUsername, setNewUsername] = useState("");
+
+  useEffect(() => { setNewUsername(""); }, [userId]);
+
+  useEffect(() => {
+    if (!beta2 || !settings.data) return;
+
+    const value = settings.data;
+
+    setDraft(previous => previous ?? {
+      ...DEFAULT_PLAYER_PROFILE,
+      bio: value.bio,
+      avatarCardId: value.avatarCardId,
+      avatarFrame: value.avatarFrame,
+      showcaseCardIds: [...value.showcaseCardIds],
+      equippedCosmetics: value.equippedCosmetics as PlayerProfile["equippedCosmetics"],
+      customBanner: value.customBanner ?? undefined,
+    });
+  }, [settings.data]);
+
+  useEffect(() => {
+    if (beta2) return;
+
+    const refresh = () => {
+      try {
+        setDraft(getPlayerProfile());
+        setBetaWelcome(hasBetaWelcome());
+        setProfileError(false);
+      } catch {
+        setDraft(null);
+        setProfileError(true);
+      }
+    };
+    refresh();
+    window.addEventListener(PLAYER_PROFILE_UPDATED, refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener(PLAYER_PROFILE_UPDATED, refresh);
+      window.removeEventListener("storage", refresh);
+    };
+  }, []);
+  useEffect(() => {
+    if (beta2) return;
+
+    const refresh = () => {
+      void client.invalidateQueries({ queryKey: ["guest-collection"] });
+    };
+    window.addEventListener("zenkai:guest-updated", refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener("zenkai:guest-updated", refresh);
+      window.removeEventListener("storage", refresh);
+    };
+  }, [client]);
+
+  const allCards = useMemo(
+    () => [
+      ...(catalog.data ?? []),
+      ...(beta2 ? [] : CUSTOM_TRANSCENDANCE_CARDS.map(customTranscendanceAsCard)),
+    ],
+    [catalog.data],
+  );
+  const owned = useMemo(() => profileCards(allCards, copies ?? []), [allCards, copies]);
+  const albumCards = useMemo(
+    () => [
+      ...new Map(
+        [...(catalog.data ?? []), ...(beta2 ? [] : CUSTOM_TRANSCENDANCE_CARDS.map(customTranscendanceAsCard))].map(
+          (card) => [card.id, card],
+        ),
+      ).values(),
+    ],
+    [catalog.data],
+  );
+  const byId = useMemo(() => new Map(owned.map((item) => [item.card.id, item])), [owned]);
+  const ownedIds = useMemo(() => new Set((copies ?? []).map((copy) => copy.card_id)), [copies]);
+  const subscriptionAvatarIds = useMemo(
+    () => new Set(
+      CUSTOM_TRANSCENDANCE_CARDS
+        .filter(card => PLUS_AVATARS.some(
+          avatar => avatar.cardId === card.id &&
+            canUseSubscriptionAvatar(avatar.id, subscriptionTier)
+        ))
+        .map(card => card.id)
+    ),
+    [subscriptionTier],
+  );
+  const unlockedAvatarCards = useMemo(
+    () =>
+      allCards
+        .filter((card) => card.rarity === "legendaire" || ownedIds.has(card.id) || subscriptionAvatarIds.has(card.id))
+        .sort((a, b) => {
+          const rank = (r: string) => (r === "transcendance" ? 3 : r === "mythique" ? 2 : r === "legendaire" ? 1 : 0);
+          return rank(b.rarity) - rank(a.rarity) || (b.popularity ?? 0) - (a.popularity ?? 0);
+        }),
+    [allCards, ownedIds, subscriptionAvatarIds],
+  );
+  const lockedMythicCards = useMemo(
+    () =>
+      allCards
+        .filter((card) => card.rarity === "mythique" && !ownedIds.has(card.id) && !subscriptionAvatarIds.has(card.id))
+        .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0)),
+    [allCards, ownedIds, subscriptionAvatarIds],
+  );
+  const avatarById = useMemo(
+    () =>
+      new Map(
+        unlockedAvatarCards.map((card) => [
+          card.id,
+          byId.get(card.id) ?? {
+            card,
+            copy: { card_id: card.id, transcended: false },
+          },
+        ]),
+      ),
+    [unlockedAvatarCards, byId],
+  );
+  const avatarIds = useMemo(() => new Set(unlockedAvatarCards.map((card) => card.id)), [unlockedAvatarCards]);
+  const frameOptions = unlockedProfileFrames(level.level ?? 1, owned, copies ?? []);
+  const series = [
+    ...new Set(albumCards.flatMap((card) => (card.series?.trim() ? [card.series.trim()] : []))),
+  ];
+  const titles = beta2
+    ? [
+        ...profileTitles(
+          level.level ?? 1,
+          [],
+          { unlocked: [], claimed: [], recycled: 0 },
+          series,
+          false
+        ),
+        ...SUBSCRIPTION_TITLES.map(title => ({
+          name: title.name,
+          unlocked: false,
+          requirement: "Abonnement indisponible pendant la bêta",
+        })),
+      ]
+    : quests.state && secrets.state && level.level !== null
+      ? [
+          ...profileTitles(level.level, quests.state.albums, secrets.state, series, betaWelcome),
+          ...SUBSCRIPTION_TITLES.map(title => ({
+            name: title.name,
+            unlocked: hasProfileTier(subscriptionTier, title.tier),
+            requirement: title.tier === "premium" ? "Zenkai Premium" : "Zenkai Ultimate",
+          })),
+        ]
+      : [];
+  const allowedTitles = new Set(
+    titles.filter((title) => title.unlocked).map((title) => title.name),
+  );
+  const dataError =
+    catalog.isError ||
+    (beta2
+      ? online.isError || settings.isError
+      : local.isError || quests.error || secrets.error) ||
+    level.error ||
+    profileRewards.error;
+  const loading =
+    !ready || !catalog.data || !copies ||
+    (beta2 ? !userId || !settings.data : !quests.state || !secrets.state) ||
+    level.level === null || !profileRewards.rewards;
+
+  const showcaseCapacity =
+    profileRewards.rewards?.showcaseCapacity ?? 8;
+
+  const showcaseSlots = Array.from(
+    { length: showcaseCapacity },
+    (_, index) => draft?.showcaseCardIds[index] ?? null
+  );
+
+  function choose(id: string) {
+    if (!draft || selector === null) return;
+    if (
+      typeof selector === "number" &&
+      (selector < 0 || selector >= showcaseCapacity)
+    ) return;
+    if (selector === "avatar") setAvatarChoice(id);
+    else {
+      const slots: PlayerProfile["showcaseCardIds"] = Array.from(
+      {
+        length: Math.max(
+          showcaseCapacity,
+          draft.showcaseCardIds.length
+        ),
+      },
+      (_, index) => draft.showcaseCardIds[index] ?? null
+    );
+      slots[selector] = id;
+      setDraft({ ...draft, showcaseCardIds: slots });
+    }
+    setSelector(null);
+  }
+  function clearSlot(index: number) {
+    if (!draft) return;
+    if (index < 0 || index >= showcaseCapacity) return;
+
+    const slots: PlayerProfile["showcaseCardIds"] = Array.from(
+      {
+        length: Math.max(
+          showcaseCapacity,
+          draft.showcaseCardIds.length
+        ),
+      },
+      (_, index) => draft.showcaseCardIds[index] ?? null
+    );
+    slots[index] = null;
+    setDraft({ ...draft, showcaseCardIds: slots });
+  }
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    if (!draft || loading || dataError || saving || (userId && (usernameStatus.isLoading || usernameStatus.isError))) return;
+    if (saveLock.current || (beta2 && !userId)) return;
+
+    saveLock.current = true;
+    setSaving(true);
+
+    let claimed = false;
+    try {
+      const username = userId ? usernameStatus.username ?? newUsername.trim() : draft.username;
+      const next: PlayerProfile = userId
+        ? { ...draft, username, lockedUsername: { userId, username } }
+        : { ...draft };
+
+      const currentRewards = beta2
+        ? profileRewards.rewards
+        : readProfileRewards();
+
+      if (!currentRewards) {
+        throw new Error("Récompenses indisponibles.");
+      }
+
+      const unavailableSlots = next.showcaseCardIds
+        .slice(currentRewards.showcaseCapacity)
+        .filter(id => id !== null);
+
+      const lostCustomBanner =
+        next.customBanner !== undefined &&
+        !currentRewards.unlockedCosmetics.includes(
+          "banniere_personnalisable"
+        );
+
+      const removedSettings: string[] = [];
+
+      if (unavailableSlots.length > 0) {
+        removedSettings.push(
+          `${unavailableSlots.length} emplacement(s) de vitrine occupé(s)`
+        );
+      }
+
+      if (lostCustomBanner) {
+        removedSettings.push(
+          "les réglages de la bannière personnalisable"
+        );
+      }
+
+      if (
+        removedSettings.length > 0 &&
+        !window.confirm(
+          "Certaines récompenses ne sont plus disponibles. Retirer " +
+          removedSettings.join(" et ") +
+          " du profil ? Tes cartes restent dans ta collection."
+        )
+      ) return;
+
+      if (lostCustomBanner) {
+        delete next.customBanner;
+      }
+
+      if (next.equippedCosmetics) {
+        const equipment = { ...next.equippedCosmetics };
+
+        for (const category of [
+          "frame", "aura", "crown", "banner",
+        ] as const) {
+          const id = equipment[category];
+
+          if (id && !canEquipCosmetic(
+            id,
+            category,
+            currentRewards.unlockedCosmetics
+          )) {
+            delete equipment[category];
+          }
+        }
+
+        next.equippedCosmetics = equipment;
+      }
+
+      if (!frameOptions.has(next.avatarFrame)) {
+        next.avatarFrame = "steel";
+      }
+
+      next.showcaseCardIds = Array.from(
+        { length: currentRewards.showcaseCapacity },
+        (_, index) => next.showcaseCardIds[index] ?? null
+      );
+
+      const chosenSubscriptionAvatar = avatarChoice && subscriptionAvatarIds.has(avatarChoice)
+        ? PLUS_AVATARS.find(avatar => avatar.cardId === avatarChoice)
+        : undefined;
+
+      if (avatarChoice !== undefined) {
+        if (!beta2 && plus.error) throw new Error("Abonnement indisponible.");
+        if (!chosenSubscriptionAvatar) next.avatarCardId = avatarChoice;
+      }
+
+      const banner = BANNERS.find(item => item.id === next.banner);
+      if (!banner || !hasProfileTier(subscriptionTier, banner.tier))
+        next.banner = "solar";
+
+      const title = SUBSCRIPTION_TITLES.find(item => item.name === next.equippedTitle);
+      if (title && !hasProfileTier(subscriptionTier, title.tier))
+        next.equippedTitle = "Novice Zenkai";
+
+      if (subscriptionTier !== "ultimate")
+        delete next.usernameColor;
+      if (!allowedTitles.has(next.equippedTitle)) {
+        next.equippedTitle = "Novice Zenkai";
+      }
+
+      const allowed = {
+        ownedIds,
+        avatarIds,
+        frames: frameOptions,
+        titles: allowedTitles,
+        subscriptionTier,
+        ...currentRewards,
+      };
+      validatePlayerProfile(next, allowed);
+      if (userId && !usernameStatus.serverUsername) {
+        try {
+          await claimPlayerUsername(userId, username);
+        } catch (error) {
+          await usernameStatus.refetch();
+          throw error;
+        }
+        claimed = true;
+        client.setQueryData(playerUsernameKey(userId), username);
+      }
+      if (beta2) {
+        if (!userId) throw new Error("Connexion requise.");
+
+        const saved = await saveBeta2Profile(userId, {
+          bio: next.bio,
+          avatarCardId: next.avatarCardId,
+          avatarFrame: next.avatarFrame,
+          showcaseCardIds: next.showcaseCardIds,
+          equippedCosmetics: next.equippedCosmetics ?? {},
+          customBanner: next.customBanner ?? null,
+        });
+
+        client.setQueryData(
+          profileSettingsQuery(userId).queryKey,
+          saved
+        );
+
+        void client.invalidateQueries({
+          queryKey: gameQuery(userId).queryKey,
+        });
+
+        toast.success("Profil enregistré sur ton compte.");
+        onSaved();
+        return;
+      }
+
+      let authError: string | null = null;
+      if (session && claimed) {
+        try {
+          const { error } = await supabase.auth.updateUser({ data: { username } });
+          if (error) authError = error.message;
+        } catch (reason) {
+          authError = reason instanceof Error ? reason.message : "Erreur de connexion.";
+        }
+      }
+      savePlayerProfile(next, {
+        ...allowed,
+        ...readProfileRewards(),
+      });
+      if (avatarChoice !== undefined) {
+        if (chosenSubscriptionAvatar || plus.state?.avatar) {
+          setPlus(userId, guest, { avatar: chosenSubscriptionAvatar?.id ?? null });
+        }
+        setAvatarChoice(undefined);
+      }
+      if (authError) {
+        toast.error(`Pseudo définitif enregistré, mais synchronisation du compte impossible : ${authError}`);
+        onSaved();
+        return;
+      }
+      notifyGameSuccess(notificationScope(session?.user.id ?? null, guest), "systeme", "Profil local enregistré.");
+      onSaved();
+    } catch (reason) {
+      toast.error(
+        claimed
+          ? `Pseudo définitif réservé, mais profil non enregistré : ${reason instanceof Error ? reason.message : "Erreur de stockage."}`
+          : reason instanceof Error ? reason.message : "Enregistrement du profil impossible.",
+      );
+    } finally {
+      saveLock.current = false;
+      setSaving(false);
+    }
+  }
+
+  function resetProgress() {
+    if (beta2 || userId) return;
+    if (!window.confirm("Es-tu sûr de vouloir remettre tes cartes, tes Zen et ton niveau à zéro pour tester la Bêta depuis le début ? La progression locale partagée sur cet appareil sera aussi supprimée.")) return;
+    try {
+      resetGuestBetaProgress();
+      window.location.reload();
+    } catch (reason) {
+      toast.error(reason instanceof Error ? `Réinitialisation locale impossible : ${reason.message}` : "Réinitialisation locale impossible.");
+    }
+  }
+
+  if (profileError)
+    return (
+      <p role="alert" className="text-sm text-destructive">
+        {beta2
+          ? "Profil serveur indisponible."
+          : "Profil local indisponible. Vérifie le stockage de cet appareil."}
+      </p>
+    );
+  if (dataError)
+    return (
+      <p role="alert" className="text-sm text-destructive">
+        {beta2
+          ? "Collection ou progression serveur indisponible. Vérifie ta connexion."
+          : "Collection ou progression indisponible. Vérifie le stockage et la connexion, puis réessaie."}
+      </p>
+    );
+  if (!draft || loading || !copies || level.level === null)
+    return <p className="text-sm text-muted-foreground">Chargement du profil…</p>;
+
+  const activeSubscriptionAvatar = PLUS_AVATARS.find(
+    item => item.id === plus.state?.avatar &&
+      canUseSubscriptionAvatar(item.id, subscriptionTier)
+  );
+  const activeSubscriptionCardId = activeSubscriptionAvatar?.cardId;
+
+  const selectedAvatarId = avatarChoice !== undefined
+    ? avatarChoice
+    : activeSubscriptionCardId ?? draft.avatarCardId;
+
+  const avatar = (selectedAvatarId ? avatarById.get(selectedAvatarId) : undefined) ?? owned[0];
+  const portrait = avatar ? profilePortrait(avatar) : null;
+  const frame = frameOptions.has(draft.avatarFrame) ? draft.avatarFrame : "steel";
+  function activeCosmetic(category: CosmeticCategory) {
+    const id = draft?.equippedCosmetics?.[category];
+
+    if (!id || !canEquipCosmetic(
+      id,
+      category,
+      profileRewards.rewards?.unlockedCosmetics ?? []
+    )) {
+      return undefined;
+    }
+
+    return getProfileCosmetic(id);
+  }
+
+  const progressionFrame = activeCosmetic("frame");
+  const progressionAura = activeCosmetic("aura");
+  const progressionCrown = activeCosmetic("crown");
+  const progressionBanner = activeCosmetic("banner");
+
+  const customBanner =
+    progressionBanner?.id === "banniere_personnalisable"
+      ? draft.customBanner ?? DEFAULT_CUSTOM_BANNER
+      : undefined;
+
+
+  const missingAvatar = selectedAvatarId !== null && !avatarById.has(selectedAvatarId);
+  const missingSlots = draft.showcaseCardIds.some((id) => id !== null && !byId.has(id));
+  const missingCards = [...ownedIds].some((id) => !byId.has(id));
+  const mythic = copies.filter((copy) => {
+    const item = byId.get(copy.card_id);
+    return (
+      item &&
+      !copy.transcended &&
+      !copy.customTranscendance &&
+      profileRarityRank({ card: item.card, copy }) === 1
+    );
+  }).length;
+  const transcendance = copies.filter((copy) => {
+    const item = byId.get(copy.card_id);
+    return (
+      copy.transcended ||
+      copy.customTranscendance ||
+      (item && profileRarityRank({ card: item.card, copy }) === 0)
+    );
+  }).length;
+  const selectable = selector === "avatar" ? [...avatarById.values()] : owned;
+  const filtered = selectable.filter((item) =>
+    `${profilePortrait(item).name} ${item.card.series ?? ""}`
+      .toLocaleLowerCase("fr")
+      .includes(search.trim().toLocaleLowerCase("fr")),
+  );
+  const selectedBanner = BANNERS.find(item => item.id === draft.banner);
+  const visibleBanner = selectedBanner && hasProfileTier(subscriptionTier, selectedBanner.tier)
+    ? selectedBanner
+    : BANNERS[0];
+  const displayUsername = userId ? usernameStatus.username ?? "Choisir un pseudo" : draft.username;
+
+  return (
+    <>
+    <form onSubmit={save} className="space-y-6 max-sm:space-y-4 max-sm:[&_input]:text-base max-sm:[&_select]:text-base max-sm:[&_select]:min-h-11">
+      <section
+        className={`rounded-2xl border border-amber-400/30 bg-gradient-to-br p-5 max-sm:p-3 ${progressionBanner
+          ? `profile-progression-banner profile-banner-${progressionBanner.id}`
+          : `${visibleBanner.className} ${visibleBanner.tier === "ultimate" ? "ultimate-profile-banner" : ""}`}`}
+        style={customBanner ? {
+          "--profile-banner-gradient": customBannerGradient(customBanner),
+        } as CSSProperties : undefined}
+      >
+        {customBanner && (
+          <span
+            aria-hidden="true"
+            className={`profile-banner-pattern profile-banner-pattern-${customBanner.pattern}`}
+          />
+        )}
+
+        <div className="flex flex-col items-start gap-4 max-sm:flex-row max-sm:flex-wrap max-sm:items-center max-sm:gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-5">
+          <div className="profile-progression-avatar">
+            {progressionAura && (
+              <div
+                aria-hidden="true"
+                className={`profile-progression-aura profile-aura-${progressionAura.id}`}
+              />
+            )}
+
+            {progressionCrown && (
+              <Crown
+                role="img"
+                aria-label={progressionCrown.name}
+                className={`profile-progression-crown profile-crown-${progressionCrown.id}`}
+              />
+            )}
+
+          <div
+            className={`profile-frame ${progressionFrame
+              ? `profile-frame-progression profile-frame-${progressionFrame.id}`
+              : `profile-frame-${frame}`}`}
+            aria-label={progressionFrame?.name
+              ?? `Cadre ${PROFILE_FRAMES.find((item) => item.id === frame)?.name}`}
+          >
+            <div className="profile-frame-image">
+              <AvatarPortrait
+                key={portrait?.src ?? "initial"}
+                portrait={portrait}
+                username={displayUsername}
+              />
+            </div>
+            {!progressionFrame && frame === "rainbow" && (
+              <Sparkles aria-hidden className="profile-frame-sparkle size-5" />
+            )}
+          </div>
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-xl font-black text-amber-200 max-sm:break-words max-sm:text-lg"
+              style={{ color: subscriptionTier === "ultimate"
+                ? USERNAME_COLORS.find(item => item.id === draft.usernameColor)?.color
+                : undefined }}>
+              {displayUsername || "Joueur"}
+            </p>
+            <p className="mt-1 text-sm font-bold text-violet-200">
+              {allowedTitles.has(draft.equippedTitle) ? draft.equippedTitle : "Titre indisponible"}
+            </p>
+            <p className="mt-2 text-sm text-white/75">
+              {draft.bio || "Une nouvelle aventure commence."}
+            </p>
+            <p className="mt-2 text-xs text-white/60">
+              {beta2 ? "Collection synchronisée avec ton compte" : "Collection locale sur cet appareil"}
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="glass"
+            className="w-full sm:ml-auto sm:w-auto"
+            onClick={() => {
+              setSearch("");
+              setSelector("avatar");
+            }}
+          >
+            Changer d'avatar
+          </Button>
+        </div>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="mt-3"
+          onClick={() => setAvatarChoice(null)}
+        >
+          Avatar automatique
+        </Button>
+        {missingAvatar && (
+          <p role="alert" className="mt-2 text-xs text-amber-300">
+            Cet avatar n'est plus dans le catalogue. Choisis un avatar disponible ou le mode
+            automatique avant d'enregistrer.
+          </p>
+        )}
+        {!frameOptions.has(draft.avatarFrame) && (
+          <p role="alert" className="mt-2 text-xs text-amber-300">
+            Le cadre enregistré n'est pas disponible pour cette collection. Choisis un cadre
+            débloqué.
+          </p>
+        )}
+      </section>
+
+      <section className="grid gap-4 rounded-2xl border border-violet-400/20 bg-violet-950/20 p-4 max-sm:gap-3 max-sm:p-3 sm:grid-cols-2">
+        <label className="space-y-2 text-sm font-semibold">
+          Pseudo
+          <Input
+            aria-label="Pseudo"
+            maxLength={30}
+            required
+            disabled={!!userId && (!!usernameStatus.username || usernameStatus.isLoading || usernameStatus.isError || saving)}
+            value={userId ? usernameStatus.username ?? newUsername : draft.username}
+            onChange={(event) => userId ? setNewUsername(event.target.value) : setDraft({ ...draft, username: event.target.value })}
+          />
+          {userId && (usernameStatus.username ? (
+            <span className="block text-xs text-amber-300">🔒 Pseudo définitif</span>
+          ) : !usernameStatus.isLoading && !usernameStatus.isError ? (
+            <span className="block text-xs text-amber-300">Attention : ton pseudo est définitif et ne pourra plus être modifié après validation</span>
+          ) : null)}
+        </label>
+        {userId && usernameStatus.isError && <p role="alert" className="text-sm text-destructive">Impossible de vérifier ton pseudo définitif. <button type="button" className="underline" onClick={() => { void usernameStatus.refetch(); }}>Réessayer</button></p>}
+        <label className="space-y-2 text-sm font-semibold">
+          Bio
+          <Input
+            aria-label="Bio"
+            maxLength={160}
+            value={draft.bio}
+            onChange={(event) => setDraft({ ...draft, bio: event.target.value })}
+            placeholder="Chasseur de cartes Transcendance…"
+          />
+        </label>
+        <label className="space-y-2 text-sm font-semibold">
+          Titre équipé
+          <select
+            aria-label="Titre équipé"
+            disabled={beta2}
+            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+            value={draft.equippedTitle}
+            onChange={(event) => setDraft({ ...draft, equippedTitle: event.target.value })}
+          >
+            {!titles.some((title) => title.name === draft.equippedTitle) && (
+              <option value={draft.equippedTitle} disabled>
+                {draft.equippedTitle} · indisponible
+              </option>
+            )}
+            {titles.map((title) => (
+              <option key={title.name} value={title.name} disabled={!title.unlocked}>
+                {title.name}
+                {!title.unlocked ? ` · Verrouillé (${title.requirement})` : ""}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="space-y-2 text-sm font-semibold">
+          Bannière
+          <select
+            aria-label="Bannière"
+            disabled={beta2}
+            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+            value={draft.banner}
+            onChange={(event) => {
+              const banner = BANNERS.find((item) => item.id === event.target.value);
+              if (banner && hasProfileTier(subscriptionTier, banner.tier)) setDraft({ ...draft, banner: banner.id });
+            }}
+          >
+            {BANNERS.map((banner) => (
+              <option key={banner.id} value={banner.id} disabled={!hasProfileTier(subscriptionTier, banner.tier)}>
+                {banner.name}{!hasProfileTier(subscriptionTier, banner.tier) ? " · Verrouillée" : ""}
+              </option>
+            ))}
+          </select>
+        </label>
+        {beta2 && (
+          <p className="text-xs text-muted-foreground sm:col-span-2">
+            La sauvegarde des titres et des bannières
+            prédéfinies reste à raccorder.
+          </p>
+        )}
+        {subscriptionTier === "ultimate" && (
+          <label className="space-y-2 text-sm font-semibold">
+            Couleur du pseudo · Ultimate
+            <select
+              aria-label="Couleur du pseudo"
+              className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+              value={draft.usernameColor ?? ""}
+              onChange={event => setDraft({
+                ...draft,
+                usernameColor: USERNAME_COLORS.find(item => item.id === event.target.value)?.id,
+              })}
+            >
+              <option value="">Couleur par défaut</option>
+              {USERNAME_COLORS.map(item => (
+                <option key={item.id} value={item.id}>{item.name}</option>
+              ))}
+            </select>
+          </label>
+        )}
+        <fieldset className="space-y-2 sm:col-span-2">
+          <legend className="text-sm font-semibold">Cadre d'avatar</legend>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            {PROFILE_FRAMES.map((item) => (
+              <Button
+                key={item.id}
+                type="button"
+                variant={draft.avatarFrame === item.id ? "hero" : "glass"}
+                className="h-auto justify-start whitespace-normal text-left max-sm:min-h-11"
+                aria-pressed={draft.avatarFrame === item.id}
+                disabled={!frameOptions.has(item.id)}
+                onClick={() => setDraft({ ...draft, avatarFrame: item.id })}
+              >
+                {!frameOptions.has(item.id) && <Lock className="size-3" />}
+                <span>
+                  {item.name}
+                  <span className="block text-xs font-normal opacity-75">{item.requirement}</span>
+                </span>
+              </Button>
+            ))}
+          </div>
+        </fieldset>
+      </section>
+
+      {(
+        Object.entries(draft.equippedCosmetics ?? {}).some(
+          ([category, id]) => id !== undefined &&
+            !canEquipCosmetic(
+              id,
+              category as CosmeticCategory,
+              profileRewards.rewards?.unlockedCosmetics ?? []
+            )
+        ) ||
+        draft.showcaseCardIds.length > showcaseCapacity ||
+        (
+          draft.customBanner !== undefined &&
+          !(profileRewards.rewards?.unlockedCosmetics ?? [])
+            .includes("banniere_personnalisable")
+        )
+      ) && (
+        <div
+          role="alert"
+          className="rounded-xl border border-amber-400/30 bg-amber-950/20 p-3 text-sm text-amber-200"
+        >
+          Certaines récompenses de progression ne sont plus disponibles.
+          Ton profil sera adapté lors de son enregistrement.
+          Une confirmation sera demandée avant de retirer des cartes
+          exposées ou des réglages de personnalisation.
+          Ta collection ne sera pas supprimée.
+        </div>
+      )}
+
+      <ProfileCosmeticSelector
+        unlocked={profileRewards.rewards?.unlockedCosmetics ?? []}
+        equipped={draft.equippedCosmetics ?? {}}
+        onChange={equippedCosmetics =>
+          setDraft({ ...draft, equippedCosmetics })
+        }
+      />
+
+      {customBanner && (
+        <ProfileBannerEditor
+          value={customBanner}
+          onChange={value =>
+            setDraft({ ...draft, customBanner: value })
+          }
+        />
+      )}
+
+      <section className="space-y-3">
+        <div>
+          <h3 className="text-lg font-bold text-amber-200">
+            Vitrine de Collection · Mes {showcaseCapacity} Cartes Favorites
+          </h3>
+          <p className="text-xs text-muted-foreground">
+            Choisis des cartes de ta collection active.
+          </p>
+          <p className="mt-1 text-xs font-semibold text-violet-300">
+            {showcaseCapacity} / 12 emplacements disponibles
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Extensions aux niveaux 45, 90, 210 et 315.
+          </p>
+        </div>
+        {missingSlots && (
+          <p role="alert" className="text-xs text-amber-300">
+            Certaines cartes ne sont plus disponibles. Retire-les ou remplace-les avant
+            d'enregistrer.
+          </p>
+        )}
+        {missingCards && (
+          <p role="alert" className="text-xs text-amber-300">
+            Certaines cartes possédées manquent du catalogue chargé et ne peuvent pas être
+            sélectionnées.
+          </p>
+        )}
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          {showcaseSlots.map((id, index) => {
+            const item = id ? byId.get(id) : undefined;
+            return (
+              <div key={index} className="min-w-0 space-y-2">
+                {item ? (
+                  <AnimeCard
+                    card={item.card}
+                    transcended={item.copy.transcended}
+                    customTranscendance={item.copy.customTranscendance}
+                  />
+                ) : (
+                  <div className="grid aspect-[2/3] place-items-center rounded-xl border border-dashed border-amber-400/30 bg-violet-950/20 p-3 text-center text-xs text-muted-foreground">
+                    {id ? "Carte indisponible" : "Emplacement libre"}
+                  </div>
+                )}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="glass"
+                  className="h-auto min-h-11 w-full whitespace-normal px-1 text-center"
+                  onClick={() => {
+                    setSearch("");
+                    setSelector(index);
+                  }}
+                >
+                  Modifier emplacement {index + 1}
+                </Button>
+                {id && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    className="w-full"
+                    onClick={() => clearSlot(index)}
+                  >
+                    Retirer carte {index + 1}
+                  </Button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {showcaseCapacity < 12 && (
+        <section
+          aria-label="Extensions de vitrine"
+          className="rounded-2xl border border-violet-400/20 bg-violet-950/20 p-3"
+        >
+          <h3 className="mb-3 text-sm font-bold text-violet-200">
+            Extensions de Vitrine
+          </h3>
+
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {[45, 90, 210, 315].map((requiredLevel, index) => {
+              const slot = 9 + index;
+              const unlocked = showcaseCapacity >= slot;
+
+              return (
+                <div
+                  key={slot}
+                  className={`rounded-lg border p-3 text-center ${
+                    unlocked
+                      ? "border-emerald-400/30 bg-emerald-950/20"
+                      : "border-white/10 bg-white/5"
+                  }`}
+                >
+                  {unlocked ? (
+                    <Sparkles className="mx-auto mb-2 size-5 text-emerald-400" />
+                  ) : (
+                    <Lock className="mx-auto mb-2 size-5 text-muted-foreground" />
+                  )}
+
+                  <p className="text-xs font-bold">
+                    Emplacement {slot}
+                  </p>
+
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {unlocked
+                      ? "Débloqué"
+                      : `Niveau ${requiredLevel}`}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      <section className="rounded-2xl border border-amber-400/20 bg-violet-950/20 p-4 max-sm:p-3">
+        <h3 className="mb-3 font-bold text-amber-200">Statistiques du joueur</h3>
+        <LocalLevel />
+        <div className="mt-4 grid grid-cols-2 gap-3 text-sm max-sm:mt-3 max-sm:gap-2 sm:grid-cols-4">
+          <p>
+            <strong>{ownedIds.size}</strong>
+            <span className="block text-xs text-muted-foreground">Cartes uniques</span>
+          </p>
+          <p>
+            <strong>{mythic}</strong>
+            <span className="block text-xs text-muted-foreground">Copies Mythiques</span>
+          </p>
+          <p>
+            <strong>{transcendance}</strong>
+            <span className="block text-xs text-muted-foreground">Copies Transcendance</span>
+          </p>
+          <p>
+            <strong>{completedAlbumCount(albumCards, ownedIds)}</strong>
+            <span className="block text-xs text-muted-foreground">Albums complétés</span>
+          </p>
+        </div>
+      </section>
+      <div className="flex justify-end max-sm:[&>button]:min-h-12 max-sm:[&>button]:w-full">
+        <Button type="submit" variant="hero" disabled={saving || (!!userId && (usernameStatus.isLoading || usernameStatus.isError))}>
+          {saving ? "Enregistrement…" : "Enregistrer le profil"}
+        </Button>
+      </div>
+      <div className="text-center">
+        <Button type="button" variant="ghost" size="sm" className="h-auto whitespace-normal text-muted-foreground" disabled={!!userId || betaEnded()} onClick={resetProgress}>
+          Réinitialiser ma progression Bêta (repartir de 0)
+        </Button>
+        {userId && <p className="mt-1 text-xs text-muted-foreground">La réinitialisation des comptes connectés nécessite une prise en charge sécurisée côté serveur.</p>}
+      </div>
+
+      <Dialog
+        open={selector !== null}
+        onOpenChange={(open) => {
+          if (!open) setSelector(null);
+        }}
+      >
+        <DialogContent className="max-h-[85dvh] max-w-2xl overflow-y-auto border-amber-400/30 bg-slate-950 max-sm:w-[96vw] max-sm:gap-3 max-sm:rounded-2xl max-sm:p-3">
+          <DialogHeader>
+            <DialogTitle>
+              {selector === "avatar" ? "Choisir un avatar" : "Choisir une carte pour la vitrine"}
+            </DialogTitle>
+            <DialogDescription>
+              {selector === "avatar"
+                ? beta2
+                  ? "Les avatars Légendaires sont accessibles à tous. Les autres avatars se débloquent en possédant leurs cartes."
+                  : "Les avatars Légendaires sont accessibles à tous. Débloque les Mythiques en booster et les avatars Transcendance avec ton abonnement !"
+                : "Choisis des cartes possédées dans ta collection."}
+            </DialogDescription>
+          </DialogHeader>
+          <Input
+            aria-label="Rechercher une carte ou série"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Rechercher une carte ou une série…"
+          />
+          {selector === "avatar" && lockedMythicCards.length > 0 && (
+            <p className="text-xs font-medium text-rose-300">
+              {unlockedAvatarCards.length} avatars débloqués • {lockedMythicCards.length} avatars Mythiques à débloquer en booster
+            </p>
+          )}
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {filtered.map((item) => {
+              const image = profilePortrait(item);
+              return (
+                <button
+                  key={item.card.id}
+                  type="button"
+                  onClick={() => choose(item.card.id)}
+                  className="flex min-w-0 items-center gap-2 rounded-lg border border-violet-400/30 bg-violet-950/30 p-2 text-left hover:border-amber-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
+                >
+                  {image.src ? (
+                    <img loading="lazy" decoding="async"
+                      src={image.src}
+                      alt=""
+                      className="h-14 w-10 shrink-0 rounded object-cover"
+                    />
+                  ) : (
+                    <span className="grid h-14 w-10 shrink-0 place-items-center rounded bg-white/10">
+                      {image.name.charAt(0)}
+                    </span>
+                  )}
+                  <span className="min-w-0">
+                    <span className="block truncate text-xs font-semibold max-sm:whitespace-normal max-sm:break-words">{image.name}</span>
+                    <span className="block truncate text-[10px] text-muted-foreground max-sm:whitespace-normal">
+                      {selector === "avatar" && subscriptionAvatarIds.has(item.card.id)
+                        ? "✦ Transcendance · Abonnement"
+                        : item.card.series ?? "Série inconnue"}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+            {selector === "avatar" &&
+              lockedMythicCards
+                .filter((card) =>
+                  `${card.name} ${card.series ?? ""}`
+                    .toLocaleLowerCase("fr")
+                    .includes(search.trim().toLocaleLowerCase("fr")),
+                )
+                .map((card) => {
+                  const image = profilePortrait({ card, copy: { card_id: card.id, transcended: false } });
+                  return (
+                    <div
+                      key={`locked-${card.id}`}
+                      title="Droppe cette carte Mythique pour débloquer son avatar"
+                      className="flex min-w-0 cursor-not-allowed items-center gap-2 rounded-lg border border-rose-500/25 bg-rose-950/15 p-2 text-left opacity-55"
+                    >
+                      {image.src ? (
+                        <img
+                          loading="lazy"
+                          decoding="async"
+                          src={image.src}
+                          alt={card.name}
+                          className="size-10 shrink-0 rounded-md object-cover grayscale"
+                        />
+                      ) : (
+                        <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-rose-950/40 text-xs font-bold text-rose-200">
+                          🔒
+                        </span>
+                      )}
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-xs font-semibold text-rose-100">{card.name}</span>
+                        <span className="block truncate text-[11px] text-rose-300/80">🔒 Mythique • À dropper</span>
+                      </span>
+                    </div>
+                  );
+                })}
+          </div>
+          {!filtered.length && (
+            <p className="text-sm text-muted-foreground">
+              {owned.length
+                ? "Aucune carte ne correspond à la recherche."
+                : "Aucune carte possédée dans cette collection."}
+            </p>
+          )}
+        </DialogContent>
+      </Dialog>
+    </form>
+    {beta2 && <Beta2AccountSettings />}
+    </>
+  );
+}
+
+function AvatarPortrait({
+  portrait,
+  username,
+}: {
+  portrait: { src: string | null | undefined; name: string } | null;
+  username: string;
+}) {
+  const [failed, setFailed] = useState(false);
+  return portrait?.src && !failed ? (
+    <img loading="lazy" decoding="async" src={portrait.src} alt={`Avatar ${portrait.name}`} onError={() => setFailed(true)} />
+  ) : (
+    <span>{username.trim().charAt(0).toLocaleUpperCase("fr") || "J"}</span>
+  );
+}
+
+===== src/components/Beta2Preview.tsx =====
+import { SiteHeader } from "@/components/SiteHeader";
+import type { ReactNode } from "react";
+import { Link, useRouterState } from "@tanstack/react-router";
+import { useAuth } from "@/hooks/use-auth";
+import { Button } from "@/components/ui/button";
+
+export const beta2PrivatePreview =
+  import.meta.env.DEV &&
+  import.meta.env["VITE_BETA2_PRIVATE_PREVIEW"] === "1";
+
+export const beta2GameEnabled = beta2PrivatePreview || (
+  !import.meta.env.DEV && import.meta.env["VITE_BETA2_PUBLIC_RELEASE"] === "1"
+);
+
+export const beta2PreviewPaths = new Set([
+  "/auth",
+  "/",
+  "/collection",
+  "/eveil",
+  "/echanges",
+  "/friends",
+  "/market",
+  "/boutique",
+]);
+
+export function Beta2Preview({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const { session, ready } = useAuth();
+
+  const pathname = useRouterState({
+    select: state => state.location.pathname,
+  });
+
+  if (!beta2GameEnabled) {
+    return pathname === "/auth" ? <>{children}</> : null;
+  }
+
+  if (pathname === "/auth") {
+    return <>
+      {ready && session &&
+        <SiteHeader key={session.user.id} />}
+      {children}
+    </>;
+  }
+
+  if (!ready) {
+    return <p className="p-8 text-center">
+      Vérification de la connexion…
+    </p>;
+  }
+
+  if (!session) {
+    return (
+      <div className="mx-auto max-w-lg space-y-4 p-8 text-center">
+        <h1 className="text-2xl font-black text-primary">
+          Zenkai Beta2
+        </h1>
+        <p>Connecte-toi pour accéder à ton compte.</p>
+
+        <Button variant="hero" asChild>
+          <Link to="/auth">Se connecter</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  if (!beta2PreviewPaths.has(pathname)) {
+    return null;
+  }
+
+  return (
+    <div key={session.user.id}>
+      <SiteHeader />
+
+      <main className="min-w-0 overflow-x-clip pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
+        {!import.meta.env.DEV && pathname === "/boutique" ? (
+          <div className="space-y-4 p-8 text-center">
+            <h2 className="text-xl font-bold">Fonctionnalité en maintenance</h2>
+            <Button asChild><Link to="/">Retour aux boosters</Link></Button>
+          </div>
+        ) : children}
+      </main>
+    </div>
+  );
+}
+
+===== src/components/SiteHeader.tsx =====
+import { readBeta2Missions } from "@/lib/missions.beta2";
+import { useProfileAvatar } from "@/hooks/use-profile-avatar";
+import { useSubscriptionUsernameColor } from "@/hooks/use-subscription-username-color";
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { LogOut, Zap, Coins, Package, Layers, Sparkles, Repeat2, ShoppingBag, Store, Users, Menu, UserRound, ChevronDown, ScrollText, CalendarDays } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/use-auth";
+import { getZenkaiAuth } from "@/integrations/supabase/auth-client";
+import { signInWithGoogle } from "@/lib/auth";
+import { cardsQuery, profileQuery } from "@/lib/queries";
+import { gameQuery } from "@/lib/game";
+import { boosterStock } from "@/lib/cards";
+import { getGuestBalance } from "@/lib/guest-collection";
+import { useZenkaiPlus } from "@/hooks/use-zenkai-plus";
+import { PlusAvatar, PlusBadge, ZenkaiPlus } from "@/components/ZenkaiPlus";
+import { plusAvatarImage, getSubscriptionTier, canUseSubscriptionAvatar } from "@/lib/subscription";
+import { useMissionData } from "@/components/MissionsPanel";
+import { LocalLevel } from "@/components/LocalLevel";
+import { PlayerProfileDialog } from "@/components/PlayerProfile";
+import { availableQuestCount } from "@/lib/quests";
+import { usePlayerProfileUsername } from "@/hooks/use-player-profile-username";
+import { NotificationBell } from "@/components/NotificationBell";
+import { notificationScope } from "@/lib/notifications";
+import { notifyGameSuccess } from "@/lib/game-notify";
+
+const tabs = [
+  { to: "/", label: "Boosters", icon: Layers },
+  { to: "/collection", label: "Ma Collection", icon: Package },
+  { to: "/eveil", label: "Missions", icon: Sparkles },
+  { to: "/echanges", label: "Échanges", icon: Repeat2 },
+  { to: "/boutique", label: "Boutique", icon: ShoppingBag },
+  { to: "/market", label: "Marché", icon: Store },
+  { to: "/friends", label: "Amis", icon: Users },
+] as const;
+
+const beta2 = import.meta.env.MODE === "beta2";
+
+function useLegacyMissionCount() {
+  const missions = useMissionData(null);
+  return missions.ready +
+    (missions.daily && !missions.daily.claimed ? 1 : 0);
+}
+
+function useOnlineMissionCount() {
+  const { session } = useAuth();
+
+  const missions = useQuery({
+    queryKey: ["beta2-missions", session?.user.id ?? ""],
+    queryFn: readBeta2Missions,
+    enabled: !!session,
+    refetchInterval: 15000,
+  });
+
+  if (missions.isError || !missions.data) return 0;
+
+  return missions.data.ready +
+    (missions.data.login["claimed"] === false ? 1 : 0);
+}
+
+const useHeaderMissionCount = beta2
+  ? useOnlineMissionCount
+  : useLegacyMissionCount;
+
+export function SiteHeader() {
+  const { session, guest, leaveGuestMode } = useAuth();
+  const notificationsScope = notificationScope(session?.user.id ?? null, guest);
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const profile = useQuery({ ...profileQuery(session?.user.id ?? ""), enabled: !!session });
+  const cards = useQuery(cardsQuery);
+  const game = useQuery({
+    ...gameQuery(session?.user.id ?? ""),
+    enabled: !!session,
+    refetchInterval: beta2 ? 10000 : false,
+  });
+  const plus = useZenkaiPlus();
+  const usernameColor = useSubscriptionUsernameColor();
+  const readyMissions = useHeaderMissionCount();
+  const [now, setNow] = useState<number | null>(null);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [localZen, setGuestZen] = useState<number | null>(null);
+  const [localZenError, setGuestZenError] = useState(false);
+  const guestZen = beta2
+    ? game.isError ? null : game.data?.coins ?? null
+    : localZen;
+
+  const guestZenError = beta2
+    ? game.isError
+    : localZenError;
+
+  const usernameStatus = usePlayerProfileUsername();
+  const mobileMenu = useRef<HTMLDetailsElement>(null);
+  const desktopPlusMenu = useRef<HTMLDetailsElement>(null);
+  const desktopProfileMenu = useRef<HTMLDetailsElement>(null);
+
+  function closeDesktopPlusMenu() {
+    if (desktopPlusMenu.current) desktopPlusMenu.current.open = false;
+  }
+
+  useEffect(() => {
+    const menus = () => [
+      desktopPlusMenu.current,
+      desktopProfileMenu.current,
+    ];
+
+    const closeOutside = (event: PointerEvent) => {
+      if (document.querySelector('[role="dialog"][data-state="open"]')) return;
+      if (!(event.target instanceof Node)) return;
+      for (const menu of menus()) {
+        if (menu?.open && !menu.contains(event.target)) menu.open = false;
+      }
+    };
+
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (document.querySelector('[role="dialog"][data-state="open"]')) return;
+      for (const menu of menus()) {
+        if (menu?.open) {
+          menu.open = false;
+          menu.querySelector("summary")?.focus();
+        }
+      }
+    };
+
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, []);
+  const closeMobileMenu = () => { if (mobileMenu.current) mobileMenu.current.open = false; };
+  useEffect(() => { setNow(Date.now()); const timer = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(timer); }, []);
+  useEffect(() => {
+    if (beta2) return;
+
+    const celebrate = (event: Event) => {
+      if (!(event instanceof CustomEvent)) return;
+      const { from, to } = event.detail;
+      for (let level = from + 1; level <= to; level++) {
+        notifyGameSuccess(notificationsScope, "progression", `Niveau ${level} atteint ! +100 Zen offerts ★`);
+      }
+    };
+    window.addEventListener("zenkai:level-up", celebrate);
+    return () => window.removeEventListener("zenkai:level-up", celebrate);
+  }, [notificationsScope]);
+  useEffect(() => {
+    if (beta2) return;
+
+    const refresh = () => {
+      try {
+        setGuestZen(getGuestBalance());
+        setGuestZenError(false);
+      } catch {
+        setGuestZen(null);
+        setGuestZenError(true);
+      }
+    };
+    refresh();
+    window.addEventListener("zenkai:guest-updated", refresh);
+    window.addEventListener("zenkai:zen-updated", refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener("zenkai:guest-updated", refresh);
+      window.removeEventListener("zenkai:zen-updated", refresh);
+      window.removeEventListener("storage", refresh);
+    };
+  }, []);
+  const stock = beta2
+    ? game.isError ? null : game.data?.boosters_stored ?? null
+    : profile.data && now !== null
+      ? boosterStock(profile.data.boosters_stored, profile.data.stock_updated_at, now).count
+      : null;
+  const profileAvatar = useProfileAvatar(cards.data);
+  const avatar = profileAvatar ?? cards.data?.find(card => card.id === "al-246")?.image_url;
+  const plusActive = !beta2 && plus.state?.active === true && !plus.error;
+  const plusAvatar = plusAvatarImage(canUseSubscriptionAvatar(plus.state?.avatar, getSubscriptionTier(plus.state)) ? plus.state?.avatar : null, cards.data ?? []);
+  const playerName = usernameStatus.username ??
+    (beta2 ? game.data?.username : undefined) ??
+    (usernameStatus.isError ? "Pseudo indisponible" : "Choisir un pseudo");
+  async function signInGoogle() {
+    setGoogleLoading(true);
+    try {
+      const { error } = await signInWithGoogle();
+      if (error) toast.error(`Connexion Google impossible : ${error.message}`);
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? `Connexion Google impossible : ${error.message}`
+          : "Connexion Google impossible. Réessaie.",
+      );
+    } finally {
+      setGoogleLoading(false);
+    }
+  }
+  async function signOut() {
+    if (beta2) {
+      const { error } = await getZenkaiAuth().signOut({
+        scope: "local",
+      });
+
+      if (error) {
+        toast.error("Deconnexion impossible.");
+        return;
+      }
+
+      await queryClient.cancelQueries();
+      queryClient.clear();
+      await navigate({ to: "/auth", replace: true });
+      return;
+    }
+
+    await queryClient.cancelQueries(); queryClient.clear(); await getZenkaiAuth().signOut(); navigate({ to: "/auth", replace: true });
+  }
+  return <><header className="game-header sticky top-0 z-40 border-b border-border backdrop-blur-xl">
+    <div className="game-header-inner mx-auto grid max-w-[100vw] grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-3 px-3 py-3 max-md:gap-x-1.5 max-md:gap-y-1.5 max-md:px-2 max-md:py-2 sm:px-4 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-x-4 lg:px-6 lg:py-2">
+      <div className="flex min-w-0 items-center gap-6">
+      <Link to="/" data-secret-logo aria-label="ZENKAI — Accueil et Boosters" className="game-logo flex min-w-0 items-center gap-2 max-md:gap-1">
+        <span className="game-logo-mark grid size-9 shrink-0 place-items-center max-md:size-8"><Zap className="size-6 max-md:size-5" /></span>
+        <span className="min-w-0"><span className="block font-display text-xl font-black italic max-md:text-lg md:text-2xl">ZENKAI</span><span className="hidden text-[8px] font-semibold text-muted-foreground sm:block">ANIME CARD COLLECTION</span></span>
+      </Link>
+        <div className="hidden w-40 shrink-0 border-l border-border pl-4 2xl:block">
+          <LocalLevel compact />
+        </div>
+      </div>
+      <nav aria-label="Navigation principale" className="col-span-2 row-start-2 hidden min-w-0 items-center justify-center gap-4 md:flex lg:col-span-1 lg:col-start-2 lg:row-start-1 xl:gap-6">
+        {tabs.filter(tab => ["/", "/collection", "/market", "/friends", "/echanges"].includes(tab.to)).sort((a, b) => ["/", "/collection", "/market", "/friends", "/echanges"].indexOf(a.to) - ["/", "/collection", "/market", "/friends", "/echanges"].indexOf(b.to)).map(tab => (
+          <Link
+            key={tab.to}
+            to={tab.to}
+            activeOptions={{ exact: true }}
+            className={`${tab.to === "/friends" || tab.to === "/echanges" ? "hidden 2xl:inline-flex" : "inline-flex"} items-center gap-2 whitespace-nowrap border-b-2 border-transparent py-4 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:border-amber-400 aria-[current=page]:text-amber-300`}
+          >
+            <tab.icon aria-hidden className="hidden size-4 xl:block" />
+            {tab.to === "/collection" ? "Collection" : tab.label}
+          </Link>
+        ))}
+        <details ref={desktopPlusMenu} className="group relative">
+          <summary className="flex cursor-pointer list-none items-center gap-1 whitespace-nowrap py-4 text-sm font-semibold text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+            Plus <ChevronDown className="size-4 transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="absolute left-0 top-full z-50 mt-1 flex w-56 flex-col gap-1 rounded-xl border border-border bg-background p-2 shadow-2xl">
+            <div className="contents 2xl:hidden">
+            <p className="px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Social</p>
+            {tabs.filter(tab => tab.to === "/friends" || tab.to === "/echanges").map(tab => (
+              <Link key={tab.to} to={tab.to} onClick={closeDesktopPlusMenu} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm hover:bg-white/5">
+                <tab.icon className="size-4" /> {tab.label}
+              </Link>
+            ))}
+            <div className="my-1 border-t border-border" />
+            </div>
+            <p className="px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Avantages</p>
+            <Link to="/boutique" onClick={closeDesktopPlusMenu} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm hover:bg-white/5">
+              <ShoppingBag className="size-4" /> Boutique
+            </Link>
+            <div className="px-2 py-1 [&>button]:w-full 2xl:hidden">
+              <ZenkaiPlus cards={cards.data ?? []} />
+            </div>
+            <div className="my-1 border-t border-border" />
+            <div aria-disabled="true" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted-foreground opacity-60">
+              <CalendarDays className="size-4" /> Événements
+              <span className="ml-auto text-[10px]">À venir</span>
+            </div>
+          </div>
+        </details>
+      </nav>
+      <div className="col-start-2 row-start-1 flex min-w-0 flex-wrap items-center justify-end gap-2 max-md:flex-nowrap max-md:gap-1 lg:col-start-3 lg:flex-nowrap">
+        <div className="hidden shrink-0 2xl:block">
+          <ZenkaiPlus cards={cards.data ?? []} />
+        </div>
+        <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-white/5 px-3 py-2 text-xs font-semibold text-amber-400 max-md:gap-1 max-md:px-2 max-md:py-1.5 max-md:text-[10px]" role={guestZenError ? "alert" : undefined}><Coins className="size-4 shrink-0" aria-hidden />{guestZenError ? (beta2 ? "Zen indisponibles" : "Zen locaux indisponibles") : guestZen === null ? "…" : `${guestZen.toLocaleString("fr-FR")} Zen${beta2 ? "" : " (local)"}`}</span>
+        <Link
+          to="/eveil"
+          aria-label="Missions"
+          title="Missions"
+          className="relative hidden size-10 shrink-0 items-center justify-center rounded-full border border-border bg-white/5 text-muted-foreground hover:text-amber-300 md:flex aria-[current=page]:text-amber-300"
+        >
+          <ScrollText className="size-5" />
+          {readyMissions > 0 && <span aria-label={`${readyMissions} récompense${readyMissions > 1 ? "s" : ""} disponible${readyMissions > 1 ? "s" : ""}`} className="absolute -right-1 -top-1 rounded-full bg-amber-400 px-1.5 text-[10px] font-black text-black">{readyMissions}</span>}
+        </Link>
+
+        <details ref={mobileMenu} className="relative order-last shrink-0 md:hidden">
+          <summary aria-label="Plus de navigation" className="grid min-h-11 min-w-11 cursor-pointer list-none place-items-center rounded-md border border-border"><Menu className="size-5" /></summary>
+          <div className="absolute right-0 top-full z-50 mt-2 flex w-48 flex-col gap-1 rounded-xl border border-border bg-background p-2 shadow-xl">
+            {tabs.filter((tab) => tab.to === "/echanges" || tab.to === "/boutique" || tab.to === "/friends").map((tab) => (
+              <Link key={tab.to} to={tab.to} onClick={closeMobileMenu} className="flex min-h-11 items-center gap-2 rounded-md px-2 text-sm"><tab.icon className="size-4" />{tab.label}</Link>
+            ))}
+            <ZenkaiPlus cards={cards.data ?? []} />
+            {session ? <Button variant="ghost" onClick={signOut}>Se déconnecter</Button> : guest ? <>
+              <Button variant="ghost" className="min-h-11" disabled={googleLoading} onClick={signInGoogle}>{googleLoading ? "Connexion…" : "Connexion Google"}</Button>
+              <Link to="/auth" onClick={closeMobileMenu} className="flex min-h-11 items-center px-2 text-sm">Connexion</Link>
+              <Button variant="ghost" onClick={leaveGuestMode}>Quitter le mode invité</Button>
+            </> : <><Button variant="ghost" className="min-h-11" disabled={googleLoading} onClick={signInGoogle}>{googleLoading ? "Connexion…" : "Connexion Google"}</Button><Link to="/auth" onClick={closeMobileMenu} className="flex min-h-11 items-center px-2 text-sm">E-mail</Link></>}
+          </div>
+        </details>
+        <NotificationBell
+          key={notificationsScope ?? "anonymous"}
+          scope={notificationsScope}
+          onNavigate={(destination) => {
+            if (destination === "/market#encheres") {
+              void navigate({ to: "/market", hash: "encheres" });
+            } else {
+              void navigate({ to: destination });
+            }
+          }}
+        />
+        <details ref={desktopProfileMenu} className="relative hidden shrink-0 md:block">
+          <summary aria-label="Espace joueur" title="Espace joueur" className="flex size-11 cursor-pointer list-none items-center justify-center rounded-full border border-amber-400/60 bg-white/5 [&::-webkit-details-marker]:hidden">
+            {plusActive ? <PlusAvatar image={plusAvatar ?? avatar} name="Ton avatar" active /> : (session || (guest && profileAvatar)) && avatar ? <img loading="lazy" decoding="async" src={avatar} alt={profileAvatar ? "Ton avatar" : "Avatar Son Goku"} className="size-10 rounded-full object-cover" /> : <UserRound className="size-5 text-amber-300" />}
+          </summary>
+          <div className="absolute right-0 top-full z-50 mt-2 flex w-72 flex-col gap-3 rounded-xl border border-border bg-background p-3 shadow-2xl">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Espace joueur</p>
+            <PlayerProfileDialog />
+            <div className="border-t border-border" />
+            {session ? <div aria-label="Profil joueur" className="player-panel grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md border border-border bg-foreground/5 p-2">
+          <div className="min-w-0"><p style={{ color: usernameColor }} className="max-w-28 truncate text-[11px] font-semibold">{playerName}</p>{plusActive && <PlusBadge tier={getSubscriptionTier(plus.state)} />}<LocalLevel compact /><div className="player-metrics mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[9px] text-muted-foreground"><span title="Zenkai Coins" className="flex items-center gap-1 whitespace-nowrap"><Coins className="size-3 text-rarity-legendaire" /> {game.data?.coins ?? "…"}</span><span aria-label="Boosters disponibles" className="flex items-center gap-1 text-accent"><Package className="size-3" />{stock === null ? "…" : stock + (game.data?.bonus_boosters ?? 0)}</span></div></div>
+          <Button variant="ghost" size="icon" onClick={signOut} aria-label="Se déconnecter" title="Se déconnecter" className="size-7"><LogOut className="size-3.5" /></Button>
+        </div> : guest ? (
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-1">
+            <span className="rounded-md border border-border bg-foreground/5 px-2 py-1.5 text-[10px] font-semibold sm:text-xs">
+              Invité local
+            </span>
+            {plusActive && <PlusBadge tier={getSubscriptionTier(plus.state)} />}
+            <LocalLevel compact />
+            <Button variant="ghost" size="sm" disabled={googleLoading} onClick={signInGoogle} className="px-2 text-[10px] sm:text-xs">
+              {googleLoading ? "Connexion…" : "Connexion Google"}
+            </Button>
+            <Link
+              to="/auth"
+              className="px-1 text-[10px] text-muted-foreground hover:text-foreground sm:text-xs"
+            >
+              Connexion
+            </Link>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={leaveGuestMode}
+              aria-label="Quitter le mode invité"
+              title="Quitter le mode invité"
+              className="size-7"
+            >
+              <LogOut className="size-3.5" />
+            </Button>
+          </div>
+        ) : (
+          <div className="flex min-w-0 items-center gap-1">
+            <LocalLevel compact />
+            <Button
+              variant="glass"
+              size="sm"
+              disabled={googleLoading}
+              onClick={signInGoogle}
+              className="px-2 text-[10px] sm:text-xs"
+            >
+              {googleLoading ? "Connexion…" : "Connexion Google"}
+            </Button>
+            <Button variant="ghost" size="sm" asChild className="px-2 text-[10px] sm:text-xs">
+              <Link to="/auth">E-mail</Link>
+            </Button>
+          </div>
+        )}
+          </div>
+        </details>
+      </div>
+      <div className="col-span-2 row-start-2 min-w-0 md:hidden">
+        <LocalLevel compact horizontal />
+      </div>
+    </div>
+  </header>
+  <nav aria-label="Navigation mobile" onClick={closeMobileMenu} className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-border bg-background/95 px-1 pb-[env(safe-area-inset-bottom)] shadow-lg backdrop-blur-xl md:hidden">
+    {tabs.filter((tab) => tab.to === "/" || tab.to === "/collection" || tab.to === "/market" || tab.to === "/eveil").sort((a, b) => ["/", "/collection", "/market", "/eveil"].indexOf(a.to) - ["/", "/collection", "/market", "/eveil"].indexOf(b.to)).map((tab) => (
+      <Link key={tab.to} to={tab.to} activeOptions={{ exact: true }} activeProps={{ className: "text-amber-300" }} className="relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 text-[10px] text-muted-foreground">
+        <tab.icon className="size-5" />
+        <span>{tab.to === "/collection" ? "Collection" : tab.label}</span>
+        {tab.to === "/eveil" && readyMissions > 0 && <span aria-label={`${readyMissions} récompense${readyMissions > 1 ? "s" : ""} disponible${readyMissions > 1 ? "s" : ""}`} className="absolute right-1 top-1 rounded-full bg-amber-400 px-1.5 text-[10px] font-black text-black">{readyMissions}</span>}
+      </Link>
+    ))}
+    <PlayerProfileDialog trigger={<button type="button" className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 text-[10px] text-muted-foreground"><UserRound className="size-5" />Profil</button>} />
+  </nav></>;
+}
+
+===== src/lib/profile-banner.ts =====
+import { z } from "zod";
+
+export const BANNER_PALETTE = [
+  "#581c87",
+  "#0f172a",
+  "#1e40af",
+  "#9f1239",
+  "#854d0e",
+  "#065f46",
+  "#475569",
+  "#155e75",
+  "#111111",
+  "#86198f",
+] as const;
+
+export const customBannerSchema = z.object({
+  primary: z.enum(BANNER_PALETTE),
+  secondary: z.enum(BANNER_PALETTE),
+  angle: z.union([
+    z.literal(90),
+    z.literal(135),
+    z.literal(180),
+  ]),
+  pattern: z.enum([
+    "none",
+    "stars",
+    "energy",
+    "geometry",
+  ]),
+}).strict();
+
+export type CustomBanner = z.infer<
+  typeof customBannerSchema
+>;
+
+export const DEFAULT_CUSTOM_BANNER: CustomBanner = {
+  primary: "#581c87",
+  secondary: "#0f172a",
+  angle: 135,
+  pattern: "stars",
+};
+
+export function customBannerGradient(
+  banner: CustomBanner
+): string {
+  const valid = customBannerSchema.parse(banner);
+
+  return `linear-gradient(${valid.angle}deg, ${valid.primary}, ${valid.secondary})`;
+}
+
+===== src/lib/profile-cosmetics.ts =====
+export type CosmeticCategory =
+  | "frame"
+  | "aura"
+  | "crown"
+  | "banner";
+
+export type ProfileCosmetic = {
+  id: string;
+  name: string;
+  category: CosmeticCategory;
+  level: number;
+  color: string;
+};
+
+export const PROFILE_COSMETICS = [
+  { id: "cadre_argent", name: "Cadre Argent", category: "frame", level: 30, color: "#cbd5e1" },
+  { id: "cadre_or", name: "Cadre Or", category: "frame", level: 75, color: "#fbbf24" },
+  { id: "cadre_celeste", name: "Cadre Céleste", category: "frame", level: 180, color: "#67e8f9" },
+  { id: "cadre_cosmique", name: "Cadre Cosmique", category: "frame", level: 285, color: "#c084fc" },
+  { id: "cadre_ultime", name: "Cadre Ultime", category: "frame", level: 345, color: "#f0abfc" },
+
+  { id: "aura_profil", name: "Aura de profil", category: "aura", level: 120, color: "#a78bfa" },
+  { id: "aura_cosmique", name: "Aura Cosmique", category: "aura", level: 150, color: "#c084fc" },
+  { id: "aura_astrale", name: "Aura Astrale", category: "aura", level: 240, color: "#818cf8" },
+  { id: "aura_divine", name: "Aura Divine", category: "aura", level: 315, color: "#fde68a" },
+  { id: "aura_ultime", name: "Aura Ultime", category: "aura", level: 350, color: "#f0abfc" },
+
+  { id: "couronne", name: "Couronne Royale", category: "crown", level: 150, color: "#fbbf24" },
+  { id: "couronne_celeste", name: "Couronne Céleste", category: "crown", level: 300, color: "#67e8f9" },
+  { id: "couronne_ultime", name: "Couronne Ultime", category: "crown", level: 350, color: "#f0abfc" },
+
+  { id: "banniere_personnalisable", name: "Bannière personnalisable", category: "banner", level: 105, color: "#94a3b8" },
+  { id: "banniere_divinite", name: "Bannière Divinité", category: "banner", level: 150, color: "#c084fc" },
+  { id: "banniere_animee_exclusive", name: "Bannière animée exclusive", category: "banner", level: 270, color: "#22d3ee" },
+  { id: "banniere_omnipotence", name: "Bannière Omnipotence", category: "banner", level: 345, color: "#fbbf24" },
+  { id: "banniere_zenkai_ultime", name: "Bannière Zenkai Ultime", category: "banner", level: 350, color: "#f0abfc" },
+] as const satisfies readonly ProfileCosmetic[];
+
+export type CosmeticId =
+  (typeof PROFILE_COSMETICS)[number]["id"];
+
+export type EquippedCosmetics =
+  Partial<Record<CosmeticCategory, CosmeticId | undefined>>;
+
+export function getProfileCosmetic(id: string) {
+  return PROFILE_COSMETICS.find(item => item.id === id);
+}
+
+export function canEquipCosmetic(
+  id: string,
+  category: CosmeticCategory,
+  unlocked: readonly string[]
+): boolean {
+  const item = getProfileCosmetic(id);
+
+  return item !== undefined
+    && item.category === category
+    && unlocked.includes(id);
+}
+
+export function getShowcaseCapacity(extraSlots = 0): number {
+  if (!Number.isSafeInteger(extraSlots) || extraSlots < 0) {
+    return 8;
+  }
+
+  return 8 + Math.min(extraSlots, 4);
+}
+
+===== src/lib/subscription-profile.ts =====
+import type { SubscriptionTier } from "./subscription-tiers";
+
+export const PROFILE_BANNERS = [
+  { id: "solar", name: "Or Solaire", tier: "free", className: "from-amber-700/70 via-violet-950 to-slate-950" },
+  { id: "imperial", name: "Violet Impérial", tier: "free", className: "from-violet-800/80 via-fuchsia-950 to-slate-950" },
+  { id: "cosmic", name: "Crépuscule cosmique", tier: "free", className: "from-indigo-950 via-purple-800/70 to-amber-800/60" },
+  { id: "premium-aura", name: "Aura impériale", tier: "premium", className: "from-violet-950 via-purple-700 to-indigo-950" },
+  { id: "premium-nebula", name: "Nébuleuse violette", tier: "premium", className: "from-indigo-950 via-fuchsia-800 to-purple-950" },
+  { id: "ultimate-celestial", name: "Empire céleste", tier: "ultimate", className: "from-violet-950 via-amber-700 to-slate-950" },
+  { id: "ultimate-eclipse", name: "Éclipse dorée", tier: "ultimate", className: "from-black via-amber-800 to-violet-950" },
+] as const;
+
+export const SUBSCRIPTION_TITLES = [
+  { name: "Collectionneur d'élite", tier: "premium" },
+  { name: "Souverain Céleste", tier: "ultimate" },
+] as const;
+
+export const USERNAME_COLORS = [
+  { id: "gold", name: "Or", color: "#facc15" },
+  { id: "violet", name: "Violet", color: "#c084fc" },
+  { id: "blue", name: "Bleu", color: "#60a5fa" },
+  { id: "rose", name: "Rose", color: "#fb7185" },
+  { id: "emerald", name: "Émeraude", color: "#34d399" },
+  { id: "white", name: "Blanc", color: "#ffffff" },
+] as const;
+
+export function hasProfileTier(
+  current: SubscriptionTier,
+  required: SubscriptionTier,
+): boolean {
+  const ranks = { free: 0, plus: 1, premium: 2, ultimate: 3 };
+  return ranks[current] >= ranks[required];
+}
+
+===== src/lib/profile-settings.beta2.ts =====
+import { z } from "zod";
+import { queryOptions } from "@tanstack/react-query";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { getBeta2Client } from "@/integrations/supabase/client.beta2";
+import type { Database } from "@/integrations/supabase/types.beta2";
+import { customBannerSchema } from "./profile-banner";
+
+type Json = Database["public"]["Functions"]["game_state"]["Returns"];
+
+type ProfileDatabase = Database & {
+  public: {
+    Tables: {
+      player_profile_settings: {
+        Row: {
+          user_id: string;
+          settings: Json;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          settings: Json;
+          updated_at?: string;
+        };
+        Update: {
+          settings?: Json;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+    };
+    Functions: {
+      save_player_profile_settings: {
+        Args: { _settings: Json };
+        Returns: Json;
+      };
+    };
+  };
+};
+
+function profileClient() {
+  return getBeta2Client() as unknown as
+    SupabaseClient<ProfileDatabase>;
+}
+
+export const profileSettingsSchema = z.object({
+  bio: z.string().max(160),
+  avatarCardId: z.string().min(1).nullable(),
+  avatarFrame: z.enum([
+    "steel", "solar", "imperial", "rainbow",
+  ]),
+  showcaseCardIds: z.array(
+    z.string().min(1).nullable()
+  ).min(8).max(12),
+  equippedCosmetics: z.object({
+    frame: z.string().optional(),
+    aura: z.string().optional(),
+    crown: z.string().optional(),
+    banner: z.string().optional(),
+  }).strict(),
+  customBanner: customBannerSchema.nullable(),
+}).strict();
+
+export type ProfileSettings =
+  z.infer<typeof profileSettingsSchema>;
+
+export function defaultProfileSettings(): ProfileSettings {
+  return {
+    bio: "",
+    avatarCardId: null,
+    avatarFrame: "steel",
+    showcaseCardIds: Array.from(
+      { length: 8 }, () => null
+    ),
+    equippedCosmetics: {},
+    customBanner: null,
+  };
+}
+
+export const profileSettingsKey = (userId: string) =>
+  ["beta2-profile-settings", userId] as const;
+
+export const profileSettingsQuery = (userId: string) =>
+  queryOptions({
+    queryKey: profileSettingsKey(userId),
+    queryFn: async () => {
+      const { data, error } = await profileClient()
+        .from("player_profile_settings")
+        .select("settings")
+        .eq("user_id", userId)
+        .maybeSingle();
+
+      if (error) throw error;
+
+      return data
+        ? profileSettingsSchema.parse(data.settings)
+        : defaultProfileSettings();
+    },
+  });
+
+export async function saveBeta2Profile(
+  userId: string,
+  settings: ProfileSettings,
+) {
+  const client = profileClient();
+
+  const { data: session, error: sessionError } =
+    await client.auth.getSession();
+
+  if (
+    sessionError ||
+    session.session?.user.id !== userId
+  ) {
+    throw new Error("Session indisponible.");
+  }
+
+  const payload = profileSettingsSchema.parse(settings);
+  const json: Json = JSON.parse(JSON.stringify(payload));
+
+  const { data, error } = await client.rpc(
+    "save_player_profile_settings",
+    { _settings: json }
+  );
+
+  if (error) throw error;
+
+  return profileSettingsSchema.parse(data);
+}
+
+===== src/lib/christmas-availability.ts =====
+export function christmasShopAllowed(
+  development: boolean,
+  enabled: unknown,
+): boolean {
+  return development || enabled === "true";
+}
+
+export function isChristmasShopEnabled(): boolean {
+  return christmasShopAllowed(
+    import.meta.env.DEV,
+    import.meta.env["VITE_CHRISTMAS_SHOP_ENABLED"],
+  );
+}
+
+===== src/lib/christmas-cards.ts =====
+import type { Card, CatalogRarity } from "./cards";
+
+export type ChristmasOffer = {
+  card: Card & { rarity: CatalogRarity };
+  priceZen: number | null;
+  onSale: boolean;
+};
+
+export const CHRISTMAS_OFFERS: readonly ChristmasOffer[] = [
+
+  {
+    card: {
+      id: "noel-001",
+      name: "Sukuna",
+      title: "Jujutsu Kaisen · NOËL-001",
+      series: "Jujutsu Kaisen",
+      description: "Même le Roi des Fléaux célèbre Noël. Une édition exclusive des fêtes de fin d'année.",
+      rarity: "mythique",
+      category: "shonen",
+      role: "antagoniste",
+      sort_order: 110001,
+      pack_ids: [],
+      image_url: "/noel-001-sukuna-hd.webp",
+      popularity: 25000,
+    },
+    priceZen: 6000,
+    onSale: true,
+  },
+
+
+  {
+    card: {
+      id: "noel-002",
+      name: "Monkey D. Luffy",
+      title: "One Piece · NOËL-002",
+      series: "One Piece",
+      description: "Le futur Roi des Pirates célèbre Noël avec son sourire légendaire.",
+      rarity: "mythique",
+      category: "shonen",
+      role: "protagoniste",
+      sort_order: 110002,
+      pack_ids: [],
+      image_url: "/noel-002-luffy-hd.webp",
+      popularity: 50000,
+    },
+    priceZen: 7500,
+    onSale: true,
+  },
+
+
+  {
+    card: {
+      id: "noel-003",
+      name: "Izuku Midoriya",
+      title: "My Hero Academia · NOËL-003",
+      series: "My Hero Academia",
+      description: "Deku célèbre Noël dans un paysage enneigé, prêt à partager l'esprit des fêtes.",
+      rarity: "mythique",
+      category: "shonen",
+      role: "protagoniste",
+      sort_order: 110003,
+      pack_ids: [],
+      image_url: "/noel-003-deku-hd.webp",
+      popularity: 20000,
+    },
+    priceZen: 5000,
+    onSale: true,
+  },
+
+
+  {
+    card: {
+      id: "noel-004",
+      name: "Satoru Gojo",
+      title: "Jujutsu Kaisen · NOËL-004",
+      series: "Jujutsu Kaisen",
+      description: "Le plus puissant des exorcistes profite d'une nuit hivernale sous les flocons de Noël.",
+      rarity: "mythique",
+      category: "shonen",
+      role: "protagoniste",
+      sort_order: 110004,
+      pack_ids: [],
+      image_url: "/noel-004-gojo-hd.webp",
+      popularity: 50000,
+    },
+    priceZen: 7500,
+    onSale: true,
+  },
+
+
+  {
+    card: {
+      id: "noel-005",
+      name: "Tifa Lockhart",
+      title: "Final Fantasy VII · NOËL-005",
+      series: "Final Fantasy VII",
+      description: "Tifa célèbre Noël dans une tenue festive aux couleurs des fêtes.",
+      rarity: "mythique",
+      category: "shonen",
+      role: "protagoniste",
+      sort_order: 110005,
+      pack_ids: [],
+      image_url: "/noel-005-tifa-hd.webp",
+      popularity: 35000,
+    },
+    priceZen: 6500,
+    onSale: true,
+  },
+
+
+  {
+    card: {
+      id: "noel-006",
+      name: "Katsuki Bakugo",
+      title: "My Hero Academia · NOËL-006",
+      series: "My Hero Academia",
+      description: "Un Noël explosif en compagnie de Bakugo, dans une tenue exclusive aux couleurs des fêtes.",
+      rarity: "mythique",
+      category: "shonen",
+      role: "protagoniste",
+      sort_order: 110006,
+      pack_ids: [],
+      image_url: "/noel-006-bakugo-hd.webp",
+      popularity: 20000,
+    },
+    priceZen: 5000,
+    onSale: true,
+  },
+
+
+  {
+    card: {
+      id: "noel-007",
+      name: "Sora",
+      title: "Kingdom Hearts · NOËL-007",
+      series: "Kingdom Hearts",
+      description: "Le porteur de la Keyblade célèbre Noël dans un royaume enneigé et illuminé par la magie des fêtes.",
+      rarity: "mythique",
+      category: "shonen",
+      role: "protagoniste",
+      sort_order: 110007,
+      pack_ids: [],
+      image_url: "/noel-007-sora-hd.webp",
+      popularity: 25000,
+    },
+    priceZen: 6000,
+    onSale: true,
+  },
+
+
+  {
+    card: {
+      id: "noel-008",
+      name: "Aerith Gainsborough",
+      title: "Final Fantasy VII · NOËL-008",
+      series: "Final Fantasy VII",
+      description: "Aerith partage la magie de Noël avec un cadeau au pied d'un sapin illuminé.",
+      rarity: "mythique",
+      category: "shonen",
+      role: "protagoniste",
+      sort_order: 110008,
+      pack_ids: [],
+      image_url: "/noel-008-aerith-hd.webp",
+      popularity: 35000,
+    },
+    priceZen: 6500,
+    onSale: true,
+  },
+
+  // NOEL-001
+  // Les cartes seront ajoutees ici avec leur prix.
+];
+
+export function isChristmasCardId(id: string): boolean {
+  return id.startsWith("noel-");
+}
+
+export function withChristmasCards(cards: Card[]): Card[] {
+  const result = new Map(
+    cards.map(card => [card.id, card])
+  );
+
+  for (const offer of CHRISTMAS_OFFERS) {
+    result.set(offer.card.id, offer.card);
+  }
+
+  return [...result.values()];
+}
+
+===== src/lib/mythic-seal.ts =====
+import {
+  isTranscendanceCatalogCard,
+  type Card,
+  type PulledCard,
+} from "./cards";
+
+export function drawMythicSeal(
+  cards: readonly Card[]
+): PulledCard {
+  const candidates = [...new Map(
+    cards
+      .filter(card =>
+        card.rarity === "mythique" &&
+        !isTranscendanceCatalogCard(card)
+      )
+      .map(card => [card.id, card])
+  ).values()];
+
+  if (candidates.length === 0) {
+    throw new Error(
+      "Aucune carte Mythique disponible pour ce sceau."
+    );
+  }
+
+  const card = candidates[
+    Math.floor(Math.random() * candidates.length)
+  ]!;
+
+  return {
+    userCardId: `mythic-seal-${crypto.randomUUID()}`,
+    card,
+  };
+}
+
+===== src/lib/opening.beta2.ts =====
+import { getBeta2Client } from "@/integrations/supabase/client.beta2";
+import { openBeta2Boosters } from "./economy.beta2";
+import type { Card, PulledCard } from "./cards";
+
+type PendingOpening = {
+  requestId: string;
+  pack: string;
+  count: number;
+  reward: string | null;
+};
+
+const running = new Set<string>();
+
+function storageKey(userId: string) {
+  return `zenkai:beta2:pending-opening:${userId}`;
+}
+
+function record(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("Resultat serveur invalide.");
+  }
+  return value as Record<string, unknown>;
+}
+
+export function parseBeta2Opening(
+  value: unknown,
+  request: PendingOpening,
+  cards: readonly Card[],
+) {
+  const result = record(value);
+
+  if (
+    result["request_id"] !== request.requestId ||
+    result["pack"] !== request.pack ||
+    result["opened"] !== request.count ||
+    !Array.isArray(result["cards"]) ||
+    result["cards"].length !== request.count * 5
+  ) {
+    throw new Error("Resultat du booster incoherent.");
+  }
+
+  const catalogue = new Map(cards.map(card => [card.id, card]));
+  const copies = new Set<string>();
+
+  const pulled: PulledCard[] = result["cards"].map(value => {
+    const row = record(value);
+
+    if (
+      typeof row["user_card_id"] !== "string" ||
+      typeof row["card_id"] !== "string" ||
+      typeof row["custom_transcendance"] !== "boolean" ||
+      typeof row["new_to_collection"] !== "boolean" ||
+      copies.has(row["user_card_id"])
+    ) {
+      throw new Error("Carte obtenue invalide.");
+    }
+
+    const card = catalogue.get(row["card_id"]);
+
+    if (!card) {
+      throw new Error("Catalogue a actualiser avant de reveler le tirage.");
+    }
+
+    copies.add(row["user_card_id"]);
+
+    return {
+      userCardId: row["user_card_id"],
+      card,
+      customTranscendance: row["custom_transcendance"],
+      isNew: row["new_to_collection"],
+    };
+  });
+
+  return { pulled, requestId: request.requestId };
+}
+
+export async function executeBeta2Opening(
+  userId: string,
+  pack: string,
+  count: number,
+  reward: string | null,
+  cards: readonly Card[],
+) {
+  if (running.has(userId)) {
+    throw new Error("Une ouverture est deja en cours.");
+  }
+
+  if (![1, 5, 10].includes(count) || !cards.length) {
+    throw new Error("Ouverture indisponible.");
+  }
+
+  running.add(userId);
+
+  try {
+    const { data, error } = await getBeta2Client().auth.getSession();
+
+    if (error || data.session?.user.id !== userId) {
+      throw new Error("Session joueur indisponible.");
+    }
+
+    const key = storageKey(userId);
+    const saved = localStorage.getItem(key);
+
+    const request: PendingOpening = saved
+      ? JSON.parse(saved)
+      : {
+          requestId: crypto.randomUUID(),
+          pack,
+          count,
+          reward,
+        };
+
+    if (
+      request.pack !== pack ||
+      request.count !== count ||
+      request.reward !== reward
+    ) {
+      throw new Error(
+        "Une ouverture reste a confirmer. Relance le meme pack et la meme quantite."
+      );
+    }
+
+    localStorage.setItem(key, JSON.stringify(request));
+
+    let result: unknown;
+
+    try {
+      result = await openBeta2Boosters({
+        _pack: pack,
+        _count: count,
+        _request_id: request.requestId,
+        _use_bonus: false,
+        ...(reward ? { _reward: reward } : {}),
+      });
+    } catch (reason) {
+      const code =
+        reason && typeof reason === "object" && "code" in reason
+          ? reason.code : undefined;
+
+      if (!saved && (code === "P0001" || code === "22023")) {
+        localStorage.removeItem(key);
+      }
+
+      throw reason;
+    }
+
+    return parseBeta2Opening(result, request, cards);
+  } finally {
+    running.delete(userId);
+  }
+}
+
+export function acknowledgeBeta2Opening(
+  userId: string,
+  requestId: string,
+) {
+  const key = storageKey(userId);
+  const saved = localStorage.getItem(key);
+
+  if (saved && JSON.parse(saved).requestId === requestId) {
+    localStorage.removeItem(key);
+  }
+}
+
+===== src/routes/-index-page.tsx =====
+import { readBeta2Collection } from "@/lib/player-data.beta2";
+import {
+  executeBeta2Opening,
+  acknowledgeBeta2Opening,
+} from "@/lib/opening.beta2";
+import { drawMythicSeal } from "@/lib/mythic-seal";
+import { redeemMythicSeal } from "@/lib/guest-collection";
+import { isGuaranteedBooster } from "@/lib/reward-boosters";
+import type { OpeningXpBreakdown } from "@/lib/xp-rewards";
+import { RewardBoosters } from "@/components/RewardBoosters";
+import { OpeningXpSummary, type OpeningXpResult } from "@/components/OpeningXpSummary";
+
+import { DIVINE_TRANSCEND_RATES, type DivineBooster } from "@/lib/divine-boosters";
+import type { RewardBooster } from "@/lib/level-rewards";
+import { isTranscendanceCatalogCard as heroIsTranscendence } from "@/lib/cards";
+import { previewPopularity, hasReferencePopularity, heroCategoryRank } from "@/lib/featured-popularity";
+import { DuoFrame } from "@/components/DuoFrame";
+import { preloadImages } from "@/lib/preload-images";
+import { resolveCardIllustration } from "@/components/AnimeCard";
+import { useZenkaiPlus } from "@/hooks/use-zenkai-plus";
+import { getPlus, getSubscriptionTier, PLUS_UPDATED } from "@/lib/subscription";
+import { getSubscriptionStockCap, FREE_STOCK_CAP } from "@/lib/subscription-tiers";
+import { syncGuestBoosterCapacity } from "@/lib/guest-collection";
+import { getGuestBoosterStock, getGuestPity } from "@/lib/guest-collection";
+
+import { addGuestCollectionCards } from "@/lib/guest-collection";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { Clock, Gem, Package, Sparkles } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { BoosterPack, PACK_TEAR_DURATION_MS } from "@/components/BoosterPack";
+import { BoosterArtwork } from "@/components/BoosterArtwork";
+import { BoosterPreviewDialog } from "@/components/BoosterPreviewDialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { CardReveal, NewCardBadge } from "@/components/CardReveal";
+import { InspectableCard } from "@/components/Transcendance";
+import { gameQuery } from "@/lib/game";
+import { REWARD_LABELS } from "@/lib/economy";
+import { useAuth } from "@/hooks/use-auth";
+import { useRarityOverrides } from "@/hooks/use-rarity-overrides";
+import { cardsQuery, pityQuery, profileQuery } from "@/lib/queries";
+import { createLocalGuestDraw } from "@/lib/guest";
+import { getPackDropRate } from "@/lib/pack-drop-rates";
+import { getGuestState, updateGuestState } from "@/lib/guest-collection";
+import { availableQuestCount, getDailyLogin, getQuestState } from "@/lib/quests";
+import { getGuestBalance, getGuestCollection } from "@/lib/guest-collection";
+import { markNewBoosterCards, sortBoosterCardsByRarity } from "@/lib/booster-order";
+import {
+  bestRarity,
+  CARDS_PER_BOOSTER,
+  formatCountdown,
+  normalizeCatalogCard,
+  OPEN_COUNTS,
+  PACK_ARTWORK_BY_PACK,
+  getPackCardBack,
+  PACKS,
+  RARITY,
+  rarityRank,
+  PITY_LIMIT,
+  ZENKAI_BOOSTER_COST,
+  type Card,
+  type PackId,
+  type PulledCard,
+  type Rarity,
+} from "@/lib/cards";
+import { inPack as heroCardInPack } from "@/lib/cards";
+import { isDrawableCard } from "@/lib/drawable-cards";
+import { cn } from "@/lib/utils";
+import { bestOpeningRarity } from "@/lib/pack-opening";
+
+
+
+type Phase = "idle" | "opening" | "tearing" | "reveal" | "summary";
+type Awake = Record<string, "transcended" | "failed">;
+type PackFilter = "free" | "zen" | "all";
+
+export function BoostersPage() {
+  const beta2 = import.meta.env.MODE === "beta2";
+  const openingLock = useRef(false);
+  const [serverOpening, setServerOpening] = useState(false);
+  const { data: cards = [] } = useQuery(cardsQuery);
+  if (import.meta.env.DEV && typeof window !== "undefined") {
+  Object.assign(window, { zenkaiCatalogue: cards });
+}
+  const { session, ready, guest } = useAuth();
+  const userId = session?.user.id;
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const profile = useQuery({ ...profileQuery(userId ?? ""), enabled: !!userId });
+  const game = useQuery({
+    ...gameQuery(userId ?? ""),
+    enabled: !!userId,
+    refetchInterval: beta2 ? 10000 : false,
+  });
+  const pity = useQuery({ ...pityQuery(userId ?? ""), enabled: !!userId });
+  const [localPity, setLocalPity] = useState(0);
+
+    useEffect(() => {
+    try {
+      if (beta2) {
+        setLocalPity(pity.isError ? 0 : Number(pity.data ?? 0));
+        return;
+      }
+
+      const account = userId || "guest";
+      const saved = getGuestPity(account);
+
+      if (saved !== undefined) {
+        setLocalPity(saved);
+        return;
+      }
+
+      if (userId && pity.data === undefined) {
+        setLocalPity(0);
+        return;
+      }
+
+      const value = userId ? Number(pity.data ?? 0) : 0;
+
+      const initial = Number.isFinite(value)
+        ? Math.max(0, Math.min(PITY_LIMIT, Math.floor(value)))
+        : 0;
+
+      setLocalPity(initial);
+
+      if (!userId || !pity.isError) {
+        updateGuestState((state) => ({
+          state: {
+            ...state,
+            pityByAccount: {
+              ...state.pityByAccount,
+              [account]: initial,
+            },
+          },
+          result: undefined,
+        }));
+      }
+    } catch {
+      setLocalPity(0);
+    }
+    }, [userId, pity.data, pity.isError]);
+
+  const [phase, setPhase] = useState<Phase>("idle");
+  const [openingTranscendRate, setOpeningTranscendRate] = useState<number | undefined>();
+  const [openingRateNote, setOpeningRateNote] = useState("TAUX STANDARD");
+  const [pack, setPack] = useState<PackId>("shonen");
+  const [heroPack, setHeroPack] = useState<PackId>("shonen");
+  const [heroRestart, setHeroRestart] = useState(0);
+  const [packFilter, setPackFilter] = useState<PackFilter>("free");
+  const [isPackPreviewOpen, setIsPackPreviewOpen] = useState(false);
+  const [isPackChoiceOpen, setIsPackChoiceOpen] = useState(false);
+  const [showAllPacks, setShowAllPacks] = useState(false);
+  const [pulled, setPulled] = useState<PulledCard[]>([]);
+  const [xpResult, setXpResult] = useState<OpeningXpResult | null>(null);
+
+  const [opened, setOpened] = useState(1);
+  const [awake, setAwake] = useState<Awake>({});
+  const [returningToBoosters, setReturningToBoosters] = useState(false);
+  const [quantity, setQuantity] = useState<(typeof OPEN_COUNTS)[number]>(1);
+  const [guestZen, setLocalZen] = useState<number | null>(null);
+  const [guestZenError, setLocalZenError] = useState(false);
+  const localZen = beta2
+    ? (game.isError ? null : game.data?.coins ?? null)
+    : guestZen;
+
+  const localZenError = beta2 ? game.isError : guestZenError;
+
+  const tearRequested = useRef(false);
+  const finishOpeningWait = useRef<(() => void) | null>(null);
+  const localPreviewCollection = useQuery({
+    queryKey: ["guest-collection"],
+    queryFn: getGuestCollection,
+    enabled: !beta2 && ready && isPackPreviewOpen,
+    staleTime: 0,
+    retry: false,
+  });
+  const onlinePreviewCollection = useQuery({
+    queryKey: ["collection", userId ?? ""],
+    queryFn: () => readBeta2Collection(userId ?? ""),
+    enabled: beta2 && !!userId && ready && isPackPreviewOpen,
+  });
+
+  const guestCollection = beta2
+    ? onlinePreviewCollection
+    : localPreviewCollection;
+
+  const ownedCardIds = useMemo(() => ready && !guestCollection.isFetching && !guestCollection.isError && guestCollection.data
+    ? new Set(guestCollection.data.map((row) => row.card_id))
+    : null, [ready, guestCollection.isFetching, guestCollection.isError, guestCollection.data]);
+  const rarityOverrides = useRarityOverrides();
+  const displayedPulled = useMemo(
+    () => beta2 ? pulled : pulled.map((item) => ({
+      ...item, card: normalizeCatalogCard(item.card, rarityOverrides)
+    })),
+    [pulled, rarityOverrides],
+  );
+  const tearBeam = useMemo(
+    () => bestOpeningRarity(displayedPulled.map((p) => (p.transcended || p.customTranscendance ? "transcendance" : p.card.rarity))),
+    [displayedPulled],
+  );
+
+  useEffect(() => {
+    if (beta2 || !isPackPreviewOpen || !ready) return;
+    const refresh = () => { void queryClient.invalidateQueries({ queryKey: ["guest-collection"] }); };
+    window.addEventListener("zenkai:guest-updated", refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener("zenkai:guest-updated", refresh);
+      window.removeEventListener("storage", refresh);
+    };
+  }, [isPackPreviewOpen, ready, queryClient]);
+
+  useEffect(() => {
+    if (beta2) return;
+
+    function refreshLocalZen() {
+      try {
+        setLocalZen(getGuestBalance());
+        setLocalZenError(false);
+      } catch {
+        setLocalZen(null);
+        setLocalZenError(true);
+      }
+    }
+    refreshLocalZen();
+    window.addEventListener("zenkai:guest-updated", refreshLocalZen);
+    window.addEventListener("zenkai:zen-updated", refreshLocalZen);
+    window.addEventListener("storage", refreshLocalZen);
+    return () => {
+      window.removeEventListener("zenkai:guest-updated", refreshLocalZen);
+      window.removeEventListener("zenkai:zen-updated", refreshLocalZen);
+      window.removeEventListener("storage", refreshLocalZen);
+    };
+  }, []);
+
+  const busy = serverOpening ||
+    phase === "opening" ||
+    phase === "tearing" ||
+    phase === "reveal" ||
+    returningToBoosters;
+  const featuredPopularCards = useMemo(() => {
+    return cards
+      .map((c) => normalizeCatalogCard(c, rarityOverrides))
+      .filter((c) => {
+        // Respecter les restrictions du moteur de tirage.
+        if (!isDrawableCard(c)) return false;
+        if (!heroCardInPack(c, heroPack)) return false;
+
+        if (!c.image_url?.trim()) return false;
+        if (heroIsTranscendence(c)) return false;
+        if (
+          (heroPack === "shonen" || heroPack === "zenkai")
+          && c.rarity !== "mythique"
+        ) return false;
+        if (heroPack === "duo") return c.rarity === "duo";
+        if (c.rarity === "duo") return false;
+        if (heroPack === "zenkai" || heroPack === "shonen") return true;
+        if (heroPack === "antagoniste" || heroPack === "protagoniste") {
+          return heroCardInPack(c, heroPack);
+        }
+        const category = (c.category ?? "")
+          .trim().toLowerCase().replace(/[\s_-]+/g, "");
+        return category === heroPack;
+      })
+      .sort((a, b) =>
+        heroCategoryRank(a, heroPack) - heroCategoryRank(b, heroPack)
+        || Number(hasReferencePopularity(b))
+        - Number(hasReferencePopularity(a))
+        || previewPopularity(b) - previewPopularity(a)
+        || a.id.localeCompare(b.id)
+      )
+      .slice(0, 3);
+  }, [cards, heroPack, rarityOverrides]);
+  const dailyLogin = useMemo(() => { try { return getDailyLogin(); } catch { return { day: 1 }; } }, []);
+  const readyQuests = useMemo(() => { try { return availableQuestCount(getQuestState(userId ?? null)); } catch { return 0; } }, [userId, opened]);
+
+  const [heroPaused, setHeroPaused] = useState(false);
+
+  useEffect(() => {
+    setHeroPack(pack);
+  }, [pack]);
+
+  useEffect(() => {
+    if (
+      heroPaused ||
+      phase !== "idle" ||
+      returningToBoosters ||
+      isPackPreviewOpen ||
+      isPackChoiceOpen
+    ) return;
+
+    const timer = window.setTimeout(() => {
+      setHeroPack((current) => {
+        const index = PACKS.findIndex((p) => p.id === current);
+        return PACKS[(index + 1) % PACKS.length]?.id ?? "shonen";
+      });
+    }, 5000);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    heroPack,
+    heroRestart,
+    heroPaused,
+    phase,
+    returningToBoosters,
+    isPackPreviewOpen,
+    isPackChoiceOpen,
+  ]);
+
+  const packInfo = PACKS.find((p) => p.id === pack) ?? PACKS[0];
+  if (!packInfo) return null;
+  const heroPackInfo = PACKS.find((p) => p.id === heroPack) ?? packInfo;
+  const cardBack = getPackCardBack(pack);
+
+  useEffect(() => {
+    preloadImages(
+      [PACK_ARTWORK_BY_PACK[pack], cardBack],
+      "high",
+    );
+  }, [pack, cardBack]);
+
+  // Precharger la pochette Duo avant sa selection.
+  useEffect(() => {
+    preloadImages(
+      [PACK_ARTWORK_BY_PACK.duo],
+      "high",
+    );
+  }, []);
+
+
+  useEffect(() => {
+    if (phase !== "opening" && phase !== "tearing") return;
+
+    preloadImages(
+      displayedPulled.slice(0, 3).map(item =>
+        resolveCardIllustration(
+          item.card,
+          item.transcended,
+          item.customTranscendance,
+        )
+      ),
+      "high",
+    );
+  }, [phase, displayedPulled]);
+
+  const best = bestRarity(
+    displayedPulled.map((p) =>
+      awake[p.userCardId] === "transcended" || p.transcended || p.customTranscendance ? "transcendance" : p.card.rarity,
+    ),
+  );
+
+  function requestTear() {
+    tearRequested.current = true;
+    finishOpeningWait.current?.();
+  }
+
+  async function revealAfterOpening() {
+    if (!tearRequested.current) {
+      await new Promise<void>((resolve) => {
+        const finish = () => {
+          window.clearTimeout(timer);
+          finishOpeningWait.current = null;
+          resolve();
+        };
+        const timer = window.setTimeout(finish, 100);
+        finishOpeningWait.current = finish;
+      });
+    }
+    tearRequested.current = false;
+    setPhase("tearing");
+    await new Promise<void>((resolve) =>
+      window.setTimeout(resolve, PACK_TEAR_DURATION_MS),
+    );
+    setPhase((curr) => curr === "tearing" ? "reveal" : curr);
+  }
+
+
+   const openingPlus = useZenkaiPlus();
+  const celestialOpening = !openingPlus.error
+    && getSubscriptionTier(openingPlus.state) === "ultimate";
+
+  const [MAX_BETA_BOOSTERS, setStockCapacity] = useState<number>(FREE_STOCK_CAP);
+  const REGEN_SECONDS = 600;
+
+  const [guestBoosters, setBetaBoosters] = useState<number>(() => {
+    if (beta2) return 0;
+    try {
+      return getGuestBoosterStock(
+        getSubscriptionStockCap(getSubscriptionTier(getPlus(userId ?? null, guest)))
+      ).count;
+    } catch {
+      return 0;
+    }
+  });
+
+  const betaBoosters = beta2
+    ? (game.isError ? 0 : game.data?.boosters_stored ?? 0)
+    : guestBoosters;
+
+  const [nextBoosterSec, setNextBoosterSec] = useState<number>(0);
+
+  useEffect(() => {
+    if (beta2) return;
+
+    const syncTimer = () => {
+      try {
+        const capacity = getSubscriptionStockCap(
+          getSubscriptionTier(getPlus(userId ?? null, guest))
+        );
+        const stock = syncGuestBoosterCapacity(capacity);
+        setStockCapacity(capacity);
+
+        setBetaBoosters(stock.count);
+
+        if (stock.count >= capacity) {
+          setNextBoosterSec(0);
+        } else {
+          const elapsed = Math.max(
+            0,
+            Math.floor((Date.now() - stock.updatedAt) / 1000)
+          );
+
+          setNextBoosterSec(
+            Math.max(1, REGEN_SECONDS - elapsed)
+          );
+        }
+      } catch {
+        setBetaBoosters(0);
+        setNextBoosterSec(0);
+      }
+    };
+
+    syncTimer();
+
+    const id = window.setInterval(syncTimer, 1000);
+
+    window.addEventListener("zenkai:guest-updated", syncTimer);
+    window.addEventListener("storage", syncTimer);
+    window.addEventListener(PLUS_UPDATED, syncTimer);
+
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener("zenkai:guest-updated", syncTimer);
+      window.removeEventListener("storage", syncTimer);
+      window.removeEventListener(PLUS_UPDATED, syncTimer);
+    };
+  }, [userId, guest]);
+
+  // ZENKAI - Ouverture immersive mobile
+  useEffect(() => {
+    if (
+      window.innerWidth < 768 &&
+      (phase === "reveal" || phase === "summary")
+    ) {
+      window.scrollTo(0, 0);
+    }
+  }, [phase]);
+
+  // ZENKAI - Restauration du defilement
+  const boosterSelectionScroll = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (phase !== "idle" || returningToBoosters) return;
+
+    const saved = boosterSelectionScroll.current;
+    if (saved === null) return;
+
+    let secondFrame = 0;
+
+    const firstFrame = window.requestAnimationFrame(() => {
+      secondFrame = window.requestAnimationFrame(() => {
+        window.scrollTo({
+          top: saved,
+          behavior: "instant",
+        });
+        boosterSelectionScroll.current = null;
+      });
+    });
+
+    return () => {
+      window.cancelAnimationFrame(firstFrame);
+      window.cancelAnimationFrame(secondFrame);
+    };
+  }, [phase, returningToBoosters]);
+
+  useEffect(() => {
+    if (!beta2) return;
+
+    const refresh = () => {
+      const updated = Date.parse(game.data?.stock_updated_at ?? "");
+
+      if (
+        game.isError ||
+        !game.data ||
+        !Number.isFinite(updated) ||
+        betaBoosters >= FREE_STOCK_CAP
+      ) {
+        setNextBoosterSec(0);
+        return;
+      }
+
+      setNextBoosterSec(
+        Math.max(0, REGEN_SECONDS -
+          Math.max(0, Math.floor((Date.now() - updated) / 1000)))
+      );
+    };
+
+    refresh();
+
+    const timer = window.setInterval(refresh, 1000);
+    return () => window.clearInterval(timer);
+  }, [beta2, game.data, game.isError, betaBoosters]);
+
+  async function open(count: number, category: string = pack) {
+    if (busy) return;
+
+    if (import.meta.env.MODE === "beta2") {
+      if (!session || !userId) {
+        navigate({ to: "/auth" });
+        return;
+      }
+
+      const reward = category.startsWith("local-reward:")
+        ? category.slice("local-reward:".length)
+        : category.startsWith("reward:") ? category.slice("reward:".length) : null;
+      if (reward === "sceau_mythique") {
+        toast.info("Sceau Mythique prochainement disponible.");
+        return;
+      }
+
+      const selectedPack = PACKS.find(
+        item => item.id === (reward ? "shonen" : category)
+      );
+
+      if (!selectedPack || !cards.length) {
+        toast.error("Catalogue ou booster indisponible.");
+        return;
+      }
+
+      if (openingLock.current) return;
+      openingLock.current = true;
+      setServerOpening(true);
+
+      try {
+        const result = await executeBeta2Opening(
+          userId,
+          selectedPack.id,
+          count,
+          reward,
+          cards
+        );
+
+        const drawn = sortBoosterCardsByRarity(result.pulled);
+
+        boosterSelectionScroll.current = window.scrollY;
+        tearRequested.current = false;
+
+        setXpResult(null);
+        setOpeningTranscendRate(
+          getPackDropRate("transcendance", selectedPack.id)
+        );
+        setOpeningRateNote("TIRAGE SERVEUR");
+
+        setPulled([]);
+        setAwake({});
+        setOpened(count);
+        setPhase("opening");
+
+        await new Promise(resolve => setTimeout(resolve, 600));
+
+        setPulled(drawn);
+
+        void queryClient.invalidateQueries({
+          queryKey: ["collection", userId],
+        });
+        for (const key of ["beta2-missions", "beta2-albums", "beta2-recycle-quote", "beta2-notifications"]) {
+          void queryClient.invalidateQueries({queryKey: [key, userId]});
+        }
+
+        void queryClient.invalidateQueries({
+          queryKey: gameQuery(userId).queryKey,
+        });
+
+        void queryClient.invalidateQueries({
+          queryKey: profileQuery(userId).queryKey,
+        });
+
+        void queryClient.invalidateQueries({
+          queryKey: pityQuery(userId).queryKey,
+        });
+
+        window.scrollTo({ top: 0, behavior: "smooth" });
+
+        await revealAfterOpening();
+
+        acknowledgeBeta2Opening(userId, result.requestId);
+      } catch {
+        toast.error(
+          "Ouverture non confirmee. Verifie ton stock ou relance le meme booster."
+        );
+      } finally {
+        openingLock.current = false;
+        setServerOpening(false);
+      }
+
+      return;
+    }
+
+
+    const selectionScrollY = window.scrollY;
+        let currentPity: number;
+
+    try {
+      const saved = getGuestPity(userId || "guest");
+
+      if (userId && saved === undefined && pity.data === undefined) {
+        toast.error(
+          pity.isError
+            ? "Compteur Mythique serveur indisponible."
+            : "Chargement du compteur Mythique en cours."
+        );
+        return;
+      }
+
+      currentPity = saved ?? (userId ? Number(pity.data) : 0);
+
+      if (
+        !Number.isInteger(currentPity) ||
+        currentPity < 0 ||
+        currentPity > PITY_LIMIT
+      ) {
+        toast.error("Compteur Mythique invalide.");
+        return;
+      }
+    } catch {
+      toast.error("Impossible de lire le compteur Mythique local.");
+      return;
+    }
+
+    const rewardType = category.startsWith("local-reward:")
+      ? category.slice("local-reward:".length)
+      : undefined;
+
+    const supportedRewards = [
+      "classique", "rare", "epique", "legendaire",
+      "divin_1", "divin_2",
+      "divin_3", "divin_ultime",
+    ];
+
+    if (rewardType && !supportedRewards.includes(rewardType)) {
+      toast.error("Ce booster de recompense n'est pas encore disponible.");
+      return;
+    }
+
+    const rewardBooster = rewardType as RewardBooster | undefined;
+
+    if (rewardBooster) {
+      const available = getGuestState().levelRewards?.boosters[rewardBooster] ?? 0;
+
+      if (available < count) {
+        toast.error("Stock de boosters de recompense insuffisant.");
+        return;
+      }
+    }
+
+    const unitPrice = rewardBooster ? 0 : boosterZenPrice(category);
+    const isPaidPack = unitPrice > 0;
+    const zenCost = count * unitPrice;
+    if (isPaidPack) {
+      if (getGuestState().zen < zenCost) {
+        toast.error(`Il te faut ${zenCost.toLocaleString("fr-FR")} Zen pour ouvrir x${count} Booster ${category === "duo" ? "Duo" : "Zenkai"}.`);
+        return;
+      }
+    } else if (!rewardBooster && betaBoosters < count) {
+      toast.error(`Stock insuffisant (${betaBoosters} / ${MAX_BETA_BOOSTERS} boosters). Attends le timer !`);
+      return;
+    }
+    if (!session && !guest) {
+      navigate({ to: "/auth" });
+      return;
+    }
+    const localPack = PACKS.find((item) => item.id === (rewardBooster ? "shonen" : category));
+    if (!localPack) {
+      toast.error("Ce type de booster n’est pas disponible.");
+      return;
+    }
+    let localDraw: PulledCard[];
+let rawDraw: PulledCard[];
+    let ownedIdsBeforeOpen: string[];
+    try {
+      ownedIdsBeforeOpen = getGuestCollection().map((row) => row.card_id);
+      rawDraw = rewardBooster?.startsWith("divin_")
+        ? createLocalGuestDraw(
+            cards, localPack.id, count, undefined,
+            currentPity, rewardBooster as DivineBooster
+          )
+        : isGuaranteedBooster(rewardBooster)
+          ? createLocalGuestDraw(
+              cards, localPack.id, count, undefined,
+              currentPity, undefined, rewardBooster
+            )
+          : createLocalGuestDraw(
+              cards, localPack.id, count, undefined, currentPity
+            );
+
+localDraw = sortBoosterCardsByRarity(
+  markNewBoosterCards([...rawDraw], ownedIdsBeforeOpen)
+);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Tirage local impossible.");
+      return;
+    }
+    if (!localDraw.length) {
+      toast.error("Aucune carte disponible dans ce pack pour le tirage local.");
+      return;
+    }
+   let nextPity = currentPity;
+
+    for (let b = 0; b < count; b++) {
+      const gotM = rawDraw
+        .slice(b * 5, (b + 1) * 5)
+        .some((it) =>
+          it.card.rarity === "mythique" &&
+          !it.customTranscendance &&
+          !heroIsTranscendence(it.card)
+        );
+
+      nextPity = gotM
+        ? 0
+        : Math.min(PITY_LIMIT, nextPity + 1);
+    }
+
+    let beforeOpening: ReturnType<typeof getGuestState>;
+    let breakdown: OpeningXpBreakdown;
+
+    try {
+      beforeOpening = getGuestState();
+
+      breakdown = addGuestCollectionCards(
+        localDraw,
+        isPaidPack ? zenCost : 0,
+        isPaidPack || rewardBooster ? 0 : count,
+        {
+          account: userId || "guest",
+          counter: nextPity,
+        },
+        count,
+        getSubscriptionStockCap(getSubscriptionTier(getPlus(userId ?? null, guest))),
+        rewardBooster
+      );
+    } catch (error) {
+      toast.error(error instanceof Error
+        ? `Sauvegarde de la collection impossible : ${error.message}`
+        : "Sauvegarde de la collection impossible.");
+      return;
+    }
+
+    try {
+      const afterOpening = getGuestState();
+
+      setXpResult({
+        before: beforeOpening,
+        after: afterOpening,
+        breakdown,
+        zenCost: isPaidPack ? zenCost : 0,
+        ...(rewardBooster ? { consumedReward: rewardBooster } : {}),
+        opened: count,
+      });
+    } catch (error) {
+      setXpResult(null);
+      console.error("Bilan XP indisponible :", error);
+    }
+
+    const divine = rewardBooster?.startsWith("divin_")
+      ? rewardBooster as DivineBooster
+      : undefined;
+
+    setOpeningTranscendRate(
+      getPackDropRate("transcendance", localPack.id) === 0
+        ? 0
+        : divine
+          ? DIVINE_TRANSCEND_RATES[divine]
+          : getPackDropRate("transcendance", localPack.id)
+    );
+
+    const divineLabels: Record<DivineBooster, string> = {
+      divin_1: "DIVIN I",
+      divin_2: "DIVIN II",
+      divin_3: "DIVIN III",
+      divin_ultime: "DIVIN ULTIME",
+    };
+
+    setOpeningRateNote(
+      divine
+        ? `TAUX BOOSTER ${divineLabels[divine]}`
+        : localPack.id === "zenkai"
+          ? "TAUX BOOSTER ZENKAI"
+          : "TAUX STANDARD"
+    );
+
+    setLocalPity(nextPity);
+
+
+
+
+    boosterSelectionScroll.current = selectionScrollY;
+    tearRequested.current = false;
+    setPhase("opening");
+
+    setPulled([]);
+    setAwake(
+      Object.fromEntries(
+        localDraw
+          .filter((item) => item.transcended)
+          .map((item) => [item.userCardId, "transcended" as const]),
+      ),
+    );
+    const started = Date.now();
+    await new Promise((resolve) =>
+      setTimeout(resolve, Math.max(0, 600 - (Date.now() - started))),
+    );
+    setPulled(localDraw);
+    void queryClient.invalidateQueries({ queryKey: ["guest-collection"] });
+    setOpened(count);
+
+
+
+    const prevOp = Number(localStorage.getItem("zenkai_beta_opened") || "0");
+    localStorage.setItem("zenkai_beta_opened", String(prevOp + count));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    await revealAfterOpening();
+  }
+
+  function activateMythicSeal() {
+    if (busy) return;
+
+    if (import.meta.env.MODE === "beta2") {
+      toast.error("Sceau Mythique temporairement indisponible.");
+      return;
+    }
+
+
+    if (!session && !guest) {
+      navigate({ to: "/auth" });
+      return;
+    }
+
+    try {
+      const before = getGuestState();
+
+      if ((before.levelRewards?.boosters.sceau_mythique ?? 0) < 1) {
+        throw new Error("Aucun Sceau Mythique disponible.");
+      }
+
+      const item = drawMythicSeal(cards);
+
+      const revealed = markNewBoosterCards(
+        [item],
+        before.rows.map(row => row.card_id)
+      );
+
+      const breakdown = redeemMythicSeal(item);
+      const after = getGuestState();
+
+      setXpResult({
+        before,
+        after,
+        breakdown,
+        zenCost: 0,
+        consumedReward: "sceau_mythique",
+        opened: 1,
+      });
+
+      boosterSelectionScroll.current = window.scrollY;
+
+      setOpeningTranscendRate(0);
+      setOpeningRateNote("SCEAU MYTHIQUE");
+
+      setPulled(revealed);
+      setAwake({});
+      setOpened(1);
+      setPhase("reveal");
+
+      void queryClient.invalidateQueries({
+        queryKey: ["guest-collection"],
+      });
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Activation du Sceau Mythique impossible."
+      );
+    }
+  }
+
+  async function handleOpen(count: number = 1) {
+    await open(count, pack);
+  }
+
+  async function returnToBoosterSelection() {
+    setXpResult(null);
+    setPulled([]);
+    setAwake({});
+    setOpened(1);
+    setPhase("idle");
+
+    setReturningToBoosters(true);
+    try {
+      const updates = [queryClient.invalidateQueries({ queryKey: ["guest-collection"] })];
+      if (userId) {
+        updates.push(
+          queryClient.invalidateQueries({ queryKey: profileQuery(userId).queryKey }),
+          queryClient.invalidateQueries({ queryKey: ["game", userId] }),
+          queryClient.invalidateQueries({ queryKey: ["pity", userId] }),
+        );
+      }
+      await Promise.all(updates);
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? `Actualisation des données impossible : ${error.message}`
+          : "Actualisation des données impossible. Réessaie.",
+      );
+    } finally {
+      setReturningToBoosters(false);
+    }
+  }
+
+  const onAwaken = (id: string, r: "transcended" | "failed") => setAwake((a) => ({ ...a, [id]: r }));
+ const pityCount = localPity;
+
+  function selectFilter(filter: PackFilter) {
+    setPackFilter(filter);
+    if (filter === "zen") setPack("zenkai");
+    if (filter === "free" && boosterZenPrice(pack)) setPack("shonen");
+  }
+
+  return (
+    <div data-opening-phase={phase} className="booster-hub mx-auto flex w-full max-w-7xl flex-col items-center px-4 pb-12 pt-6">
+      {(phase === "reveal" || phase === "summary") && <h1 className="sr-only">Ouverture du booster</h1>}
+      {(phase === "idle" || phase === "opening" || phase === "tearing") && (
+        <>
+          <p className="game-eyebrow"><Sparkles className="size-3.5" /> LE HUB DES COLLECTIONNEURS</p>
+                      <section onMouseEnter={() => setHeroPaused(true)} onMouseLeave={() => setHeroPaused(false)} className="relative w-full overflow-hidden rounded-3xl border border-amber-400/25 bg-gradient-to-br from-amber-500/15 via-surface/95 to-surface p-4 shadow-2xl max-sm:p-3 sm:p-9">
+        <div className="grid items-center gap-8 max-sm:gap-3 lg:grid-cols-[1.15fr_0.85fr]">
+          <div>
+            <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-amber-300">
+              {boosterZenPrice(heroPack) ? "Booster Premium • Zen" : "Catégorie de pack • Gratuit"}
+            </p>
+            <h1 className="mt-2 max-sm:mt-1 font-display text-3xl max-sm:text-2xl font-black tracking-tight sm:text-5xl lg:text-6xl">
+              {heroPackInfo.label}
+            </h1>
+            <p className="mt-3 max-sm:mt-2 max-w-xl text-sm max-sm:text-xs text-muted-foreground sm:text-base">
+             {heroPackInfo.hint} — 5 cartes par ouverture, Épique garantie
+            </p>
+            <div className="mt-6 flex flex-wrap items-center gap-3 max-sm:mt-3 max-sm:grid max-sm:grid-cols-2 max-sm:gap-2">
+              <Button variant="hero" size="lg" className="w-full rounded-full px-7 font-bold shadow-lg max-sm:h-auto max-sm:min-h-11 max-sm:whitespace-normal max-sm:px-2 max-sm:text-xs sm:w-auto" onClick={() => { setPack(heroPack); void open(1, heroPack); }} disabled={phase !== "idle" || (!boosterZenPrice(heroPack) && betaBoosters <= 0)}>
+                {boosterZenPrice(heroPack) > 0 ? `Ouvrir le pack (${boosterZenPrice(heroPack)} Zen)` : betaBoosters > 0 ? "Ouvrir le pack" : "Stock vide"}
+              </Button>
+              <Button variant="glass" size="lg" className="w-full rounded-full px-6 max-sm:h-auto max-sm:min-h-11 max-sm:px-2 max-sm:text-xs sm:w-auto" onClick={() => { setPack(heroPack); setIsPackPreviewOpen(true); }}>
+                Voir le booster
+              </Button>
+            </div>
+            <div className="mt-7 flex items-center gap-2 max-sm:mt-3 max-sm:justify-center" aria-label="Changer de catégorie">
+              {PACKS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => { setHeroPack(item.id); setHeroRestart((v) => v + 1); }}
+                  title={item.label}
+                  className={cn(
+                    "h-2 rounded-full transition-all",
+                    item.id === heroPack ? "w-8 bg-amber-400" : "w-2 bg-white/25 hover:bg-white/50",
+                  )}
+                />
+              ))}
+            </div>
+          </div>
+          <div className="flex items-center justify-center py-2 max-sm:py-0">
+            <div className="relative flex h-44 w-64 max-sm:h-32 max-sm:w-56 items-center justify-center sm:h-56 sm:w-80">
+              {featuredPopularCards.map((card, idx) => (
+                <button
+                  key={card.id}
+                  type="button"
+                  onClick={() => { setPack(heroPack); setIsPackPreviewOpen(true); }}
+                  className={cn(
+                    "group absolute h-40 w-28 max-sm:h-28 max-sm:w-20 overflow-hidden rounded-2xl border-2 border-rose-500/85 bg-surface shadow-[0_14px_34px_rgba(244,63,94,0.45)] transition-transform duration-300 hover:scale-105 sm:h-52 sm:w-36",
+                    idx === 0 && "-translate-x-14 -rotate-12 opacity-90 sm:-translate-x-20",
+                    idx === 1 && "z-10 scale-105 border-rose-400",
+                    idx === 2 && "translate-x-14 rotate-12 opacity-90 sm:translate-x-20",
+                  )}
+                >
+                  <img src={card.image_url ?? ""} alt={card.name} className="h-full w-full object-cover" loading="lazy" />
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/70 to-transparent px-2 py-2 text-center">
+                    <p className="truncate text-[11px] font-bold text-white">{card.name}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="mt-6 grid grid-cols-1 gap-2.5 border-t border-white/10 pt-4 text-xs max-sm:mt-3 max-sm:grid-cols-2 max-sm:gap-2 max-sm:pt-3 max-sm:text-[10px] sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:text-sm">
+          <span className="inline-flex items-center gap-2 text-muted-foreground max-sm:col-span-2 max-sm:gap-1">
+            <span className="inline-flex size-6 items-center justify-center rounded-lg bg-amber-500/20 text-amber-300"><Package className="size-3.5" /></span>
+            <strong className="text-foreground">{betaBoosters}/{MAX_BETA_BOOSTERS}</strong> boosters gratuits{betaBoosters < MAX_BETA_BOOSTERS ? ` • +1 dans ${String(Math.floor(nextBoosterSec / 60)).padStart(2, "0")}:${String(nextBoosterSec % 60).padStart(2, "0")}` : ""}
+          </span>
+          <span className="inline-flex items-center gap-2 text-muted-foreground max-sm:gap-1">
+            <span className="inline-flex size-6 items-center justify-center rounded-lg bg-sky-500/20 text-sky-300"><Sparkles className="size-3.5" /></span>
+            <strong className="text-foreground">{readyQuests}</strong> missions disponibles
+          </span>
+          <span className="inline-flex items-center gap-2 text-muted-foreground max-sm:gap-1">
+            <span className="inline-flex size-6 items-center justify-center rounded-lg bg-cyan-500/20 text-cyan-300"><Clock className="size-3.5" /></span>
+            <strong className="text-foreground">J{dailyLogin.day}/7</strong> série de connexion
+          </span>
+          <span className="inline-flex items-center gap-2 text-muted-foreground max-sm:col-span-2 max-sm:gap-1">
+            <span className="inline-flex size-6 items-center justify-center rounded-lg bg-rose-500/20 text-rose-300"><Sparkles className="size-3.5" /></span>
+           <strong className="text-foreground">{Math.max(0, PITY_LIMIT - (pityCount ?? 0))}</strong> boosters avant Mythique garantie
+</span>
+        </div>
+      </section>
+
+
+          {phase === "idle" && (
+            <div className="mt-8 grid w-full min-w-0 gap-8 max-sm:mt-4 max-sm:gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
+              <section className="min-w-0">
+                <div className="flex flex-wrap items-center gap-4">
+                  <h2 className="text-xl font-black sm:text-2xl">Choisis ton booster</h2>
+                  <div role="group" aria-label="Filtrer les boosters" className="flex flex-wrap gap-2">
+                    {([["free", "Gratuits"], ["zen", "Boosters Zen"], ["all", "Tous"]] as const).map(([value, label]) => (
+                      <button key={value} type="button" aria-pressed={packFilter === value} onClick={() => selectFilter(value)}
+                        className={cn("rounded-full px-4 py-2 text-xs font-bold transition-colors", packFilter === value ? "bg-amber-400 text-black shadow-[0_0_20px_-6px_rgba(251,191,36,0.65)]" : "border border-white/10 bg-white/5 text-muted-foreground hover:text-foreground")}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {packFilter !== "free" && (
+                  <p className="mt-4 flex items-center gap-2 text-xs text-amber-400" role={localZenError ? "alert" : undefined}>
+                    <Gem className="size-4" aria-hidden />
+                    {localZenError ? "Solde local indisponible" : localZen === null ? "Chargement du solde…" : `${localZen.toLocaleString("fr-FR")} Zen disponibles${beta2 ? "" : " (local)"}`}
+                  </p>
+                )}
+                <div
+                  role="radiogroup"
+                  aria-label="Catégorie de booster"
+                  className={cn(
+                    "mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4",
+                    packFilter === "zen" && "max-sm:grid-cols-2",
+                  )}
+                >
+                  {PACKS.filter((p) => packFilter === "all" || (packFilter === "zen" ? boosterZenPrice(p.id) : !boosterZenPrice(p.id))).map((p) => (
+                    <PackOption key={p.id} info={p} selected={pack === p.id} onSelect={() => {
+                      setPack(p.id);
+                      setIsPackChoiceOpen(true);
+                    }} />
+                  ))}
+                </div>
+                <RewardBoosters
+        serverInventory={beta2 ? game.data?.reward_packs : undefined}
+        serverError={beta2 && game.isError}
+                  disabled={!ready || busy}
+                  onOpen={(booster) => {
+                    if (booster === "sceau_mythique") {
+                      activateMythicSeal();
+                    } else {
+                      void open(1, `local-reward:${booster}`);
+                    }
+                  }}
+                />
+              </section>
+              <aside aria-label="Détails du booster" className="h-fit min-w-0 rounded-2xl border border-amber-400/15 bg-surface p-4 shadow-xl lg:sticky lg:top-24">
+                <div className="flex items-center gap-3">
+                  <div className="h-20 w-14 shrink-0 overflow-hidden rounded-lg">
+                    <BoosterArtwork src={PACK_ARTWORK_BY_PACK[pack]} alt={`Pochette ${packInfo.label}`} />
+                  </div>
+                  <div className="min-w-0"><h2 className="font-bold">{packInfo.label}</h2><p className="mt-1 text-xs text-muted-foreground">{packInfo.hint}</p></div>
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-2">
+                  <div className="rounded-xl border border-white/5 bg-black/20 p-3"><strong>{CARDS_PER_BOOSTER}</strong><p className="text-[10px] text-muted-foreground">cartes par booster</p></div>
+                  <div className="rounded-xl border border-white/5 bg-black/20 p-3"><strong>{boosterZenPrice(pack) ? "Taux boostés" : "Taux standard"}</strong><p className="text-[10px] text-muted-foreground">{"par carte"}</p></div>
+
+{boosterZenPrice(pack) ? (
+  <>
+    <div className="rounded-xl border border-white/5 bg-black/20 p-3">
+      <strong>{String(getPackDropRate(pack === "duo" ? "duo" : "transcendance", pack)).replace(".", ",")} %</strong>
+      <p className="text-[10px] text-muted-foreground">
+        chance {pack === "duo" ? "Duo" : "Transcendance"} par carte
+      </p>
+    </div>
+    <div className="rounded-xl border border-white/5 bg-black/20 p-3">
+      <strong>{boosterZenPrice(pack).toLocaleString("fr-FR")} Zen</strong>
+      <p className="text-[10px] text-muted-foreground">
+        prix par booster
+      </p>
+    </div>
+  </>
+) : (
+  <>
+<div className="rounded-xl border border-white/5 bg-black/20 p-3">
+
+                    <strong>
+  {Math.max(0, PITY_LIMIT - (pityCount ?? 0))} boosters
+</strong>
+<p className="text-[10px] text-muted-foreground">
+  avant Mythique garantie ({PITY_LIMIT} boosters)
+</p>
+<div
+  role="progressbar"
+  aria-label="Garantie Mythique"
+  aria-valuemin={0}
+  aria-valuemax={PITY_LIMIT}
+  aria-valuenow={pityCount ?? 0}
+  className="mt-2 h-1 rounded-full bg-white/10"
+>
+  <div
+    className="h-full rounded-full bg-amber-400"
+    style={{ width: `${Math.min(100, (pityCount ?? 0) / PITY_LIMIT * 100)}%` }}
+  />
+</div>
+</div>
+                  <div className="rounded-xl border border-white/5 bg-black/20 p-3">
+                    <strong>{betaBoosters}/{MAX_BETA_BOOSTERS}</strong>
+                    <p className="text-[10px] text-muted-foreground">boosters en stock</p>
+                    {betaBoosters < MAX_BETA_BOOSTERS && <p className="mt-1 text-[10px] text-muted-foreground">+1 dans {formatCountdown(nextBoosterSec * 1000)}</p>}
+                  </div>
+  </>
+)}
+</div>
+                <div className="mt-4 [&>button]:w-full">
+                  <BoosterPreviewDialog cards={cards} pack={pack} packLabel={packInfo.label} open={isPackPreviewOpen} onOpenChange={setIsPackPreviewOpen} ownedCardIds={ownedCardIds} ownershipError={guestCollection.isError} onRetryOwnership={() => { void guestCollection.refetch(); }} />
+                </div>
+                <BoosterDropRates pack={pack} />
+                <div role="radiogroup" aria-label="Quantité de boosters" className="mt-4 flex gap-2">
+                  {OPEN_COUNTS.map((n) => (
+                    <Button key={n} role="radio" aria-checked={quantity === n} variant={quantity === n ? "hero" : "glass"} className="min-w-0 flex-1 px-1" onClick={() => setQuantity(n)}>{n}x</Button>
+                  ))}
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2 sm:hidden">
+                  {[1, 10].map((count) => <Button key={count} size="lg" className="h-auto min-h-11 whitespace-normal px-2" disabled={!ready || busy} onClick={() => open(count)}>{boosterZenPrice(pack) ? `Acheter x${count}` : `Ouvrir x${count}`}</Button>)}
+                </div>
+                <Button size="lg" className={cn("mt-3 h-auto min-h-11 w-full whitespace-normal rounded-full bg-amber-400 px-3 text-center font-bold text-black hover:bg-amber-300 sm:flex", quantity === 5 ? "flex" : "hidden")} disabled={!ready || busy} onClick={() => open(quantity)}>
+                  {boosterZenPrice(pack) ? `Acheter et ouvrir · ${(quantity * boosterZenPrice(pack)).toLocaleString("fr-FR")} Zen` : `Ouvrir · Gratuit${profile.data ? ` (${betaBoosters} restants)` : ""}`}
+                </Button>
+                {!boosterZenPrice(pack) && profile.data && <p className="mt-2 text-center text-xs text-muted-foreground"><Clock className="mr-1 inline size-3" />{betaBoosters >= MAX_BETA_BOOSTERS ? "Stock plein" : `Prochain gratuit dans ${formatCountdown(nextBoosterSec * 1000)}`} · {game.data?.bonus_boosters ?? 0} bonus</p>}
+                {!boosterZenPrice(pack) && game.data && Object.entries(game.data.reward_packs).filter(([, count]) => count > 0).map(([key, count]) => <Button key={key} variant="transcend" className="mt-2 w-full" disabled={busy} onClick={() => open(1, `reward:${key}`)}><Package /> {REWARD_LABELS[key]} ×{count}</Button>)}
+                {!beta2 && pack === "zenkai" && <p className="mt-2 text-xs text-muted-foreground">Achat indisponible : les règles Zen doivent être ajoutées au serveur.</p>}
+                {guest && <p className="mt-2 text-xs text-muted-foreground">Mode invité : tirages simulés, cartes sauvegardées dans la collection locale.</p>}
+              </aside>
+              <Dialog open={isPackChoiceOpen} onOpenChange={setIsPackChoiceOpen}>
+                <DialogContent className="z-[999] border-amber-400/30 bg-slate-950">
+                  <DialogHeader className="pr-8">
+                    <DialogTitle>Ouvrir {packInfo.label}</DialogTitle>
+                    <DialogDescription>
+                      {pack === "duo" ? "Booster exclusif Duo · Paiement en Zen." : !ready ? "Chargement de la session…" : pack === "zenkai" ? "Taux doublés sur tout le catalogue · Paiement en Zen." : "Tirages locaux sauvegardés dans cette collection."}
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="grid gap-3">
+                    {[1, 5, 10].map((count) => (
+                      <Button
+                        key={count}
+                        variant="hero"
+                        className="min-h-12"
+                        disabled={!ready || busy}
+                        onClick={() => {
+                          setIsPackChoiceOpen(false);
+                          void open(count);
+                        }}
+                      >
+                        Ouvrir x{count} · {boosterZenPrice(pack) > 0
+                          ? `${(count * boosterZenPrice(pack)).toLocaleString("fr-FR")} Zen`
+                          : "Gratuit"}
+                      </Button>
+                    ))}
+                    <Button
+                      type="button"
+                      variant="link"
+                      className="min-h-11"
+                      onClick={() => {
+                        setIsPackChoiceOpen(false);
+                        setIsPackPreviewOpen(true);
+                      }}
+                    >
+                      Voir les cartes du pack
+                    </Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            </div>
+          )}
+        </>
+      )}
+
+      {phase !== "idle" && <p className="text-center text-xs text-muted-foreground">Tirage local sauvegardé dans ta collection.</p>}
+      {phase === "summary" && (
+        <Button
+          type="button"
+          variant="hero"
+          className="mb-4 mt-2 min-h-11 w-full self-start sm:w-auto"
+          onClick={returnToBoosterSelection}
+        >
+          ← Boosters
+        </Button>
+      )}
+
+      {phase === "summary" && xpResult && (
+        <OpeningXpSummary result={xpResult} />
+      )}
+
+      {phase !== "idle" && <section className={cn("opening-stage flex min-h-[350px] w-full items-center justify-center", phase === "opening" || phase === "tearing" ? "fixed inset-0 z-[1000] overflow-y-auto bg-background px-4" : "relative mt-0 bg-transparent")}>
+
+        {phase === "reveal" ? (
+          <CardReveal
+            transcendRate={openingTranscendRate}
+            transcendRateNote={openingRateNote}
+            cards={displayedPulled}
+            awakened={awake}
+            onAwaken={onAwaken}
+            onDone={() => setPhase("summary")}
+            backTheme={{ image: cardBack }}
+          />
+        ) : phase === "summary" ? (
+          <Summary
+            items={displayedPulled}
+            opened={opened}
+            awake={awake}
+            onAwaken={onAwaken}
+            best={best}
+            signedIn={!!session}
+            onReturnToBoosters={returnToBoosterSelection}
+          />
+        ) : (
+          <div className="flex flex-col items-center gap-3">
+              <BoosterPack
+                showEffects={false}
+                cleanPack={true}
+                ultimate={celestialOpening}
+                state={phase === "tearing" ? "tearing" : "opening"}
+                accent={packInfo.accent}
+                category={packInfo.label}
+                artwork={PACK_ARTWORK_BY_PACK[pack]}
+                backImage={cardBack}
+                beam={tearBeam}
+                onTear={requestTear}
+              />
+              {phase === "opening" && <p className="text-center text-xs text-muted-foreground">Appuie ou glisse horizontalement pour déchirer le booster, ou laisse l'animation continuer.</p>}
+          </div>
+        )}
+      </section>}
+
+    </div>
+  );
+}
+
+function PackOption({ info, selected, onSelect }: { info: (typeof PACKS)[number]; selected: boolean; onSelect: () => void }) {
+  const exclusive = boosterZenPrice(info.id);
+  return (
+    <button type="button" role="radio" aria-label={info.label} aria-checked={selected} onClick={onSelect}
+      className="group min-w-0 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
+      <div data-pack-option={info.id} className={cn("relative mx-auto aspect-[2/3] w-full overflow-hidden rounded-xl transition-transform duration-300 motion-safe:group-hover:[transform:perspective(900px)_rotateY(-4deg)_translateY(-4px)]", selected && "ring-2 ring-amber-400 shadow-[0_0_24px_-8px_rgba(251,191,36,0.7)]")}>
+        <BoosterArtwork
+          src={PACK_ARTWORK_BY_PACK[info.id]}
+          alt={`Booster ${info.label}`}
+          priority={info.id === "duo"}
+          className="rounded-xl"
+        />
+        <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-2 pb-3 pt-8 text-sm font-bold text-white">{info.label}</span>
+      </div>
+      <span className={cn("mt-3 block text-xs font-semibold", exclusive ? "text-amber-400" : "text-muted-foreground")}>{exclusive ? `${boosterZenPrice(info.id)} Zen` : "Gratuit"}</span>
+    </button>
+  );
+}
+
+const DUO_BOOSTER_COST = 250;
+
+function boosterZenPrice(pack: string): number {
+  return pack === "duo"
+    ? DUO_BOOSTER_COST
+    : pack === "zenkai"
+      ? ZENKAI_BOOSTER_COST
+      : 0;
+}
+
+function Summary({
+  items, opened, awake, onAwaken, best, signedIn, onReturnToBoosters,
+}: {
+  items: PulledCard[];
+  opened: number;
+  awake: Awake;
+  onAwaken: (id: string, r: "transcended" | "failed") => void;
+  best: Rarity | null;
+  signedIn: boolean;
+  onReturnToBoosters: () => void;
+}) {
+  return (
+    <div className="relative flex w-full flex-col items-center">
+      <h2 className="text-xl font-black sm:text-2xl">{opened === 1 ? "Récapitulatif" : `Récapitulatif — ${items.length} cartes`}</h2>
+      {best && (
+        <p className="mt-1 text-sm text-muted-foreground">
+          Meilleure rareté : <span className={cn("font-semibold", RARITY[best].text)}>{RARITY[best].label}</span>
+        </p>
+      )}
+      <div className="mx-auto mt-4 grid w-full max-w-5xl grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5">
+        {[...items].sort((a, b) => {
+          const aRarity = a.transcended || a.customTranscendance || awake[a.userCardId] === "transcended" ? "transcendance" : a.card.rarity;
+          const bRarity = b.transcended || b.customTranscendance || awake[b.userCardId] === "transcended" ? "transcendance" : b.card.rarity;
+          return rarityRank(aRarity) - rarityRank(bRarity);
+        }).map((p, i) => (
+          <SummaryCard
+            key={p.userCardId}
+            item={p}
+            delay={(i % CARDS_PER_BOOSTER) * 90}
+            state={awake[p.userCardId]}
+            onAwaken={onAwaken}
+          />
+        ))}
+      </div>
+      <Button variant="hero" size="lg" className="mt-6 rounded-full" onClick={onReturnToBoosters}>
+        Retour aux boosters
+      </Button>
+      {signedIn && (
+        <Link to="/collection" className="mt-6 text-sm font-semibold text-primary hover:underline">Voir ma collection</Link>
+      )}
+    </div>
+  );
+}
+
+function SummaryCard({ item, delay, state, onAwaken }: { item: PulledCard; delay: number; state?: "transcended" | "failed" | undefined; onAwaken: (id: string, r: "transcended" | "failed") => void }) {
+  const card: Card = item.card;
+  return (
+    <div className="relative flex animate-card-in flex-col items-center gap-2" style={{ animationDelay: `${delay}ms` }}>
+      <InspectableCard card={card} transcended={state === "transcended" || item.transcended === true} customTranscendance={item.customTranscendance === true} />
+      {item.isNew && <NewCardBadge />}
+    </div>
+  );
+}
+
+
+/** Affichage commun des probabilites par carte. */
+function BoosterDropRates({
+  pack = "shonen",
+}: {
+  pack?: PackId;
+}) {
+  return (
+    <div className="mt-5 text-left">
+      <h3 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Chance par booster <span className="font-normal normal-case tracking-normal">· par carte</span></h3>
+      <ul className="mt-3 space-y-2">
+        {(["commune", "non_commune", "rare", "epique", "legendaire", "mythique", pack === "duo" ? "duo" : "transcendance"] as const).filter(rarity =>
+          rarity !== "transcendance" ||
+          getPackDropRate(rarity, pack) > 0
+        ).map((rarity) => {
+          const rate = getPackDropRate(rarity, pack);
+          return <li key={rarity} className="grid grid-cols-[minmax(0,1fr)_minmax(40px,1fr)_auto] items-center gap-2 text-[10px]">
+            <span className="truncate text-muted-foreground">{RARITY[rarity].label}</span>
+            <span aria-hidden className="h-1 overflow-hidden rounded-full bg-white/10"><span className={cn("block h-full min-w-px rounded-full", RARITY[rarity].bg)} style={{ width: `${rate}%` }} /></span>
+            <span className="tabular-nums">{String(rate).replace(".", ",")} %</span>
+          </li>;
+        })}
+      </ul>
+    </div>
+  );
+}
+
+===== src/routes/-boutique-page.tsx =====
+import { Link } from "@tanstack/react-router";
+import { LockKeyhole } from "lucide-react";
+import { Button } from "@/components/ui/button";
+
+/* Boutique complète : décommenter ces imports et ShopPage, puis utiliser ShopPage dans Route.
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ShoppingBag, Coins, Package } from "lucide-react";
+import { toast } from "sonner";
+import { notifyGameSuccess } from "@/lib/game-notify";
+import { notificationScope } from "@/lib/notifications";
+import { useAuth } from "@/hooks/use-auth";
+import { supabase } from "@/integrations/supabase/client";
+import { gameQuery, type GameState } from "@/lib/game";
+import { BOOSTER_COST } from "@/lib/economy";
+import packArt from "@/assets/zenkai-booster-pack.png.asset.json";
+*/
+
+
+
+export function ShopComingSoon() {
+  return (
+    <div className="mx-auto flex min-h-[65vh] max-w-3xl items-center justify-center px-4 py-12 sm:px-6">
+      <section className="w-full rounded-3xl border border-amber-400/40 bg-gradient-to-br from-violet-950 via-slate-950 to-violet-950 p-8 text-center shadow-[0_0_35px_rgba(168,85,247,0.2)] sm:p-12">
+        <div className="mx-auto grid size-20 place-items-center rounded-full border border-amber-400/50 bg-amber-400/10 text-amber-300 shadow-[0_0_24px_rgba(251,191,36,0.25)]">
+          <LockKeyhole aria-hidden className="size-10" />
+        </div>
+        <h1 className="mt-6 font-display text-2xl font-black text-amber-200 sm:text-3xl">La Boutique ouvrira prochainement...</h1>
+        <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-violet-100/80 sm:text-base">Prépare tes Zen ! Des packs exclusifs, des cadres d'avatar rares et des coffrets spéciaux arriveront dès l'ouverture officielle de Zenkai.</p>
+        <Button variant="hero" className="mt-8 h-auto whitespace-normal" asChild>
+          <Link to="/">Retourner ouvrir des boosters</Link>
+        </Button>
+      </section>
+    </div>
+  );
+}
+
+/*
+function ShopPage() {
+  const { session, guest } = useAuth();
+  const userId = session?.user.id ?? "";
+  const queryClient = useQueryClient();
+  const game = useQuery({ ...gameQuery(userId), enabled: !!session });
+  const [pending, setPending] = useState(false);
+  const [count, setCount] = useState(1);
+  async function buy() {
+    if (!session || pending) return;
+    if (!window.confirm(`Acheter ${count} booster${count > 1 ? "s" : ""} pour ${count * BOOSTER_COST} Coins ?`)) return;
+    setPending(true);
+    try { const { data, error } = await supabase.rpc("buy_boosters", { _count: count }); if (error) throw error; queryClient.setQueryData(gameQuery(userId).queryKey, data as unknown as GameState); notifyGameSuccess(notificationScope(session?.user.id ?? null, guest), "systeme", `${count} booster${count > 1 ? "s" : ""} ajouté${count > 1 ? "s" : ""} à ton stock bonus.`); }
+    catch { toast.error("Achat impossible. Vérifie ton solde de Coins."); await game.refetch(); }
+    finally { setPending(false); }
+  }
+  return <div className="game-page mx-auto max-w-6xl px-4 py-8 sm:px-6">
+    <p className="game-eyebrow"><ShoppingBag className="size-4" /> BOUTIQUE ZENKAI</p><h1 className="mt-3 text-3xl font-black sm:text-4xl">Boutique</h1>
+    <div className="mt-5 flex items-center gap-2 text-sm text-rarity-legendaire"><Coins className="size-4" />{session ? `${game.data?.coins ?? "…"} Zenkai Coins` : "100 Coins / booster"}</div>
+    {game.isError && <p role="alert" className="mt-4 text-sm text-destructive">Solde indisponible.<Button variant="link" onClick={() => game.refetch()}>Réessayer</Button></p>}
+    <section className="mt-7 flex flex-col items-center border-y border-border py-7"><img loading="lazy" decoding="async" src={packArt.url} alt="Booster ZENKAI" className="w-44 mix-blend-lighten" /><h2 className="mt-4 font-display text-lg font-semibold">Booster ZENKAI</h2><p className="mt-2 text-xs text-muted-foreground">5 cartes · 7 raretés · {BOOSTER_COST} Coins</p>
+      <div aria-label="Quantité de boosters" role="radiogroup" className="mt-5 flex gap-2">{[1, 5, 10].map(value => <Button key={value} role="radio" aria-checked={value === count} variant={count === value ? "hero" : "glass"} disabled={pending} onClick={() => setCount(value)}>×{value}</Button>)}</div>
+      {session ? <Button variant="transcend" className="mt-5" disabled={pending || !game.data || game.data.coins < count * BOOSTER_COST} onClick={buy}><Coins className="size-4" />{pending ? "Achat en cours…" : `Acheter · ${count * BOOSTER_COST} Coins`}</Button> : <Button variant="hero" className="mt-5" asChild><Link to="/auth">Connexion</Link></Button>}
+      {game.data && <p className="mt-3 text-xs text-muted-foreground">{game.data.bonus_boosters} boosters bonus disponibles</p>}
+      <Button variant="glass" className="mt-5" asChild><Link to="/"><Package className="size-4" />Ouvrir mes boosters</Link></Button>
+    </section>
+  </div>;
+}
+*/
+===== src/routes/-christmas-shop.tsx =====
+import { useEffect } from "react";
+import { Link } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Coins, Gift, Snowflake } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { ZoomableCard } from "@/components/CardZoom";
+import { CHRISTMAS_OFFERS } from "@/lib/christmas-cards";
+import { buyChristmasCard } from "@/lib/christmas-shop";
+import { getGuestState } from "@/lib/guest-collection";
+
+export function ChristmasShopPage() {
+  const queryClient = useQueryClient();
+
+  const player = useQuery({
+    queryKey: ["guest-christmas-state"],
+    queryFn: getGuestState,
+  });
+
+  useEffect(() => {
+    const refresh = () => {
+      void queryClient.invalidateQueries({
+        queryKey: ["guest-christmas-state"],
+      });
+    };
+
+    window.addEventListener("zenkai:guest-updated", refresh);
+    window.addEventListener("storage", refresh);
+
+    return () => {
+      window.removeEventListener("zenkai:guest-updated", refresh);
+      window.removeEventListener("storage", refresh);
+    };
+  }, [queryClient]);
+
+  function buy(cardId: string) {
+    const offer = CHRISTMAS_OFFERS.find(
+      item => item.card.id === cardId
+    );
+
+    if (!offer || offer.priceZen === null) return;
+
+    if (!window.confirm(
+      `Acheter ${offer.card.name} pour ${offer.priceZen} Zen ?`
+    )) return;
+
+    try {
+      const card = buyChristmasCard(cardId);
+
+      toast.success(`${card.name} ajouté à ta collection !`);
+
+      void queryClient.invalidateQueries({
+        queryKey: ["guest-collection"],
+      });
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Achat impossible."
+      );
+    }
+  }
+
+  return (
+    <main className="mx-auto max-w-6xl px-3 py-8 sm:px-6">
+
+      <section className="relative overflow-hidden rounded-3xl border border-amber-400/40 bg-gradient-to-br from-emerald-950 via-slate-950 to-red-950 p-6 text-center sm:p-12">
+
+        {Array.from({ length: 28 }, (_, i) => (
+          <span
+            key={i}
+            aria-hidden
+            className="pointer-events-none absolute text-white/30 motion-safe:animate-pulse"
+            style={{
+              left: `${(i * 37) % 100}%`,
+              top: `${(i * 23) % 100}%`,
+              animationDelay: `${i * 0.17}s`,
+            }}
+          >
+            ❄
+          </span>
+        ))}
+
+        <div className="relative">
+          <Gift className="mx-auto size-12 text-amber-300" />
+
+          <p className="mt-4 text-xs font-bold tracking-widest text-amber-300">
+            COLLECTION EVENEMENTIELLE
+          </p>
+
+          <h1 className="mt-3 font-display text-3xl font-black text-amber-200 sm:text-5xl">
+            Noël Zenkai 2026
+          </h1>
+
+          <p className="mt-4 text-sm text-emerald-100/80 sm:text-base">
+            Des cartes exclusives pour les fêtes de fin d'année.
+          </p>
+
+          <p className="mt-3 text-xs text-amber-200/70">
+            Disponibles uniquement dans la boutique.
+          </p>
+
+          <div className="mx-auto mt-6 flex w-fit items-center gap-2 rounded-full border border-amber-400/40 bg-black/40 px-5 py-3 font-bold text-amber-300">
+            <Coins className="size-5" />
+            {player.data?.zen.toLocaleString("fr-FR") ?? "…"} Zen locaux
+          </div>
+        </div>
+
+      </section>
+
+      <section className="mt-8">
+        <h2 className="flex items-center gap-2 text-xl font-black text-amber-200">
+          <Snowflake className="size-5" />
+          Cartes exclusives de Noël
+        </h2>
+
+        {player.isError && (
+          <p role="alert" className="mt-4 text-red-400">
+            Solde ou collection indisponible.
+          </p>
+        )}
+
+        {CHRISTMAS_OFFERS.length === 0 && (
+          <div className="mt-6 rounded-2xl border border-emerald-400/20 bg-emerald-950/30 p-10 text-center">
+            <Gift className="mx-auto size-12 text-amber-300/70" />
+            <h3 className="mt-4 text-lg font-bold text-amber-200">
+              Les cadeaux se préparent...
+            </h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Les premières cartes exclusives arrivent bientôt.
+            </p>
+          </div>
+        )}
+
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          {CHRISTMAS_OFFERS.map(offer => {
+            const price = offer.priceZen;
+
+            const owned = !!player.data?.rows.some(
+              row => row.card_id === offer.card.id
+            );
+
+            const available =
+              offer.onSale &&
+              price !== null &&
+              Number.isSafeInteger(price) &&
+              price > 0;
+
+            const affordable =
+              price !== null &&
+              player.data !== undefined &&
+              player.data.zen >= price;
+
+            return (
+              <article
+                key={offer.card.id}
+                className="flex h-full min-w-0 flex-col rounded-2xl border border-amber-400/30 bg-gradient-to-b from-emerald-950/70 to-black/60 p-2 sm:p-4"
+              >
+                <p className="mb-2 text-center text-[10px] font-bold text-amber-300">
+                  EXCLUSIVITE NOËL 2026
+                </p>
+
+                <div className="mx-auto w-full max-w-56 shrink-0">
+                  <ZoomableCard card={offer.card} />
+                </div>
+
+                <h3 className="mt-3 flex flex-1 items-center justify-center text-center text-sm font-bold">
+                  {offer.card.name}
+                </h3>
+
+                <p className="text-center text-xs text-muted-foreground">
+                  {offer.card.series}
+                </p>
+
+                <p className="my-3 flex items-center justify-center gap-1 font-bold text-amber-300">
+                  <Coins className="size-4" />
+                  {price === null
+                    ? "Prix à définir"
+                    : `${price.toLocaleString("fr-FR")} Zen`}
+                </p>
+
+                <Button
+                  type="button"
+                  disabled={
+                    player.isError ||
+                    owned ||
+                    !available ||
+                    !affordable
+                  }
+                  onClick={() => buy(offer.card.id)}
+                  className="mt-auto h-auto min-h-11 w-full whitespace-normal bg-emerald-700 text-white hover:bg-emerald-600"
+                >
+                  {owned
+                    ? "Déjà possédée"
+                    : !available
+                    ? "Prochainement"
+                    : !player.data
+                    ? "Chargement…"
+                    : !affordable
+                    ? "Zen insuffisants"
+                    : "Acheter"}
+                </Button>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <Button variant="glass" asChild>
+          <Link to="/collection">Ma collection</Link>
+        </Button>
+
+        <Button variant="glass" asChild>
+          <Link to="/">Retour aux boosters</Link>
+        </Button>
+      </div>
+
+      <p className="mt-6 text-center text-xs text-muted-foreground">
+        Tes achats, tes Zen et ta collection sont enregistrés sur cet appareil.
+      </p>
+    </main>
+  );
+}
