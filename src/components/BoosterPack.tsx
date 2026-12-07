@@ -59,7 +59,7 @@ export function BoosterPack({
   const packArt = () => (
     <div
       aria-hidden
-      className="pack-art pack-art-css absolute inset-0 h-80 w-48 overflow-hidden rounded-xl"
+      className="pack-art pack-art-css absolute inset-0 h-full w-full overflow-hidden rounded-xl"
     >
       <BoosterArtwork
         src={artwork}
@@ -154,7 +154,7 @@ export function BoosterPack({
                 <div aria-hidden className="pack-rarity-mouth pointer-events-none" />
               </>
             )}
-            <div aria-hidden className="pack-first-card absolute left-1/2 top-1/2 mx-auto h-[268px] w-48 -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl bg-transparent">
+            <div aria-hidden className="pack-first-card absolute left-1/2 top-1/2 h-[268px] w-48 overflow-hidden rounded-xl bg-transparent">
               <img loading="eager" decoding="sync" fetchPriority="high"
                 src={backImage}
                 alt=""

@@ -87,11 +87,11 @@ describe("BoosterPack tearing animation", () => {
         "drop-shadow-[0_15px_35px_rgba(168,85,247,0.35)]",
       );
     }
-    expect(container.querySelector(".pack-art-css")).toHaveClass(
+    expect(container.querySelector(".pack-art-css")).toHaveClass("absolute", "inset-0",
       "overflow-hidden",
       "rounded-xl",
-      "w-48",
-      "h-80",
+      "w-full",
+      "h-full",
     );
     expect(container.querySelector(".pack-body")?.className).not.toMatch(/\b(?:bg-|border|shadow-)/);
     expect(container.querySelector(".pack-category-badge")).toHaveTextContent("ZENKAI");
@@ -121,7 +121,7 @@ describe("BoosterPack tearing animation", () => {
     images.forEach((image) => {
       expect(image).toHaveAttribute("src", "/pack-protagoniste-v2.webp");
       expect(image).toHaveClass("h-full", "w-full", "object-cover", "object-center");
-      expect(image.closest(".pack-art")).toHaveClass("overflow-hidden", "w-48", "h-80");
+      expect(image.closest(".pack-art")).toHaveClass("absolute", "inset-0", "overflow-hidden", "w-full", "h-full");
     });
   });
 
@@ -133,7 +133,7 @@ describe("BoosterPack tearing animation", () => {
       expect(image).toHaveAttribute("src", artwork);
       expect(image).toHaveClass("h-full", "w-full", "object-cover", "object-center");
       expect(image.className).not.toMatch(/scale-/);
-      expect(image.closest(".pack-art")).toHaveClass("w-48", "h-80", "overflow-hidden", "rounded-xl");
+      expect(image.closest(".pack-art")).toHaveClass("absolute", "inset-0", "w-full", "h-full", "overflow-hidden", "rounded-xl");
     });
   });
 

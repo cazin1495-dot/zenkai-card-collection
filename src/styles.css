@@ -336,7 +336,6 @@
 .player-metrics > span { white-space: nowrap; }
 .game-eyebrow { display: flex; align-items: center; gap: 8px; font-size: 10px; font-weight: 600; color: var(--rarity-legendaire); letter-spacing: 0; }
 .booster-hub { max-width: 100vw; overflow-x: hidden; background-image: var(--gradient-game-grid); background-size: 48px 48px; }
-.booster-hub .pack-body { width: 210px; height: 290px; }
 .hub-pack-option { flex: 1 1 7rem; max-width: 13rem; backdrop-filter: blur(12px); white-space: normal; }
 .pack-art-css { isolation: isolate; }
 .pack-art-image { position: relative; z-index: 1; }
@@ -671,7 +670,7 @@
 .pack-micro-vibration { animation: pack-micro-vibration 80ms linear 6; transform-style: preserve-3d; }
 .pack-cap { pointer-events: none; }
 .pack-cap-peel { transform-origin: center top; animation: pack-cap-flight 600ms cubic-bezier(0.22, 0.7, 0.3, 1) 650ms both; }
-.pack-first-card { z-index: 0; display: grid; place-items: center; opacity: 0; transform: translateY(32px) scale(0.82); animation: pack-card-emerge 850ms cubic-bezier(0.22, 0.7, 0.3, 1) 800ms both; }
+.pack-first-card { z-index: 0; display: grid; place-items: center; opacity: 0; translate: -50% -50%; transform: translateY(32px) scale(0.82); animation: pack-card-emerge 850ms cubic-bezier(0.22, 0.7, 0.3, 1) 800ms both; }
 .pack-seal-light {
   top: calc(var(--tear-position) - 2px);
   left: 0;
@@ -2358,7 +2357,6 @@ img[src="/pack-protagoniste-v2.webp"] {
 /* Diffusion lumineuse douce autour des cartes. */
 .pack-opening-scene[data-clean-pack="true"][data-state="tearing"] .pack-first-card {
   z-index: 2;
-  translate: -50% -50%;
   border-radius: 12px;
 
   box-shadow:
