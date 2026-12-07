@@ -34,6 +34,11 @@ type Props = {
   onPublished: (listing: MarketListing) => void;
 };
 
+// Separate variants for display: never combine copies with different form flags.
+function saleFormKey(copy: GuestOwnedRow) {
+  return JSON.stringify([copy.card_id, !!copy.transcended, !!copy.customTranscendance]);
+}
+
 function sameForm(a: GuestOwnedRow, b: GuestOwnedRow) {
   return a.card_id === b.card_id &&
     (a.transcended || !!a.customTranscendance) === (b.transcended || !!b.customTranscendance);
@@ -69,13 +74,15 @@ export function MarketSaleDialog({
       (!beta2 || !locked.data?.has(copy.id))
     );
   }, [copies, byId, beta2, availabilityReady, locked.data]);
-  const copyCounts = useMemo(() => {
-    const counts = new Map<string, number>();
+  const copyGroups = useMemo(() => {
+    const groups = new Map<string, GuestOwnedRow[]>();
     for (const copy of selectable) {
-      const key = `${copy.card_id}:${copy.transcended || !!copy.customTranscendance}`;
-      counts.set(key, (counts.get(key) ?? 0) + 1);
+      const key = saleFormKey(copy);
+      const group = groups.get(key);
+      if (group) group.push(copy);
+      else groups.set(key, [copy]);
     }
-    return counts;
+    return groups;
   }, [selectable]);
 
   const saleRarity = useCallback((copy: GuestOwnedRow, card: Card) => {
@@ -248,7 +255,7 @@ export function MarketSaleDialog({
       )
     : undefined;
 
-  const sellableCount = selected ? selectable.filter((item) => sameForm(item, selected)).length : 0;
+  const sellableCount = selected ? (copyGroups.get(saleFormKey(selected))?.length ?? 0) : 0;
   const medianPrice = selected ? Number(suggestedPrices(selected.id, "fixed").price) : 0;
 
   const pickerRows = useMemo(() => {
@@ -258,24 +265,20 @@ export function MarketSaleDialog({
       pickerSearch, cards.map(card => card.series ?? "")
     );
 
-    const references = new Map<string, number>();
-    const rows = selectable.flatMap(copy => {
+    const rows = Array.from(copyGroups.values()).flatMap(group => {
+      // Preserve the selected physical copy when its group is reopened.
+      const copy = group.find(item => item.id === copyId) ?? group[0];
+      if (!copy) return [];
       const card = byId.get(copy.card_id);
       if (!card) return [];
       const rarity = saleRarity(copy, card);
-      const count = copyCounts.get(
-        `${copy.card_id}:${copy.transcended || !!copy.customTranscendance}`
-      ) ?? 0;
+      const count = group.length;
 
       if (doublesOnly && count < 2) return [];
       if (pickerRarity !== "all" && rarity !== pickerRarity) return [];
       if (!matches(card.series ?? "", card.name, card.title)) return [];
 
-      const key = `${copy.card_id}:${copy.transcended}:${!!copy.customTranscendance}`;
-      if (!references.has(key)) {
-        references.set(key, Number(suggestedPrices(copy.id, "fixed").price));
-      }
-      const reference = references.get(key) ?? 0;
+      const reference = Number(suggestedPrices(copy.id, "fixed").price);
 
       return [{ copy, card, rarity, count, reference }];
     });
@@ -291,9 +294,8 @@ export function MarketSaleDialog({
       }
       return a.card.name.localeCompare(b.card.name, "fr");
     });
-  }, [pickerOpen, pickerSearch, cards, selectable, byId,
-      copyCounts, doublesOnly, pickerRarity, pickerSort,
-      suggestedPrices, saleRarity]);
+  }, [pickerOpen, pickerSearch, cards, copyGroups, byId, copyId,
+      doublesOnly, pickerRarity, pickerSort, suggestedPrices, saleRarity]);
 
 
   return (
@@ -407,7 +409,7 @@ export function MarketSaleDialog({
                 </div>
 
                 <p className="text-xs text-zinc-400">
-                  {pickerRows.length} exemplaire(s) correspondant aux filtres
+                  {pickerRows.length} carte(s) correspondant aux filtres
                 </p>
 
                 <div className="max-h-[36dvh] space-y-1 overflow-y-auto overscroll-contain">
@@ -437,19 +439,27 @@ export function MarketSaleDialog({
                           : "text-zinc-200 hover:bg-white/5"
                       }`}
                     >
-                      {art ? (
-                        <img
-                          src={art}
-                          alt={card.name}
-                          loading="lazy"
-                          decoding="async"
-                          className="h-20 w-14 shrink-0 rounded-lg object-cover"
-                        />
-                      ) : (
-                        <span className="flex h-20 w-14 shrink-0 items-center justify-center rounded-lg bg-black/20 text-xs">
-                          Carte
-                        </span>
-                      )}
+                      <span className="relative shrink-0">
+                        {art ? (
+                          <img
+                            src={art}
+                            alt={card.name}
+                            loading="lazy"
+                            decoding="async"
+                            className="h-20 w-14 shrink-0 rounded-lg object-cover"
+                          />
+                        ) : (
+                          <span className="flex h-20 w-14 shrink-0 items-center justify-center rounded-lg bg-black/20 text-xs">
+                            Carte
+                          </span>
+                        )}
+
+                        {count > 1 && (
+                          <span aria-hidden="true" className="absolute -right-1 -top-1 rounded-full border border-emerald-400/50 bg-[#12151e] px-1.5 py-0.5 text-xs font-extrabold text-emerald-300 shadow-sm">
+                            ×{count}
+                          </span>
+                        )}
+                      </span>
 
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm font-bold">{card.name}</span>

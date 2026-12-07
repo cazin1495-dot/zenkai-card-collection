@@ -162,9 +162,10 @@ it("affiche les illustrations, les valeurs et les doubles par forme", () => {
     name: /Eren Yeager.*commune.*2 copies/,
   });
 
-  expect(normal).toHaveLength(2);
+  expect(normal).toHaveLength(1);
 
   for (const button of normal) {
+    expect(button).toHaveTextContent("×2");
     expect(button).toHaveTextContent("2 exemplaire(s)");
     expect(button).toHaveTextContent("1 double(s)");
     expect(button).toHaveTextContent(
@@ -186,7 +187,7 @@ it("affiche les illustrations, les valeurs et les doubles par forme", () => {
 
   expect(screen.getAllByRole("button", {
     name: /Eren Yeager.*commune.*2 copies/,
-  })).toHaveLength(2);
+  })).toHaveLength(1);
 
   expect(screen.queryByRole("button", {
     name: /Eren Yeager.*transcendance/,
@@ -211,7 +212,7 @@ it("utilise les alias et donne la priorite aux series exactes", () => {
 
     expect(screen.getAllByRole("button", {
       name: /^Eren Yeager/,
-    })).toHaveLength(3);
+    })).toHaveLength(2);
 
     expect(screen.queryByRole("button", {
       name: /^Nana Osaki/,
@@ -306,4 +307,20 @@ it("filtre les raretes et trie les valeurs sans les modifier", () => {
   expect(ascending[ascending.length - 1]).toHaveAccessibleName(
     /Eren Yeager.*transcendance/
   );
+});
+
+
+it("prepare une vente groupee au prix unitaire sans modifier la collection", () => {
+  renderEnhancedPicker();
+  fireEvent.click(screen.getByRole("button", {
+    name: /Eren Yeager.*commune.*2 copies/,
+  }));
+  expect(screen.getByText(/2 copies vendables/)).toBeInTheDocument();
+  expect(screen.getByLabelText(/Prix de vente/)).toHaveValue(
+    getCardMarketPrice(enhancedCards[0]!)
+  );
+  expect(screen.getByRole("button", {
+    name: /^Mettre en vente$/,
+  })).toBeEnabled();
+  expect(getGuestCollection()).toHaveLength(5);
 });

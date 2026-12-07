@@ -109,6 +109,7 @@ export function TradeCardPicker({
   const [rarity, setRarity] = useState("all");
   const [sort, setSort] = useState("name");
   const [doubles, setDoubles] = useState(false);
+  const [ownership, setOwnership] = useState<"all" | "owned" | "missing">("all");
   const [limit, setLimit] = useState(30);
 
   const counts = useMemo(
@@ -127,6 +128,10 @@ export function TradeCardPicker({
 
       const count = counts.get(copy.card_id) ?? 0;
       if (doubles && count < 2) return [];
+      if (side === "friend" && ownCounts && ownership !== "all") {
+        const owned = (ownCounts.get(card.id) ?? 0) > 0;
+        if (owned !== (ownership === "owned")) return [];
+      }
       if (rarity !== "all" && card.rarity !== rarity) return [];
       if (!matches(card.series ?? "", card.name, card.title)) return [];
 
@@ -150,7 +155,7 @@ export function TradeCardPicker({
       return a.card.name.localeCompare(b.card.name, "fr");
     });
   }, [copies, byId, catalog, counts, references,
-      search, rarity, sort, doubles]);
+      search, rarity, sort, doubles, ownership, ownCounts, side]);
 
   const label = side === "my" ? "ma collection" : "collection amie";
 
@@ -177,6 +182,23 @@ export function TradeCardPicker({
         />
         Doubles uniquement
       </label>
+
+      {side === "friend" && ownCounts && (
+        <select
+          aria-label="Possession - collection amie"
+          value={ownership}
+          onChange={event => {
+            const value = event.target.value;
+            setOwnership(value === "owned" || value === "missing" ? value : "all");
+            setLimit(30);
+          }}
+          className="w-full min-w-0 rounded-lg border bg-background p-2 text-xs"
+        >
+          <option value="all">Toutes les cartes</option>
+          <option value="owned">Déjà possédées</option>
+          <option value="missing">Non possédées</option>
+        </select>
+      )}
 
       <div className="grid grid-cols-2 gap-2">
         <select

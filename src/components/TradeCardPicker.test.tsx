@@ -254,3 +254,28 @@ it("filtre les raretes et trie les valeurs", () => {
     name: names,
   })[0]).toHaveTextContent("Eren Yeager");
 });
+
+
+it("filtre la collection amie par possession sans perdre la selection", () => {
+  const onToggle = renderPicker();
+  const ownership = screen.getByLabelText("Possession - collection amie");
+
+  fireEvent.change(ownership, { target: { value: "missing" } });
+  expect(screen.queryByRole("button", { name: /Eren Yeager/ })).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Nana Osaki/ })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Kento Nanami/ })).toBeInTheDocument();
+
+  fireEvent.click(screen.getByLabelText("Doubles uniquement"));
+  expect(screen.queryByRole("button", { name: /Nana Osaki/ })).not.toBeInTheDocument();
+
+  fireEvent.change(ownership, { target: { value: "owned" } });
+  const eren = screen.getAllByRole("button", { name: /Eren Yeager/ });
+  expect(eren).toHaveLength(2);
+  expect(eren[0]).toHaveAttribute("aria-pressed", "true");
+  expect(screen.queryByRole("button", { name: /Nana Osaki/ })).not.toBeInTheDocument();
+  expect(onToggle).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByLabelText("Doubles uniquement"));
+  fireEvent.change(ownership, { target: { value: "all" } });
+  expect(screen.getByRole("button", { name: /Nana Osaki/ })).toBeInTheDocument();
+});

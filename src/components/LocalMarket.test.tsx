@@ -67,22 +67,9 @@ describe("guest market interface", () => {
       name: /Choisir un personnage/,
     }));
 
-        await waitFor(() => {
-      expect(within(dialog).getAllByRole("button", {
-        name: /Alpha.*commune.*2 copies/,
-      })).toHaveLength(2);
-    });
-
-    const choices = within(dialog).getAllByRole("button", {
-      name: /Alpha.*commune.*2 copies/,
-    });
-
-    const index = getGuestCollection().findIndex(
-      (row) => row.id === "another",
-    );
-
-    expect(index).toBeGreaterThanOrEqual(0);
-    fireEvent.click(choices[index]!);
+    const choice = await within(dialog).findByRole('button', { name: /Alpha.*commune.*2 copies/ });
+    expect(choice).toHaveTextContent('×2');
+    fireEvent.click(choice);
 
     fireEvent.change(within(dialog).getByLabelText(/Prix de vente/), {
       target: { value: "80" },
@@ -93,8 +80,10 @@ describe("guest market interface", () => {
     }));
 
     await waitFor(() =>
-      expect(getGuestCollection().map((row) => row.id)).toEqual([copy.id]),
+      expect(getGuestCollection()).toHaveLength(1),
     );
+
+    expect([copy.id, 'another']).toContain(getGuestCollection()[0]!.id);
 
     const ownOffer = screen.getByText("Toi").closest("article")!;
     expect(within(ownOffer).getByText("80 Zen")).toBeTruthy();
@@ -103,7 +92,7 @@ describe("guest market interface", () => {
       name: "Annuler l'annonce",
     }));
 
-    expect(getGuestCollection().map((row) => row.id)).toContain("another");
+    expect(getGuestCollection().map(row => row.id).sort()).toEqual([copy.id, 'another'].sort());
     expect(getGuestBalance()).toBe(490);
   });
 
