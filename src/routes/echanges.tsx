@@ -1,3 +1,13 @@
+import { useMarketLockedCopies } from "@/lib/market-locked-copies";
+import { useMarketQuoteIndex } from "@/lib/market-quotes";
+import {
+  TradeCardPicker,
+  tradeCopyAllowed,
+  tradeCopyCounts,
+  tradeReference,
+  tradeSideTotal,
+  tradeLastCards,
+} from "@/components/TradeCardPicker";
 import {
   readBeta2TradeOffers,
   readBeta2FriendCopies,
@@ -54,6 +64,89 @@ function EchangesPage() {
   const [offZen, setOffZen] = useState("0");
   const [reqZen, setReqZen] = useState("0");
   const [busy, setBusy] = useState(false);
+  const quotes = useMarketQuoteIndex();
+  const locked = useMarketLockedCopies(
+    userId ?? "", beta2
+  );
+
+  const availabilityReady = !beta2 || (
+    !!userId && locked.isSuccess && !locked.isError
+  );
+
+  const availableMyCopies = useMemo(() => {
+    if (!availabilityReady) return [];
+
+    return myCopies.filter((copy: { id: string }) =>
+      !beta2 || !locked.data?.has(copy.id)
+    );
+  }, [myCopies, beta2, availabilityReady, locked.data]);
+
+  const ownCounts = useMemo(
+    () => tradeCopyCounts(myCopies, cardById),
+    [myCopies, cardById]
+  );
+
+  const references = useMemo(() => {
+    const result = new Map<string, number | null>();
+
+    for (const copy of [...myCopies, ...friendCopies]) {
+      const card = cardById.get(copy.card_id);
+      if (!card || !tradeCopyAllowed(copy, card)) continue;
+
+      if (!result.has(card.id)) {
+        result.set(card.id, tradeReference(card, catalog, quotes.data));
+      }
+    }
+
+    for (const offer of offers) {
+      for (const snapshot of [
+        ...(offer.offered_cards ?? []),
+        ...(offer.requested_cards ?? []),
+      ]) {
+        const card = cardById.get(snapshot.card_id);
+
+        if (card && tradeCopyAllowed({
+          id: "", card_id: card.id
+        }, card) && !result.has(card.id)) {
+          result.set(card.id, tradeReference(
+            card, catalog, quotes.data
+          ));
+        }
+      }
+    }
+
+    return result;
+  }, [myCopies, friendCopies, offers, cardById, catalog, quotes.data]);
+
+  const offeredValue = tradeSideTotal(selMy, availableMyCopies, references, offZen);
+  const requestedValue = tradeSideTotal(selFriend, friendCopies, references, reqZen);
+
+  const difference = offeredValue !== null && requestedValue !== null
+    ? requestedValue - offeredValue : null;
+
+  const lastCards = tradeLastCards(selMy, myCopies, cardById);
+
+  const formatValue = (value: number | null) =>
+    value === null ? "Indisponible" : `${value.toLocaleString("fr-FR")} Zen`;
+  function snapshotTotal(
+    snapshots: { card_id: string }[],
+    coins: number
+  ): number | null {
+    if (!Number.isSafeInteger(coins) || coins < 0) return null;
+
+    let total = coins;
+
+    for (const snapshot of snapshots) {
+      const value = references.get(snapshot.card_id);
+      if (value == null) return null;
+
+      total += value;
+      if (!Number.isSafeInteger(total)) return null;
+    }
+
+    return total;
+  }
+
   const toggle = (a: string[], id: string, fn: (v: string[]) => void) => fn(a.includes(id) ? a.filter((x) => x !== id) : [...a, id]);
   const sendOffer = async () => {
     if (!userId || actionLock.current) return;
@@ -70,15 +163,24 @@ function EchangesPage() {
     }
     const oZ = Math.max(0, Math.floor(Number(offZen) || 0)), rZ = Math.max(0, Math.floor(Number(reqZen) || 0));
     if (!activeFriendId || (!selMy.length && !selFriend.length && !oZ && !rZ)) { toast.error("Choisis au moins une carte ou des Zen."); return; }
+    if (selMy.length && !availabilityReady) {
+      toast.error("Disponibilité de tes cartes non vérifiée.");
+      return;
+    }
+
     const eligible = (it: any) => {
       const c = cardById.get(it.card_id);
       return !isEventExclusiveCardId(it.card_id) && !it.transcended && !it.custom_transcendence && !!c && !isTranscendanceCatalogCard(c);
     };
-    if (selMy.some(id => !myCopies.some((it: any) => it.id === id && eligible(it))) ||
+    if (selMy.some(id => !availableMyCopies.some((it: any) => it.id === id && eligible(it))) ||
         selFriend.some(id => !friendCopies.some((it: any) => it.id === id && eligible(it)))) {
       toast.error("Les cartes événementielles, Transcendance ou indisponibles ne sont pas échangeables.");
       return;
     }
+    if (lastCards.length && !window.confirm(
+      `Tu proposes ton dernier exemplaire de : ${lastCards.join(", ")}. Continuer ?`
+    )) return;
+
     actionLock.current = true;
     setBusy(true);
 
@@ -123,6 +225,38 @@ function EchangesPage() {
       toast.error("Cet échange contient une carte non échangeable ou est indisponible.");
       return;
     }
+    const outgoingCards = offer.requested_cards ?? [];
+
+    const outgoingIds: string[] = outgoingCards
+      .map((card: { id?: string; copy_id?: string }) =>
+        card.copy_id ?? card.id
+      )
+      .filter((copyId: unknown): copyId is string =>
+        typeof copyId === "string"
+      );
+
+    const lastOutgoing = tradeLastCards(
+      outgoingIds, myCopies, cardById
+    );
+
+    const ownershipUnknown = outgoingCards.length > 0 && (
+      myError ||
+      outgoingIds.length !== outgoingCards.length ||
+      outgoingIds.some(copyId =>
+        !myCopies.some((copy: { id: string }) =>
+          copy.id === copyId
+        )
+      )
+    );
+
+    if (ownershipUnknown && !window.confirm(
+      "Impossible de verifier tous tes exemplaires. Continuer cet echange ?"
+    )) return;
+
+    if (lastOutgoing.length > 0 && !window.confirm(
+      `Attention : tu cedes ton dernier exemplaire classique de ${lastOutgoing.join(", ")}. Accepter cet echange ?`
+    )) return;
+
     actionLock.current = true;
     setBusy(true);
 
@@ -189,7 +323,142 @@ function EchangesPage() {
         Données des échanges indisponibles.
       </p>
     }
-    {offers.length > 0 && <div className="grid gap-3 md:grid-cols-2">{offers.map((o: any) => { const inc = o.receiver_id === userId; return (<div key={o.id} className="space-y-2 rounded-lg border bg-card p-4 text-xs"><div className="flex justify-between font-semibold"><span>{inc ? `De ${o.sender_username}` : `À ${o.receiver_username}`}</span><span className="uppercase text-primary">{o.status === "accepted" ? "Transféré ✓" : o.status}</span></div><div className="grid grid-cols-2 gap-2"><div><p className="font-semibold text-primary">{inc ? `${o.sender_username} donne :` : "Tu donnes :"}</p>{o.offered_coins > 0 && <p className="font-bold text-amber-400">{o.offered_coins} Zen</p>}{(o.offered_cards ?? []).map((c: any) => <p key={c.id}>• {cardById.get(c.card_id)?.name ?? c.card_id}</p>)}</div><div><p className="font-semibold text-emerald-400">{inc ? "Tu donnes :" : `${o.receiver_username} donne :`}</p>{o.requested_coins > 0 && <p className="font-bold text-amber-400">{o.requested_coins} Zen</p>}{(o.requested_cards ?? []).map((c: any) => <p key={c.id}>• {cardById.get(c.card_id)?.name ?? c.card_id}</p>)}</div></div>{o.status === "pending" && <div className="flex justify-end gap-2">{inc ? <><Button size="sm" variant="outline" disabled={busy} onClick={() => cancelOffer(o.id)}><X className="size-3.5" /> Refuser</Button><Button size="sm" disabled={busy} onClick={() => acceptOffer(o.id)}><Check className="size-3.5" /> Accepter</Button></> : <Button size="sm" variant="outline" disabled={busy} onClick={() => cancelOffer(o.id)}>Annuler</Button>}</div>}</div>); })}</div>}
-    {friends.length === 0 ? <div className="rounded-xl border bg-card p-8 text-center"><Users className="mx-auto size-8 text-muted-foreground" /><p className="mt-2 font-semibold">Ajoute un ami sur l’onglet Amis pour échanger !</p><Button asChild className="mt-3"><Link to="/friends">Aller sur Amis</Link></Button></div> : (<div className="space-y-4 rounded-xl border bg-card p-5"><div className="flex items-center gap-2"><span className="text-sm font-semibold">Ami :</span><select value={activeFriendId} onChange={(e) => { setFriendId(e.target.value); setSelFriend([]); }} className="rounded border bg-background px-3 py-1.5 text-sm">{friends.map((f: any) => <option key={f.id} value={f.id}>{f.username}</option>)}</select></div><div className="grid gap-4 lg:grid-cols-2"><div className="space-y-2 rounded-lg border p-3"><p className="text-sm font-semibold text-primary">1. Ce que tu donnes ({selMy.length})</p><div className="flex items-center gap-2 text-xs"><Coins className="size-4 text-amber-400" /> Zen : <Input type="number" min={0} value={offZen} onChange={(e) => setOffZen(e.target.value)} className="h-8 w-28" /></div><div className="grid max-h-72 grid-cols-2 gap-1.5 overflow-y-auto">{myCopies.filter((it: any) => { const c = cardById.get(it.card_id); return !isEventExclusiveCardId(it.card_id) && !it.transcended && !it.custom_transcendence && !!c && !isTranscendanceCatalogCard(c); }).map((it: any) => { const c = cardById.get(it.card_id); return <button type="button" key={it.id} onClick={() => toggle(selMy, it.id, setSelMy)} className={`flex items-center gap-2 rounded border p-1.5 text-left text-xs ${selMy.includes(it.id) ? "border-primary bg-primary/15" : ""}`}>{c?.image_url && <img src={c.image_url} className="size-8 rounded object-cover" />}<span className="truncate font-medium">{c?.name ?? it.card_id}</span></button>; })}</div></div><div className="space-y-2 rounded-lg border p-3"><p className="text-sm font-semibold text-emerald-400">2. Ce que tu demandes ({selFriend.length})</p><div className="flex items-center gap-2 text-xs"><Coins className="size-4 text-amber-400" /> Zen : <Input type="number" min={0} value={reqZen} onChange={(e) => setReqZen(e.target.value)} className="h-8 w-28" /></div><div className="grid max-h-72 grid-cols-2 gap-1.5 overflow-y-auto">{friendCopies.filter((it: any) => { const c = cardById.get(it.card_id); return !isEventExclusiveCardId(it.card_id) && !it.transcended && !it.custom_transcendence && !!c && !isTranscendanceCatalogCard(c); }).map((it: any) => { const c = cardById.get(it.card_id); return <button type="button" key={it.id} onClick={() => toggle(selFriend, it.id, setSelFriend)} className={`flex items-center gap-2 rounded border p-1.5 text-left text-xs ${selFriend.includes(it.id) ? "border-emerald-400 bg-emerald-500/15" : ""}`}>{c?.image_url && <img src={c.image_url} className="size-8 rounded object-cover" />}<span className="truncate font-medium">{c?.name ?? it.card_id}</span></button>; })}</div></div></div><Button disabled={busy || (beta2 && (friendsError || myError || friendError || offersError))} onClick={sendOffer} className="rounded-full"><Send className="mr-1.5 size-4" /> Envoyer la proposition</Button></div>)}
+    {offers.length > 0 && <div className="grid gap-3 md:grid-cols-2">{offers.map((o: any) => { const inc = o.receiver_id === userId; return (<div key={o.id} className="space-y-2 rounded-lg border bg-card p-4 text-xs"><div className="flex justify-between font-semibold"><span>{inc ? `De ${o.sender_username}` : `À ${o.receiver_username}`}</span><span className="uppercase text-primary">{o.status === "accepted" ? "Transféré ✓" : o.status}</span></div><div className="grid grid-cols-2 gap-2"><div><p className="font-semibold text-primary">{inc ? `${o.sender_username} donne :` : "Tu donnes :"}</p>{o.offered_coins > 0 && <p className="font-bold text-amber-400">{o.offered_coins} Zen</p>}{(o.offered_cards ?? []).map((c: any, i: number) => (
+      <p key={c.id ?? c.copy_id ?? i}>
+        {cardById.get(c.card_id)?.name ?? c.card_id}
+        {" · "}
+        <span className="text-amber-400">
+          {formatValue(references.get(c.card_id) ?? null)}
+        </span>
+      </p>
+    ))}
+    <p className="mt-2 border-t pt-2 font-bold">
+      Total : {formatValue(snapshotTotal(
+        o.offered_cards ?? [], o.offered_coins
+      ))}
+    </p></div><div><p className="font-semibold text-emerald-400">{inc ? "Tu donnes :" : `${o.receiver_username} donne :`}</p>{o.requested_coins > 0 && <p className="font-bold text-amber-400">{o.requested_coins} Zen</p>}{(o.requested_cards ?? []).map((c: any, i: number) => (
+      <p key={c.id ?? c.copy_id ?? i}>
+        {cardById.get(c.card_id)?.name ?? c.card_id}
+        {" · "}
+        <span className="text-amber-400">
+          {formatValue(references.get(c.card_id) ?? null)}
+        </span>
+      </p>
+    ))}
+    <p className="mt-2 border-t pt-2 font-bold">
+      Total : {formatValue(snapshotTotal(
+        o.requested_cards ?? [], o.requested_coins
+      ))}
+    </p></div></div>
+    <p className="text-xs text-muted-foreground">
+      Valeurs indicatives aux cotes actuelles ou estimations locales.
+      Elles peuvent évoluer.
+    </p>
+    {o.status === "pending" && <div className="flex justify-end gap-2">{inc ? <><Button size="sm" variant="outline" disabled={busy} onClick={() => cancelOffer(o.id)}><X className="size-3.5" /> Refuser</Button><Button size="sm" disabled={busy} onClick={() => acceptOffer(o.id)}><Check className="size-3.5" /> Accepter</Button></> : <Button size="sm" variant="outline" disabled={busy} onClick={() => cancelOffer(o.id)}>Annuler</Button>}</div>}</div>); })}</div>}
+    {friends.length === 0 ? <div className="rounded-xl border bg-card p-8 text-center"><Users className="mx-auto size-8 text-muted-foreground" /><p className="mt-2 font-semibold">Ajoute un ami sur l’onglet Amis pour échanger !</p><Button asChild className="mt-3"><Link to="/friends">Aller sur Amis</Link></Button></div> : (<div className="space-y-4 rounded-xl border bg-card p-5"><div className="flex items-center gap-2"><span className="text-sm font-semibold">Ami :</span><select value={activeFriendId} onChange={(e) => { setFriendId(e.target.value); setSelFriend([]); }} className="rounded border bg-background px-3 py-1.5 text-sm">{friends.map((f: any) => <option key={f.id} value={f.id}>{f.username}</option>)}</select></div><div className="grid gap-4 lg:grid-cols-2"><div className="space-y-2 rounded-lg border p-3"><p className="text-sm font-semibold text-primary">1. Ce que tu donnes ({selMy.length})</p><div className="flex items-center gap-2 text-xs"><Coins className="size-4 text-amber-400" /> Zen : <Input type="number" min={0} value={offZen} onChange={(e) => setOffZen(e.target.value)} className="h-8 w-28" /></div>
+          {beta2 && !availabilityReady && (
+            <p role="status" className="text-xs text-amber-400">
+              {locked.isError
+                ? "Disponibilité de tes cartes non vérifiée."
+                : "Vérification des exemplaires engagés..."}
+            </p>
+          )}
+
+          {selMy.length > 0 && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={() => setSelMy([])}
+            >
+              Effacer ma sélection
+            </Button>
+          )}
+
+          <TradeCardPicker
+            copies={availableMyCopies}
+            catalog={catalog}
+            byId={cardById}
+            references={references}
+            selected={selMy}
+            onToggle={id => toggle(selMy, id, setSelMy)}
+            busy={busy}
+            side="my"
+          />
+          </div><div className="space-y-2 rounded-lg border p-3"><p className="text-sm font-semibold text-emerald-400">2. Ce que tu demandes ({selFriend.length})</p><div className="flex items-center gap-2 text-xs"><Coins className="size-4 text-amber-400" /> Zen : <Input type="number" min={0} value={reqZen} onChange={(e) => setReqZen(e.target.value)} className="h-8 w-28" /></div>
+          {selFriend.length > 0 && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={() => setSelFriend([])}
+            >
+              Effacer les cartes demandées
+            </Button>
+          )}
+
+          <TradeCardPicker
+            key={activeFriendId}
+            copies={friendCopies}
+            catalog={catalog}
+            byId={cardById}
+            references={references}
+            selected={selFriend}
+            onToggle={id => toggle(selFriend, id, setSelFriend)}
+            busy={busy}
+            ownCounts={ownCounts}
+            side="friend"
+          />
+          </div></div>
+
+    <div className="space-y-3 rounded-xl border bg-background/50 p-4">
+      <p className="text-sm font-bold">Comparaison des valeurs</p>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <p className="text-xs text-muted-foreground">Valeur offerte</p>
+          <p className="text-lg font-bold text-amber-400">
+            {formatValue(offeredValue)}
+          </p>
+        </div>
+        <div>
+          <p className="text-xs text-muted-foreground">Valeur reçue</p>
+          <p className="text-lg font-bold text-emerald-400">
+            {formatValue(requestedValue)}
+          </p>
+        </div>
+      </div>
+
+      <p className={`text-sm font-semibold ${
+        difference === null ? "text-muted-foreground"
+        : difference > 0 ? "text-emerald-400"
+        : difference < 0 ? "text-orange-400"
+        : "text-primary"
+      }`}>
+        {difference === null
+          ? "Comparaison indisponible : une valeur est manquante ou invalide."
+          : difference === 0
+            ? "Valeurs indicatives équilibrées"
+            : `Différence indicative : ${difference > 0 ? "+" : ""}${formatValue(difference)}`}
+      </p>
+
+      <p className="text-xs text-muted-foreground">
+        Les valeurs comprennent les cartes et les Zen ajoutés.
+        {quotes.data
+          ? " Cotes du marché lorsqu'elles existent, sinon estimations locales."
+          : " Estimations locales."}
+        {" "}Tu restes libre de négocier.
+      </p>
+    </div>
+
+    {lastCards.length > 0 && (
+      <p role="status" className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-400">
+        Attention : dernier exemplaire de {lastCards.join(", ")}.
+      </p>
+    )}
+
+    <Button disabled={busy || (selMy.length > 0 && !availabilityReady) || (beta2 && (friendsError || myError || friendError || offersError))} onClick={sendOffer} className="rounded-full"><Send className="mr-1.5 size-4" /> Envoyer la proposition</Button></div>)}
   </div>);
 }

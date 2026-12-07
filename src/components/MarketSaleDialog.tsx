@@ -1,9 +1,12 @@
+import { useMarketLockedCopies } from "@/lib/market-locked-copies";
+import { resolveCardIllustration } from "@/components/AnimeCard";
+import { createCatalogueSearch } from "@/lib/catalogue-search";
 import { useMarketQuoteIndex, marketQuoteKey } from "@/lib/market-quotes";
 import { getMarketReferencePrice } from "@/lib/market-reference";
 import { isEventExclusiveCardId } from "@/lib/event-card-policy";
 import { Card, getCardMarketPrice, isTranscendanceCatalogCard } from "@/lib/cards";
 
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useId, useMemo, useRef, useState } from "react";
 import { getBeta2Client } from "@/integrations/supabase/client.beta2";
 import { publishBeta2Sale, publishBeta2Auction } from "@/lib/market.beta2";
 import { useQueryClient } from "@tanstack/react-query";
@@ -49,11 +52,23 @@ export function MarketSaleDialog({
   const lock = useRef(false);
   const [busy, setBusy] = useState(false);
   const quotes = useMarketQuoteIndex();
+  const locked = useMarketLockedCopies(
+    onlineUserId ?? "", beta2
+  );
+  const availabilityReady = !beta2 || (
+    !!onlineUserId && locked.isSuccess && !locked.isError
+  );
 
   const byId = useMemo(() => new Map(cards.map((card) => [card.id, card])), [cards]);
-  const selectable = useMemo(() => copies.filter(
-    copy => byId.has(copy.card_id) && !isEventExclusiveCardId(copy.card_id)
-  ), [copies, byId]);
+  const selectable = useMemo(() => {
+    if (!availabilityReady) return [];
+
+    return copies.filter(copy =>
+      byId.has(copy.card_id) &&
+      !isEventExclusiveCardId(copy.card_id) &&
+      (!beta2 || !locked.data?.has(copy.id))
+    );
+  }, [copies, byId, beta2, availabilityReady, locked.data]);
   const copyCounts = useMemo(() => {
     const counts = new Map<string, number>();
     for (const copy of selectable) {
@@ -63,15 +78,20 @@ export function MarketSaleDialog({
     return counts;
   }, [selectable]);
 
-  function saleRarity(copy: GuestOwnedRow, card: Card) {
+  const saleRarity = useCallback((copy: GuestOwnedRow, card: Card) => {
     return copy.transcended ||
       copy.customTranscendance ||
       isTranscendanceCatalogCard(card)
       ? "transcendance" : card.rarity;
-  }
+  }, []);
 
-  function suggestedPrices(id: string, mode: "fixed" | "auction") {
-    const copy = selectable.find((item) => item.id === id);
+  const selectableById = useMemo(
+    () => new Map(selectable.map(copy => [copy.id, copy])),
+    [selectable]
+  );
+
+  const suggestedPrices = useCallback((id: string, mode: "fixed" | "auction") => {
+    const copy = selectableById.get(id);
     const card = copy ? byId.get(copy.card_id) : undefined;
     if (!card || !copy) return { price: "", buyout: "" };
 
@@ -119,7 +139,7 @@ export function MarketSaleDialog({
       price: String(mode === "auction" ? suggestion.start : getCardMarketPrice({ ...card, rarity })),
       buyout: String(suggestion.buyout),
     };
-  }
+  }, [selectableById, byId, quotes.data, cards]);
   const [copyId, setCopyId] = useState(initialCopyId);
   const [kind, setKind] = useState<"fixed" | "auction">(initialKind);
   const [manualPrice, setPrice] = useState<string | null>(null);
@@ -128,13 +148,19 @@ export function MarketSaleDialog({
   const suggestions = suggestedPrices(copyId, kind);
   const price = manualPrice ?? suggestions.price;
   const buyoutPrice = manualBuyout ?? suggestions.buyout;
+  const pickerId = useId();
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerSearch, setPickerSearch] = useState("");
+  const [doublesOnly, setDoublesOnly] = useState(false);
+  const [pickerRarity, setPickerRarity] = useState("all");
+  const [pickerSort, setPickerSort] = useState("name");
+  const [pickerLimit, setPickerLimit] = useState(30);
   const [duration, setDuration] = useState("1440");
   const selected = selectable.find((copy) => copy.id === copyId);
   const last = selected && copies.filter((copy) => sameForm(copy, selected)).length === 1;
 
   async function publish() {
-    if (lock.current) return;
+    if (lock.current || !availabilityReady) return;
     if (beta2) {
       if (!onlineUserId || !selected || !selectedCard) return;
       const amount = Number(price);
@@ -204,6 +230,14 @@ export function MarketSaleDialog({
 
   const selectedCard = selected ? byId.get(selected.card_id) : undefined;
 
+  const selectedArt = selected && selectedCard
+    ? resolveCardIllustration(
+        selectedCard,
+        selected.transcended,
+        selected.customTranscendance
+      )
+    : "";
+
   const selectedQuote = selected && selectedCard
     ? quotes.data?.get(
         marketQuoteKey(
@@ -216,6 +250,50 @@ export function MarketSaleDialog({
 
   const sellableCount = selected ? selectable.filter((item) => sameForm(item, selected)).length : 0;
   const medianPrice = selected ? Number(suggestedPrices(selected.id, "fixed").price) : 0;
+
+  const pickerRows = useMemo(() => {
+    if (!pickerOpen) return [];
+
+    const matches = createCatalogueSearch(
+      pickerSearch, cards.map(card => card.series ?? "")
+    );
+
+    const references = new Map<string, number>();
+    const rows = selectable.flatMap(copy => {
+      const card = byId.get(copy.card_id);
+      if (!card) return [];
+      const rarity = saleRarity(copy, card);
+      const count = copyCounts.get(
+        `${copy.card_id}:${copy.transcended || !!copy.customTranscendance}`
+      ) ?? 0;
+
+      if (doublesOnly && count < 2) return [];
+      if (pickerRarity !== "all" && rarity !== pickerRarity) return [];
+      if (!matches(card.series ?? "", card.name, card.title)) return [];
+
+      const key = `${copy.card_id}:${copy.transcended}:${!!copy.customTranscendance}`;
+      if (!references.has(key)) {
+        references.set(key, Number(suggestedPrices(copy.id, "fixed").price));
+      }
+      const reference = references.get(key) ?? 0;
+
+      return [{ copy, card, rarity, count, reference }];
+    });
+
+    return rows.sort((a, b) => {
+      if (pickerSort !== "name") {
+        if (a.reference <= 0 && b.reference > 0) return 1;
+        if (b.reference <= 0 && a.reference > 0) return -1;
+        const diff = pickerSort === "price-desc"
+          ? b.reference - a.reference
+          : a.reference - b.reference;
+        if (diff) return diff;
+      }
+      return a.card.name.localeCompare(b.card.name, "fr");
+    });
+  }, [pickerOpen, pickerSearch, cards, selectable, byId,
+      copyCounts, doublesOnly, pickerRarity, pickerSort,
+      suggestedPrices, saleRarity]);
 
 
   return (
@@ -236,6 +314,21 @@ export function MarketSaleDialog({
           </DialogDescription>
         </DialogHeader>
 
+        {beta2 && !availabilityReady && (
+          <p role="status" className="rounded-lg border border-amber-500/30 p-3 text-xs text-amber-300">
+            {locked.isError
+              ? "Disponibilité des cartes non vérifiée. Réessaie après actualisation."
+              : "Vérification des exemplaires déjà engagés..."}
+          </p>
+        )}
+
+        {beta2 && availabilityReady && (
+          <p className="text-xs text-zinc-400">
+            Les quantités excluent les annonces actives connues.
+            La disponibilité finale est vérifiée par le serveur.
+          </p>
+        )}
+
         {/* Sélecteur de personnage sans aucun code chiffré (uniquement si aucun personnage pré-sélectionné) */}
         {!initialCopyId && (
           <div className="relative">
@@ -254,36 +347,146 @@ export function MarketSaleDialog({
             </button>
 
             {pickerOpen && (
-              <div className="mt-1.5 max-h-52 overflow-y-auto max-sm:max-h-[28dvh] rounded-xl border border-white/10 bg-[#191d28] p-1 shadow-xl">
-                {selectable.map((copy) => {
-                  const c = byId.get(copy.card_id);
-                  const count = copyCounts.get(`${copy.card_id}:${copy.transcended || !!copy.customTranscendance}`) ?? 0;
-                  const active = copy.id === copyId;
-                  return (
+              <div className="mt-2 space-y-2 rounded-xl border border-white/10 bg-[#191d28] p-2">
+                <Input
+                  aria-label="Rechercher une carte à vendre"
+                  placeholder="Personnage ou animé..."
+                  value={pickerSearch}
+                  onChange={event => {
+                    setPickerSearch(event.target.value);
+                    setPickerLimit(30);
+                  }}
+                />
+
+                <label className="flex items-center gap-2 py-1 text-xs">
+                  <input
+                    type="checkbox"
+                    checked={doublesOnly}
+                    onChange={event => {
+                      setDoublesOnly(event.target.checked);
+                      setPickerLimit(30);
+                    }}
+                  />
+                  Doubles uniquement
+                </label>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    aria-label="Filtrer par rareté"
+                    value={pickerRarity}
+                    onChange={event => {
+                      setPickerRarity(event.target.value);
+                      setPickerLimit(30);
+                    }}
+                    className="min-w-0 rounded-lg border border-white/10 bg-[#12151e] p-2 text-sm"
+                  >
+                    <option value="all">Toutes les raretés</option>
+                    <option value="commune">Commune</option>
+                    <option value="non_commune">Peu commune</option>
+                    <option value="rare">Rare</option>
+                    <option value="epique">Épique</option>
+                    <option value="legendaire">Légendaire</option>
+                    <option value="mythique">Mythique</option>
+                    <option value="duo">Duo</option>
+                    <option value="transcendance">Transcendance</option>
+                  </select>
+
+                  <select
+                    aria-label="Trier les cartes"
+                    value={pickerSort}
+                    onChange={event => {
+                      setPickerSort(event.target.value);
+                      setPickerLimit(30);
+                    }}
+                    className="min-w-0 rounded-lg border border-white/10 bg-[#12151e] p-2 text-sm"
+                  >
+                    <option value="name">Nom A-Z</option>
+                    <option value="price-desc">Valeur décroissante</option>
+                    <option value="price-asc">Valeur croissante</option>
+                  </select>
+                </div>
+
+                <p className="text-xs text-zinc-400">
+                  {pickerRows.length} exemplaire(s) correspondant aux filtres
+                </p>
+
+                <div className="max-h-[36dvh] space-y-1 overflow-y-auto overscroll-contain">
+                  {pickerRows.slice(0, pickerLimit).map(({copy, card, rarity, count, reference}) => {
+                    const art = resolveCardIllustration(
+                      card,
+                      copy.transcended,
+                      copy.customTranscendance
+                    );
+
+                    return (
                     <button
                       key={copy.id}
                       type="button"
+                      aria-label={`${card.name} · ${rarity}${count > 1 ? ` (${count} copies)` : ""}`}
+                      aria-describedby={`${pickerId}-${copy.id}-series ${pickerId}-${copy.id}-count ${pickerId}-${copy.id}-reference`}
+                      disabled={busy}
                       onClick={() => {
                         setCopyId(copy.id);
                         setPrice(null);
                         setBuyoutPrice(null);
                         setPickerOpen(false);
                       }}
-                      className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition max-sm:min-h-11 ${
-                        active
-                          ? "bg-amber-500/20 font-bold text-amber-300"
+                      className={`flex w-full items-center gap-2 rounded-xl border border-white/5 p-2 text-left transition ${
+                        copy.id === copyId
+                          ? "bg-amber-500/20 text-amber-300"
                           : "text-zinc-200 hover:bg-white/5"
                       }`}
                     >
-                      <span className="truncate">
-                        {c?.name ?? "Carte"} · <span className="text-xs text-zinc-400">{c ? saleRarity(copy, c) : ""}</span>
-                      </span>
-                      {count > 1 && (
-                        <span className="ml-2 shrink-0 text-xs text-zinc-400">({count} copies)</span>
+                      {art ? (
+                        <img
+                          src={art}
+                          alt={card.name}
+                          loading="lazy"
+                          decoding="async"
+                          className="h-20 w-14 shrink-0 rounded-lg object-cover"
+                        />
+                      ) : (
+                        <span className="flex h-20 w-14 shrink-0 items-center justify-center rounded-lg bg-black/20 text-xs">
+                          Carte
+                        </span>
                       )}
+
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-bold">{card.name}</span>
+                        <span id={`${pickerId}-${copy.id}-series`} className="block text-xs text-zinc-400">{card.series}</span>
+                        <span className="block text-xs text-amber-400">{rarity}</span>
+                        <span id={`${pickerId}-${copy.id}-count`} className={`block text-xs ${count > 1 ? "text-emerald-400" : "text-orange-300"}`}>
+                          {count} exemplaire(s) · {Math.max(0, count - 1)} double(s)
+                        </span>
+                      </span>
+
+                      <span id={`${pickerId}-${copy.id}-reference`} className="shrink-0 text-right">
+                        <span className="block text-sm font-bold text-amber-400">
+                          {reference > 0 ? `${reference.toLocaleString("fr-FR")} Zen` : "Indisponible"}
+                        </span>
+                        <span className="block text-[10px] text-zinc-400">Valeur indicative</span>
+                      </span>
                     </button>
-                  );
-                })}
+                    );
+                  })}
+
+                  {pickerRows.length === 0 && (
+                    <p className="py-5 text-center text-xs text-zinc-400">
+                      Aucune carte ne correspond aux filtres.
+                    </p>
+                  )}
+
+                  {pickerRows.length > pickerLimit && (
+                    <Button
+                      type="button"
+                      variant="glass"
+                      className="w-full"
+                      onClick={() => setPickerLimit(limit => limit + 30)}
+                    >
+                      Afficher plus de cartes
+                    </Button>
+                  )}
+                </div>
               </div>
             )}
           </div>
@@ -292,13 +495,26 @@ export function MarketSaleDialog({
         {/* Carte aperçu style Kyara : miniature + nom + rareté + copies vendables */}
         {selected && selectedCard && (
           <div className="flex items-center gap-3.5 rounded-2xl border border-white/10 bg-[#181c27] p-3">
-            <img loading="lazy" decoding="async"
-              src={selectedCard.image_url ?? undefined}
-              alt={selectedCard.name}
-              className="h-20 w-14 shrink-0 rounded-lg border border-white/10 object-cover shadow-md"
-            />
+            {selectedArt ? (
+              <img loading="lazy" decoding="async"
+                src={selectedArt}
+                alt={selectedCard.name}
+                className="h-20 w-14 shrink-0 rounded-lg border border-white/10 object-cover shadow-md"
+              />
+            ) : (
+              <span className="flex h-20 w-14 shrink-0 items-center justify-center rounded-lg bg-black/20 text-xs">
+                Carte
+              </span>
+            )}
             <div className="min-w-0 flex-1">
               <div className="truncate text-base font-extrabold text-white">{selectedCard.name}</div>
+              <p className="text-xs text-zinc-400">{selectedCard.series}</p>
+              <p className="mt-1 text-sm font-bold text-amber-400">
+                {medianPrice > 0 ? `${medianPrice.toLocaleString("fr-FR")} Zen` : "Valeur indisponible"}
+              </p>
+              <p className="text-xs text-emerald-400">
+                {Math.max(0, sellableCount - 1)} double(s)
+              </p>
               <div className="mt-0.5 text-xs font-semibold text-amber-400">
                 {saleRarity(selected, selectedCard)} · {sellableCount} copie{sellableCount > 1 ? "s" : ""} vendable{sellableCount > 1 ? "s" : ""}
               </div>
