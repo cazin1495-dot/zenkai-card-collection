@@ -13,10 +13,10 @@ const REWARDS = [
   { id: "legendaire", label: "Booster Légendaire", rate: DROP_RATES.transcendance, color: "text-amber-400", guarantee: "Légendaire ou supérieure garantie" },
   { id: "sceau_mythique", label: "Sceau Mythique", rate: 0, color: "text-violet-400", guarantee: "1 carte Mythique garantie" },
   { id: "sceau_transcendance", label: "Sceau Transcendance", rate: 0, color: "text-amber-300", guarantee: "1 carte Transcendance garantie" },
-  { id: "divin_1", label: "Booster Divin I", rate: DIVINE_TRANSCEND_RATES.divin_1, color: "text-amber-400" },
-  { id: "divin_2", label: "Booster Divin II", rate: DIVINE_TRANSCEND_RATES.divin_2, color: "text-sky-400" },
-  { id: "divin_3", label: "Booster Divin III", rate: DIVINE_TRANSCEND_RATES.divin_3, color: "text-violet-400" },
-  { id: "divin_ultime", label: "Booster Divin Ultime", rate: DIVINE_TRANSCEND_RATES.divin_ultime, color: "text-fuchsia-400" },
+  { id: "divin_1", label: "Booster Divin I", rate: DIVINE_TRANSCEND_RATES.divin_1, color: "text-amber-400", guarantee: "Mythique garantie (sauf 5 Transcendances)" },
+  { id: "divin_2", label: "Booster Divin II", rate: DIVINE_TRANSCEND_RATES.divin_2, color: "text-sky-400", guarantee: "Mythique garantie (sauf 5 Transcendances)" },
+  { id: "divin_3", label: "Booster Divin III", rate: DIVINE_TRANSCEND_RATES.divin_3, color: "text-violet-400", guarantee: "Mythique garantie (sauf 5 Transcendances)" },
+  { id: "divin_ultime", label: "Booster Divin Ultime", rate: DIVINE_TRANSCEND_RATES.divin_ultime, color: "text-fuchsia-400", guarantee: "Mythique garantie (sauf 5 Transcendances)" },
 ] as const;
 
 type Props = {

@@ -52,7 +52,9 @@ export function drawPackCards(
     let boosterHasMythic = false;
     let boosterMeetsGuarantee = false;
     const remaining = [...candidates];
-    return Array.from({ length: CARDS_PER_BOOSTER }, (_, cardIndex) => {
+    const divineGuarantee = !!divineBooster && pack !== "duo";
+    const previousUsedIds = divineGuarantee ? new Set(usedIds) : undefined;
+    const boosterDraw: PulledCard[] = Array.from({ length: CARDS_PER_BOOSTER }, (_, cardIndex) => {
       const roll = Math.random() * 100;
       let rarity = divineBooster && pack !== "duo"
         ? divineRarityFromRoll(roll, divineBooster)
@@ -191,11 +193,6 @@ export function drawPackCards(
   boosterHasMythic = true;
 }
 
-if (cardIndex === CARDS_PER_BOOSTER - 1) {
-  pityTracker = boosterHasMythic
-    ? 0
-    : Math.min(PITY_LIMIT, pityTracker + 1);
-}
       if (
         guaranteedBooster &&
         meetsRewardGuarantee(
@@ -215,5 +212,41 @@ if (cardIndex === CARDS_PER_BOOSTER - 1) {
         ...(customTranscendance ? { customTranscendance: true } : {}),
       };
     });
+
+    // Keep all five original rolls, including every actual Transcendance.
+    // If needed, upgrade the last standard card, never a Transcendance.
+    if (divineGuarantee && !boosterHasMythic) {
+      let replaceIndex = boosterDraw.length - 1;
+      while (replaceIndex >= 0) {
+        const item = boosterDraw[replaceIndex]!;
+        if (!item.customTranscendance && !item.transcended &&
+            !isTranscendanceCatalogCard(item.card)) break;
+        replaceIndex--;
+      }
+
+      // Five Transcendances are the sole exception to the Mythic guarantee.
+      if (replaceIndex >= 0) {
+        const mythics = remaining.filter(candidate => candidate.rarity === "mythique");
+        if (!mythics.length) {
+          throw new Error("Le catalogue ne permet pas de garantir une carte Mythique.");
+        }
+        const original = boosterDraw[replaceIndex]!;
+        const replacement = mythics[Math.floor(Math.random() * mythics.length)]!;
+        boosterDraw[replaceIndex] = { userCardId: original.userCardId, card: replacement };
+        if (!previousUsedIds!.has(original.card.id)) {
+          usedIds.delete(original.card.id);
+          ownedSet.delete(original.card.id);
+        }
+        usedIds.add(replacement.id);
+        ownedSet.add(replacement.id);
+        boosterHasMythic = true;
+        hasEpiquePlus = true;
+      }
+    }
+
+    pityTracker = boosterHasMythic
+      ? 0
+      : Math.min(PITY_LIMIT, pityTracker + 1);
+    return boosterDraw;
   }).flat();
 }
