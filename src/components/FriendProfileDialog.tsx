@@ -19,11 +19,8 @@ import { AnimeCard } from "@/components/AnimeCard";
 import { cardsQuery } from "@/lib/queries";
 import { cardArt } from "@/lib/cards";
 import { PROFILE_FRAMES } from "@/lib/player-profile";
-import {
-  PROFILE_COSMETICS,
-  ADVENT_EQUIPMENT,
-  type CosmeticCategory,
-} from "@/lib/profile-cosmetics";
+import type { CosmeticCategory } from "@/lib/profile-cosmetics";
+import { savedProfileCosmetic } from "@/lib/profile-appearance";
 import {
   DEFAULT_CUSTOM_BANNER,
   customBannerGradient,
@@ -64,11 +61,7 @@ function FriendProfileHeader({
   profile: FriendProfile;
 }) {
   function activeCosmetic(category: CosmeticCategory) {
-    const id = profile.equipped_cosmetics[category];
-    // The authenticated friend RPC returns saved, server-authorized equipment.
-    return PROFILE_COSMETICS.find(item =>
-      item.id === id && item.category === category && item.level <= profile.level
-    ) ?? ADVENT_EQUIPMENT.find(item => item.id === id && item.category === category);
+    return savedProfileCosmetic(category, profile.equipped_cosmetics[category], profile.level);
   }
 
   const progressionFrame = activeCosmetic("frame");

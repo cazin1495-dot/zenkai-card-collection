@@ -266,14 +266,17 @@ async function openProfile() {
 }
 
 describe("Consultation des profils amis Beta 2", () => {
-  it("ne charge aucun profil avant son ouverture", async () => {
+  it('charge uniquement le profil des amis acceptes sans ouvrir le dialogue', async () => {
     showPage();
-
-    await screen.findByRole("button", {
-      name: "Voir le profil de Bob",
+    await screen.findByText('Carol');
+    await screen.findByRole('button', { name: 'Voir le profil de Bob' });
+    await waitFor(() => {
+      expect(mocks.rpc).toHaveBeenCalledWith('get_friend_profile', { _friend_id: mocks.friend });
     });
-
-    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(mocks.rpc).toHaveBeenCalledTimes(1);
+    expect(mocks.rpc).not.toHaveBeenCalledWith('get_friend_profile', { _friend_id: mocks.pending });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByText(profile.bio)).toBeNull();
   });
 
   it("ouvre le profil en cliquant sur le pseudo", async () => {

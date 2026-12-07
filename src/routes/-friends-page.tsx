@@ -1,3 +1,8 @@
+import { CompactProfileAvatar } from "@/components/CompactProfileAvatar";
+import { friendProfileQuery, type FriendProfile } from "@/lib/friend-profile.beta2";
+import { savedProfileBanner } from "@/lib/profile-appearance";
+import { cardArt } from "@/lib/cards";
+import type { CSSProperties } from "react";
 import { useProfileAvatar } from "@/hooks/use-profile-avatar";
 import { useSubscriptionUsernameColor } from "@/hooks/use-subscription-username-color";
 import { useEffect, useState } from "react";
@@ -49,7 +54,12 @@ export function FriendsPage() {
     };
   }, [queryClient, userId]);
 
-  async function refresh() { await queryClient.invalidateQueries({ queryKey: friendshipsKey(userId) }); }
+  async function refresh() {
+    await queryClient.invalidateQueries({ queryKey: friendshipsKey(userId) });
+    if (import.meta.env.MODE === "beta2") {
+      await queryClient.invalidateQueries({ queryKey: ["beta2-friend-profile", userId] });
+    }
+  }
   async function send() {
     if (!session || pending || !username.trim()) return;
     setPending("send");
@@ -98,15 +108,68 @@ export function FriendsPage() {
         {!friendships.isLoading && !friendships.isError && !lists.received.length && <p className="mt-4 text-sm text-muted-foreground">Aucune demande reçue.</p>}
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{lists.received.map(row => <article key={row.id} className="rounded-md border border-border bg-surface p-4"><PlayerName username={name(row)} avatarUrl={row.other_avatar_url ?? null} /><div className="mt-4 flex flex-wrap gap-2"><Button variant="hero" size="sm" disabled={!!pending} onClick={() => act(row, "accept")} aria-label={`Accepter ${name(row)}`}><Check className="size-4" />Accepter</Button><Button variant="glass" size="sm" disabled={!!pending} onClick={() => act(row, "refuse")} aria-label={`Refuser ${name(row)}`}><X className="size-4" />Refuser</Button></div></article>)}</div>
       </section>
-      <section aria-label="Mes amis" className="mt-8 border-t border-border pt-6"><h2 className="text-xl font-bold">Mes amis ({lists.accepted.length})</h2>{!friendships.isLoading && !friendships.isError && !lists.accepted.length && <p className="mt-4 text-sm text-muted-foreground">Tu n’as pas encore d’amis.</p>}<div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{lists.accepted.map(row => <article key={row.id} className="rounded-md border border-border bg-surface p-4"><div className="flex items-center gap-2"><PlayerName username={name(row)} avatarUrl={row.other_avatar_url ?? null} profile={import.meta.env.MODE === "beta2" ? {
+      <section aria-label="Mes amis" className="mt-8 border-t border-border pt-6"><h2 className="text-xl font-bold">Mes amis ({lists.accepted.length})</h2>{!friendships.isLoading && !friendships.isError && !lists.accepted.length && <p className="mt-4 text-sm text-muted-foreground">Tu n’as pas encore d’amis.</p>}<div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{lists.accepted.map(row => {
+      const props = {
+        username: name(row),
+        avatarUrl: row.other_avatar_url ?? null,
         viewerId: userId,
-        friendId: row.requester_id === userId
-          ? row.addressee_id
-          : row.requester_id,
-      } : undefined} /><Button variant="ghost" size="icon" aria-label={`Retirer ${name(row)}`} title={`Retirer ${name(row)}`} disabled={!!pending} onClick={() => { if (window.confirm(`Retirer ${name(row)} de tes amis ?`)) void act(row, "remove"); }}><UserMinus className="size-4" /></Button></div><Button variant="glass" className="mt-4" asChild><Link to="/echanges" search={{ pseudo: name(row) }}>Échanger</Link></Button></article>)}</div></section>
+        friendId: row.requester_id === userId ? row.addressee_id : row.requester_id,
+        pending: !!pending,
+        onRemove: () => { if (window.confirm(`Retirer ${name(row)} de tes amis ?`)) void act(row, "remove"); },
+      };
+      return import.meta.env.MODE === "beta2"
+        ? <OnlineAcceptedFriendCard key={row.id} {...props} />
+        : <AcceptedFriendCard key={row.id} {...props} />;
+    })}</div></section>
       <section aria-label="Demandes envoyées" className="mt-8 border-t border-border pt-6"><h2 className="text-xl font-bold">Demandes envoyées ({lists.sent.length})</h2>{!friendships.isLoading && !friendships.isError && !lists.sent.length && <p className="mt-4 text-sm text-muted-foreground">Aucune demande en attente.</p>}<div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{lists.sent.map(row => <article key={row.id} className="rounded-md border border-border bg-surface p-4"><PlayerName username={name(row)} avatarUrl={row.other_avatar_url ?? null} /><div className="mt-4 flex items-center justify-between gap-2"><span className="text-xs text-muted-foreground">En attente</span><Button variant="glass" size="sm" disabled={!!pending} onClick={() => act(row, "cancel")} aria-label={`Annuler la demande à ${name(row)}`}><X className="size-4" />Annuler</Button></div></article>)}</div></section>
     </>}
   </div>;
+}
+
+type AcceptedFriendProps = {
+  username: string;
+  avatarUrl: string | null;
+  viewerId: string;
+  friendId: string;
+  pending: boolean;
+  onRemove: () => void;
+};
+
+function OnlineAcceptedFriendCard(props: AcceptedFriendProps) {
+  // Reuse the same query key as the full friend dialog. No extra SQL or public profile access.
+  const query = useQuery({
+    ...friendProfileQuery(props.viewerId, props.friendId),
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+  });
+  return <AcceptedFriendCard {...props} online appearance={query.isError ? undefined : query.data} />;
+}
+
+function AcceptedFriendCard({ username, avatarUrl, viewerId, friendId, pending, onRemove, online, appearance }: AcceptedFriendProps & {
+  online?: boolean;
+  appearance?: FriendProfile | undefined;
+}) {
+  const banner = appearance ? savedProfileBanner(appearance.banner, appearance.equipped_cosmetics.banner, appearance.level, appearance.custom_banner) : undefined;
+  const image = appearance?.avatar_card_id
+    ? cardArt({ id: appearance.avatar_card_id, image_url: appearance.avatar_url ?? "" }, appearance.avatar_transcended) || null
+    : appearance ? appearance.avatar_url : avatarUrl;
+  return (
+    <article className={`min-w-0 rounded-md border border-border p-4 ${banner ? `friend-appearance-card ${banner.className}` : "bg-surface"}`}
+      style={banner?.gradient ? { "--profile-banner-gradient": banner.gradient } as CSSProperties : undefined}>
+      {banner?.pattern && banner.pattern !== "none" && <span aria-hidden="true" className={`profile-banner-pattern profile-banner-pattern-${banner.pattern}`} />}
+      {banner && <span aria-hidden="true" className="friend-appearance-scrim" />}
+      <div className="relative z-10 flex min-w-0 items-center gap-2">
+        <PlayerName username={username} avatarUrl={image} appearance={appearance}
+          profile={online ? { viewerId, friendId } : undefined} />
+        <Button variant="ghost" size="icon" className={`shrink-0 max-sm:min-h-11 max-sm:min-w-11 ${banner ? "bg-slate-950/45 text-white hover:bg-slate-950/70 hover:text-white" : ""}`} aria-label={`Retirer ${username}`} title={`Retirer ${username}`} disabled={pending} onClick={onRemove}>
+          <UserMinus className="size-4" />
+        </Button>
+      </div>
+      <Button variant="glass" className={`relative z-10 mt-4 max-sm:min-h-11 ${banner ? "border-white/30 bg-slate-950/65 text-white hover:bg-slate-950/80 hover:text-white" : ""}`} asChild>
+        <Link to="/echanges" search={{ pseudo: username }}>Échanger</Link>
+      </Button>
+    </article>
+  );
 }
 
 function FriendAvatar({
@@ -143,9 +206,11 @@ function PlayerName({
   username,
   avatarUrl,
   profile,
+  appearance,
 }: {
   username: string;
   avatarUrl: string | null;
+  appearance?: FriendProfile | undefined;
   profile?: {
     viewerId: string;
     friendId: string;
@@ -153,12 +218,13 @@ function PlayerName({
 }) {
   const content = (
     <>
-      <FriendAvatar
+      {appearance ? <CompactProfileAvatar size="friend" image={avatarUrl} username={username}
+        frame={appearance.avatar_frame} equippedFrame={appearance.equipped_cosmetics.frame} level={appearance.level} /> : <FriendAvatar
         key={avatarUrl ?? ""}
         username={username}
         avatarUrl={avatarUrl}
-      />
-      <span className="min-w-0 break-words font-bold">
+      />}
+      <span className={`min-w-0 break-words font-bold ${appearance ? "friend-appearance-name text-white" : ""}`}>
         {username}
       </span>
     </>
