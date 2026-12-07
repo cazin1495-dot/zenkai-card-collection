@@ -1,3 +1,4 @@
+import { daiBannerStateQuery } from "@/lib/dai-banners.beta2";
 import { adventStateQuery } from "@/lib/advent.beta2";
 import { ADVENT_PROFILE_COSMETICS, adventProfileCosmetic, ownsAdventProfileCosmetic } from "@/lib/advent-profile";
 import { readBeta2ProfileAlbums } from "@/lib/secrets.beta2";
@@ -196,13 +197,18 @@ function ProfileContent({ onSaved }: { onSaved: () => void }) {
     enabled: beta2 && ready && !!userId,
   });
   const adventOwned = beta2 ? advent.data?.cosmetics ?? [] : [];
+  const daiBanners = useQuery({
+    ...daiBannerStateQuery(userId ?? ""),
+    enabled: beta2 && ready && !!userId,
+  });
   const profileRewards = {
-    error: baseProfileRewards.error || (beta2 && advent.isError),
-    rewards: baseProfileRewards.rewards && (!beta2 || !!advent.data)
+    error: baseProfileRewards.error || (beta2 && (advent.isError || daiBanners.isError)),
+    rewards: baseProfileRewards.rewards && (!beta2 || (!!advent.data && !!daiBanners.data))
       ? {
           ...baseProfileRewards.rewards,
           unlockedCosmetics: [
             ...baseProfileRewards.rewards.unlockedCosmetics,
+            ...(beta2 ? daiBanners.data ?? [] : []),
             ...ADVENT_PROFILE_COSMETICS.filter(item => item.category !== "title" &&
               ownsAdventProfileCosmetic(item.category, item.id, adventOwned)).map(item => item.id),
           ],

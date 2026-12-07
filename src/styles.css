@@ -4162,3 +4162,78 @@ img.zenkai-card-illustration:not(.silhouette) {
   .friend-appearance-card, .friend-appearance-card::before, .friend-appearance-card::after,
   .friend-appearance-card .profile-banner-pattern { animation: none !important; }
 }
+
+/* Dai exclusive banners: only server-granted equipment. */
+.profile-progression-banner.profile-banner-dai_dragon_infini {
+  --dai-glow: #f4bd69;
+  background-color: #100a24;
+  background-image: linear-gradient(90deg, rgba(2,6,23,.66), rgba(2,6,23,.12)), url('/dai-banners/dai_dragon_infini.svg');
+  background-size: 100% 100%, cover;
+  background-position: center, center;
+  border-color: #56317f;
+  animation: dai-banner-drift 12s ease-in-out infinite alternate;
+  box-shadow: inset 0 0 24px #b87dff22, 0 0 12px #f4bd6925;
+}
+.profile-progression-banner.profile-banner-dai_empereur_ombres {
+  --dai-glow: #ff4b57;
+  background-color: #10060e;
+  background-image: linear-gradient(90deg, rgba(2,6,23,.66), rgba(2,6,23,.12)), url('/dai-banners/dai_empereur_ombres.svg');
+  background-size: 100% 100%, cover;
+  background-position: center, center;
+  border-color: #5c1025;
+  animation: dai-banner-drift 12s ease-in-out infinite alternate;
+  box-shadow: inset 0 0 24px #f8a0a622, 0 0 12px #ff4b5725;
+}
+.profile-progression-banner.profile-banner-dai_dieu_zenkai {
+  --dai-glow: #ffe4a0;
+  background-color: #081528;
+  background-image: linear-gradient(90deg, rgba(2,6,23,.66), rgba(2,6,23,.12)), url('/dai-banners/dai_dieu_zenkai.svg');
+  background-size: 100% 100%, cover;
+  background-position: center, center;
+  border-color: #164274;
+  animation: dai-banner-drift 12s ease-in-out infinite alternate;
+  box-shadow: inset 0 0 24px #67d9ff22, 0 0 12px #ffe4a025;
+}
+.profile-progression-banner.profile-banner-dai_transcendance_absolue {
+  --dai-glow: #8ffcff;
+  background-color: #0b0925;
+  background-image: linear-gradient(90deg, rgba(2,6,23,.66), rgba(2,6,23,.12)), url('/dai-banners/dai_transcendance_absolue.svg');
+  background-size: 100% 100%, cover;
+  background-position: center, center;
+  border-color: #342160;
+  animation: dai-banner-drift 12s ease-in-out infinite alternate;
+  box-shadow: inset 0 0 24px #e79cff22, 0 0 12px #8ffcff25;
+}
+@keyframes dai-banner-drift {
+  0% { background-position: center, 72% 45%; box-shadow: inset 0 0 12px color-mix(in srgb, var(--dai-glow) 12%, transparent); }
+  100% { background-position: center, 92% 55%; box-shadow: inset 0 0 32px color-mix(in srgb, var(--dai-glow) 35%, transparent); }
+}
+.profile-progression-banner[class*="profile-banner-dai_"] {
+  position: relative; isolation: isolate; overflow: hidden;
+  background-size: 100% 100%, cover;
+  background-repeat: no-repeat;
+  text-shadow: 0 1px 5px #020617;
+}
+.profile-progression-banner[class*="profile-banner-dai_"]::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: -1;
+  background: linear-gradient(110deg, transparent 20%, color-mix(in srgb, var(--dai-glow) 18%, transparent) 48%, transparent 65%);
+  transform: translateX(-100%); animation: dai-banner-sweep 7s ease-in-out infinite;
+}
+@keyframes dai-banner-sweep { 0%, 15% { transform: translateX(-100%); } 75%, 100% { transform: translateX(100%); } }
+.friend-appearance-card[class*="profile-banner-dai_"] { background-size: 100% 100%, cover; }
+@media (max-width: 640px) {
+  .profile-progression-banner[class*="profile-banner-dai_"] { background-size: 100% 100%, cover; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .profile-progression-banner[class*="profile-banner-dai_"],
+  .profile-progression-banner[class*="profile-banner-dai_"]::before,
+  .profile-progression-banner[class*="profile-banner-dai_"]::after { animation: none !important; }
+}
+
+/* Dai V2: static fallback for system reduced-motion preference. */
+@media (prefers-reduced-motion: reduce) {
+  .profile-progression-banner.profile-banner-dai_dragon_infini { background-image: linear-gradient(90deg, rgba(2,6,23,.66), rgba(2,6,23,.12)), url('/dai-banners/dai_dragon_infini_static.svg'); }
+  .profile-progression-banner.profile-banner-dai_empereur_ombres { background-image: linear-gradient(90deg, rgba(2,6,23,.66), rgba(2,6,23,.12)), url('/dai-banners/dai_empereur_ombres_static.svg'); }
+  .profile-progression-banner.profile-banner-dai_dieu_zenkai { background-image: linear-gradient(90deg, rgba(2,6,23,.66), rgba(2,6,23,.12)), url('/dai-banners/dai_dieu_zenkai_static.svg'); }
+  .profile-progression-banner.profile-banner-dai_transcendance_absolue { background-image: linear-gradient(90deg, rgba(2,6,23,.66), rgba(2,6,23,.12)), url('/dai-banners/dai_transcendance_absolue_static.svg'); }
+}

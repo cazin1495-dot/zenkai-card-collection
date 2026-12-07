@@ -1,3 +1,4 @@
+import { DAI_BANNERS, isDaiBanner } from "@/lib/dai-banners";
 import { adventProfileCosmetic } from "@/lib/advent-profile";
 import { Crown, Frame, Image, Lock, Sparkles } from "lucide-react";
 import {
@@ -29,7 +30,7 @@ export function ProfileCosmeticSelector({
   equipped,
   onChange,
 }: Props) {
-  const itemsAll = includeAdvent ? [...PROFILE_COSMETICS, ...ADVENT_EQUIPMENT] : PROFILE_COSMETICS;
+  const itemsAll = includeAdvent ? [...PROFILE_COSMETICS, ...ADVENT_EQUIPMENT, ...DAI_BANNERS.filter(item => unlocked.includes(item.id))] : PROFILE_COSMETICS;
   const unlockedCount = itemsAll.filter(
     item => unlocked.includes(item.id)
   ).length;
@@ -41,7 +42,7 @@ export function ProfileCosmeticSelector({
       delete next[category];
     } else {
       const cosmetic = getProfileCosmetic(id);
-      if (!includeAdvent && adventProfileCosmetic(category, id)) return;
+      if (!includeAdvent && (adventProfileCosmetic(category, id) || isDaiBanner(id))) return;
 
       if (!cosmetic || !canEquipCosmetic(id, category, unlocked)) {
         return;
