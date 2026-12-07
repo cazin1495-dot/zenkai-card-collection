@@ -154,7 +154,7 @@ export function BoosterPack({
                 <div aria-hidden className="pack-rarity-mouth pointer-events-none" />
               </>
             )}
-            <div aria-hidden className="pack-first-card absolute left-1/2 top-1/2 h-[268px] w-48 overflow-hidden rounded-xl bg-transparent">
+            <div aria-hidden className="pack-first-card absolute h-[268px] w-48 overflow-hidden rounded-xl bg-transparent">
               <img loading="eager" decoding="sync" fetchPriority="high"
                 src={backImage}
                 alt=""

@@ -670,7 +670,7 @@
 .pack-micro-vibration { animation: pack-micro-vibration 80ms linear 6; transform-style: preserve-3d; }
 .pack-cap { pointer-events: none; }
 .pack-cap-peel { transform-origin: center top; animation: pack-cap-flight 600ms cubic-bezier(0.22, 0.7, 0.3, 1) 650ms both; }
-.pack-first-card { z-index: 0; display: grid; place-items: center; opacity: 0; translate: -50% -50%; transform: translateY(32px) scale(0.82); animation: pack-card-emerge 850ms cubic-bezier(0.22, 0.7, 0.3, 1) 800ms both; }
+.pack-first-card { z-index: 0; display: grid; place-items: center; opacity: 0; inset: 0; margin: auto; transform-origin: center; transform: translateY(32px) scale(0.82); animation: pack-card-emerge 850ms cubic-bezier(0.22, 0.7, 0.3, 1) 800ms both; }
 .pack-seal-light {
   top: calc(var(--tear-position) - 2px);
   left: 0;
