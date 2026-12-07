@@ -9,13 +9,33 @@ export type NotificationCategory =
   | "evenements"
   | "systeme";
 
-export type NotificationDestination =
-  | "/eveil"
-  | "/collection"
-  | "/friends"
-  | "/echanges"
-  | "/market"
-  | "/market#encheres";
+export const NOTIFICATION_DESTINATIONS = [
+  "/eveil", "/collection", "/friends", "/echanges", "/market",
+  "/market#encheres", "/market#mes-ventes", "/market#mes-encheres",
+  "/#recompenses",
+] as const;
+
+export type NotificationDestination = typeof NOTIFICATION_DESTINATIONS[number];
+
+export const NOTIFICATION_NAVIGATION_EVENT = "zenkai:notification-navigation";
+
+export function isNotificationDestination(value: unknown): value is NotificationDestination {
+  return typeof value === "string" && NOTIFICATION_DESTINATIONS.some(path => path === value);
+}
+
+export function notificationDestinationLabel(destination: NotificationDestination): string {
+  switch (destination) {
+    case "/#recompenses": return "Voir mes récompenses";
+    case "/market#mes-ventes": return "Voir mes ventes";
+    case "/market#mes-encheres": return "Voir mes enchères";
+    case "/market#encheres": return "Voir les enchères";
+    case "/market": return "Voir le marché";
+    case "/collection": return "Voir ma collection";
+    case "/friends": return "Voir mes amis";
+    case "/echanges": return "Voir les échanges";
+    case "/eveil": return "Voir ma progression";
+  }
+}
 
 export type GameNotification = {
   id: string;
@@ -33,12 +53,12 @@ export type GameNotification = {
 export function notificationDestination(
   item: GameNotification,
 ): NotificationDestination | undefined {
-  if (item.destination) return item.destination;
+  if (isNotificationDestination(item.destination)) return item.destination;
   switch (item.category) {
     case "progression":
     case "missions": return "/eveil";
     case "collection": return "/collection";
-    case "social": return "/friends";
+    case "social": return item.friendshipStatus ? "/friends" : undefined;
     case "echanges": return "/echanges";
     case "marche": return "/market";
     default: return undefined;
@@ -75,7 +95,7 @@ export function readNotifications(scope: string): GameNotification[] {
     Number.isFinite(item.createdAt) &&
     typeof item.read === "boolean" &&
     (item.destination === undefined ||
-      ["/eveil", "/collection", "/friends", "/echanges", "/market", "/market#encheres"].includes(item.destination))
+      isNotificationDestination(item.destination))
   )) {
     throw new Error("Historique des notifications invalide.");
   }

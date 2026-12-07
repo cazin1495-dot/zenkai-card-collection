@@ -7,6 +7,7 @@ import {
   type NotificationCategory,
   type NotificationDestination,
   notificationDestination,
+  notificationDestinationLabel,
   NOTIFICATIONS_EVENT,
   FRIENDSHIPS_UPDATED_EVENT,
   readNotifications,
@@ -37,6 +38,11 @@ export function NotificationBell({ scope, onNavigate }: {
   const [error, setError] = useState(false);
   const refreshRef = useRef<() => void>(() => {});
   const lock = useRef(false);
+  const activeScope = useRef<string | null>(null);
+  useEffect(() => {
+    activeScope.current = scope;
+    return () => { activeScope.current = null; };
+  }, [scope]);
   const [pendingFriend, setPendingFriend] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -148,6 +154,30 @@ export function NotificationBell({ scope, onNavigate }: {
       action(scope);
     } catch {
       setError(true);
+    }
+  }
+
+  async function openDestination(item: GameNotification, destination: NotificationDestination) {
+    if (!scope || lock.current) return;
+    lock.current = true;
+    setActionError(null);
+    try {
+      if (beta2) {
+        if (!scope.startsWith("account:")) return;
+        if (!item.read) await changeBeta2Notification(scope.slice(8), "read", item.id);
+      } else if (!item.read) {
+        markNotificationRead(scope, item.id);
+      }
+      if (activeScope.current !== scope) return;
+      setItems(rows => rows.map(row => row.id === item.id ? { ...row, read: true } : row));
+      if (menu.current) menu.current.open = false;
+      if (onNavigate) onNavigate(destination);
+      else window.location.assign(destination);
+      if (beta2) refreshRef.current();
+    } catch {
+      if (activeScope.current === scope) setActionError("Impossible d'ouvrir la notification. Réessaie.");
+    } finally {
+      lock.current = false;
     }
   }
 
@@ -270,10 +300,32 @@ export function NotificationBell({ scope, onNavigate }: {
                     </p>
                   </div>
                 )}
-                <p className="mt-1 break-words text-xs">{item.message}</p>
-                <time className="mt-1 block text-[10px] text-muted-foreground">
-                  {new Date(item.createdAt).toLocaleString("fr-FR")}
-                </time>
+                {destination ? (
+                  <a
+                    href={destination}
+                    onClick={(event) => {
+                      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                      event.preventDefault();
+                      void openDestination(item, destination);
+                    }}
+                    className="mt-1 block rounded-md py-1 hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300"
+                  >
+                    <p className="break-words text-xs">{item.message}</p>
+                    <time className="mt-1 block text-[10px] text-muted-foreground">
+                      {new Date(item.createdAt).toLocaleString("fr-FR")}
+                    </time>
+                    <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-amber-300">
+                      {notificationDestinationLabel(destination)} <ArrowRight className="size-3" />
+                    </span>
+                  </a>
+                ) : (
+                  <>
+                    <p className="mt-1 break-words text-xs">{item.message}</p>
+                    <time className="mt-1 block text-[10px] text-muted-foreground">
+                      {new Date(item.createdAt).toLocaleString("fr-FR")}
+                    </time>
+                  </>
+                )}
                 {beta2 && item.category === "social" &&
                   item.friendshipStatus === "pending" && item.friendshipId && (
                   <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -306,24 +358,6 @@ export function NotificationBell({ scope, onNavigate }: {
                   <p className="mt-2 text-xs text-muted-foreground">
                     Demande traitée ou annulée
                   </p>
-                )}
-                {destination && (
-                  <a
-                    href={destination}
-                    onClick={(event) => {
-                      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-                      run((scope) => markNotificationRead(scope, item.id), "read", item.id);
-                      if (onNavigate) {
-                        event.preventDefault();
-                        if (menu.current) menu.current.open = false;
-                        onNavigate(destination);
-                      }
-                    }}
-                    className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-amber-300 hover:underline"
-                  >
-                    {item.destination?.startsWith("/market") ? "Voir l'annonce" : "Voir la page"}
-                    <ArrowRight className="size-3" />
-                  </a>
                 )}
               </div>
               {!item.read && (

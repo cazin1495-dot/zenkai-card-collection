@@ -1,6 +1,16 @@
 import { searchKey, createCatalogueSearch } from "@/lib/catalogue-search";
 import { settleGuestMarketWithQuotes } from "@/lib/market-settlement";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { NOTIFICATION_NAVIGATION_EVENT } from "@/lib/notifications";
+
+function marketTabFromHash(hash: string): "fixed" | "auction" | "my-sales" | "my-auctions" {
+  switch (hash) {
+    case "#encheres": return "auction";
+    case "#mes-ventes": return "my-sales";
+    case "#mes-encheres": return "my-auctions";
+    default: return "fixed";
+  }
+}
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Gavel, Gem, Plus, ShoppingBag, Search } from "lucide-react";
 import { toast } from "sonner";
@@ -83,7 +93,7 @@ export function LocalMarket() {
   const [page, setPage] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const [tab, setTabValue] = useState<"fixed" | "auction" | "my-sales" | "my-auctions">(() =>
-    typeof window !== "undefined" && window.location.hash === "#encheres" ? "auction" : "fixed",
+    typeof window !== "undefined" ? marketTabFromHash(window.location.hash) : "fixed",
   );
   function setTab(value: typeof tab) { setPage(0); setTabValue(value); }
   const history = tab === "my-sales" || tab === "my-auctions";
@@ -125,6 +135,30 @@ export function LocalMarket() {
     useState<BaseRarity | "all">("all");
   const [search, setSearch] = useState("");
   const [bids, setBids] = useState<Record<string, string>>({});
+  useEffect(() => {
+    const applyHash = () => {
+      setPage(0);
+      setTabValue(marketTabFromHash(window.location.hash));
+    };
+    const onNotification = (event: Event) => {
+      const target = (event as CustomEvent<unknown>).detail;
+      if (target !== "/market" && target !== "/market#encheres" &&
+          target !== "/market#mes-ventes" && target !== "/market#mes-encheres") return;
+      setPage(0);
+      setTabValue(marketTabFromHash(target.slice("/market".length)));
+      setSearch("");
+      setRarityFilter("all");
+    };
+    applyHash();
+    window.addEventListener("hashchange", applyHash);
+    window.addEventListener("popstate", applyHash);
+    window.addEventListener(NOTIFICATION_NAVIGATION_EVENT, onNotification);
+    return () => {
+      window.removeEventListener("hashchange", applyHash);
+      window.removeEventListener("popstate", applyHash);
+      window.removeEventListener(NOTIFICATION_NAVIGATION_EVENT, onNotification);
+    };
+  }, []);
    const catalog = useMemo<Card[]>(
     () => beta2 ? cards.data ?? [] : [...(cards.data ?? (cards.isError ? DEMON_SLAYER_MYTHIC_CARDS.map((card) => normalizeCatalogCard(card, overrides)) : [])), ...CUSTOM_TRANSCENDANCE_CARDS.map(customTranscendanceAsCard)],
     [cards.data, cards.isError, overrides],

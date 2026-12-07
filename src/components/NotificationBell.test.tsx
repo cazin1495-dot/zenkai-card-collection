@@ -103,7 +103,7 @@ describe("NotificationBell", () => {
     const navigate = vi.fn();
     render(<NotificationBell scope="guest" onNavigate={navigate} />);
     openBell();
-    const link = screen.getByRole("link", { name: "Voir la page" });
+    const link = screen.getByRole("link", { name: /Voir le marché/ });
     expect(link).toHaveAttribute("href", "/market");
     fireEvent.click(link);
     expect(navigate).toHaveBeenCalledWith("/market");
@@ -116,7 +116,7 @@ describe("NotificationBell", () => {
     const navigate = vi.fn();
     render(<NotificationBell scope="guest" onNavigate={navigate} />);
     openBell();
-    const link = screen.getByRole("link", { name: "Voir l'annonce" });
+    const link = screen.getByRole("link", { name: /Voir les enchères/ });
     expect(link).toHaveAttribute("href", "/market#encheres");
     fireEvent.click(link);
     expect(navigate).toHaveBeenCalledWith("/market#encheres");

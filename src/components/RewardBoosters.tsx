@@ -5,6 +5,7 @@ import { getGuestState } from "@/lib/guest-collection";
 import type { RewardBooster } from "@/lib/level-rewards";
 import { DIVINE_TRANSCEND_RATES } from "@/lib/divine-boosters";
 import { DROP_RATES } from "@/lib/cards";
+import { NOTIFICATION_NAVIGATION_EVENT } from "@/lib/notifications";
 
 const REWARDS = [
   { id: "classique", label: "Booster classique", rate: DROP_RATES.transcendance, color: "text-slate-300" },
@@ -32,6 +33,25 @@ export function RewardBoosters({
   const beta2 = import.meta.env.MODE === "beta2";
   const [localInventory, setInventory] = useState<Partial<Record<RewardBooster, number>>>({});
   const [localError, setError] = useState(false);
+  const [rewardRequested, setRewardRequested] = useState(false);
+
+  useEffect(() => {
+    const syncHash = () => setRewardRequested(window.location.hash === "#recompenses");
+    const onNotification = (event: Event) => {
+      if ((event as CustomEvent<unknown>).detail !== "/#recompenses") return;
+      setRewardRequested(true);
+      document.getElementById("recompenses")?.scrollIntoView?.({ block: "start" });
+    };
+    syncHash();
+    window.addEventListener("hashchange", syncHash);
+    window.addEventListener("popstate", syncHash);
+    window.addEventListener(NOTIFICATION_NAVIGATION_EVENT, onNotification);
+    return () => {
+      window.removeEventListener("hashchange", syncHash);
+      window.removeEventListener("popstate", syncHash);
+      window.removeEventListener(NOTIFICATION_NAVIGATION_EVENT, onNotification);
+    };
+  }, []);
 
   const inventory = beta2
     ? serverInventory ?? {}
@@ -63,22 +83,36 @@ export function RewardBoosters({
     };
   }, []);
 
-  if (error) {
-    return <p role="alert" className="mt-4 text-sm text-destructive">
-      Inventaire des récompenses indisponible.
-    </p>;
-  }
-
   const available = REWARDS.filter(
     (reward) =>
       (beta2 || reward.id !== "sceau_transcendance") &&
       (inventory[reward.id] ?? 0) > 0
   );
 
-  if (!available.length) return null;
+  useEffect(() => {
+    if (rewardRequested) document.getElementById("recompenses")?.scrollIntoView?.({ block: "start" });
+  }, [rewardRequested, available.length, error]);
+
+  if (error) {
+    return <p id="recompenses" role="alert" className="scroll-mt-24 mt-4 text-sm text-destructive">
+      Inventaire des récompenses indisponible.
+    </p>;
+  }
+
+  if (!available.length) {
+    if (!rewardRequested) return null;
+    return (
+      <section id="recompenses" className="mt-8 scroll-mt-24 rounded-2xl border border-amber-400/25 bg-surface p-4">
+        <h2 className="text-xl font-black text-amber-300">Boosters de récompense</h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {beta2 && serverInventory === undefined ? "Chargement des récompenses…" : "Aucun booster de récompense disponible actuellement."}
+        </p>
+      </section>
+    );
+  }
 
   return (
-    <section aria-label="Boosters de récompense" className="mt-8 rounded-2xl border border-amber-400/25 bg-surface p-4">
+    <section id="recompenses" aria-label="Boosters de récompense" className="mt-8 scroll-mt-24 rounded-2xl border border-amber-400/25 bg-surface p-4">
       <h2 className="flex items-center gap-2 text-xl font-black text-amber-300">
         <Gift className="size-5" />
         Boosters de récompense

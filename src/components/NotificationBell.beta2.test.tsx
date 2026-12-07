@@ -396,3 +396,35 @@ describe("Transparence des avatars", () => {
     });
   });
 });
+
+
+describe("Notification navigation Beta 2", () => {
+  const gift: GameNotification = {
+    ...market, category: "social", message: "Cadeau Transcendance", destination: "/#recompenses",
+  };
+  it("marks a gift read before navigating from its message", async () => {
+    rows = [gift];
+    const navigate = vi.fn();
+    let finish!: () => void;
+    mocks.change.mockImplementationOnce(() => new Promise<void>(resolve => { finish = resolve; }));
+    render(<NotificationBell scope={`account:${USER}`} onNavigate={navigate} />);
+    fireEvent.click(screen.getByLabelText("Notifications"));
+    fireEvent.click(await screen.findByText(gift.message));
+    expect(mocks.change).toHaveBeenCalledWith(USER, "read", gift.id);
+    expect(navigate).not.toHaveBeenCalled();
+    rows = [{ ...gift, read: true }];
+    await act(async () => { finish(); });
+    expect(navigate).toHaveBeenCalledWith("/#recompenses");
+    expect(screen.getByLabelText("Notifications").closest("details")).not.toHaveAttribute("open");
+  });
+  it("does not navigate on a failed read", async () => {
+    rows = [gift];
+    const navigate = vi.fn();
+    mocks.change.mockRejectedValueOnce(new Error("Offline"));
+    render(<NotificationBell scope={`account:${USER}`} onNavigate={navigate} />);
+    fireEvent.click(screen.getByLabelText("Notifications"));
+    fireEvent.click(await screen.findByText(gift.message));
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+});

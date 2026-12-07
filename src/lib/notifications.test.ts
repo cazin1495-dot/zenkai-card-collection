@@ -8,6 +8,8 @@ import {
   clearNotifications,
   notificationScope,
   MAX_NOTIFICATIONS,
+  notificationDestination,
+  isNotificationDestination,
 } from "./notifications";
 
 describe("notification center", () => {
@@ -81,5 +83,26 @@ describe("notification center", () => {
     expect(notificationScope("alice", false)).toBe("account:alice");
     expect(notificationScope(null, true)).toBe("guest");
     expect(notificationScope(null, false)).toBeNull();
+  });
+});
+
+
+describe("notification destinations", () => {
+  it("preserves the new reward destination and the market tabs", () => {
+    for (const target of ["/#recompenses", "/market#mes-ventes", "/market#mes-encheres"] as const) {
+      const item = addNotification("guest", "social", "Gift", target);
+      expect(notificationDestination(item)).toBe(target);
+      expect(readNotifications("guest")[0]?.destination).toBe(target);
+    }
+  });
+  it("does not redirect a generic social event to friends", () => {
+    const item = addNotification("guest", "social", "Gift");
+    expect(notificationDestination(item)).toBeUndefined();
+    expect(notificationDestination({ ...item, friendshipStatus: "pending" })).toBe("/friends");
+  });
+  it("rejects external and unlisted destinations", () => {
+    for (const value of ["https://example.invalid", "//example.invalid", "/auth", "/market#unknown"]) {
+      expect(isNotificationDestination(value)).toBe(false);
+    }
   });
 });

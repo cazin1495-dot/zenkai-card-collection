@@ -23,6 +23,7 @@ import { PlayerProfileDialog } from "@/components/PlayerProfile";
 import { availableQuestCount } from "@/lib/quests";
 import { usePlayerProfileUsername } from "@/hooks/use-player-profile-username";
 import { NotificationBell } from "@/components/NotificationBell";
+import { NOTIFICATION_NAVIGATION_EVENT } from "@/lib/notifications";
 import { notificationScope } from "@/lib/notifications";
 import { notifyGameSuccess } from "@/lib/game-notify";
 
@@ -301,11 +302,18 @@ export function SiteHeader() {
           key={notificationsScope ?? "anonymous"}
           scope={notificationsScope}
           onNavigate={(destination) => {
-            if (destination === "/market#encheres") {
-              void navigate({ to: "/market", hash: "encheres" });
-            } else {
-              void navigate({ to: destination });
-            }
+            const navigation = destination === "/#recompenses"
+              ? navigate({ to: "/", hash: "recompenses" })
+              : destination === "/market#encheres"
+                ? navigate({ to: "/market", hash: "encheres" })
+                : destination === "/market#mes-ventes"
+                  ? navigate({ to: "/market", hash: "mes-ventes" })
+                  : destination === "/market#mes-encheres"
+                    ? navigate({ to: "/market", hash: "mes-encheres" })
+                    : navigate({ to: destination, hash: "" });
+            void Promise.resolve(navigation).then(() => {
+              window.dispatchEvent(new CustomEvent(NOTIFICATION_NAVIGATION_EVENT, { detail: destination }));
+            }).catch(error => console.error("Navigation notification impossible", error));
           }}
         />
         <details ref={desktopProfileMenu} className="relative hidden shrink-0 md:block">

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { getBeta2Client } from "@/integrations/supabase/client.beta2";
-import type { GameNotification } from "./notifications";
+import { NOTIFICATION_DESTINATIONS, type GameNotification } from "./notifications";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types.beta2";
 
@@ -29,7 +29,7 @@ type NotificationDatabase = Database & {
 };
 
 const category = z.enum(["progression", "missions", "social", "echanges", "marche", "collection", "plus", "evenements", "systeme"]);
-const destination = z.enum(["/eveil", "/collection", "/friends", "/echanges", "/market", "/market#encheres"]);
+const destination = z.enum(NOTIFICATION_DESTINATIONS);
 const rowSchema = z.object({
   id: z.string().uuid(), category, message: z.string(),
   created_at: z.string().optional(), createdAt: z.number().optional(),
