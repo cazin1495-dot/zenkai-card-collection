@@ -4258,3 +4258,40 @@ img.zenkai-card-illustration:not(.silhouette) {
   .profile-progression-banner.profile-banner-ikea_sukuna::before,
   .profile-progression-banner.profile-banner-ikea_sukuna::after { animation: none !important; }
 }
+
+/* ZENKAI: exclusive profile banners on mobile */
+@media (max-width: 639px) {
+  section.profile-progression-banner.profile-banner-ikea_sukuna { --exclusive-mobile-art: url('/ikea-banners/ikea_sukuna.svg'); }
+  section.profile-progression-banner.profile-banner-dai_dragon_infini { --exclusive-mobile-art: url('/dai-banners/dai_dragon_infini.svg'); }
+  section.profile-progression-banner.profile-banner-dai_empereur_ombres { --exclusive-mobile-art: url('/dai-banners/dai_empereur_ombres.svg'); }
+  section.profile-progression-banner.profile-banner-dai_dieu_zenkai { --exclusive-mobile-art: url('/dai-banners/dai_dieu_zenkai.svg'); }
+  section.profile-progression-banner.profile-banner-dai_transcendance_absolue { --exclusive-mobile-art: url('/dai-banners/dai_transcendance_absolue.svg'); }
+  section.profile-progression-banner:is(.profile-banner-ikea_sukuna, .profile-banner-dai_dragon_infini, .profile-banner-dai_empereur_ombres, .profile-banner-dai_dieu_zenkai, .profile-banner-dai_transcendance_absolue) {
+    background-image: none;
+    animation: none;
+    padding-top: 0;
+  }
+  section.profile-progression-banner:is(.profile-banner-ikea_sukuna, .profile-banner-dai_dragon_infini, .profile-banner-dai_empereur_ombres, .profile-banner-dai_dieu_zenkai, .profile-banner-dai_transcendance_absolue)::before {
+    content: "";
+    display: block;
+    position: relative;
+    inset: auto;
+    z-index: 0;
+    aspect-ratio: 3 / 1;
+    margin: 0 -0.75rem 1rem;
+    background-image: var(--exclusive-mobile-art);
+    background-size: contain;
+    background-position: center;
+    background-repeat: no-repeat;
+    border-bottom: 1px solid rgba(255,255,255,.12);
+    pointer-events: none;
+  }
+  section.profile-progression-banner:is(.profile-banner-ikea_sukuna, .profile-banner-dai_dragon_infini, .profile-banner-dai_empereur_ombres, .profile-banner-dai_dieu_zenkai, .profile-banner-dai_transcendance_absolue)::after { content: none; animation: none; }
+}
+@media (max-width: 639px) and (prefers-reduced-motion: reduce) {
+  section.profile-progression-banner.profile-banner-ikea_sukuna { --exclusive-mobile-art: url('/ikea-banners/ikea_sukuna_static.webp'); }
+  section.profile-progression-banner.profile-banner-dai_dragon_infini { --exclusive-mobile-art: url('/dai-banners/dai_dragon_infini_static.svg'); }
+  section.profile-progression-banner.profile-banner-dai_empereur_ombres { --exclusive-mobile-art: url('/dai-banners/dai_empereur_ombres_static.svg'); }
+  section.profile-progression-banner.profile-banner-dai_dieu_zenkai { --exclusive-mobile-art: url('/dai-banners/dai_dieu_zenkai_static.svg'); }
+  section.profile-progression-banner.profile-banner-dai_transcendance_absolue { --exclusive-mobile-art: url('/dai-banners/dai_transcendance_absolue_static.svg'); }
+}
