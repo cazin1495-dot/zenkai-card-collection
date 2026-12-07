@@ -1,3 +1,4 @@
+import { searchKey, createCatalogueSearch } from "@/lib/catalogue-search";
 import { settleGuestMarketWithQuotes } from "@/lib/market-settlement";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -61,10 +62,7 @@ const MARKET_RARITIES: BaseRarity[] = [
   "legendaire", "mythique", "duo", "transcendance",
 ];
 
-function marketSearchKey(value: string) {
-  return value.trim().toLocaleLowerCase("fr")
-    .normalize("NFD").replace(/\p{M}/gu, "");
-}
+
 
 export function LocalMarket() {
   const { session, guest } = useAuth();
@@ -241,7 +239,10 @@ export function LocalMarket() {
     return item.kind === tab;
   };
 
-  const searchTerm = marketSearchKey(search);
+  const searchTerm = searchKey(search);
+  const matchesSearch = useMemo(() => createCatalogueSearch(
+    searchTerm, Array.from(byId.values(), card => card.series ?? "")
+  ), [searchTerm, byId]);
   const tabListings = useMemo(() => (snapshot?.listings ?? [])
     .filter(matchesTab), [snapshot?.listings, tab]);
 
@@ -256,13 +257,8 @@ export function LocalMarket() {
     return { item, card, rarity };
   }).filter(({ item, card, rarity }) =>
     (rarityFilter === "all" || rarity === rarityFilter) &&
-    (!searchTerm || [
-      item.cardName,
-      card?.name ?? "",
-      card?.series ?? "",
-      card?.title ?? "",
-    ].some(value => marketSearchKey(value).includes(searchTerm)))
-  ), [tabListings, byId, rarityFilter, searchTerm]);
+    matchesSearch(card?.series ?? "", item.cardName, card?.name ?? "", card?.title ?? "")
+  ), [tabListings, byId, rarityFilter, matchesSearch]);
 
   return (
     <section className="mt-8 border-t border-border pt-7 max-sm:mt-4 max-sm:pt-3">

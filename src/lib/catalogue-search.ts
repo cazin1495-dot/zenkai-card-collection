@@ -12,23 +12,37 @@ export function searchKey(value: string): string {
     .trim();
 }
 
-const SERIES_ALIASES = new Map<string, readonly string[]>([
-  ["lattaque des titans", [
-    "SNK",
-    "AOT",
-    "Attack on Titan",
-    "Shingeki no Kyojin",
-  ]],
-  ["hells paradise", [
-    "Jigokuraku",
-  ]],
-]);
+const SERIES_ALIASES = new Map<string, readonly string[]>();
+
+for (const group of [
+  ["L'Attaque des Titans", "Attaque des Titans", "SNK", "AOT", "Attack on Titan", "Shingeki no Kyojin"],
+  ["Hell's Paradise", "Jigokuraku"],
+]) {
+  const keys = group.map(searchKey);
+  for (const key of keys) SERIES_ALIASES.set(key, keys);
+}
 
 export function seriesSearchKeys(series: string): string[] {
   const key = searchKey(series);
+  return [key, ...(SERIES_ALIASES.get(key) ?? []).filter(alias => alias !== key)];
+}
 
-  return [
-    key,
-    ...(SERIES_ALIASES.get(key) ?? []).map(searchKey),
-  ];
+export function createCatalogueSearch(query: string, series: Iterable<string>) {
+  const term = searchKey(query);
+  const exactSeries = !!term && (
+    SERIES_ALIASES.has(term) ||
+    Array.from(series).some(value => seriesSearchKeys(value).includes(term))
+  );
+
+  return (series: string, ...names: string[]): boolean => {
+    if (!term) return true;
+    const keys = seriesSearchKeys(series);
+    if (exactSeries) return keys.includes(term);
+    const wordStart = (key: string) =>
+      key.startsWith(term) || key.includes(" " + term);
+
+    return keys.some(wordStart) ||
+      wordStart(searchKey(series.replace(/['’‘ʼ`´]/g, " "))) ||
+      names.some(name => searchKey(name).includes(term));
+  };
 }

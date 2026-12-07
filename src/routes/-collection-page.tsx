@@ -1,4 +1,4 @@
-import { searchKey, seriesSearchKeys } from "@/lib/catalogue-search";
+import { searchKey, createCatalogueSearch } from "@/lib/catalogue-search";
 import { Beta2RecycleDialog } from "@/components/Beta2RecycleDialog";
 import { readBeta2Collection } from "@/lib/player-data.beta2";
 import { getBeta2RecycleQuote, recycleBeta2Selection } from "@/lib/recycling.beta2";
@@ -237,15 +237,18 @@ export function CollectionPage() {
     return counts;
   }, [packEntries]);
   const termeRecherche = searchKey(animeSearch);
+  const matchesSearch = useMemo(() => createCatalogueSearch(
+    termeRecherche, [
+      ...(cards.data ?? displayCatalogue ?? []).map(card => card.series ?? ""),
+      ...packEntries.map(entry => entry.card.series ?? ""),
+    ]
+  ), [termeRecherche, cards.data, displayCatalogue, packEntries]);
   const filtered = useMemo(() => packEntries.filter((entry) => {
     const correspondRarete = rarityFilter === "all" || entry.rarity === rarityFilter;
     const correspondFavori = !favoritesOnly || favoriteIds.has(entry.card.id);
     if (!correspondRarete || !correspondFavori) return false;
-    if (!termeRecherche) return true;
-    const animeKeys = seriesSearchKeys(entry.card.series ?? "");
-    const nomNorm = searchKey(entry.card.name ?? "");
-    return animeKeys.some(key => key.includes(termeRecherche)) || nomNorm.includes(termeRecherche);
-  }), [packEntries, rarityFilter, favoritesOnly, favoriteIds, termeRecherche]);
+    return matchesSearch(entry.card.series ?? "", entry.card.name ?? "");
+  }), [packEntries, rarityFilter, favoritesOnly, favoriteIds, matchesSearch]);
   const list = useMemo(() => sortCollectionEntries(
     filterCollectionOwnership(
       filtered,

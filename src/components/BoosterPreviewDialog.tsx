@@ -1,4 +1,4 @@
-import { searchKey, seriesSearchKeys } from "@/lib/catalogue-search";
+import { searchKey, createCatalogueSearch } from "@/lib/catalogue-search";
 import { isDrawableCard } from "@/lib/drawable-cards";
 import { getDrawableTranscendances, getPackDropRate } from "@/lib/pack-drop-rates";
 import { previewPopularity } from "@/lib/featured-popularity";
@@ -249,22 +249,16 @@ export function BoosterPreviewDialog({
           )
       : 0;
 
-  const searchIndex = useMemo(() =>
-    entries.map((entry) => ({
-      entry,
-      keys: [
-        entry.card.name,
-        ...seriesSearchKeys(entry.card.series ?? ""),
-        entry.card.title,
-      ].map(searchKey),
-    })),
-    [entries]
-  );
-
   const searchTerm = searchKey(deferredSearch);
+  const matchesSearch = useMemo(() => createCatalogueSearch(
+    searchTerm, [
+      ...cards.map(card => card.series ?? ""),
+      ...entries.map(entry => entry.card.series ?? ""),
+    ]
+  ), [searchTerm, cards, entries]);
 
   const visibleEntries = useMemo(() =>
-    searchIndex.filter(({ entry, keys }) => (
+    entries.filter(entry => (
       (
         activeOwnershipFilter === "all" ||
         (activeOwnershipFilter === "owned"
@@ -277,9 +271,9 @@ export function BoosterPreviewDialog({
           ? filter === "transcendance"
           : entry.card.rarity === filter
       )) &&
-      (!searchTerm || keys.some(key => key.includes(searchTerm)))
-    )).map(({ entry }) => entry),
-    [searchIndex, favoritesOnly, favoriteIds, filter, searchTerm, activeOwnershipFilter, ownedCardIds]
+      matchesSearch(entry.card.series ?? "", entry.card.name, entry.card.title)
+    )),
+    [entries, favoritesOnly, favoriteIds, filter, matchesSearch, activeOwnershipFilter, ownedCardIds]
   );
 
   const hasTranscendance = pack !== "duo" &&
