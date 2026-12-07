@@ -830,6 +830,15 @@ it("opens ten boosters from the mobile shortcut and tears on a horizontal gestur
       expect(artwork.className).toBe(reference.className);
       expect(artwork.parentElement!.className.replace(/ring-2.*$/, "").trim()).toBe(template);
       expect(artwork.parentElement).toHaveClass("aspect-[2/3]", "w-full", "overflow-hidden", "mx-auto");
+      const frame = artwork.parentElement!;
+      const nameLabel = frame.nextElementSibling;
+      const priceLabel = nameLabel?.nextElementSibling;
+      expect(nameLabel?.textContent).toBe(pack.label);
+      expect(nameLabel).toHaveClass("block");
+      expect(nameLabel).not.toHaveClass("absolute");
+      expect(priceLabel).toHaveClass("block");
+      expect(priceLabel).not.toHaveClass("absolute");
+      expect(priceLabel?.textContent).toMatch(pack.id === "duo" ? /^250 Zen$/ : pack.id === "zenkai" ? /^\d+ Zen$/ : /^Gratuit$/);
       fireEvent.click(artwork);
       const dialog = screen.getByRole("dialog", { name: `Ouvrir ${pack.label}` });
       if (pack.id === "duo") {

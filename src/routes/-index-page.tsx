@@ -1388,9 +1388,9 @@ function PackOption({ info, selected, onSelect }: { info: (typeof PACKS)[number]
           priority={info.id === "duo"}
           className="rounded-xl"
         />
-        <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-2 pb-3 pt-8 text-sm font-bold text-white">{info.label}</span>
       </div>
-      <span className={cn("mt-3 block text-xs font-semibold", exclusive ? "text-amber-400" : "text-muted-foreground")}>{exclusive ? `${boosterZenPrice(info.id)} Zen` : "Gratuit"}</span>
+      <span className="mt-2 block break-words text-sm font-bold text-foreground">{info.label}</span>
+      <span className={cn("mt-1 block text-xs font-semibold", exclusive ? "text-amber-400" : "text-muted-foreground")}>{exclusive ? `${boosterZenPrice(info.id)} Zen` : "Gratuit"}</span>
     </button>
   );
 }
