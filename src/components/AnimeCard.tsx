@@ -81,7 +81,7 @@ function CardIllustration({
         fetchPriority={!preload && loading === "eager" ? "high" : "auto"}
         onLoad={() => setLoadedSource(src)}
         onError={() => setFailedSource(src)}
-        className={cn(className, "object-cover")}
+        className={cn(className, "object-cover zenkai-card-illustration")}
         style={{ objectPosition: imagePosition ?? "center top", transform: imageScale ? `scale(${imageScale})` : undefined }}
       />
     </>

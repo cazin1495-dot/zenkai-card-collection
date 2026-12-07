@@ -4029,3 +4029,8 @@ svg[data-duo-frame="true"] {
     transition: none;
   }
 }
+
+/* ZENKAI - Nettete des illustrations */
+img.zenkai-card-illustration:not(.silhouette) {
+  filter: url(/zenkai-card-sharpness.svg#sharp);
+}
