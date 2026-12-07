@@ -2787,7 +2787,7 @@ img[src="/pack-protagoniste-v2.webp"] {
 
 @media (max-width: 640px) {
   .card-reveal-skip-dock {
-    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(58px + env(safe-area-inset-bottom, 0px));
     max-width: calc(100vw - 16px);
     gap: 6px;
   }
@@ -2798,7 +2798,7 @@ img[src="/pack-protagoniste-v2.webp"] {
   }
 
   .card-reveal-skip-spacer {
-    height: calc(112px + env(safe-area-inset-bottom, 0px));
+    height: calc(160px + env(safe-area-inset-bottom, 0px));
   }
 }
 
