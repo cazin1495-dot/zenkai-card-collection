@@ -28,6 +28,7 @@ describe("Interface des Sceaux exclusifs", () => {
   it.each([
     ["sceau_mythique", "Sceau Mythique", 1200],
     ["sceau_transcendance", "Sceau Transcendance", 2900],
+    ["sceau_duo", "Sceau Duo", 2900],
   ] as const)("affiche le bilan officiel : %s", (reward, label, xp) => {
     render(
       <SealXpSummary
@@ -42,7 +43,9 @@ describe("Interface des Sceaux exclusifs", () => {
             epique: 1,
             ...(reward === "sceau_mythique"
               ? { mythique: 1 }
-              : { transcendance: 1 }),
+              : reward === "sceau_duo"
+                ? { duo: 1 }
+                : { transcendance: 1 }),
           },
         }}
       />

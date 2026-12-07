@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Gift, Package, Gem, Sparkles } from "lucide-react";
+import { Gift, Package, Gem, Sparkles, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getGuestState } from "@/lib/guest-collection";
 import type { RewardBooster } from "@/lib/level-rewards";
@@ -14,6 +14,7 @@ const REWARDS = [
   { id: "legendaire", label: "Booster Légendaire", rate: DROP_RATES.transcendance, color: "text-amber-400", guarantee: "Légendaire ou supérieure garantie" },
   { id: "sceau_mythique", label: "Sceau Mythique", rate: 0, color: "text-violet-400", guarantee: "1 carte Mythique garantie" },
   { id: "sceau_transcendance", label: "Sceau Transcendance", rate: 0, color: "text-amber-300", guarantee: "1 carte Transcendance garantie" },
+  { id: "sceau_duo", label: "Sceau Duo", rate: 0, color: "text-amber-300", guarantee: "1 carte Duo garantie" },
   { id: "divin_1", label: "Booster Divin I", rate: DIVINE_TRANSCEND_RATES.divin_1, color: "text-amber-400", guarantee: "Mythique garantie (sauf 5 Transcendances)" },
   { id: "divin_2", label: "Booster Divin II", rate: DIVINE_TRANSCEND_RATES.divin_2, color: "text-sky-400", guarantee: "Mythique garantie (sauf 5 Transcendances)" },
   { id: "divin_3", label: "Booster Divin III", rate: DIVINE_TRANSCEND_RATES.divin_3, color: "text-violet-400", guarantee: "Mythique garantie (sauf 5 Transcendances)" },
@@ -85,7 +86,7 @@ export function RewardBoosters({
 
   const available = REWARDS.filter(
     (reward) =>
-      (beta2 || reward.id !== "sceau_transcendance") &&
+      (beta2 || (reward.id !== "sceau_transcendance" && reward.id !== "sceau_duo")) &&
       (inventory[reward.id] ?? 0) > 0
   );
 
@@ -129,6 +130,8 @@ export function RewardBoosters({
             <div className="flex items-center gap-3">
               {reward.id === "sceau_transcendance" ? (
                 <Sparkles className="size-7 shrink-0 text-amber-300" />
+              ) : reward.id === "sceau_duo" ? (
+                <Users className={`size-7 shrink-0 ${reward.color}`} />
               ) : reward.id === "sceau_mythique" ? (
                 <Gem className={`size-7 shrink-0 ${reward.color}`} />
               ) : (
@@ -140,7 +143,8 @@ export function RewardBoosters({
                 </h3>
                 <p className="text-xs text-muted-foreground">
                   {reward.id === "sceau_mythique" ||
-                    reward.id === "sceau_transcendance"
+                    reward.id === "sceau_transcendance" ||
+                    reward.id === "sceau_duo"
                     ? "Récompense exclusive"
                     : `${reward.rate.toFixed(2).replace(".", ",")} % Transcendance par carte`}
                 </p>
@@ -155,7 +159,8 @@ export function RewardBoosters({
 
             {beta2 && (
               reward.id === "sceau_mythique" ||
-              reward.id === "sceau_transcendance"
+              reward.id === "sceau_transcendance" ||
+              reward.id === "sceau_duo"
             ) && (
               <div className="mt-3 space-y-1 rounded-lg border border-white/10 bg-black/20 p-2 text-xs">
                 <p className="font-semibold">
@@ -167,13 +172,16 @@ export function RewardBoosters({
                 <p className={`font-bold ${reward.color}`}>
                   + 1 {reward.id === "sceau_mythique"
                     ? "Mythique"
-                    : "Transcendance"} garantie
+                    : reward.id === "sceau_duo"
+                      ? "Duo"
+                      : "Transcendance"} garantie
                 </p>
               </div>
             )}
 
             {reward.id === "sceau_mythique" ||
-              reward.id === "sceau_transcendance" ? (
+              reward.id === "sceau_transcendance" ||
+              reward.id === "sceau_duo" ? (
               <Button
                 variant="hero"
                 className="mt-3 min-h-11 w-full"

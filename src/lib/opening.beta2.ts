@@ -10,7 +10,7 @@ import {
 import { cardDiscoveryXp } from "./xp-rewards";
 
 export type SealOpeningSummary = {
-  reward: "sceau_mythique" | "sceau_transcendance";
+  reward: "sceau_mythique" | "sceau_transcendance" | "sceau_duo";
   cardCount: number;
   discoveryXp: number;
   discoveries: Partial<Record<BaseRarity, number>>;
@@ -18,9 +18,10 @@ export type SealOpeningSummary = {
 
 export function isRewardSeal(
   reward: string | null | undefined
-): reward is "sceau_mythique" | "sceau_transcendance" {
+): reward is "sceau_mythique" | "sceau_transcendance" | "sceau_duo" {
   return reward === "sceau_mythique" ||
-    reward === "sceau_transcendance";
+    reward === "sceau_transcendance" ||
+    reward === "sceau_duo";
 }
 
 type PendingOpening = {
@@ -68,7 +69,9 @@ export function parseBeta2Opening(
         "epique",
         request.reward === "sceau_transcendance"
           ? "transcendance"
-          : "mythique",
+          : request.reward === "sceau_duo"
+            ? "duo"
+            : "mythique",
       ];
 
   if (

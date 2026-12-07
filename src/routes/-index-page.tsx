@@ -617,7 +617,8 @@ export function BoostersPage() {
         : category.startsWith("reward:") ? category.slice("reward:".length) : null;
 
       const seal = reward === "sceau_mythique" ||
-        reward === "sceau_transcendance";
+        reward === "sceau_transcendance" ||
+        reward === "sceau_duo";
 
       const selectedPack = PACKS.find(
         item => item.id === (reward ? "shonen" : category)
@@ -661,7 +662,9 @@ export function BoostersPage() {
         setOpeningRateNote(
           reward === "sceau_transcendance"
             ? "SCEAU TRANSCENDANCE"
-            : seal
+            : reward === "sceau_duo"
+              ? "SCEAU DUO"
+              : seal
               ? "SCEAU MYTHIQUE"
               : "TIRAGE SERVEUR"
         );
@@ -1170,9 +1173,9 @@ localDraw = sortBoosterCardsByRarity(
         serverError={beta2 && game.isError}
                   disabled={!ready || busy}
                   onOpen={(booster, count) => {
-                    if (booster === "sceau_transcendance") {
+                    if (booster === "sceau_transcendance" || booster === "sceau_duo") {
                       if (beta2) {
-                        void open(1, "reward:sceau_transcendance");
+                        void open(1, `reward:${booster}`);
                       }
                     } else if (booster === "sceau_mythique") {
                       activateMythicSeal();
