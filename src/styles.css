@@ -350,7 +350,57 @@
 .hub-pack-option > span:first-child > span { flex-shrink: 0; }
 .hub-odds { box-shadow: 0 12px 48px color-mix(in oklab, var(--background) 50%, transparent); }
 @media (max-width: 1023px) { .game-nav-item > svg { display: none; } }
-@media (max-width: 639px) { .booster-hub .opening-stage { min-height: 340px; } .game-nav-item { min-height: 38px; } }
+@media (max-width: 639px) {
+  .booster-hub .opening-stage { min-height: 340px; }
+  .game-nav-item { min-height: 38px; }
+
+  /* ZENKAI - Selection mobile alignee : phase idle uniquement. */
+  html:has(.booster-hub[data-opening-phase="idle"]),
+  body:has(.booster-hub[data-opening-phase="idle"]) {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+  .booster-hub[data-opening-phase="idle"] {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: clip;
+  }
+  body:has(.booster-hub[data-opening-phase="idle"]) .game-header,
+  body:has(.booster-hub[data-opening-phase="idle"]) nav[aria-label="Navigation mobile"] {
+    background-color: var(--background);
+  }
+  .booster-hub[data-opening-phase="idle"] .booster-selection-grid {
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 0.5rem 0.625rem;
+  }
+  .booster-selection-grid > button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+    width: 100%;
+  }
+  .booster-selection-grid [data-pack-option] {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+  }
+  .booster-selection-grid [data-pack-option] > img {
+    display: block;
+  }
+  .booster-selection-grid [data-pack-option] > span {
+    font-size: clamp(0.75rem, 3.2vw, 0.875rem);
+    padding-inline: 0.25rem;
+    overflow-wrap: anywhere;
+  }
+  .booster-selection-grid > button > span {
+    margin-top: 0.25rem;
+    line-height: 1.25rem;
+  }
+}
 @media (max-width: 380px) {
   .game-header-inner { column-gap: 0.5rem; }
   .game-logo { gap: 0.35rem; }

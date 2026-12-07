@@ -1157,7 +1157,7 @@ localDraw = sortBoosterCardsByRarity(
                   role="radiogroup"
                   aria-label="Catégorie de booster"
                   className={cn(
-                    "mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4",
+                    "booster-selection-grid mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4",
                     packFilter === "zen" && "max-sm:grid-cols-2",
                   )}
                 >
