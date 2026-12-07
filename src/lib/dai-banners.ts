@@ -9,3 +9,11 @@ export type DaiBannerId = (typeof DAI_BANNERS)[number]["id"];
 export function isDaiBanner(id: string): id is DaiBannerId {
   return DAI_BANNERS.some(item => item.id === id);
 }
+
+// Personal banners have no progression unlock. Keep the four Dai IDs distinct.
+export const IKEA_BANNER = { id: "ikea_sukuna", name: "Ikea · Sukuna chibi", category: "banner", level: 0, color: "#fb4779" } as const;
+export const EXCLUSIVE_BANNERS = [...DAI_BANNERS, IKEA_BANNER] as const;
+export type ExclusiveBannerId = (typeof EXCLUSIVE_BANNERS)[number]["id"];
+export function isExclusiveBanner(id: string): id is ExclusiveBannerId {
+  return EXCLUSIVE_BANNERS.some(item => item.id === id);
+}

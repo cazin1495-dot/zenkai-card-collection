@@ -1,4 +1,4 @@
-import { DAI_BANNERS } from "./dai-banners";
+import { EXCLUSIVE_BANNERS } from "./dai-banners";
 import { ADVENT_PROFILE_COSMETICS } from "./advent-profile";
 
 export type CosmeticCategory =
@@ -49,14 +49,14 @@ export const ADVENT_EQUIPMENT = ADVENT_PROFILE_COSMETICS
 
 export type CosmeticId =
   (typeof PROFILE_COSMETICS)[number]["id"] |
-  (typeof ADVENT_EQUIPMENT)[number]["id"] | (typeof DAI_BANNERS)[number]["id"];
+  (typeof ADVENT_EQUIPMENT)[number]["id"] | (typeof EXCLUSIVE_BANNERS)[number]["id"];
 
 export type EquippedCosmetics =
   Partial<Record<CosmeticCategory, CosmeticId | undefined>>;
 
 export function getProfileCosmetic(id: string) {
   return PROFILE_COSMETICS.find(item => item.id === id) ??
-    ADVENT_EQUIPMENT.find(item => item.id === id) ?? DAI_BANNERS.find(item => item.id === id);
+    ADVENT_EQUIPMENT.find(item => item.id === id) ?? EXCLUSIVE_BANNERS.find(item => item.id === id);
 }
 
 export function canEquipCosmetic(

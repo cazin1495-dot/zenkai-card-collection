@@ -4237,3 +4237,24 @@ img.zenkai-card-illustration:not(.silhouette) {
   .profile-progression-banner.profile-banner-dai_dieu_zenkai { background-image: linear-gradient(90deg, rgba(2,6,23,.66), rgba(2,6,23,.12)), url('/dai-banners/dai_dieu_zenkai_static.svg'); }
   .profile-progression-banner.profile-banner-dai_transcendance_absolue { background-image: linear-gradient(90deg, rgba(2,6,23,.66), rgba(2,6,23,.12)), url('/dai-banners/dai_transcendance_absolue_static.svg'); }
 }
+
+/* Exclusive Ikea profile banner: original panoramic art, independent animated SVG. */
+.profile-progression-banner.profile-banner-ikea_sukuna {
+  position: relative; isolation: isolate; overflow: hidden;
+  background-color: #170811;
+  background-image: linear-gradient(90deg, rgba(2,6,23,.46), rgba(2,6,23,.12)), url('/ikea-banners/ikea_sukuna.svg');
+  background-size: 100% 100%, contain;
+  background-position: center;
+  background-repeat: no-repeat;
+  border-color: #fb477980;
+  text-shadow: 0 1px 5px #020617, 0 0 8px #020617;
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .profile-progression-banner.profile-banner-ikea_sukuna {
+    background-image: linear-gradient(90deg, rgba(2,6,23,.46), rgba(2,6,23,.12)), url('/ikea-banners/ikea_sukuna_static.webp');
+    animation: none !important;
+  }
+  .profile-progression-banner.profile-banner-ikea_sukuna::before,
+  .profile-progression-banner.profile-banner-ikea_sukuna::after { animation: none !important; }
+}
