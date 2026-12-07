@@ -64,10 +64,10 @@ export const SECRET_QUESTS = [
   { id: "zero", name: "Tout ou Rien", action: "Tomber à 0 Zen après un achat.", zen: 500, xp: 300, title: "Joueur Sans Filet" },
   { id: "miracle", name: "Double Miracle", action: "Obtenir au moins 2 cartes Mythiques ou Transcendance dans un tirage x10.", zen: 800, xp: 500, title: "Béni des Dieux" },
   { id: "clicker", name: "Le Cliqueteur Fou", action: "Cliquer 10 fois de suite sur le logo Zenkai.", zen: 500, xp: 200 },
-  { id: "word", name: "Chercheur de Faille", action: "Taper zenkai au clavier hors d'un champ de saisie.", zen: 600, xp: 350 },
+  { id: "word", name: "Chercheur de Faille", action: "Taper zenkai au clavier hors d'un champ de saisie. Sur mobile, saisir le mot dans le terminal secret.", zen: 600, xp: 350 },
   { id: "mirror", name: "Vœu à 11h11", action: "Ouvrir un booster à une heure miroir.", zen: 1111, xp: 400 },
   { id: "dragon", name: "Le Rituel des 7 Boules", action: "Posséder 7 cartes uniques Dragon Ball.", zen: 500, xp: 250, title: "Invocateur de Shenron" },
-  { id: "konami", name: "Le Code Konami", action: "Saisir le code Konami au clavier hors d'un champ de saisie.", zen: 1500, xp: 500, title: "Légende Rétro" },
+  { id: "konami", name: "Le Code Konami", action: "Saisir le code Konami au clavier hors d'un champ de saisie. Sur mobile, reproduire le code sur la manette secrète.", zen: 1500, xp: 500, title: "Légende Rétro" },
   { id: "crew", name: "L'Équipage au Complet", action: "Posséder 10 cartes uniques One Piece.", zen: 900, xp: 400, title: "Roi des Pirates" },
 ] as const;
 export type SecretQuestId = (typeof SECRET_QUESTS)[number]["id"];

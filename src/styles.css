@@ -4034,3 +4034,12 @@ svg[data-duo-frame="true"] {
 img.zenkai-card-illustration:not(.silhouette) {
   filter: url(/zenkai-card-sharpness.svg#sharp);
 }
+
+/* ZENKAI - Appui long tactile sur le logo, sans menu natif iOS. */
+@media (any-pointer: coarse) {
+  [data-secret-logo], [data-secret-logo] * {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}

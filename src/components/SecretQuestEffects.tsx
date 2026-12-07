@@ -7,19 +7,8 @@ import {
   type SecretQuestId,
 } from "@/lib/quests";
 
-const KONAMI = [
-  "arrowup",
-  "arrowup",
-  "arrowdown",
-  "arrowdown",
-  "arrowleft",
-  "arrowright",
-  "arrowleft",
-  "arrowright",
-  "b",
-  "a",
-];
-const WORD = ["z", "e", "n", "k", "a", "i"];
+import { KONAMI, WORD } from "@/lib/browser-secret-sequences";
+import { MobileSecretConsole, type MobileSecretUnlock } from "./MobileSecretConsole";
 
 import { useAuth } from "@/hooks/use-auth";
 import { useSecretQuests } from "@/hooks/use-secret-quests";
@@ -30,6 +19,7 @@ function OnlineSecretEffects(){
  const userId=session?.user.id??"";
  const qc=useQueryClient();
  const {state,error}=useSecretQuests();
+ const mobileUnlock=useRef<MobileSecretUnlock>(()=>{});
  const seen=useRef<Set<SecretQuestId>|null>(null);
  const [queue,setQueue]=useState<SecretQuestId[]>([]);
  useEffect(()=>{
@@ -48,21 +38,26 @@ function OnlineSecretEffects(){
    try{await claimBeta2BrowserSecret(userId,id,sequence);if(alive)await Promise.all(["beta2-secrets","game","profile","beta2-missions"].map(key=>qc.invalidateQueries({queryKey:[key,userId]})));}
    catch{if(alive)toast.error("Succès secret non confirmé.");}finally{running.delete(id);}
   }
+  mobileUnlock.current=(id,sequence)=>{void unlock(id,sequence);};
   function onKey(e:KeyboardEvent){
-   if(e.isComposing||e.ctrlKey||e.altKey||e.metaKey||(e.target instanceof Element&&e.target.closest("input,textarea,select,[contenteditable]:not([contenteditable='false']),[role='textbox']"))){keys=[];return;}
+   if(e.isComposing||e.ctrlKey||e.altKey||e.metaKey||(e.target instanceof Element&&e.target.closest("[data-secret-console],input,textarea,select,[contenteditable]:not([contenteditable='false']),[role='textbox']"))){keys=[];return;}
    if(e.repeat)return;keys=[...keys,e.key.toLowerCase()].slice(-KONAMI.length);
    if(keys.slice(-WORD.length).join(",")===WORD.join(","))void unlock("word",WORD);
    if(keys.join(",")===KONAMI.join(","))void unlock("konami",KONAMI);
   }
   function onClick(e:MouseEvent){if(e.target instanceof Element&&e.target.closest("[data-secret-logo]")){if(++clicks===10){clicks=0;void unlock("clicker",Array(10).fill("logo"));}}else clicks=0;}
   window.addEventListener("keydown",onKey);window.addEventListener("click",onClick);
-  return ()=>{alive=false;window.removeEventListener("keydown",onKey);window.removeEventListener("click",onClick);};
+  return ()=>{alive=false;mobileUnlock.current=()=>{};window.removeEventListener("keydown",onKey);window.removeEventListener("click",onClick);};
  },[userId,qc]);
- return <SecretReveal queue={queue} onClose={()=>setQueue(old=>old.slice(1))} online/>;
+ return <>
+  <MobileSecretConsole key={userId} enabled={!!userId && !!state && !error} onUnlock={(id,sequence)=>mobileUnlock.current(id,sequence)}/>
+  <SecretReveal queue={queue} onClose={()=>setQueue(old=>old.slice(1))} online/>
+ </>;
 }
 export function SecretQuestEffects(){return import.meta.env.MODE==="beta2"?<OnlineSecretEffects/>:<LegacySecretEffects/>;}
 function LegacySecretEffects() {
   const [queue, setQueue] = useState<SecretQuestId[]>([]);
+  const mobileUnlock = useRef<MobileSecretUnlock>(() => {});
   useEffect(() => {
     try {
       creditPendingSecrets();
@@ -78,6 +73,7 @@ function LegacySecretEffects() {
         toast.error("Succès secret indisponible. Vérifie le stockage local.");
       }
     };
+    mobileUnlock.current = (id) => unlock(id);
     const onKey = (event: KeyboardEvent) => {
       const target = event.target;
       if (
@@ -87,7 +83,7 @@ function LegacySecretEffects() {
         event.metaKey ||
         (target instanceof Element &&
           target.closest(
-            "input, textarea, select, [contenteditable]:not([contenteditable='false']), [role='textbox']",
+            "[data-secret-console], input, textarea, select, [contenteditable]:not([contenteditable='false']), [role='textbox']",
           ))
       ) {
         keys = [];
@@ -119,12 +115,16 @@ function LegacySecretEffects() {
     window.addEventListener("click", onClick);
     window.addEventListener("zenkai:secret-unlocked", onUnlock);
     return () => {
+      mobileUnlock.current = () => {};
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("click", onClick);
       window.removeEventListener("zenkai:secret-unlocked", onUnlock);
     };
   }, []);
-  return <SecretReveal queue={queue} onClose={()=>setQueue(old=>old.slice(1))}/>;
+  return <>
+    <MobileSecretConsole enabled onUnlock={(id,sequence)=>mobileUnlock.current(id,sequence)}/>
+    <SecretReveal queue={queue} onClose={()=>setQueue(old=>old.slice(1))}/>
+  </>;
 }
 function SecretReveal({queue,onClose,online=false}:{queue:SecretQuestId[],onClose:()=>void,online?:boolean}){
   const currentId = queue[0];
