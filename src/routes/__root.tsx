@@ -77,6 +77,9 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => {
+              // A manual retry must reset the browser module graph, not just the router.
+              // Keep the existing OAuth and offline safeguards.
+              if (tryChunkRecovery(error, undefined, Date.now(), true)) return;
               router.invalidate();
               reset();
             }}

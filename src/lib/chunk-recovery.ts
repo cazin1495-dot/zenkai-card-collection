@@ -22,6 +22,7 @@ export function tryChunkRecovery(
   error: unknown,
   env?: RecoveryEnvironment,
   now = Date.now(),
+  manual = false,
 ): boolean {
   if (!isChunkLoadError(error)) return false;
 
@@ -48,7 +49,7 @@ export function tryChunkRecovery(
     if (stored !== null) {
       const previous = Number(stored);
 
-      if (!Number.isFinite(previous) || now - previous < COOLDOWN) {
+      if (!Number.isFinite(previous) || (!manual && now - previous < COOLDOWN)) {
         return false;
       }
     }

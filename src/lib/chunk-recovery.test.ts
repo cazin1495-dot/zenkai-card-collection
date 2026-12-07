@@ -45,6 +45,24 @@ describe("Zenkai chunk recovery", () => {
     expect(tryChunkRecovery(error, env, 1120001)).toBe(true);
   });
 
+  it("autorise un rechargement manuel pendant le delai, sans boucle automatique", () => {
+    const env = environment();
+    expect(tryChunkRecovery(error, env, 1000000)).toBe(true);
+    expect(tryChunkRecovery(error, env, 1001000, true)).toBe(true);
+    expect(tryChunkRecovery(error, env, 1002000)).toBe(false);
+    expect(env.location.reload).toHaveBeenCalledTimes(2);
+  });
+
+  it("conserve les protections OAuth pour un rechargement manuel", () => {
+    const env = environment();
+    env.location.pathname = "/auth";
+    expect(tryChunkRecovery(error, env, 1000000, true)).toBe(false);
+    env.location.pathname = "/";
+    env.location.search = "?code=test";
+    expect(tryChunkRecovery(error, env, 1000000, true)).toBe(false);
+    expect(env.location.reload).not.toHaveBeenCalled();
+  });
+
   it("ne recharge pas une erreur ordinaire", () => {
     const env = environment();
     expect(tryChunkRecovery(new Error("SQL error"), env)).toBe(false);
