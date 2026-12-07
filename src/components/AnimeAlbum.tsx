@@ -1,3 +1,4 @@
+import { searchKey, seriesSearchKeys } from "@/lib/catalogue-search";
 import { memo, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
@@ -87,13 +88,11 @@ export function AnimeAlbum({
     return result;
   }, [copies]);
   const selectedGroup = selectedSeries ? groups.get(selectedSeries) : undefined;
-  const searchKey = (value: string) =>
-    value.trim().toLocaleLowerCase("fr").normalize("NFD").replace(/\p{M}/gu, "");
   const filteredGroups = useMemo(() => {
     const term = searchKey(search);
     return [...groups.entries()]
       .sort(([a], [b]) => a.localeCompare(b, "fr"))
-      .filter(([series]) => searchKey(series).includes(term));
+      .filter(([series]) => seriesSearchKeys(series).some(key => key.includes(term)));
   }, [groups, search]);
   const count = selectedGroup?.filter((card) => owned.has(card.id)).length ?? 0;
   const onlineAlbum = online.data?.find(album => album.series === selectedSeries);

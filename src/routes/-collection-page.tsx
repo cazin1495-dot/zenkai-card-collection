@@ -1,3 +1,4 @@
+import { searchKey, seriesSearchKeys } from "@/lib/catalogue-search";
 import { Beta2RecycleDialog } from "@/components/Beta2RecycleDialog";
 import { readBeta2Collection } from "@/lib/player-data.beta2";
 import { getBeta2RecycleQuote, recycleBeta2Selection } from "@/lib/recycling.beta2";
@@ -235,20 +236,15 @@ export function CollectionPage() {
     }
     return counts;
   }, [packEntries]);
-  const termeRecherche = animeSearch
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/tokyo mew mew power|mew mew power/g, "tokyo mew mew")
-    .trim();
+  const termeRecherche = searchKey(animeSearch);
   const filtered = useMemo(() => packEntries.filter((entry) => {
     const correspondRarete = rarityFilter === "all" || entry.rarity === rarityFilter;
     const correspondFavori = !favoritesOnly || favoriteIds.has(entry.card.id);
     if (!correspondRarete || !correspondFavori) return false;
     if (!termeRecherche) return true;
-    const animeNorm = String(entry.card.series ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-    const nomNorm = String(entry.card.name ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-    return animeNorm.includes(termeRecherche) || nomNorm.includes(termeRecherche);
+    const animeKeys = seriesSearchKeys(entry.card.series ?? "");
+    const nomNorm = searchKey(entry.card.name ?? "");
+    return animeKeys.some(key => key.includes(termeRecherche)) || nomNorm.includes(termeRecherche);
   }), [packEntries, rarityFilter, favoritesOnly, favoriteIds, termeRecherche]);
   const list = useMemo(() => sortCollectionEntries(
     filterCollectionOwnership(

@@ -1,3 +1,4 @@
+import { searchKey, seriesSearchKeys } from "@/lib/catalogue-search";
 import { isDrawableCard } from "@/lib/drawable-cards";
 import { getDrawableTranscendances, getPackDropRate } from "@/lib/pack-drop-rates";
 import { previewPopularity } from "@/lib/featured-popularity";
@@ -66,9 +67,6 @@ function rateLabel(
   return `${String(getPackDropRate(rarity, pack, customCards)).replace(".", ",")} %`;
 }
 
-function searchKey(value: string) {
-  return value.trim().toLocaleLowerCase("fr").normalize("NFD").replace(/\p{M}/gu, "");
-}
 
 export function BoosterPreviewDialog({
   cards,
@@ -256,7 +254,7 @@ export function BoosterPreviewDialog({
       entry,
       keys: [
         entry.card.name,
-        entry.card.series ?? "",
+        ...seriesSearchKeys(entry.card.series ?? ""),
         entry.card.title,
       ].map(searchKey),
     })),
