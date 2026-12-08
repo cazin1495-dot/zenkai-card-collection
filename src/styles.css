@@ -4375,3 +4375,73 @@ section.profile-progression-banner.profile-banner-aquaelli_ogerpon::after { cont
   .profile-progression-banner.profile-banner-aquaelli_ogerpon { --aquaelli-banner-art: url('/aquaelli-banners/aquaelli_ogerpon_static.webp'); }
   .profile-progression-banner.profile-banner-aquaelli_ogerpon::after { animation: none !important; }
 }
+
+/* ZENKAI - Safe area of the Transcendance SVG v2 frame. */
+/* SVG viewBox 4 6 262 358: keep content inside the inner bevel,
+   including when the same card is enlarged in the zoom dialog. */
+.zenkai-transcendance-card {
+  container-type: inline-size;
+  --transcendance-safe-x: 7%;
+  --transcendance-safe-y: 5%;
+}
+.zenkai-transcendance-card > .transcendance-card-header {
+  left: var(--transcendance-safe-x);
+  right: var(--transcendance-safe-x);
+  top: var(--transcendance-safe-y);
+  padding: 0;
+  flex-wrap: wrap;
+  gap: 2px 3px;
+}
+.zenkai-transcendance-card > .transcendance-card-header > span {
+  max-width: 100%;
+  font-size: clamp(5px, 3.2cqw, 15px);
+  line-height: 1.15;
+  padding: .3em .55em;
+  overflow-wrap: anywhere;
+}
+.zenkai-transcendance-card > .transcendance-card-header .premium-rarity-badge {
+  letter-spacing: .04em;
+  gap: .3em;
+}
+.zenkai-transcendance-card > .transcendance-card-header .premium-rarity-badge svg {
+  width: 1em;
+  height: 1em;
+}
+.zenkai-transcendance-card > .premium-glass-label {
+  left: var(--transcendance-safe-x);
+  right: var(--transcendance-safe-x);
+  bottom: var(--transcendance-safe-y);
+  padding: 1.6% 2.2%;
+  border-width: 1px;
+}
+.zenkai-transcendance-card > .premium-glass-label > .tcg-nameplate {
+  font-size: clamp(6px, 4.7cqw, 26px);
+  line-height: 1.16;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}
+.zenkai-transcendance-card[data-compact="true"] > .premium-glass-label > .tcg-nameplate {
+  font-size: clamp(6px, 5.1cqw, 13px);
+}
+.zenkai-transcendance-card > .premium-glass-label > p:not(.tcg-nameplate) {
+  font-size: clamp(5px, 3.2cqw, 18px);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.zenkai-transcendance-card > .premium-glass-label > .relic-signature {
+  margin-top: clamp(2px, .9cqw, 5px);
+  flex-wrap: wrap;
+  gap: 1px 3px;
+}
+.zenkai-transcendance-card > .premium-glass-label .relic-seal,
+.zenkai-transcendance-card > .premium-glass-label .tcg-collector-number {
+  min-width: 0;
+  max-width: 100%;
+  font-size: clamp(5px, 2.45cqw, 13px);
+  line-height: 1.15;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  letter-spacing: .02em;
+}
