@@ -5,8 +5,8 @@ import { savedProfileBanner } from "./profile-appearance";
 describe("Dai Luffy Gear 5 banner", () => {
   it("preserves four historical Dai banners and Ikea, adds one exclusive", () => {
     expect(DAI_BANNERS).toHaveLength(4);
-    expect(EXCLUSIVE_BANNERS).toHaveLength(6);
-    expect(new Set(EXCLUSIVE_BANNERS.map(c=>c.id)).size).toBe(6);
+    expect(EXCLUSIVE_BANNERS).toHaveLength(7);
+    expect(new Set(EXCLUSIVE_BANNERS.map(c=>c.id)).size).toBe(7);
     expect(isExclusiveBanner(DAI_LUFFY_BANNER.id)).toBe(true);
     expect([...PROFILE_COSMETICS, ...ADVENT_EQUIPMENT].some(c => String(c.id) === DAI_LUFFY_BANNER.id)).toBe(false);
     expect(getProfileCosmetic(DAI_LUFFY_BANNER.id)).toEqual(DAI_LUFFY_BANNER);
