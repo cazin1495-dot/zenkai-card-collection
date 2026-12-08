@@ -142,8 +142,9 @@ describe("personnalisation du profil", () => {
     await screen.findByText("Collection locale sur cet appareil");
     expect(screen.getAllByRole("button", { name: /Modifier emplacement/ })).toHaveLength(8);
     fireEvent.change(screen.getByLabelText("Pseudo"), { target: { value: "Alice" } });
-    expect(screen.getByRole("button", { name: /Arc-en-Ciel Transcendance/ })).toBeEnabled();
-    fireEvent.click(screen.getByRole("button", { name: /Arc-en-Ciel Transcendance/ }));
+    const frameSelect = screen.getByLabelText("Cadre d'avatar");
+    expect(within(frameSelect).getByRole("option", { name: /Arc-en-Ciel Transcendance/ })).toBeEnabled();
+    fireEvent.change(frameSelect, { target: { value: "classic:rainbow" } });
     fireEvent.click(screen.getByRole("button", { name: "Changer d'avatar" }));
     const avatarSelector = screen.getByRole("dialog", { name: "Choisir un avatar" });
     expect(within(avatarSelector).getByText("Carte compte")).toBeTruthy();
@@ -400,31 +401,33 @@ describe("personnalisation du profil", () => {
     await screen.findByText("Collection locale sur cet appareil");
 
     const section = screen.getByRole("region", {
-      name: "Cosmétiques de progression",
+      name: "Personnalisation du profil",
     });
 
-    expect(within(section).getByText(
-      "0 / 18 récompenses débloquées"
-    )).toBeTruthy();
+    expect(within(section).getAllByRole("combobox", { name: "Cadre d'avatar" })).toHaveLength(1);
+    expect(within(section).getAllByRole("combobox", { name: "Bannière" })).toHaveLength(1);
+    const options = section.querySelectorAll('optgroup[label="Progression et récompenses"] option');
+    expect(options).toHaveLength(18);
+    for (const option of options) expect(option).toBeDisabled();
 
-    const options = within(section).getAllByRole("option");
-
-    expect(options).toHaveLength(22);
-
-    for (const option of options) {
-      if ((option as HTMLOptionElement).value) {
-        expect(option).toBeDisabled();
-      }
-    }
+    const details = section.querySelector("details");
+    expect(details).toBeTruthy();
+    expect(details).not.toHaveAttribute("open");
+    expect(within(section).getByText(/Voir les récompenses verrouillées/)).toBeTruthy();
+    const frameSelect = within(section).getByLabelText("Cadre d'avatar");
+    expect(within(frameSelect).getByRole("option", { name: /Classique.*Acier/ })).toBeEnabled();
+    expect(within(frameSelect).getByRole("option", { name: /Arc-en-Ciel Transcendance/ })).toBeDisabled();
+    fireEvent.change(frameSelect, { target: { value: "classic:rainbow" } });
+    expect(frameSelect).toHaveValue("classic:steel");
 
     fireEvent.change(
-      within(section).getByLabelText("Cadre de progression"),
+      within(section).getByLabelText("Cadre d'avatar"),
       { target: { value: "cadre_ultime" } }
     );
 
     expect(within(section).getByLabelText(
-      "Cadre de progression"
-    )).toHaveValue("");
+      "Cadre d'avatar"
+    )).toHaveValue("classic:steel");
 
     expect(document.querySelector(
       ".profile-frame-cadre_ultime"
@@ -458,15 +461,15 @@ describe("personnalisation du profil", () => {
 
     await screen.findByText("Collection locale sur cet appareil");
 
-    expect(screen.getByText(
-      "4 / 18 récompenses débloquées"
-    )).toBeTruthy();
+    const section = screen.getByRole("region", { name: "Personnalisation du profil" });
+    const unlockedSpecial = section.querySelectorAll('optgroup[label="Progression et récompenses"] option:not(:disabled)');
+    expect(unlockedSpecial).toHaveLength(4);
 
     const selections = [
-      ["Cadre de progression", "cadre_or"],
-      ["Aura de progression", "aura_cosmique"],
-      ["Couronne de progression", "couronne"],
-      ["Bannière de progression", "banniere_divinite"],
+      ["Cadre d'avatar", "cadre_or"],
+      ["Aura", "aura_cosmique"],
+      ["Couronne", "couronne"],
+      ["Bannière", "banniere_divinite"],
     ];
 
     for (const [label, value] of selections) {
@@ -516,8 +519,9 @@ describe("personnalisation du profil", () => {
     }
 
     for (const [label] of selections) {
+      const value = label === "Cadre d'avatar" ? "classic:steel" : label === "Bannière" ? "classic:solar" : "";
       fireEvent.change(screen.getByLabelText(label!), {
-        target: { value: "" },
+        target: { value },
       });
     }
 
@@ -647,7 +651,7 @@ describe("personnalisation du profil", () => {
       })).toHaveLength(9);
     });
 
-    const select = screen.getByLabelText("Cadre de progression");
+    const select = screen.getByLabelText("Cadre d'avatar");
 
     expect(within(select).getByRole("option", {
       name: "Cadre Argent",
@@ -693,7 +697,7 @@ describe("personnalisation du profil", () => {
     })).toBeNull();
 
     fireEvent.change(
-      screen.getByLabelText("Bannière de progression"),
+      screen.getByLabelText("Bannière"),
       { target: { value: "banniere_personnalisable" } }
     );
 
@@ -775,7 +779,7 @@ describe("personnalisation du profil", () => {
       .toHaveValue("geometry");
 
     fireEvent.change(
-      screen.getByLabelText("Bannière de progression"),
+      screen.getByLabelText("Bannière"),
       { target: { value: "banniere_divinite" } }
     );
 
@@ -797,7 +801,7 @@ describe("personnalisation du profil", () => {
     await screen.findByText("Collection locale sur cet appareil");
 
     fireEvent.change(
-      screen.getByLabelText("Bannière de progression"),
+      screen.getByLabelText("Bannière"),
       { target: { value: "banniere_personnalisable" } }
     );
 
@@ -823,6 +827,61 @@ describe("personnalisation du profil", () => {
     });
   });
 
+
+  it("fusionne les choix classiques et speciaux sans perdre les droits ni le decor personnalise", async () => {
+    updateGuestState(state => ({
+      state: {
+        ...state,
+        rows: [row("guest", true)],
+        levelRewards: {
+          lastRewardedLevel: 1,
+          boosters: {},
+          cosmetics: ["cadre_or", "banniere_personnalisable"],
+          showcaseSlots: 0,
+        },
+      },
+      result: undefined,
+    }));
+    const customBanner = { primary: "#065f46", secondary: "#111111", angle: 180, pattern: "geometry" };
+    localStorage.setItem("zenkai_player_profile", JSON.stringify({
+      ...getPlayerProfile(),
+      avatarFrame: "steel",
+      banner: "solar",
+      equippedCosmetics: { frame: "cadre_or", banner: "banniere_personnalisable" },
+      customBanner,
+    }));
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Profil" }));
+    await screen.findByText("Collection locale sur cet appareil");
+    expect(screen.getByLabelText("Cadre d'avatar")).toHaveValue("cadre_or");
+    expect(screen.getByLabelText("Bannière")).toHaveValue("banniere_personnalisable");
+    expect(document.querySelector(".profile-frame-cadre_or")).toBeTruthy();
+    expect(document.querySelector(".profile-banner-banniere_personnalisable")).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("Cadre d'avatar"), { target: { value: "classic:rainbow" } });
+    fireEvent.change(screen.getByLabelText("Bannière"), { target: { value: "classic:cosmic" } });
+    expect(document.querySelector(".profile-frame-rainbow")).toBeTruthy();
+    expect(document.querySelector(".profile-frame-progression")).toBeNull();
+    expect(document.querySelector(".profile-progression-banner")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Éditeur de bannière" })).toBeNull();
+    expect(getPlayerProfile().equippedCosmetics).toEqual({ frame: "cadre_or", banner: "banniere_personnalisable" });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer le profil" }));
+    expect(getPlayerProfile()).toMatchObject({ avatarFrame: "rainbow", banner: "cosmic", equippedCosmetics: {}, customBanner });
+    expect(getPlayerProfile().equippedCosmetics).toEqual({});
+
+    fireEvent.click(screen.getByRole("button", { name: "Profil" }));
+    await screen.findByText("Collection locale sur cet appareil");
+    expect(screen.getByLabelText("Cadre d'avatar")).toHaveValue("classic:rainbow");
+    expect(screen.getByLabelText("Bannière")).toHaveValue("classic:cosmic");
+    expect(within(screen.getByLabelText("Cadre d'avatar")).getByRole("option", { name: "Cadre Or" })).toBeEnabled();
+    expect(within(screen.getByLabelText("Bannière")).getByRole("option", { name: "Bannière personnalisable" })).toBeEnabled();
+    fireEvent.change(screen.getByLabelText("Cadre d'avatar"), { target: { value: "cadre_or" } });
+    fireEvent.change(screen.getByLabelText("Bannière"), { target: { value: "banniere_personnalisable" } });
+    expect(screen.getByLabelText("Motif décoratif")).toHaveValue("geometry");
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer le profil" }));
+    expect(getPlayerProfile()).toMatchObject({ avatarFrame: "rainbow", banner: "cosmic", equippedCosmetics: { frame: "cadre_or", banner: "banniere_personnalisable" }, customBanner });
+    expect(getGuestCollection()).toHaveLength(1);
+  });
 
   it("retire les cosmetiques devenus indisponibles", async () => {
     localStorage.setItem(

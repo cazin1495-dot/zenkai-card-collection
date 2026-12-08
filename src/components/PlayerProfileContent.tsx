@@ -850,114 +850,127 @@ function ProfileContent({ onSaved }: { onSaved: () => void }) {
         )}
       </section>
 
-      <section className="grid gap-4 rounded-2xl border border-violet-400/20 bg-violet-950/20 p-4 max-sm:gap-3 max-sm:p-3 sm:grid-cols-2">
-        <label className="space-y-2 text-sm font-semibold">
-          Pseudo
-          <Input
-            aria-label="Pseudo"
-            maxLength={30}
-            required
-            disabled={!!userId && (!!usernameStatus.username || usernameStatus.isLoading || usernameStatus.isError || saving)}
-            value={userId ? usernameStatus.username ?? newUsername : draft.username}
-            onChange={(event) => userId ? setNewUsername(event.target.value) : setDraft({ ...draft, username: event.target.value })}
-          />
-          {userId && (usernameStatus.username ? (
-            <span className="block text-xs text-amber-300">🔒 Pseudo définitif</span>
-          ) : !usernameStatus.isLoading && !usernameStatus.isError ? (
-            <span className="block text-xs text-amber-300">Attention : ton pseudo est définitif et ne pourra plus être modifié après validation</span>
-          ) : null)}
-        </label>
-        {userId && usernameStatus.isError && <p role="alert" className="text-sm text-destructive">Impossible de vérifier ton pseudo définitif. <button type="button" className="underline" onClick={() => { void usernameStatus.refetch(); }}>Réessayer</button></p>}
-        <label className="space-y-2 text-sm font-semibold">
-          Bio
-          <Input
-            aria-label="Bio"
-            maxLength={160}
-            value={draft.bio}
-            onChange={(event) => setDraft({ ...draft, bio: event.target.value })}
-            placeholder="Chasseur de cartes Transcendance…"
-          />
-        </label>
-        <label className="space-y-2 text-sm font-semibold">
-          Titre équipé
-          <select
-            aria-label="Titre équipé"
-            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-            value={draft.equippedTitle}
-            onChange={(event) => setDraft({ ...draft, equippedTitle: event.target.value })}
-          >
-            {!titles.some((title) => title.name === draft.equippedTitle) && (
-              <option value={draft.equippedTitle} disabled>
-                {draft.equippedTitle} · indisponible
-              </option>
-            )}
-            {titles.map((title) => (
-              <option key={title.name} value={title.name} disabled={!title.unlocked}>
-                {title.name}
-                {!title.unlocked ? ` · Verrouillé (${title.requirement})` : ""}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="space-y-2 text-sm font-semibold">
-          Bannière
-          <select
-            aria-label="Bannière"
-            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-            value={draft.banner}
-            onChange={(event) => {
-              const banner = BANNERS.find((item) => item.id === event.target.value);
-              if (banner && hasProfileTier(subscriptionTier, banner.tier)) setDraft({ ...draft, banner: banner.id });
-            }}
-          >
-            {BANNERS.map((banner) => (
-              <option key={banner.id} value={banner.id} disabled={!hasProfileTier(subscriptionTier, banner.tier)}>
-                {banner.name}{!hasProfileTier(subscriptionTier, banner.tier) ? " · Verrouillée" : ""}
-              </option>
-            ))}
-          </select>
-        </label>
-        {subscriptionTier === "ultimate" && (
+      <section aria-label="Personnalisation du profil" className="space-y-4 rounded-2xl border border-violet-400/20 bg-violet-950/20 p-4 max-sm:p-3">
+        <h3 className="flex items-center gap-2 text-lg font-bold text-violet-200">
+          <Sparkles aria-hidden className="size-5" /> Personnalisation du profil
+        </h3>
+        <div className="grid gap-3 sm:grid-cols-2">
           <label className="space-y-2 text-sm font-semibold">
-            Couleur du pseudo · Ultimate
+            Pseudo
+            <Input
+              aria-label="Pseudo"
+              maxLength={30}
+              required
+              disabled={!!userId && (!!usernameStatus.username || usernameStatus.isLoading || usernameStatus.isError || saving)}
+              value={userId ? usernameStatus.username ?? newUsername : draft.username}
+              onChange={(event) => userId ? setNewUsername(event.target.value) : setDraft({ ...draft, username: event.target.value })}
+            />
+            {userId && (usernameStatus.username ? (
+              <span className="block text-xs text-amber-300">🔒 Pseudo définitif</span>
+            ) : !usernameStatus.isLoading && !usernameStatus.isError ? (
+              <span className="block text-xs text-amber-300">Attention : ton pseudo est définitif et ne pourra plus être modifié après validation</span>
+            ) : null)}
+          </label>
+          {userId && usernameStatus.isError && <p role="alert" className="text-sm text-destructive">Impossible de vérifier ton pseudo définitif. <button type="button" className="underline" onClick={() => { void usernameStatus.refetch(); }}>Réessayer</button></p>}
+          <label className="space-y-2 text-sm font-semibold">
+            Bio
+            <Input
+              aria-label="Bio"
+              maxLength={160}
+              value={draft.bio}
+              onChange={(event) => setDraft({ ...draft, bio: event.target.value })}
+              placeholder="Chasseur de cartes Transcendance…"
+            />
+          </label>
+          <label className="space-y-2 text-sm font-semibold">
+            Titre équipé
             <select
-              aria-label="Couleur du pseudo"
+              aria-label="Titre équipé"
               className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-              value={draft.usernameColor ?? ""}
-              onChange={event => setDraft({
-                ...draft,
-                usernameColor: USERNAME_COLORS.find(item => item.id === event.target.value)?.id,
-              })}
+              value={draft.equippedTitle}
+              onChange={(event) => setDraft({ ...draft, equippedTitle: event.target.value })}
             >
-              <option value="">Couleur par défaut</option>
-              {USERNAME_COLORS.map(item => (
-                <option key={item.id} value={item.id}>{item.name}</option>
+              {!titles.some((title) => title.name === draft.equippedTitle) && (
+                <option value={draft.equippedTitle} disabled>
+                  {draft.equippedTitle} · indisponible
+                </option>
+              )}
+              {titles.map((title) => (
+                <option key={title.name} value={title.name} disabled={!title.unlocked}>
+                  {title.name}
+                  {!title.unlocked ? ` · Verrouillé (${title.requirement})` : ""}
+                </option>
               ))}
             </select>
           </label>
-        )}
-        <fieldset className="space-y-2 sm:col-span-2">
-          <legend className="text-sm font-semibold">Cadre d'avatar</legend>
-          <div className="mt-2 grid gap-2 sm:grid-cols-2">
-            {PROFILE_FRAMES.map((item) => (
-              <Button
-                key={item.id}
-                type="button"
-                variant={draft.avatarFrame === item.id ? "hero" : "glass"}
-                className="h-auto justify-start whitespace-normal text-left max-sm:min-h-11"
-                aria-pressed={draft.avatarFrame === item.id}
-                disabled={!frameOptions.has(item.id)}
-                onClick={() => setDraft({ ...draft, avatarFrame: item.id })}
+          {subscriptionTier === "ultimate" && (
+            <label className="space-y-2 text-sm font-semibold">
+              Couleur du pseudo · Ultimate
+              <select
+                aria-label="Couleur du pseudo"
+                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                value={draft.usernameColor ?? ""}
+                onChange={event => setDraft({
+                  ...draft,
+                  usernameColor: USERNAME_COLORS.find(item => item.id === event.target.value)?.id,
+                })}
               >
-                {!frameOptions.has(item.id) && <Lock className="size-3" />}
-                <span>
-                  {item.name}
-                  <span className="block text-xs font-normal opacity-75">{item.requirement}</span>
-                </span>
-              </Button>
-            ))}
-          </div>
-        </fieldset>
+                <option value="">Couleur par défaut</option>
+                {USERNAME_COLORS.map(item => (
+                  <option key={item.id} value={item.id}>{item.name}</option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+
+
+
+        <ProfileCosmeticSelector
+          includeAdvent={beta2}
+          unlocked={profileRewards.rewards?.unlockedCosmetics ?? []}
+          equipped={draft.equippedCosmetics ?? {}}
+          classicChoices={{
+            frame: {
+              value: frame,
+              options: PROFILE_FRAMES.map(item => ({
+                id: item.id, name: item.name, unlocked: frameOptions.has(item.id), requirement: item.requirement,
+              })),
+            },
+            banner: {
+              value: visibleBanner.id,
+              options: BANNERS.map(item => ({
+                id: item.id, name: item.name, unlocked: hasProfileTier(subscriptionTier, item.tier),
+                requirement: beta2 ? "Abonnement indisponible pendant la bêta" : `Zenkai ${item.tier}`,
+              })),
+            },
+          }}
+          onClassicChange={(category, id, equippedCosmetics) => {
+            if (category === "frame") {
+              const selected = PROFILE_FRAMES.find(item => item.id === id);
+              if (selected && frameOptions.has(selected.id)) {
+                setDraft(previous => previous ? { ...previous, avatarFrame: selected.id, equippedCosmetics } : previous);
+              }
+            } else {
+              const selected = BANNERS.find(item => item.id === id);
+              if (selected && hasProfileTier(subscriptionTier, selected.tier)) {
+                setDraft(previous => previous ? { ...previous, banner: selected.id, equippedCosmetics } : previous);
+              }
+            }
+          }}
+          onChange={equippedCosmetics =>
+            setDraft(previous => previous ? { ...previous, equippedCosmetics } : previous)
+          }
+        />
+
+        {customBanner && (
+          <ProfileBannerEditor
+            value={customBanner}
+            onChange={value =>
+              setDraft({ ...draft, customBanner: value })
+            }
+          />
+        )}
       </section>
 
       {(
@@ -986,24 +999,6 @@ function ProfileContent({ onSaved }: { onSaved: () => void }) {
           exposées ou des réglages de personnalisation.
           Ta collection ne sera pas supprimée.
         </div>
-      )}
-
-      <ProfileCosmeticSelector
-        includeAdvent={beta2}
-        unlocked={profileRewards.rewards?.unlockedCosmetics ?? []}
-        equipped={draft.equippedCosmetics ?? {}}
-        onChange={equippedCosmetics =>
-          setDraft({ ...draft, equippedCosmetics })
-        }
-      />
-
-      {customBanner && (
-        <ProfileBannerEditor
-          value={customBanner}
-          onChange={value =>
-            setDraft({ ...draft, customBanner: value })
-          }
-        />
       )}
 
       <section className="space-y-3">
