@@ -472,7 +472,7 @@ export function AnimeCard({ preloadImages = false, card, backTheme, flipped = tr
           {rarity === "duo" && !locked && <DuoFrame />}
           <div className={cn(
             "absolute inset-x-0 top-0 flex items-start justify-between gap-1",
-            rarity === "transcendance" && !locked ? "z-30 transcendance-card-header" : "z-10",
+            rarity === "transcendance" && !locked ? "z-30 transcendance-card-header" : rarity === "duo" && !locked ? "z-30 duo-card-header" : "z-10",
             compact ? rarity === "transcendance" && !locked ? "p-[7px]" : "p-1" : "p-2.5",
           )}>
             <span

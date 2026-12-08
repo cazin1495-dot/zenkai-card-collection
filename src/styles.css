@@ -4445,3 +4445,22 @@ section.profile-progression-banner.profile-banner-aquaelli_ogerpon::after { cont
   overflow-wrap: anywhere;
   letter-spacing: .02em;
 }
+
+/* ZENKAI - Safe area of the Duo SVG frame. */
+/* ViewBox 0 0 250 350: clear both upper corner bevels and the Z emblem. */
+.flip-front > .duo-card-header {
+  left: 9%;
+  right: 9%;
+  top: 7%;
+  padding: 0;
+  container-type: inline-size;
+}
+.flip-front > .duo-card-header > span {
+  min-width: 0;
+  max-width: 34%;
+  font-size: clamp(6px, 5.8cqw, 18px);
+  line-height: 1.15;
+  padding: .3em .55em;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
