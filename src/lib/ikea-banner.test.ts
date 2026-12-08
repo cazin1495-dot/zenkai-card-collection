@@ -5,7 +5,7 @@ import { savedProfileBanner } from "./profile-appearance";
 describe("Ikea exclusive banner", () => {
   it("keeps personal grants distinct from Dai and progression", () => {
     expect(DAI_BANNERS).toHaveLength(4);
-    expect(EXCLUSIVE_BANNERS).toHaveLength(5);
+    expect(EXCLUSIVE_BANNERS).toHaveLength(6);
     expect(isDaiBanner(IKEA_BANNER.id)).toBe(false);
     expect(isExclusiveBanner(IKEA_BANNER.id)).toBe(true);
     expect([...PROFILE_COSMETICS, ...ADVENT_EQUIPMENT].some(c => String(c.id) === IKEA_BANNER.id)).toBe(false);

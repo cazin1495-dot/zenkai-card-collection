@@ -4295,3 +4295,43 @@ img.zenkai-card-illustration:not(.silhouette) {
   section.profile-progression-banner.profile-banner-dai_dieu_zenkai { --exclusive-mobile-art: url('/dai-banners/dai_dieu_zenkai_static.svg'); }
   section.profile-progression-banner.profile-banner-dai_transcendance_absolue { --exclusive-mobile-art: url('/dai-banners/dai_transcendance_absolue_static.svg'); }
 }
+
+/* Luffy Gear 5: full panoramic header, desktop and mobile, without covering art. */
+.profile-progression-banner.profile-banner-dai_luffy_gear5 {
+  --dai-glow: #ffe4a0;
+  --luffy-banner-art: url('/dai-banners/dai_luffy_gear5.gif');
+  background-color: #11152b;
+  background-image: linear-gradient(90deg, rgba(2,6,23,.60), rgba(2,6,23,.15)), var(--luffy-banner-art);
+  background-size: 100% 100%, cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  border-color: #c4b5fd90;
+  animation: none;
+}
+section.profile-progression-banner.profile-banner-dai_luffy_gear5 {
+  background-image: none;
+  padding-top: 0;
+}
+section.profile-progression-banner.profile-banner-dai_luffy_gear5::before {
+  content: "";
+  display: block;
+  position: relative;
+  inset: auto;
+  z-index: 0;
+  aspect-ratio: 720 / 237;
+  margin: 0 -1.25rem 1rem;
+  background-image: var(--luffy-banner-art);
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+  border-bottom: 1px solid #c4b5fd55;
+  pointer-events: none;
+}
+section.profile-progression-banner.profile-banner-dai_luffy_gear5::after { content: none; animation: none; }
+@media (max-width: 639px) {
+  section.profile-progression-banner.profile-banner-dai_luffy_gear5::before { margin: 0 -0.75rem 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .profile-progression-banner.profile-banner-dai_luffy_gear5 { --luffy-banner-art: url('/dai-banners/dai_luffy_gear5_static.webp'); }
+  .profile-progression-banner.profile-banner-dai_luffy_gear5::after { animation: none !important; }
+}
