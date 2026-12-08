@@ -4464,3 +4464,37 @@ section.profile-progression-banner.profile-banner-aquaelli_ogerpon::after { cont
   overflow-wrap: anywhere;
   white-space: normal;
 }
+
+/* ZENKAI: Ikea panoramic header on desktop. */
+@media (min-width: 640px) {
+  section.profile-progression-banner.profile-banner-ikea_sukuna {
+    --ikea-desktop-art: url('/ikea-banners/ikea_sukuna.svg');
+    background-image: none;
+    padding-top: 0;
+    animation: none;
+  }
+  section.profile-progression-banner.profile-banner-ikea_sukuna::before {
+    content: "";
+    display: block;
+    position: relative;
+    inset: auto;
+    z-index: 0;
+    aspect-ratio: 3 / 1;
+    margin: 0 -1.25rem 1rem;
+    background-image: var(--ikea-desktop-art);
+    background-size: contain;
+    background-position: center;
+    background-repeat: no-repeat;
+    border-bottom: 1px solid #fb477955;
+    pointer-events: none;
+  }
+  section.profile-progression-banner.profile-banner-ikea_sukuna::after {
+    content: none;
+    animation: none;
+  }
+}
+@media (min-width: 640px) and (prefers-reduced-motion: reduce) {
+  section.profile-progression-banner.profile-banner-ikea_sukuna {
+    --ikea-desktop-art: url('/ikea-banners/ikea_sukuna_static.webp');
+  }
+}
