@@ -1,3 +1,4 @@
+import { openingAvailability, openingDisabled, matchesPendingOpening, openingFailureMessage } from "@/lib/booster-opening-availability";
 import { onlineBoosterSeconds } from "@/lib/booster-stock.beta2";
 import { readBeta2Missions } from "@/lib/missions.beta2";
 import { readBeta2Collection } from "@/lib/player-data.beta2";
@@ -610,6 +611,17 @@ export function BoostersPage() {
     return () => window.clearInterval(timer);
   }, [beta2, game.data, game.isError, betaBoosters]);
 
+  function beta2OpeningIssue(count: number, category: string, useBonus = false): string | null {
+    return openingAvailability({ beta2, unavailable: game.isError || !game.data,
+      free: betaBoosters, bonus: game.data?.bonus_boosters ?? 0, zen: localZen,
+      rewards: (game.data?.reward_packs ?? {}) as Record<string, unknown>,
+      price: boosterZenPrice(category), count, category, useBonus });
+  }
+
+  function beta2OpeningDisabled(count: number, category: string, useBonus = false): boolean {
+    return openingDisabled(beta2, !!pendingOpening, beta2OpeningIssue(count, category, useBonus));
+  }
+
   async function open(count: number, category: string = pack, useBonus = false) {
     if (busy) return;
 
@@ -637,6 +649,26 @@ export function BoostersPage() {
       }
 
       if (openingLock.current) return;
+      try {
+        const pending = readPendingBeta2Opening(userId);
+        if (pending) {
+          if (!matchesPendingOpening(pending, selectedPack.id, count, reward, useBonus)) {
+            setPendingOpening(pending);
+            toast.error("Reprends d'abord le tirage en attente, sans double débit.");
+            return;
+          }
+        } else {
+          const issue = beta2OpeningIssue(count, category, useBonus);
+          if (issue) {
+            toast.error(issue);
+            void queryClient.invalidateQueries({ queryKey: gameQuery(userId).queryKey });
+            return;
+          }
+        }
+      } catch {
+        toast.error("Impossible de lire le tirage en attente. Ne vide pas les données du navigateur.");
+        return;
+      }
       openingLock.current = true;
       setServerOpening(true);
 
@@ -709,10 +741,9 @@ export function BoostersPage() {
         if (!seal) await revealAfterOpening();
 
         acknowledgeBeta2Opening(userId, result.requestId);
-      } catch {
-        toast.error(
-          "Ouverture non confirmee. Verifie ton stock ou relance le meme booster."
-        );
+      } catch (reason) {
+        toast.error(openingFailureMessage(reason));
+        void queryClient.invalidateQueries({ queryKey: gameQuery(userId).queryKey });
       } finally {
         openingLock.current = false;
         setServerOpening(false);
@@ -1073,7 +1104,7 @@ localDraw = sortBoosterCardsByRarity(
              {heroPackInfo.hint} — 5 cartes par ouverture, Épique garantie
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-3 max-sm:mt-3 max-sm:grid max-sm:grid-cols-2 max-sm:gap-2">
-              <Button variant="hero" size="lg" className="w-full rounded-full px-7 font-bold shadow-lg max-sm:h-auto max-sm:min-h-11 max-sm:whitespace-normal max-sm:px-2 max-sm:text-xs sm:w-auto" onClick={() => { setPack(heroPack); void open(1, heroPack); }} disabled={phase !== "idle" || (!boosterZenPrice(heroPack) && betaBoosters <= 0)}>
+              <Button variant="hero" size="lg" className="w-full rounded-full px-7 font-bold shadow-lg max-sm:h-auto max-sm:min-h-11 max-sm:whitespace-normal max-sm:px-2 max-sm:text-xs sm:w-auto" onClick={() => { setPack(heroPack); void open(1, heroPack); }} disabled={phase !== "idle" || (!boosterZenPrice(heroPack) && betaBoosters <= 0) || beta2OpeningDisabled(1, heroPack)}>
                 {boosterZenPrice(heroPack) > 0 ? `Ouvrir le pack (${boosterZenPrice(heroPack)} Zen)` : betaBoosters > 0 ? "Ouvrir le pack" : "Stock vide"}
               </Button>
               <Button variant="glass" size="lg" className="w-full rounded-full px-6 max-sm:h-auto max-sm:min-h-11 max-sm:px-2 max-sm:text-xs sm:w-auto" onClick={() => { setPack(heroPack); setIsPackPreviewOpen(true); }}>
@@ -1260,13 +1291,14 @@ localDraw = sortBoosterCardsByRarity(
                   ))}
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-2 sm:hidden">
-                  {[1, 10].map((count) => <Button key={count} size="lg" className="h-auto min-h-11 whitespace-normal px-2" disabled={!ready || busy} onClick={() => open(count)}>{boosterZenPrice(pack) ? `Acheter x${count}` : `Ouvrir x${count}`}</Button>)}
+                  {[1, 10].map((count) => <Button key={count} size="lg" className="h-auto min-h-11 whitespace-normal px-2" disabled={!ready || busy || beta2OpeningDisabled(count, pack)} onClick={() => open(count)}>{boosterZenPrice(pack) ? `Acheter x${count}` : `Ouvrir x${count}`}</Button>)}
                 </div>
-                <Button size="lg" className={cn("mt-3 h-auto min-h-11 w-full whitespace-normal rounded-full bg-amber-400 px-3 text-center font-bold text-black hover:bg-amber-300 sm:flex", quantity === 5 ? "flex" : "hidden")} disabled={!ready || busy} onClick={() => open(quantity)}>
+                <Button size="lg" className={cn("mt-3 h-auto min-h-11 w-full whitespace-normal rounded-full bg-amber-400 px-3 text-center font-bold text-black hover:bg-amber-300 sm:flex", quantity === 5 ? "flex" : "hidden")} disabled={!ready || busy || beta2OpeningDisabled(quantity, pack)} onClick={() => open(quantity)}>
                   {boosterZenPrice(pack) ? `Acheter et ouvrir · ${(quantity * boosterZenPrice(pack)).toLocaleString("fr-FR")} Zen` : `Ouvrir · Gratuit${profile.data ? ` (${betaBoosters} restants)` : ""}`}
                 </Button>
+                {beta2 && !pendingOpening && beta2OpeningIssue(quantity, pack) && <p className="mt-2 text-center text-xs text-muted-foreground" role="status">{beta2OpeningIssue(quantity, pack)}</p>}
                 {!boosterZenPrice(pack) && profile.data && <p className="mt-2 text-center text-xs text-muted-foreground"><Clock className="mr-1 inline size-3" />{betaBoosters >= MAX_BETA_BOOSTERS ? "Stock plein" : `Prochain gratuit dans ${formatCountdown(nextBoosterSec * 1000)}`} · {game.data?.bonus_boosters ?? 0} bonus</p>}
-                {beta2 && !boosterZenPrice(pack) && <Button variant="glass" className="mt-2 w-full" disabled={!ready || busy || game.isError || (game.data?.bonus_boosters ?? 0)<quantity} onClick={()=>void open(quantity, pack, true)}>Utiliser {quantity} booster(s) bonus · {game.data?.bonus_boosters ?? 0} disponibles</Button>}
+                {beta2 && !boosterZenPrice(pack) && <Button variant="glass" className="mt-2 w-full" disabled={!ready || busy || game.isError || (game.data?.bonus_boosters ?? 0)<quantity || beta2OpeningDisabled(quantity, pack, true)} onClick={()=>void open(quantity, pack, true)}>Utiliser {quantity} booster(s) bonus · {game.data?.bonus_boosters ?? 0} disponibles</Button>}
                 {!boosterZenPrice(pack) && game.data && Object.entries(game.data.reward_packs).filter(([, count]) => count > 0).map(([key, count]) => <Button key={key} variant="transcend" className="mt-2 w-full" disabled={busy} onClick={() => open(1, `reward:${key}`)}><Package /> {REWARD_LABELS[key]} ×{count}</Button>)}
                 {!beta2 && pack === "zenkai" && <p className="mt-2 text-xs text-muted-foreground">Achat indisponible : les règles Zen doivent être ajoutées au serveur.</p>}
                 {guest && <p className="mt-2 text-xs text-muted-foreground">Mode invité : tirages simulés, cartes sauvegardées dans la collection locale.</p>}
@@ -1285,7 +1317,7 @@ localDraw = sortBoosterCardsByRarity(
                         key={count}
                         variant="hero"
                         className="min-h-12"
-                        disabled={!ready || busy}
+                        disabled={!ready || busy || beta2OpeningDisabled(count, pack)}
                         onClick={() => {
                           setIsPackChoiceOpen(false);
                           void open(count);
