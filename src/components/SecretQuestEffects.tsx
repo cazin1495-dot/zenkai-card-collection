@@ -14,29 +14,59 @@ import { useAuth } from "@/hooks/use-auth";
 import { useSecretQuests } from "@/hooks/use-secret-quests";
 import { useQueryClient } from "@tanstack/react-query";
 import { claimBeta2BrowserSecret } from "@/lib/secrets.beta2";
+// Only presentation history is stored locally. Supabase remains authoritative for rewards.
+function secretRevealStorageKey(userId: string) {
+  return `zenkai:beta2-secret-reveals:v1:${userId}`;
+}
+function readSeenSecrets(userId: string): SecretQuestId[] {
+  try {
+    const raw: unknown = JSON.parse(window.localStorage.getItem(secretRevealStorageKey(userId)) ?? "[]");
+    return Array.isArray(raw) ? SECRET_QUESTS.map(q => q.id).filter(id => raw.includes(id)) : [];
+  } catch {
+    return [];
+  }
+}
+function rememberSeenSecrets(userId: string, ids: Set<SecretQuestId>) {
+  try {
+    window.localStorage.setItem(secretRevealStorageKey(userId), JSON.stringify([...ids]));
+  } catch {
+    // The in-memory history still prevents repeats while this account is mounted.
+  }
+}
 function OnlineSecretEffects(){
  const {session}=useAuth();
  const userId=session?.user.id??"";
+ return userId ? <OnlineAccountSecretEffects key={userId} userId={userId}/> : null;
+}
+function OnlineAccountSecretEffects({userId}:{userId:string}){
  const qc=useQueryClient();
  const {state,error}=useSecretQuests();
  const mobileUnlock=useRef<MobileSecretUnlock>(()=>{});
  const seen=useRef<Set<SecretQuestId>|null>(null);
+ const acknowledged=useRef(new Set<SecretQuestId>());
  const [queue,setQueue]=useState<SecretQuestId[]>([]);
  useEffect(()=>{
   if(!state||error)return;
+  const initialized=seen.current!==null;
+  const previous=new Set<SecretQuestId>([...(seen.current??[]),...readSeenSecrets(userId)]);
   const next=new Set(state.claimed);
-  if(seen.current){const fresh=[...next].filter(id=>!seen.current?.has(id));if(fresh.length)setQueue(old=>[...old,...fresh]);}
-  seen.current=next;
- },[state,error]);
+  const fresh=initialized?[...next].filter(id=>!previous.has(id)):[];
+  // Claims are permanent: a stale/incomplete response must never erase the history.
+  const merged=new Set<SecretQuestId>([...previous,...next]);
+  // RPC eligibility uses only claims confirmed by the server, not browser storage.
+  seen.current=new Set<SecretQuestId>([...(seen.current??[]),...next]);
+  rememberSeenSecrets(userId,merged);
+  if(fresh.length)setQueue(old=>[...new Set([...old,...fresh])]);
+ },[state,error,userId]);
  useEffect(()=>{
   if(!userId)return;
   let keys:string[]=[];let clicks=0;let alive=true;
   const running=new Set<string>();
   async function unlock(id:"word"|"konami"|"clicker",sequence:string[]){
-   if(!seen.current||seen.current.has(id)||running.has(id))return;
+   if(!seen.current||seen.current.has(id)||acknowledged.current.has(id)||running.has(id))return;
    running.add(id);
-   try{await claimBeta2BrowserSecret(userId,id,sequence);if(alive)await Promise.all(["beta2-secrets","game","profile","beta2-missions"].map(key=>qc.invalidateQueries({queryKey:[key,userId]})));}
-   catch{if(alive)toast.error("Succès secret non confirmé.");}finally{running.delete(id);}
+   try{await claimBeta2BrowserSecret(userId,id,sequence);if(!alive)return;acknowledged.current.add(id);await Promise.all(["beta2-secrets","game","profile","beta2-missions"].map(key=>qc.invalidateQueries({queryKey:[key,userId]})));}
+   catch{if(alive&&!acknowledged.current.has(id))toast.error("Succès secret non confirmé.");}finally{running.delete(id);}
   }
   mobileUnlock.current=(id,sequence)=>{void unlock(id,sequence);};
   function onKey(e:KeyboardEvent){
