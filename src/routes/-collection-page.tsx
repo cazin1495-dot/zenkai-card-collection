@@ -562,7 +562,7 @@ export function CollectionPage() {
         </div>
       )}
 
-      <div className="mt-8 grid grid-cols-2 gap-2.5 max-sm:mt-4 sm:grid-cols-4 sm:gap-4 lg:grid-cols-6">
+      <div className="isolate mt-8 grid grid-cols-2 gap-2.5 max-sm:mt-4 sm:grid-cols-4 sm:gap-4 lg:grid-cols-6">
         {list.slice(0, visibleCount).map((entry, index) => {
           const { card, count, rarity } = entry;
           const evolved = rarity === "transcendance";
