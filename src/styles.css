@@ -4538,3 +4538,48 @@ section.profile-progression-banner.profile-banner-kota_kaneki::after { content: 
   .profile-progression-banner.profile-banner-kota_kaneki { --kota-banner-art: url('/kota-banners/kota_kaneki_static.webp'); }
   .profile-progression-banner.profile-banner-kota_kaneki::after { animation: none !important; }
 }
+
+/* ZENKAI - Safe area of the Christmas 2026 frame. */
+/* Keep both overlays inside the 250 x 350 SVG inner border.
+   The header sits below the event ribbon, away from the holly. */
+.flip-front > .christmas-card-header {
+  left: 12%;
+  right: 12%;
+  top: 9%;
+  padding: 0;
+  z-index: 20;
+  container-type: inline-size;
+}
+.flip-front > .christmas-card-header > span {
+  min-width: 0;
+  max-width: 75%;
+  font-size: clamp(5px, 4.5cqw, 18px);
+  line-height: 1.15;
+  padding: .3em .55em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.flip-front > .christmas-card-label {
+  left: 6%;
+  right: 6%;
+  bottom: 5%;
+  padding: 1.6% 2.2%;
+  z-index: 20;
+  container-type: inline-size;
+  background: linear-gradient(180deg, rgba(10,12,16,.55), rgba(10,12,16,.88));
+  border-radius: 6px;
+}
+.flip-front > .christmas-card-label > p {
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}
+.flip-front > .christmas-card-label > p:first-child {
+  font-size: clamp(6px, 5cqw, 26px);
+  line-height: 1.15;
+}
+.flip-front > .christmas-card-label > p:not(:first-child) {
+  font-size: clamp(5px, 3.4cqw, 18px);
+  line-height: 1.2;
+}
