@@ -43,7 +43,6 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { CardReveal, NewCardBadge } from "@/components/CardReveal";
 import { InspectableCard } from "@/components/Transcendance";
 import { gameQuery } from "@/lib/game";
-import { REWARD_LABELS } from "@/lib/economy";
 import { useAuth } from "@/hooks/use-auth";
 import { useRarityOverrides } from "@/hooks/use-rarity-overrides";
 import { cardsQuery, pityQuery, profileQuery } from "@/lib/queries";
@@ -1298,8 +1297,6 @@ localDraw = sortBoosterCardsByRarity(
                 </Button>
                 {beta2 && !pendingOpening && beta2OpeningIssue(quantity, pack) && <p className="mt-2 text-center text-xs text-muted-foreground" role="status">{beta2OpeningIssue(quantity, pack)}</p>}
                 {!boosterZenPrice(pack) && profile.data && <p className="mt-2 text-center text-xs text-muted-foreground"><Clock className="mr-1 inline size-3" />{betaBoosters >= MAX_BETA_BOOSTERS ? "Stock plein" : `Prochain gratuit dans ${formatCountdown(nextBoosterSec * 1000)}`} · {game.data?.bonus_boosters ?? 0} bonus</p>}
-                {beta2 && !boosterZenPrice(pack) && <Button variant="glass" className="mt-2 w-full" disabled={!ready || busy || game.isError || (game.data?.bonus_boosters ?? 0)<quantity || beta2OpeningDisabled(quantity, pack, true)} onClick={()=>void open(quantity, pack, true)}>Utiliser {quantity} booster(s) bonus · {game.data?.bonus_boosters ?? 0} disponibles</Button>}
-                {!boosterZenPrice(pack) && game.data && Object.entries(game.data.reward_packs).filter(([, count]) => count > 0).map(([key, count]) => <Button key={key} variant="transcend" className="mt-2 w-full" disabled={busy} onClick={() => open(1, `reward:${key}`)}><Package /> {REWARD_LABELS[key]} ×{count}</Button>)}
                 {!beta2 && pack === "zenkai" && <p className="mt-2 text-xs text-muted-foreground">Achat indisponible : les règles Zen doivent être ajoutées au serveur.</p>}
                 {guest && <p className="mt-2 text-xs text-muted-foreground">Mode invité : tirages simulés, cartes sauvegardées dans la collection locale.</p>}
               </aside>
