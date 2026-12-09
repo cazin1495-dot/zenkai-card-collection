@@ -7,7 +7,7 @@ import { getBeta2Client } from "@/integrations/supabase/client.beta2";
 async function cataloguePage(cursor?: string) {
   let query = getBeta2Client()
     .from("cards")
-    .select("*")
+    .select("id,active,draw_packs,is_custom_transcendance,is_transcendance,rarity,name,title,description,sort_order,category,series,role,image_url,image_position,image_scale,quote,voice_audio_url,subtitle_text,popularity,pack_ids,transcendance_series_number")
     .eq("active", true)
     .order("id", { ascending: true })
     .limit(1000);
