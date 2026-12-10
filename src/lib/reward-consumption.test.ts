@@ -185,7 +185,7 @@ describe("Guaranteed booster consumption", () => {
         }
 
         expect(after.boosterStock)
-          .toEqual(before.boosterStock);
+          .toEqual({ ...before.boosterStock, capacity: 20 });
 
         expect(after.rows).toHaveLength(5);
 

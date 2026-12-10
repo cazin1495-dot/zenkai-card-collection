@@ -141,7 +141,7 @@ function isBoosterStock(value: unknown): value is GuestBoosterStock {
     typeof stock["count"] === "number" &&
     Number.isInteger(stock["count"]) &&
     stock["count"] >= 0 &&
-    stock["count"] <= (stock["capacity"] === undefined ? FREE_STOCK_CAP : 30) &&
+    stock["count"] <= (stock["capacity"] === undefined ? 15 : 30) &&
     (stock["capacity"] === undefined || isSubscriptionStockCap(stock["capacity"])) &&
     typeof stock["updatedAt"] === "number" &&
     Number.isSafeInteger(stock["updatedAt"]) &&
@@ -342,7 +342,7 @@ export function refreshGuestBoosterStock(
     throw new Error("Stock de boosters invalide.");
   }
 
-  const previousCap = stock.capacity ?? FREE_STOCK_CAP;
+  const previousCap = stock.capacity ?? 15;
   let next = stock;
 
   if (stock.count < previousCap) {
@@ -380,7 +380,7 @@ export function syncGuestBoosterCapacity(capacity: number) {
   const stock = state.boosterStock ?? readLegacyBoosterStock();
   const next = refreshGuestBoosterStock(stock, Date.now(), capacity);
 
-  if ((stock.capacity ?? FREE_STOCK_CAP) !== capacity) {
+  if ((stock.capacity ?? 15) !== capacity) {
     writeState({ ...state, boosterStock: next });
   }
 

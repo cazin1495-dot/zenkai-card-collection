@@ -289,18 +289,18 @@ describe("persisted subscription stock", () => {
       expect(getGuestBoosterStock().count).toBe(30);
 
       setGuestPlusTier("free");
-      expect(getGuestState().boosterStock?.capacity).toBe(15);
+      expect(getGuestState().boosterStock?.capacity).toBe(20);
       expect(getGuestBoosterStock().count).toBe(30);
 
-      for (let i = 0; i < 16; i++) {
+      for (let i = 0; i < 11; i++) {
         addGuestCollectionCards(
           [{ userCardId: `stock-${i}`, card }], 0, 1
         );
       }
 
-      expect(getGuestBoosterStock().count).toBe(14);
+      expect(getGuestBoosterStock().count).toBe(19);
       now += 600000;
-      expect(getGuestBoosterStock().count).toBe(15);
+      expect(getGuestBoosterStock().count).toBe(20);
     } finally {
       clock.mockRestore();
     }

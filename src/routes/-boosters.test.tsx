@@ -252,7 +252,7 @@ describe("booster hub", () => {
     showPage();
 
         expect(
-      screen.getAllByText("7/15", { selector: "strong" })
+      screen.getAllByText("7/20", { selector: "strong" })
     ).toHaveLength(2);
 
     expect(getGuestState().boosterStock?.count).toBe(7);
@@ -278,7 +278,7 @@ describe("booster hub", () => {
     showPage();
 
     expect(
-      screen.getAllByText("0/15", { selector: "strong" })
+      screen.getAllByText("0/20", { selector: "strong" })
     ).toHaveLength(2);
 
     fireEvent.click(
@@ -347,7 +347,7 @@ describe("booster hub", () => {
     showPage();
 
     expect(
-      screen.getAllByText("8/15", { selector: "strong" })
+      screen.getAllByText("8/20", { selector: "strong" })
     ).toHaveLength(2);
 
     fireEvent.click(
@@ -526,13 +526,13 @@ describe("booster hub", () => {
 
     const inspector = screen.getByRole("complementary", { name: "Détails du booster" });
 
-    expect(within(inspector).getByText("15/15")).toBeTruthy();
+    expect(within(inspector).getByText("15/20")).toBeTruthy();
 
     for (const [tier, capacity] of [
       ["plus", 20],
       ["premium", 25],
       ["ultimate", 30],
-      ["free", 15],
+      ["free", 20],
     ] as const) {
       act(() => { setPlus(userId, !connected, { tier }); });
       expect(within(inspector).getByText(`15/${capacity}`)).toBeTruthy();
@@ -564,9 +564,9 @@ describe("booster hub", () => {
     mocks.profile = { boosters_stored: 4, stock_updated_at: new Date().toISOString() };
     showPage();
     const inspector = screen.getByRole("complementary", { name: "Détails du booster" });
-    expect(within(inspector).getByText("15/15")).toBeTruthy();
-    expect(within(inspector).queryByText(/^\+1 dans/)).toBeNull();
-    expect(await screen.findByText(/Stock plein/)).toBeTruthy();
+    expect(within(inspector).getByText("15/20")).toBeTruthy();
+    expect(within(inspector).queryByText(/^\+1 dans/)).toBeTruthy();
+    expect(await screen.findByText(/Prochain gratuit dans/)).toBeTruthy();
     expect(within(inspector).getByRole("button", { name: "Ouvrir · Gratuit (15 restants)" })).toBeTruthy();
   });
 
@@ -580,14 +580,14 @@ describe("booster hub", () => {
     const { unmount } = showPage();
     try {
       const inspector = () => screen.getByRole("complementary", { name: "Détails du booster" });
-      expect(within(inspector()).getByText("15/15")).toBeTruthy();
+      expect(within(inspector()).getByText("15/20")).toBeTruthy();
       fireEvent.click(screen.getByRole("button", { name: "Ouvrir x1" }));
-      expect(screen.getByText("14/15", { selector: "strong" })).toBeTruthy();
+      expect(screen.getByText("14/20", { selector: "strong" })).toBeTruthy();
      expect(screen.getByText(/\+1 dans 10:00/)).toBeTruthy();
       await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
       fireEvent.click(screen.getByRole("button", { name: "Full Skip" }));
       await act(async () => { fireEvent.click(screen.getByRole("button", { name: "← Boosters" })); });
-      expect(within(inspector()).getByText("14/15")).toBeTruthy();
+      expect(within(inspector()).getByText("14/20")).toBeTruthy();
       expect(within(inspector()).getByText("+1 dans 09:57")).toBeTruthy();
       if (connected) {
         expect(within(inspector()).getByRole("button", { name: "Ouvrir · Gratuit (14 restants)" })).toBeTruthy();
@@ -601,11 +601,11 @@ describe("booster hub", () => {
       const dialog = screen.getByRole("dialog", { name: "Ouvrir Shojo" });
       fireEvent.click(within(dialog).getByRole("button", { name: "Ouvrir x5 · Gratuit" }));
       expect(mocks.draw).toHaveBeenLastCalledWith(expect.anything(), "shojo", 5, undefined, 0);
-      expect(screen.getByText("9/15", { selector: "strong" })).toBeTruthy();
+      expect(screen.getByText("9/20", { selector: "strong" })).toBeTruthy();
       await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
       fireEvent.click(screen.getByRole("button", { name: "Full Skip" }));
       await act(async () => { fireEvent.click(screen.getByRole("button", { name: "← Boosters" })); });
-      expect(within(inspector()).getByText("9/15")).toBeTruthy();
+      expect(within(inspector()).getByText("9/20")).toBeTruthy();
       expect(within(inspector()).getByText("+1 dans 09:54")).toBeTruthy();
       if (connected) {
         expect(within(inspector()).getByRole("button", { name: "Ouvrir · Gratuit (9 restants)" })).toBeTruthy();
@@ -697,7 +697,7 @@ expect(getGuestState().xp).toBe(1250);
 expect(getGuestState().levelRewards?.lastRewardedLevel).toBe(3);
 expect(getGuestState().levelRewards?.boosters.classique).toBe(2);
 expect(getGuestCollection()).toHaveLength(5);
-expect(screen.getByText("15/15", { selector: "strong" })).toBeTruthy();
+expect(screen.getByText("15/20", { selector: "strong" })).toBeTruthy();
   });
 it("rejects Zenkai purchases with insufficient Zen", () => {
   updateGuestState((state) => ({
@@ -717,7 +717,7 @@ it("rejects Zenkai purchases with insufficient Zen", () => {
   expect(mocks.draw).not.toHaveBeenCalled();
   expect(getGuestState().zen).toBe(0);
   expect(getGuestCollection()).toHaveLength(0);
-  expect(screen.getAllByText("15/15", { selector: "strong" })).toHaveLength(1);
+  expect(screen.getAllByText("15/20", { selector: "strong" })).toHaveLength(1);
   expect(mocks.error).toHaveBeenCalledWith(
     expect.stringMatching(/Il te faut 500 Zen/)
   );

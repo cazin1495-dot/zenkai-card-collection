@@ -48,7 +48,7 @@ export function resolveWelcomeZen(
   throw new Error("Bonus de bienvenue Zenkai invalide.");
 }
 
-export const FREE_STOCK_CAP = 15;
+export const FREE_STOCK_CAP = 20;
 
 export function getSubscriptionStockCap(tier: SubscriptionTier) {
   return tier === "free"
@@ -57,6 +57,6 @@ export function getSubscriptionStockCap(tier: SubscriptionTier) {
 }
 
 export function isSubscriptionStockCap(value: unknown): boolean {
-  return value === FREE_STOCK_CAP ||
+  return value === 15 || value === FREE_STOCK_CAP ||
     Object.values(SUBSCRIPTION_TIERS).some(tier => tier.stock === value);
 }
