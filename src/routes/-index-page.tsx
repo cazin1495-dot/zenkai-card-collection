@@ -741,6 +741,7 @@ export function BoostersPage() {
 
         acknowledgeBeta2Opening(userId, result.requestId);
       } catch (reason) {
+        console.error("[Zenkai] Echec ouverture Beta2", reason);
         toast.error(openingFailureMessage(reason));
         void queryClient.invalidateQueries({ queryKey: gameQuery(userId).queryKey });
       } finally {
