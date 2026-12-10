@@ -4,5 +4,11 @@
     "from": "legendaire",
     "to": "mythique",
     "reason": "Correction manuelle demandee pour Chifuyu Matsuno - 2026-12-08"
+  },
+  {
+    "id": "gi-10000026",
+    "from": "legendaire",
+    "to": "mythique",
+    "reason": "Correction manuelle autorisee de Xiao"
   }
 ]
