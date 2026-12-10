@@ -131,10 +131,10 @@ export const CHRISTMAS_OFFERS: readonly ChristmasOffer[] = [
   {
     card: {
       id: "noel-007",
-      name: "Sora",
-      title: "Kingdom Hearts · NOËL-007",
-      series: "Kingdom Hearts",
-      description: "Le porteur de la Keyblade célèbre Noël dans un royaume enneigé et illuminé par la magie des fêtes.",
+      name: "Roronoa Zoro",
+      title: "One Piece · NOËL-007",
+      series: "One Piece",
+      description: "Le sabreur aux trois lames célèbre Noël dans un village enneigé, enveloppé d’une écharpe rouge et de son aura légendaire.",
       rarity: "mythique",
       category: "shonen",
       role: "protagoniste",
