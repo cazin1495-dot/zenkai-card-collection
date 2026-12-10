@@ -1296,7 +1296,7 @@ localDraw = sortBoosterCardsByRarity(
                   {boosterZenPrice(pack) ? `Acheter et ouvrir · ${(quantity * boosterZenPrice(pack)).toLocaleString("fr-FR")} Zen` : `Ouvrir · Gratuit${profile.data ? ` (${betaBoosters} restants)` : ""}`}
                 </Button>
                 {beta2 && !pendingOpening && beta2OpeningIssue(quantity, pack) && <p className="mt-2 text-center text-xs text-muted-foreground" role="status">{beta2OpeningIssue(quantity, pack)}</p>}
-                {!boosterZenPrice(pack) && profile.data && <p className="mt-2 text-center text-xs text-muted-foreground"><Clock className="mr-1 inline size-3" />{betaBoosters >= MAX_BETA_BOOSTERS ? "Stock plein" : `Prochain gratuit dans ${formatCountdown(nextBoosterSec * 1000)}`} · {game.data?.bonus_boosters ?? 0} bonus</p>}
+                {!boosterZenPrice(pack) && profile.data && <p className="mt-2 text-center text-xs text-muted-foreground"><Clock className="mr-1 inline size-3" />{betaBoosters >= MAX_BETA_BOOSTERS ? "Stock plein" : `Prochain gratuit dans ${formatCountdown(nextBoosterSec * 1000)}`}</p>}
                 {!beta2 && pack === "zenkai" && <p className="mt-2 text-xs text-muted-foreground">Achat indisponible : les règles Zen doivent être ajoutées au serveur.</p>}
                 {guest && <p className="mt-2 text-xs text-muted-foreground">Mode invité : tirages simulés, cartes sauvegardées dans la collection locale.</p>}
               </aside>
