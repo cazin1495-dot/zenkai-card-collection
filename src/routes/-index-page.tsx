@@ -1173,7 +1173,7 @@ localDraw = sortBoosterCardsByRarity(
           {phase === "idle" && (
             <div className="mt-8 grid w-full min-w-0 gap-8 max-sm:mt-4 max-sm:gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
               <section className="min-w-0">
-                {beta2 && pendingOpening && <Button variant="hero" className="mb-4" disabled={busy} onClick={()=>void open(pendingOpening.count,pendingOpening.reward?`reward:${pendingOpening.reward}`:pendingOpening.pack,!!pendingOpening.useBonus)}>Reprendre le tirage en attente (sans double débit)</Button>}
+                {beta2 && pendingOpening && <Button variant="hero" className="mb-4 h-auto min-h-9 w-full max-w-full whitespace-normal break-words px-3 py-2 text-center leading-snug sm:w-auto sm:px-4" disabled={busy} onClick={()=>void open(pendingOpening.count,pendingOpening.reward?`reward:${pendingOpening.reward}`:pendingOpening.pack,!!pendingOpening.useBonus)}>Reprendre le tirage en attente (sans double débit)</Button>}
                 <div className="flex flex-wrap items-center gap-4">
                   <h2 className="text-xl font-black sm:text-2xl">Choisis ton booster</h2>
                   <div role="group" aria-label="Filtrer les boosters" className="flex flex-wrap gap-2">
