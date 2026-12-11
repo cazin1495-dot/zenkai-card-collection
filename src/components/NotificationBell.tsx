@@ -116,7 +116,7 @@ export function NotificationBell({ scope, onNavigate }: {
 
     refreshRef.current = refresh;
     refresh();
-    const timer = beta2 ? window.setInterval(refresh, 15000) : undefined;
+    const timer = beta2 ? window.setInterval(() => { if (!document.hidden && scope?.startsWith("account:")) refresh(); }, 30000) : undefined;
     window.addEventListener(NOTIFICATIONS_EVENT, refresh);
     window.addEventListener("storage", refresh);
     document.addEventListener("pointerdown", closeOutside);

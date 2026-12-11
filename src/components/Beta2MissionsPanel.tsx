@@ -22,7 +22,7 @@ export function Beta2MissionsPanel() {
     queryKey: ["beta2-missions", userId],
     queryFn: readBeta2Missions,
     enabled: !!userId,
-    refetchInterval: 15000,
+    refetchInterval: 60000,
   });
 
   async function claim(action: () => Promise<void>) {

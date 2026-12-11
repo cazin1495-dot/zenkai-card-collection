@@ -48,7 +48,7 @@ export function MissionsPage() {
     queryKey: ["beta2-missions", userId],
     queryFn: readBeta2Missions,
     enabled: beta2 && !!session,
-    refetchInterval: beta2 ? 15000 : false,
+    refetchInterval: beta2 ? 60000 : false,
   });
 
   const missionLock = useRef(false);

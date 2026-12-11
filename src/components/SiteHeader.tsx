@@ -54,7 +54,7 @@ function useOnlineMissionCount() {
     queryKey: ["beta2-missions", session?.user.id ?? ""],
     queryFn: readBeta2Missions,
     enabled: !!session,
-    refetchInterval: 15000,
+    refetchInterval: 60000,
   });
 
   if (missions.isError || !missions.data) return 0;
@@ -77,7 +77,7 @@ export function SiteHeader() {
   const game = useQuery({
     ...gameQuery(session?.user.id ?? ""),
     enabled: !!session,
-    refetchInterval: beta2 ? 10000 : false,
+    refetchInterval: beta2 ? 30000 : false,
   });
   const plus = useZenkaiPlus();
   const usernameColor = useSubscriptionUsernameColor();

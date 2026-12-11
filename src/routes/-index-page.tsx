@@ -107,7 +107,7 @@ export function BoostersPage() {
   const game = useQuery({
     ...gameQuery(userId ?? ""),
     enabled: !!userId,
-    refetchInterval: beta2 ? 10000 : false,
+    refetchInterval: beta2 ? 30000 : false,
   });
   const pity = useQuery({ ...pityQuery(userId ?? ""), enabled: !!userId });
   const [localPity, setLocalPity] = useState(0);
@@ -363,7 +363,7 @@ export function BoostersPage() {
       "high"
     );
   }, [featuredPopularCards, nextHeroCards]);
-  const onlineMissions = useQuery({queryKey:["beta2-missions",userId??""],queryFn:readBeta2Missions,enabled:beta2&&!!userId,refetchInterval:beta2?15000:false});
+  const onlineMissions = useQuery({queryKey:["beta2-missions",userId??""],queryFn:readBeta2Missions,enabled:beta2&&!!userId,refetchInterval:beta2?60000:false});
   const dailyLogin = useMemo(() => { if(beta2){const day=onlineMissions.data?.login["day"];return {day:typeof day==="number"?day:1};}try { return getDailyLogin(); } catch { return { day: 1 }; } }, [onlineMissions.data]);
   const readyQuests = useMemo(() => { if(beta2)return onlineMissions.data?.ready??0;try { return availableQuestCount(getQuestState(userId ?? null)); } catch { return 0; } }, [userId, opened,onlineMissions.data]);
 
