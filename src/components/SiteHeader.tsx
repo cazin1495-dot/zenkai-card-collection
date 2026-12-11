@@ -72,7 +72,7 @@ export function SiteHeader() {
   const notificationsScope = notificationScope(session?.user.id ?? null, guest);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const profile = useQuery({ ...profileQuery(session?.user.id ?? ""), enabled: !!session });
+  const profile = useQuery({ ...profileQuery(session?.user.id ?? ""), enabled: !!session && !beta2 });
   const cards = useQuery(cardsQuery);
   const game = useQuery({
     ...gameQuery(session?.user.id ?? ""),
