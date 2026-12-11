@@ -99,7 +99,8 @@ describe("guest Zenkai+ recycling", () => {
     const album = screen.getByRole("heading", { name: "My Hero Academia" }).closest("section");
     if (!album) throw new Error("Album My Hero Academia absent.");
     expect(within(album).getByText("Izuku Midoriya · Vigilante")).toBeTruthy();
-    expect(within(album).getAllByText("Transcendance · Verrouillée")).toHaveLength(5);
+    expect(within(album).getAllByText("Transcendance · Verrouillée")).toHaveLength(6);
+    expect(within(album).getByText("Shoto Todoroki · Phosphore")).toBeTruthy();
     expect(within(album).getByText("All Might · Armored Hero")).toBeTruthy();
     expect(within(album).getByText("All For One · Puissance Absolue")).toBeTruthy();
     expect(within(album).getByText("Katsuki Bakugo · Dynamight")).toBeTruthy();
@@ -115,7 +116,9 @@ describe("guest Zenkai+ recycling", () => {
        fireEvent.click(await screen.findByRole("button", { name: /^Demon Slayer/ }));
     const album = screen.getByRole("heading", { name: "Demon Slayer" }).closest("section");
     if (!album) throw new Error("Album Demon Slayer absent.");
-    expect(within(album).getByText("0 / 13 cartes débloquées")).toBeTruthy();
+    expect(within(album).getByText("0 / 14 cartes débloquées")).toBeTruthy();
+    expect(within(album).getAllByText("Transcendance · Verrouillée")).toHaveLength(1);
+    expect(within(album).getByText("Nezuko Kamado · Forme démoniaque")).toBeTruthy();
     expect(within(album).getAllByText("Mythique · Verrouillée")).toHaveLength(13);
     for (const name of ["Tanjiro Kamado", "Nezuko Kamado", "Zenitsu Agatsuma", "Inosuke Hashibira", "Kyojuro Rengoku", "Tengen Uzui", "Giyu Tomioka", "Shinobu Kocho", "Muichiro Tokito", "Mitsuri Kanroji", "Obanai Iguro", "Sanemi Shinazugawa", "Gyomei Himejima"]) {
       expect(within(album).getByText(name)).toBeTruthy();

@@ -859,6 +859,7 @@ describe("booster content preview", () => {
     for (const [pack, label] of [["shonen", "Shonen Mix"], ["protagoniste", "Protagoniste"]] as const) {
       const { unmount } = render(<PreviewHarness pack={pack} />);
       fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
+      showAllPreviewCards();
 
       expect(screen.getByText(`Contenu du pack ${label}`)).toBeTruthy();
       expect(screen.getByText("Borushiki")).toBeTruthy();

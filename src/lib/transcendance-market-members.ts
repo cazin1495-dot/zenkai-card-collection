@@ -32,6 +32,11 @@ export const TRANSCENDANCE_MARKET_MEMBERS: Readonly<
   "okarun-turbo-granny-transcendance": "ddd-okarun",
   "asta-black-asta-transcendance": "bc-asta",
   "rimuru-roi-demon-transcendance": "slime-rimuru-tempest",
+  "hitsugaya-bankai-mature-transcendance": "al-245",
+  "bardock-super-saiyan-transcendance": "al-6122",
+  "yamato-forme-hybride-transcendance": "al-176840",
+  "shoto-phosphore-transcendance": "al-89220",
+  "nezuko-forme-demoniaque-transcendance": "trans-ds-nezuko",
   "guts-berserker-transcendance": "al-422",
   "kaneki-kakuja-transcendance": "al-87275",
 };
