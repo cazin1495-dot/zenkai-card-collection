@@ -9,7 +9,7 @@ import {
   getGuestCollection,
   updateGuestState,
 } from "@/lib/guest-collection";
-import { LocalMarket } from "./LocalMarket";
+import { LocalMarket, indexMarketQuotes } from "./LocalMarket";
 import { getGuestMarket, initializeGuestMarket, listGuestCopy } from "@/lib/guest-market";
 import { CUSTOM_TRANSCENDANCE_CARDS, customTranscendanceAsCard } from "@/lib/transcendance-cards";
 import { seedLegacyAuction } from "@/test/legacy-market";
@@ -603,5 +603,23 @@ describe("guest market interface", () => {
     render(<QueryClientProvider client={client}><LocalMarket /></QueryClientProvider>);
     expect(await screen.findByText(/Catalogue distant indisponible/)).toBeTruthy();
     await waitFor(() => expect(getGuestMarket().listings.filter((item) => item.kind === "auction" && item.seller === "npc")).toHaveLength(6));
+  });
+});
+
+describe("dynamic market quotes", () => {
+  const quote = (card_id: string, form: string, current_price: number) => ({
+    card_id, form, current_price, previous_price: current_price,
+    unique_owners: 1, circulating_copies: 1, calculated_at: new Date().toISOString(),
+    reference: { name: card_id, rarity: "rare", reference_price: 5000 },
+  });
+  it("uses the current price for each card form", () => {
+    const index = indexMarketQuotes([quote("meliodas", "base", 1619), quote("meliodas", "awakened", 8000), quote("trans-meliodas", "exclusive", 9478)]);
+    expect(index.get("meliodas:base")).toBe(1619);
+    expect(index.get("meliodas:awakened")).toBe(8000);
+    expect(index.get("trans-meliodas:exclusive")).toBe(9478);
+    expect(index.get("trans-meliodas:base")).toBeUndefined();
+  });
+  it("does not invent a missing quote", () => {
+    expect(indexMarketQuotes([]).get("missing:base")).toBeUndefined();
   });
 });

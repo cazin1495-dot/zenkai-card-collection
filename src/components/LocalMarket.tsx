@@ -1,4 +1,5 @@
 import { searchKey, createCatalogueSearch } from "@/lib/catalogue-search";
+import { marketQuotesOptions, type Quote } from "@/lib/market-quotes";
 import { settleGuestMarketWithQuotes } from "@/lib/market-settlement";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NOTIFICATION_NAVIGATION_EVENT } from "@/lib/notifications";
@@ -74,11 +75,16 @@ const MARKET_RARITIES: BaseRarity[] = [
 
 
 
+export function indexMarketQuotes(quotes: Quote[]) {
+  return new Map(quotes.map(q => [q.card_id + ":" + q.form, q.current_price]));
+}
+
 export function LocalMarket() {
   const { session, guest } = useAuth();
   const notificationsScope = notificationScope(session?.user.id ?? null, guest);
   const queryClient = useQueryClient();
   const cards = useQuery(cardsQuery);
+  const quotes = useQuery({ ...marketQuotesOptions, enabled: beta2, select: indexMarketQuotes });
   const overrides = useRarityOverrides();
   const userId = session?.user.id ?? "";
   const owned = useQuery({
@@ -468,6 +474,8 @@ export function LocalMarket() {
       )}
       <div className="mt-5 grid grid-cols-2 gap-3 max-sm:mt-3 max-sm:gap-2 sm:grid-cols-3 lg:grid-cols-4">
         {filteredListings.map(({ item, card, rarity }) => {
+            const serverRow = serverById.get(item.id);
+            const estimatedPrice = beta2 ? (serverRow ? quotes.data?.get(serverRow.card_id + ":" + serverRow.card_form) : undefined) : card ? getCardMarketPrice({ ...card, rarity }) : undefined;
             const canRaise = item.bid === null ||
               Number.isSafeInteger(item.bid + Math.max(50, Math.ceil(item.bid * 0.1)));
             const minimum = item.kind === "auction" && canRaise ? minimumAuctionBid(item) : item.price;
@@ -494,7 +502,7 @@ export function LocalMarket() {
                 </p>
                 {card && <>
                   {getCardPopularityFactor(card) >= 1.4 && <span className="mt-1 self-start rounded-full bg-amber-400/15 px-2 py-0.5 text-xs font-semibold text-amber-400">Populaire 🔥</span>}
-                  <p className="mt-1 text-xs text-muted-foreground">Valeur estimée : {getCardMarketPrice({ ...card, rarity }).toLocaleString("fr-FR")} Zen</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Valeur estimée : {estimatedPrice === undefined ? "indisponible" : estimatedPrice.toLocaleString("fr-FR") + " Zen"}</p>
                 </>}
                 <p className="mt-1 break-words text-xs text-muted-foreground">{item.sellerName}</p>
                 <p className="mt-2 text-sm font-bold text-primary">
