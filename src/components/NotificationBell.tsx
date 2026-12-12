@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { readBeta2Notifications, changeBeta2Notification, respondBeta2FriendRequest } from "@/lib/notifications.beta2";
 const beta2 = import.meta.env.MODE === "beta2";
 import { Bell, BellOff, Check, CheckCheck, X, Trash2, ArrowRight } from "lucide-react";
@@ -29,13 +30,51 @@ const labels: Record<NotificationCategory, string> = {
   systeme: "Système",
 };
 
-export function NotificationBell({ scope, onNavigate }: {
+type BellProps = {
   scope: string | null;
   onNavigate?: (destination: NotificationDestination) => void;
-}) {
+};
+
+function useOnlineBell(scope: string | null) {
+  const client = useQueryClient();
+  const id = scope?.startsWith("account:") ? scope.slice(8) : "";
+  const query = useQuery({
+    queryKey: ["beta2-notifications", id],
+    queryFn: () => readBeta2Notifications(id),
+    enabled: !!id,
+    staleTime: 30_000,
+    refetchInterval: 30_000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: false,
+    retry: false,
+  });
+  const refresh = useCallback(() => {
+    if (id) void client.invalidateQueries({ queryKey: ["beta2-notifications", id], exact: true });
+  }, [client, id]);
+  const updateItems = useCallback((update: (rows: GameNotification[]) => GameNotification[]) => {
+    if (id) client.setQueryData<GameNotification[]>(["beta2-notifications", id], rows => update(rows ?? []));
+  }, [client, id]);
+  return { items: query.data ?? [], error: query.isError, updatedAt: query.dataUpdatedAt, refresh, updateItems };
+}
+
+function OnlineNotificationBell(props: BellProps) {
+  const online = useOnlineBell(props.scope);
+  return <NotificationBellView {...props} online={online} />;
+}
+
+export function NotificationBell(props: BellProps) {
+  return beta2 ? <OnlineNotificationBell key={props.scope ?? "anonymous"} {...props} /> : <NotificationBellView {...props} />;
+}
+
+function NotificationBellView({ scope, onNavigate, online }: BellProps & { online?: ReturnType<typeof useOnlineBell> }) {
   const menu = useRef<HTMLDetailsElement>(null);
-  const [items, setItems] = useState<GameNotification[]>([]);
-  const [error, setError] = useState(false);
+  const [localItems, setLocalItems] = useState<GameNotification[]>([]);
+  const [localError, setError] = useState(false);
+  const items = online?.items ?? localItems;
+  const error = localError || !!online?.error;
+  const setItems = online?.updateItems ?? setLocalItems;
+  const onlineRefresh = online?.refresh;
+  useEffect(() => { if (online?.updatedAt) setError(false); }, [online?.updatedAt]);
   const refreshRef = useRef<() => void>(() => {});
   const lock = useRef(false);
   const activeScope = useRef<string | null>(null);
@@ -47,42 +86,18 @@ export function NotificationBell({ scope, onNavigate }: {
   const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
-    let active = true;
-    let loading = false;
-    let queued = false;
-    if (beta2) { setItems([]); setError(false); }
     const refresh = () => {
-      if (beta2) {
-        if (!scope?.startsWith("account:")) return;
-        if (loading) {
-          queued = true;
-          return;
-        }
-        loading = true;
-        void readBeta2Notifications(scope.slice(8)).then(rows => {
-          if (active && !queued) { setItems(rows); setError(false); }
-        }).catch(() => {
-          if (active) { setItems([]); setError(true); }
-        }).finally(() => {
-          loading = false;
-          if (active && queued) {
-            queued = false;
-            refresh();
-          }
-        });
-        return;
-      }
-
+      if (beta2) { onlineRefresh?.(); return; }
       if (!scope) {
-        setItems([]);
+        setLocalItems([]);
         setError(false);
         return;
       }
       try {
-        setItems(readNotifications(scope).filter(item => item.category === "marche"));
+        setLocalItems(readNotifications(scope).filter(item => item.category === "marche"));
         setError(false);
       } catch {
-        setItems([]);
+        setLocalItems([]);
         setError(true);
       }
     };
@@ -115,28 +130,25 @@ export function NotificationBell({ scope, onNavigate }: {
     window.addEventListener(FRIENDSHIPS_UPDATED_EVENT, refresh);
 
     refreshRef.current = refresh;
-    refresh();
-    const timer = beta2 ? window.setInterval(() => { if (!document.hidden && scope?.startsWith("account:")) refresh(); }, 30000) : undefined;
+    if (!beta2) refresh();
     window.addEventListener(NOTIFICATIONS_EVENT, refresh);
     window.addEventListener("storage", refresh);
     document.addEventListener("pointerdown", closeOutside);
     document.addEventListener("keydown", closeOnEscape);
 
     return () => {
-      active = false;
       element?.removeEventListener("toggle", positionPanel);
       window.removeEventListener("resize", positionPanel);
       window.removeEventListener("scroll", positionPanel, true);
       window.removeEventListener("focus", refresh);
       window.removeEventListener(FRIENDSHIPS_UPDATED_EVENT, refresh);
       refreshRef.current = () => {};
-      if (timer !== undefined) window.clearInterval(timer);
       window.removeEventListener(NOTIFICATIONS_EVENT, refresh);
       window.removeEventListener("storage", refresh);
       document.removeEventListener("pointerdown", closeOutside);
       document.removeEventListener("keydown", closeOnEscape);
     };
-  }, [scope]);
+  }, [scope, onlineRefresh]);
 
   const unread = items.filter(item => !item.read).length;
 

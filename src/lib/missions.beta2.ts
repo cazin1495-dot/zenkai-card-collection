@@ -1,3 +1,5 @@
+import { readBeta2GameState } from "./game-state.beta2";
+import type { QueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { getBeta2Client } from "@/integrations/supabase/client.beta2";
 import { parseOnlineGameState } from "./game";
@@ -16,11 +18,11 @@ const missionSchema = z.object({
   daily: z.boolean(),
 });
 
-export async function readBeta2Missions() {
+export async function readBeta2Missions(context?: { queryKey: readonly unknown[]; client: QueryClient }) {
   const client = getBeta2Client();
 
   const [game, achievements] = await Promise.all([
-    client.rpc("game_state"),
+    typeof context?.queryKey[1] === "string" ? readBeta2GameState(context.queryKey[1], context.client.getQueryState(context.queryKey)?.data === undefined) : client.rpc("game_state"),
     client.rpc("achievement_state"),
   ]);
 

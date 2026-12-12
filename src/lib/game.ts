@@ -1,3 +1,4 @@
+import { readBeta2GameState } from "./game-state.beta2";
 import { getBeta2Client } from "@/integrations/supabase/client.beta2";
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -56,10 +57,10 @@ export const onlineMissionQuery = (userId: string) => queryOptions({
 
 export const gameQuery = (userId: string) => queryOptions({
   queryKey: ["game", userId],
-  queryFn: async () => {
+  queryFn: async ({ client }) => {
     const { data, error } = await (
       import.meta.env.MODE === "beta2"
-        ? getBeta2Client().rpc("game_state")
+        ? readBeta2GameState(userId, client.getQueryState(["game", userId])?.data === undefined)
         : supabase.rpc("game_state")
     );
     if (error) {

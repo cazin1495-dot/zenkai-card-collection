@@ -136,8 +136,9 @@ async function loadQuotes(): Promise<Quote[]> {
 export const marketQuotesOptions = {
   queryKey: ["zenkai-market-quotes"] as const,
   queryFn: loadQuotes,
-  staleTime: 60_000,
-  refetchOnWindowFocus: true,
+  staleTime: 300_000,
+  gcTime: 1_800_000,
+  refetchOnWindowFocus: false,
 };
 
 export function useMarketQuotes() {

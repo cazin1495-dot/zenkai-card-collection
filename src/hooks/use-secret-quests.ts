@@ -7,7 +7,7 @@ import { readBeta2Secrets } from "@/lib/secrets.beta2";
 function useOnlineSecretQuests(){
  const {session}=useAuth();
  const id=session?.user.id??"";
- const query=useQuery({queryKey:["beta2-secrets",id],queryFn:()=>readBeta2Secrets(id),enabled:!!id,refetchInterval:10000});
+ const query=useQuery({queryKey:["beta2-secrets",id],queryFn:()=>readBeta2Secrets(id),enabled:!!id,staleTime:30000,refetchInterval:30000,refetchIntervalInBackground:false});
  return {state:query.data??null,error:query.isError};
 }
 function useLocalSecretQuests() {

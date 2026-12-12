@@ -1,8 +1,10 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactElement } from "react";
 import {
   act,
   cleanup,
   fireEvent,
-  render,
+  render as testingRender,
   screen,
   waitFor,
 } from "@testing-library/react";
@@ -30,6 +32,10 @@ vi.mock("@/lib/notifications.beta2", () => ({
   respondBeta2FriendRequest: mocks.respond,
 }));
 
+let client: QueryClient;
+function render(ui: ReactElement) {
+  return testingRender(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+}
 let NotificationBell:
   typeof import("./NotificationBell").NotificationBell;
 
@@ -81,6 +87,7 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
+  client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   vi.resetAllMocks();
 
   rows = [{ ...pending }];
@@ -428,3 +435,6 @@ describe("Notification navigation Beta 2", () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 });
+
+// Release the shared query cache after each test.
+afterEach(() => { client?.clear(); });
