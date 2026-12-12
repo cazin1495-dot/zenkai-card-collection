@@ -79,6 +79,10 @@ export function indexMarketQuotes(quotes: Quote[]) {
   return new Map(quotes.map(q => [q.card_id + ":" + q.form, q.current_price]));
 }
 
+export function isVisibleMarketSale(online: boolean, status?: string) {
+  return !online || status === "active";
+}
+
 export function LocalMarket() {
   const { session, guest } = useAuth();
   const notificationsScope = notificationScope(session?.user.id ?? null, guest);
@@ -274,7 +278,7 @@ export function LocalMarket() {
   const mySalesCount = snapshot?.listings.filter((item) => item.seller === "guest" && item.kind === "fixed").length ?? 0;
   const myAuctionsCount = snapshot?.listings.filter((item) => item.kind === "auction" && (item.seller === "guest" || item.bidder === "guest")).length ?? 0;
   const matchesTab = (item: MarketListing) => {
-    if (tab === "my-sales") return item.seller === "guest" && item.kind === "fixed";
+    if (tab === "my-sales") return item.seller === "guest" && item.kind === "fixed" && isVisibleMarketSale(beta2, serverById.get(item.id)?.status);
     if (tab === "my-auctions") return item.kind === "auction" && (item.seller === "guest" || item.bidder === "guest");
     return item.kind === tab;
   };
@@ -284,7 +288,7 @@ export function LocalMarket() {
     searchTerm, Array.from(byId.values(), card => card.series ?? "")
   ), [searchTerm, byId]);
   const tabListings = useMemo(() => (snapshot?.listings ?? [])
-    .filter(matchesTab), [snapshot?.listings, tab]);
+    .filter(matchesTab), [snapshot?.listings, tab, serverById]);
 
   const filteredListings = useMemo(() => tabListings.map(item => {
     const card = byId.get(item.cardId);

@@ -9,7 +9,7 @@ import {
   getGuestCollection,
   updateGuestState,
 } from "@/lib/guest-collection";
-import { LocalMarket, indexMarketQuotes } from "./LocalMarket";
+import { LocalMarket, indexMarketQuotes, isVisibleMarketSale } from "./LocalMarket";
 import { getGuestMarket, initializeGuestMarket, listGuestCopy } from "@/lib/guest-market";
 import { CUSTOM_TRANSCENDANCE_CARDS, customTranscendanceAsCard } from "@/lib/transcendance-cards";
 import { seedLegacyAuction } from "@/test/legacy-market";
@@ -621,5 +621,27 @@ describe("dynamic market quotes", () => {
   });
   it("does not invent a missing quote", () => {
     expect(indexMarketQuotes([]).get("missing:base")).toBeUndefined();
+  });
+});
+
+
+describe("Mes ventes - Beta 2", () => {
+  it("visibility: active", () => {
+    expect(isVisibleMarketSale(true, "active")).toBe(true);
+  });
+  it("visibility: sold", () => {
+    expect(isVisibleMarketSale(true, "sold")).toBe(false);
+  });
+  it("visibility: cancelled", () => {
+    expect(isVisibleMarketSale(true, "cancelled")).toBe(false);
+  });
+  it("visibility: expired", () => {
+    expect(isVisibleMarketSale(true, "expired")).toBe(false);
+  });
+  it("hides missing server status", () => {
+    expect(isVisibleMarketSale(true, undefined)).toBe(false);
+  });
+  it("preserves local market behavior", () => {
+    expect(isVisibleMarketSale(false, undefined)).toBe(true);
   });
 });
