@@ -44,6 +44,22 @@ export const TRANSCENDANCE_MARKET_MEMBERS: Readonly<
   "kakashi-double-mangekyo-transcendance": "al-85",
   "guts-berserker-transcendance": "al-422",
   "kaneki-kakuja-transcendance": "al-87275",
+  "obito-jubito-transcendance": "al-3149",
+  "itachi-susanoo-transcendance": "al-14",
+  "madara-jubi-transcendance": "al-53901",
+  "genos-mode-10-secondes-transcendance": "opm-genos",
+  "garou-cosmic-fear-transcendance": "opm-garou",
+  "kaido-hybride-transcendance": "al-46109",
+  "rob-lucci-zoan-eveille-transcendance": "r6-lucci",
+  "golden-freezer-transcendance": "al-3694",
+  "yami-forme-demon-transcendance": "bc-yami",
+  "zeldris-transcendance": "sds-zeldris",
+  "dabi-phosphore-transcendance": "al-126378",
+  "sephiroth-safer-transcendance": "ff7-sephiroth",
+  "maki-zenin-eveillee-transcendance": "al-134167",
+  "yuta-rika-transcendance": "al-129571",
+  "mereoleona-hellfire-incarnate-transcendance": "bc-mereoleona",
+  "yuno-star-magic-transcendance": "bc-yuno",
 };
 
 export function resolveTranscendanceMember(

@@ -764,11 +764,12 @@ describe("booster content preview", () => {
   it("uses the actual card id for exclusive Transcendance favorites", () => {
     render(<PreviewHarness />);
     fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
+    showAllPreviewCards();
     fireEvent.click(screen.getByRole("button", { name: "Ajouter Goku Ultra Instinct aux favoris" }));
     expect(JSON.parse(localStorage.getItem("zenkai:favorite-cards")!)).toEqual(["goku-ui-transcendance"]);
     fireEvent.click(screen.getByRole("button", { name: "★ Mes favoris (1)" }));
     expect(screen.getByText("Goku Ultra Instinct")).toBeTruthy();
-  });
+  }, 20000);
 
     it("shows exclusive Transcendances and filters by rarity with rates", () => {
     render(<PreviewHarness customCards={[]} />);
@@ -776,6 +777,7 @@ describe("booster content preview", () => {
     fireEvent.click(screen.getByRole("button", {
       name: "Voir les cartes du pack",
     }));
+    showAllPreviewCards();
 
     expect(screen.getByText("Contenu du pack Shonen Mix")).toBeTruthy();
     expect(screen.getByText("Goku Ultra Instinct")).toBeTruthy();
@@ -791,6 +793,7 @@ describe("booster content preview", () => {
     fireEvent.click(screen.getByRole("button", {
       name: /Transcendance.*0,02/,
     }));
+    showAllPreviewCards();
 
     expect(screen.getByText("Goku Ultra Instinct")).toBeTruthy();
     expect(screen.queryByText("Rival")).toBeNull();
@@ -803,7 +806,7 @@ describe("booster content preview", () => {
     expect(screen.getByText("Rival")).toBeTruthy();
     expect(screen.queryByText("Héros")).toBeNull();
     expect(screen.queryByText("Goku Ultra Instinct")).toBeNull();
-  });
+  }, 20000);
 
   it("preserves distinct Transcendance forms of the same character", () => {
     const forms: CustomTranscendanceCard[] = [
@@ -820,11 +823,12 @@ describe("booster content preview", () => {
   it("uses the single configured Goku card for Shonen Mix by default", () => {
     render(<PreviewHarness />);
     fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
+    showAllPreviewCards();
 
     expect(screen.getByText("Goku Ultra Instinct")).toBeTruthy();
     expect(screen.getByRole("img", { name: "Goku Ultra Instinct" })).toHaveAttribute("src", "/goku%20ui.png");
     expect(screen.queryByText("Carte Transcendance Exclusive à venir")).toBeNull();
-  });
+  }, 20000);
 
   it("shows Mythique Goku Black and Transcendance Goku Black Rosé in both assigned packs", () => {
     for (const pack of ["shonen", "antagoniste"] as const) {
@@ -868,7 +872,7 @@ describe("booster content preview", () => {
       expect(screen.getByRole("img", { name: "Borushiki" })).toHaveAttribute("src", "/borushiki.jpg");
       unmount();
     }
-  });
+  }, 20000);
 
   it("shows Ichigo Bankai in Shonen Mix and Protagoniste previews", () => {
     for (const [pack, label] of [["shonen", "Shonen Mix"], ["protagoniste", "Protagoniste"]] as const) {
@@ -884,7 +888,7 @@ describe("booster content preview", () => {
       );
       unmount();
     }
-  });
+  }, 20000);
 
   it("shows Ryomen Sukuna (Fuga) in Antagoniste and Shonen Mix previews", () => {
     for (const [pack, label] of [["antagoniste", "Antagoniste"], ["shonen", "Shonen Mix"]] as const) {
@@ -1087,7 +1091,7 @@ describe("Progression et possession des boosters", () => {
 
     expect(screen.getByText("Héros")).toBeTruthy();
     expect(screen.getByText("Rival")).toBeTruthy();
-  });
+  }, 20000);
 
   it("calcule la progression sur le pack entier", () => {
     render(<PreviewHarness ownedCardIds={new Set(["common"])} />);

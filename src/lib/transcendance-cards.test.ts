@@ -395,6 +395,268 @@ describe("dedicated Transcendance catalogue", () => {
     rarity: "Transcendance",
     series_number: "ZEN-039-TR",
   },
+  {
+    "id": "obito-jubito-transcendance",
+    "name": "Obito Uchiha · Jūbito",
+    "anime": "Naruto Shippuden",
+    "image_url": "/obito-jubito-illustration.webp",
+    "pack_ids": [
+      "shonen",
+      "antagoniste",
+      "zenkai"
+    ],
+    "rarity": "Transcendance",
+    "series_number": "ZEN-038-TR"
+  },
+  {
+    "id": "itachi-susanoo-transcendance",
+    "name": "Itachi Uchiha · Susanoo",
+    "anime": "Naruto Shippuden",
+    "image_url": "/itachi-susanoo-illustration.webp",
+    "pack_ids": [
+      "shonen",
+      "antagoniste",
+      "zenkai"
+    ],
+    "rarity": "Transcendance",
+    "series_number": "ZEN-037-TR"
+  },
+  {
+    "id": "madara-jubi-transcendance",
+    "name": "Madara · Jinchūriki de Jūbi",
+    "anime": "Naruto Shippuden",
+    "image_url": "/madara-jubi-illustration.webp",
+    "pack_ids": [
+      "shonen",
+      "antagoniste",
+      "zenkai"
+    ],
+    "rarity": "Transcendance",
+    "series_number": "ZEN-036-TR"
+  },
+  {
+    "id": "genos-mode-10-secondes-transcendance",
+    "name": "Genos · Mode 10 secondes",
+    "anime": "One Punch Man",
+    "image_url": "/genos-mode-10-secondes-illustration.webp",
+    "pack_ids": [
+      "seinen",
+      "protagoniste",
+      "zenkai"
+    ],
+    "rarity": "Transcendance",
+    "series_number": "ZEN-035-TR"
+  },
+  {
+    "id": "garou-cosmic-fear-transcendance",
+    "name": "Garou · Cosmic Fear Mode",
+    "anime": "One Punch Man",
+    "image_url": "/garou-cosmic-fear-illustration.webp",
+    "pack_ids": [
+      "seinen",
+      "antagoniste",
+      "zenkai"
+    ],
+    "rarity": "Transcendance",
+    "series_number": "ZEN-034-TR"
+  },
+  {
+    "id": "broly-full-power-transcendance",
+    "name": "Broly · Full Power",
+    "anime": "Dragon Ball Super",
+    "image_url": "/broly-full-power-illustration.webp",
+    "pack_ids": [
+      "shonen",
+      "antagoniste",
+      "zenkai"
+    ],
+    "rarity": "Transcendance",
+    "series_number": "ZEN-031-TR",
+    "popularity": 1438
+  },
+  {
+    "id": "kaido-hybride-transcendance",
+    "name": "Kaido · Forme hybride",
+    "anime": "One Piece",
+    "image_url": "/kaido-hybride-illustration.webp",
+    "pack_ids": [
+      "shonen",
+      "antagoniste",
+      "zenkai"
+    ],
+    "rarity": "Transcendance",
+    "series_number": "ZEN-1093-TR"
+  },
+  {
+    "id": "rob-lucci-zoan-eveille-transcendance",
+    "name": "Rob Lucci · Zoan éveillé",
+    "anime": "One Piece",
+    "image_url": "/rob-lucci-zoan-eveille-illustration.webp",
+    "pack_ids": [
+      "shonen",
+      "antagoniste",
+      "zenkai"
+    ],
+    "rarity": "Transcendance",
+    "series_number": "ZEN-1092-TR"
+  },
+  {
+    "id": "golden-freezer-transcendance",
+    "name": "Golden Freezer",
+    "anime": "Dragon Ball",
+    "image_url": "/golden-freezer-illustration.webp",
+    "pack_ids": [
+      "shonen",
+      "antagoniste",
+      "zenkai"
+    ],
+    "rarity": "Transcendance",
+    "series_number": "ZEN-1090-TR"
+  },
+  {
+    "id": "yami-forme-demon-transcendance",
+    "name": "Yami · Forme Démon",
+    "anime": "Black Clover",
+    "image_url": "/yami-forme-demon-illustration.webp",
+    "pack_ids": [
+      "shonen",
+      "protagoniste",
+      "zenkai"
+    ],
+    "rarity": "Transcendance",
+    "series_number": "ZEN-1089-TR"
+  },
+  {
+    "id": "zeldris-transcendance",
+    "name": "Zeldris · Énergie démoniaque",
+    "anime": "Seven Deadly Sins",
+    "image_url": "/zeldris-illustration.webp",
+    "pack_ids": [
+      "shonen",
+      "antagoniste",
+      "zenkai"
+    ],
+    "rarity": "Transcendance",
+    "series_number": "ZEN-1086-TR"
+  },
+  {
+    "id": "vegetto-blue-transcendance",
+    "name": "Vegetto Blue",
+    "anime": "Dragon Ball Super",
+    "image_url": "/vegetto-blue-illustration.webp",
+    "pack_ids": [
+      "shonen",
+      "protagoniste",
+      "zenkai"
+    ],
+    "rarity": "Transcendance",
+    "series_number": "ZEN-1085-TR"
+  },
+  {
+    "id": "gogeta-film-z-transcendance",
+    "name": "Gogeta · Film Z",
+    "anime": "Dragon Ball Z",
+    "image_url": "/gogeta-film-z-illustration.webp",
+    "pack_ids": [
+      "shonen",
+      "protagoniste",
+      "zenkai"
+    ],
+    "rarity": "Transcendance",
+    "series_number": "ZEN-1084-TR"
+  },
+  {
+    "id": "dabi-phosphore-transcendance",
+    "name": "Dabi · Phosphore",
+    "anime": "My Hero Academia",
+    "image_url": "/dabi-phosphore-illustration.webp",
+    "pack_ids": [
+      "shonen",
+      "antagoniste",
+      "zenkai"
+    ],
+    "rarity": "Transcendance",
+    "series_number": "ZEN-1079-TR"
+  },
+  {
+    "id": "sephiroth-safer-transcendance",
+    "name": "Sephiroth · Safer Sephiroth",
+    "anime": "Final Fantasy VII",
+    "image_url": "/sephiroth-safer-illustration.webp",
+    "pack_ids": [
+      "shonen",
+      "antagoniste",
+      "zenkai"
+    ],
+    "rarity": "Transcendance",
+    "series_number": "ZEN-040-TR"
+  },
+  {
+    "id": "maki-zenin-eveillee-transcendance",
+    "name": "Maki Zenin · Éveillée",
+    "anime": "Jujutsu Kaisen",
+    "image_url": "/maki-zenin-eveillee-illustration.webp",
+    "pack_ids": [
+      "shonen",
+      "protagoniste",
+      "zenkai"
+    ],
+    "rarity": "Transcendance",
+    "series_number": "ZEN-041-TR"
+  },
+  {
+    "id": "yuta-rika-transcendance",
+    "name": "Yuta Okkotsu · Rika",
+    "anime": "Jujutsu Kaisen",
+    "image_url": "/yuta-rika-illustration.webp",
+    "pack_ids": [
+      "shonen",
+      "protagoniste",
+      "zenkai"
+    ],
+    "rarity": "Transcendance",
+    "series_number": "ZEN-042-TR"
+  },
+  {
+    "id": "mereoleona-hellfire-incarnate-transcendance",
+    "name": "Mereoleona · Hellfire Incarnate",
+    "anime": "Black Clover",
+    "image_url": "/mereoleona-hellfire-incarnate-v3-illustration.webp",
+    "pack_ids": [
+      "shonen",
+      "protagoniste",
+      "zenkai"
+    ],
+    "rarity": "Transcendance",
+    "series_number": "ZEN-043-TR"
+  },
+  {
+    "id": "derieri-energie-demoniaque-transcendance",
+    "name": "Derieri · Énergie démoniaque",
+    "anime": "Seven Deadly Sins",
+    "image_url": "/derieri-energie-demoniaque-illustration.webp",
+    "pack_ids": [
+      "shonen",
+      "antagoniste",
+      "zenkai"
+    ],
+    "rarity": "Transcendance",
+    "series_number": "ZEN-044-TR",
+    "popularity": 427
+  },
+  {
+    "id": "yuno-star-magic-transcendance",
+    "name": "Yuno Grinberryall · Star Magic",
+    "anime": "Black Clover",
+    "image_url": "/yuno_star_magic-transcendance.webp",
+    "pack_ids": [
+      "shonen",
+      "protagoniste",
+      "zenkai"
+    ],
+    "rarity": "Transcendance",
+    "series_number": "ZEN-045-TR"
+  },
     ]);
   });
 

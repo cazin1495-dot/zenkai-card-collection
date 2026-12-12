@@ -99,7 +99,8 @@ describe("guest Zenkai+ recycling", () => {
     const album = screen.getByRole("heading", { name: "My Hero Academia" }).closest("section");
     if (!album) throw new Error("Album My Hero Academia absent.");
     expect(within(album).getByText("Izuku Midoriya · Vigilante")).toBeTruthy();
-    expect(within(album).getAllByText("Transcendance · Verrouillée")).toHaveLength(6);
+    expect(within(album).getAllByText("Transcendance · Verrouillée")).toHaveLength(7);
+    expect(within(album).getByText("Dabi · Phosphore")).toBeTruthy();
     expect(within(album).getByText("Shoto Todoroki · Phosphore")).toBeTruthy();
     expect(within(album).getByText("All Might · Armored Hero")).toBeTruthy();
     expect(within(album).getByText("All For One · Puissance Absolue")).toBeTruthy();

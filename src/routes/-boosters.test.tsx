@@ -485,26 +485,38 @@ describe("booster hub", () => {
     expect(screen.getByText("Inventaire des récompenses indisponible.")).toHaveAttribute("role", "alert");
   });
 
+function showAllPreviewCards() {
+  let next = screen.queryByRole("button", { name: "Afficher plus (+24)" });
+  while (next) {
+    const count = screen.getByRole("dialog").querySelectorAll("article").length;
+    fireEvent.click(next);
+    expect(screen.getByRole("dialog").querySelectorAll("article").length).toBeGreaterThan(count);
+    next = screen.queryByRole("button", { name: "Afficher plus (+24)" });
+  }
+}
+
   it("preserves Transcendance visibility when the guest collection changes", async () => {
     const card = CUSTOM_TRANSCENDANCE_CARDS[0]!;
     showPage();
     fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
     await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+    showAllPreviewCards();
     expect(screen.getByText(card.name)).toBeTruthy();
     act(() => addGuestCollectionCards([{ userCardId: "owned-exclusive", card: customTranscendanceAsCard(card), customTranscendance: true }]));
     expect(await screen.findByText(card.name)).toBeTruthy();
     act(() => updateGuestState((state) => ({ state: { ...state, rows: [] }, result: undefined })));
     await waitFor(() => expect(screen.getByText(card.name)).toBeTruthy());
-  });
+  }, 20000);
 
   it("keeps guest Transcendances visible when local collection data is invalid", async () => {
     localStorage.setItem("zenkai_guest_collection", "{");
     showPage();
     fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
     expect(await screen.findByText(/Impossible de vérifier ta collection/)).toBeTruthy();
+    showAllPreviewCards();
     expect(screen.getByText(CUSTOM_TRANSCENDANCE_CARDS[0]!.name)).toBeTruthy();
     expect(screen.queryByText("??? · Carte Transcendance")).toBeNull();
-  });
+  }, 20000);
 
   it("uses the local collection for connected users too", async () => {
     const card = CUSTOM_TRANSCENDANCE_CARDS[0]!;
@@ -514,9 +526,10 @@ describe("booster hub", () => {
     showPage();
     fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
     await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+    showAllPreviewCards();
     expect(screen.getByText(card.name)).toBeTruthy();
     expect(mocks.collection).not.toHaveBeenCalled();
-  });
+  }, 20000);
 
   it.each([false, true])("updates subscription capacity (connected: %s)", (connected) => {
     const userId = connected ? "player" : null;

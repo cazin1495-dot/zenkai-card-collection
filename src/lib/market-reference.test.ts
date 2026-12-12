@@ -201,9 +201,17 @@ describe("ZENKAI - Popularite des personnages iconiques", () => {
 describe("ZENKAI - Liaison des Transcendances", () => {
   it("associe chaque exclusive a son personnage", () => {
     for (const card of CUSTOM_TRANSCENDANCE_CARDS) {
-      expect(
-        TRANSCENDANCE_MARKET_MEMBERS[card.id]
-      ).toBeDefined();
+      const standalone = [
+        "broly-full-power-transcendance",
+        "derieri-energie-demoniaque-transcendance",
+        "vegetto-blue-transcendance",
+        "gogeta-film-z-transcendance",
+      ].includes(card.id);
+      if (standalone) {
+        expect(TRANSCENDANCE_MARKET_MEMBERS[card.id]).toBeUndefined();
+      } else {
+        expect(TRANSCENDANCE_MARKET_MEMBERS[card.id]).toBeDefined();
+      }
     }
   });
 
