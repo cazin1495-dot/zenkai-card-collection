@@ -367,6 +367,52 @@ export const CUSTOM_TRANSCENDANCE_CARDS: CustomTranscendanceCard[] = [
     series_number: "ZEN-1082-TR",
   },
 
+  {
+    id: "elizabeth-transcendance",
+    name: "Elizabeth",
+    anime: "Seven Deadly Sins",
+    image_url: "/elizabeth-illustration.webp",
+    pack_ids: ["shonen", "protagoniste", "zenkai"],
+    rarity: "Transcendance",
+    series_number: "ZEN-1087-TR",
+  },
+  {
+    id: "gai-huit-portes-transcendance",
+    name: "Gai · Huit Portes",
+    anime: "Naruto Shippuden",
+    image_url: "/gai-huit-portes-illustration.webp",
+    pack_ids: ["shonen", "protagoniste", "zenkai"],
+    rarity: "Transcendance",
+    series_number: "ZEN-1081-TR",
+  },
+  {
+    id: "gohan-beast-transcendance",
+    name: "Gohan Beast",
+    anime: "Dragon Ball Super",
+    image_url: "/gohan-beast-illustration.webp",
+    pack_ids: ["shonen", "protagoniste", "zenkai"],
+    rarity: "Transcendance",
+    series_number: "ZEN-032-TR",
+  },
+  {
+    id: "aizen-hogyoku-transcendance",
+    name: "Aizen · Fusion Hōgyoku",
+    anime: "Bleach",
+    image_url: "/aizen-hogyoku-illustration.webp",
+    pack_ids: ["shonen", "antagoniste", "zenkai"],
+    rarity: "Transcendance",
+    series_number: "ZEN-033-TR",
+  },
+  {
+    id: "kakashi-double-mangekyo-transcendance",
+    name: "Kakashi Hatake · Double Mangekyō",
+    anime: "Naruto Shippuden",
+    image_url: "/kakashi-double-mangekyo-illustration.webp",
+    pack_ids: ["shonen", "protagoniste", "zenkai"],
+    rarity: "Transcendance",
+    series_number: "ZEN-039-TR",
+  },
+
 ];
 
 const GENRES: readonly Genre[] = ["shonen", "seinen", "shojo", "sport"];

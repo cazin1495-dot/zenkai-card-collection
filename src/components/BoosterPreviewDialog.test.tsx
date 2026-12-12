@@ -542,6 +542,7 @@ describe("booster content preview", () => {
     };
     const { rerender } = render(<PreviewHarness customCards={[exclusive]} ownedCardIds={new Set(["exclusive"])} />);
     fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
+    showAllPreviewCards();
     expect(screen.getByRole("img", { name: "Carte acquise" })).toHaveAttribute("src", "/acquise.png");
     rerender(<PreviewHarness customCards={[exclusive]} ownedCardIds={null} />);
     expect(screen.getByText("Carte acquise")).toBeTruthy();
@@ -811,6 +812,7 @@ describe("booster content preview", () => {
     ];
     render(<PreviewHarness customCards={forms} ownedCardIds={new Set()} />);
     fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
+    showAllPreviewCards();
     expect(screen.getByRole("img", { name: "Test (Forme Alpha)" })).toHaveAttribute("src", "/alpha.png");
     expect(screen.getByRole("img", { name: "Test (Forme Omega)" })).toHaveAttribute("src", "/omega.png");
   });
@@ -872,6 +874,7 @@ describe("booster content preview", () => {
     for (const [pack, label] of [["shonen", "Shonen Mix"], ["protagoniste", "Protagoniste"]] as const) {
       const { unmount } = render(<PreviewHarness pack={pack} />);
       fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
+      showAllPreviewCards();
 
       expect(screen.getByText(`Contenu du pack ${label}`)).toBeTruthy();
       expect(screen.getByText("Ichigo Kurosaki (Bankai)")).toBeTruthy();
@@ -887,6 +890,7 @@ describe("booster content preview", () => {
     for (const [pack, label] of [["antagoniste", "Antagoniste"], ["shonen", "Shonen Mix"]] as const) {
       const { unmount } = render(<PreviewHarness pack={pack} />);
       fireEvent.click(screen.getByRole("button", { name: "Voir les cartes du pack" }));
+      showAllPreviewCards();
 
       expect(screen.getByText(`Contenu du pack ${label}`)).toBeTruthy();
       expect(screen.getByText("Ryomen Sukuna (Fuga)")).toBeTruthy();

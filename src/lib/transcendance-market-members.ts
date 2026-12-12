@@ -37,6 +37,11 @@ export const TRANSCENDANCE_MARKET_MEMBERS: Readonly<
   "yamato-forme-hybride-transcendance": "al-176840",
   "shoto-phosphore-transcendance": "al-89220",
   "nezuko-forme-demoniaque-transcendance": "trans-ds-nezuko",
+  "elizabeth-transcendance": "sds-elizabeth",
+  "gai-huit-portes-transcendance": "al-307",
+  "gohan-beast-transcendance": "al-2093",
+  "aizen-hogyoku-transcendance": "al-1086",
+  "kakashi-double-mangekyo-transcendance": "al-85",
   "guts-berserker-transcendance": "al-422",
   "kaneki-kakuja-transcendance": "al-87275",
 };
