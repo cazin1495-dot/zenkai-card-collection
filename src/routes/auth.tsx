@@ -1,3 +1,5 @@
+import { Eye, EyeOff } from "lucide-react";
+import type { ComponentProps } from "react";
 import { beta2GameEnabled } from "@/components/Beta2Preview";
 import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
@@ -34,6 +36,18 @@ export const Route = createFileRoute("/auth")({
 function GoogleLogo() {
   return (
     <svg aria-hidden="true" width="18" height="18" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>
+  );
+}
+
+export function PasswordInput(props: ComponentProps<typeof Input>) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="relative">
+      <Input {...props} type={visible ? "text" : "password"} className={cn(props.className, "pr-12")} />
+      <button type="button" className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={visible ? "Masquer le mot de passe" : "Afficher le mot de passe"} onClick={() => setVisible(v => !v)}>
+        {visible ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
+      </button>
+    </div>
   );
 }
 
@@ -193,13 +207,13 @@ function AuthPage() {
           </summary>
           <form onSubmit={changePassword} className="mt-4 grid gap-3">
           <Label htmlFor="new-password">Nouveau mot de passe</Label>
-          <Input id="new-password" type="password"
+          <PasswordInput id="new-password" type="password"
             autoComplete="new-password"
             required minLength={8}
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)} />
           <Label htmlFor="confirm-password">Confirmation</Label>
-          <Input id="confirm-password" type="password"
+          <PasswordInput id="confirm-password" type="password"
             autoComplete="new-password"
             required minLength={8}
             value={confirmPassword}
@@ -310,7 +324,7 @@ function AuthPage() {
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="password">Mot de passe</Label>
-                <Input id="password" type="password" required minLength={beta2 && mode === "signup" ? 8 : 6} value={password} onChange={(e) => setPassword(e.target.value)} />
+                <PasswordInput id="password" type="password" required minLength={beta2 && mode === "signup" ? 8 : 6} value={password} onChange={(e) => setPassword(e.target.value)} />
               </div>
               <Button type="submit" variant="hero" size="lg" className="rounded-full" disabled={loading}>
                 {mode === "signin" ? "Se connecter" : "Créer mon compte"}
