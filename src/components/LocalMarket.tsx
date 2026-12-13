@@ -1,5 +1,5 @@
 import { searchKey, createCatalogueSearch } from "@/lib/catalogue-search";
-import { marketQuotesOptions, type Quote } from "@/lib/market-quotes";
+import { marketQuotesOptions, marketQuoteKey, type Quote } from "@/lib/market-quotes";
 import { settleGuestMarketWithQuotes } from "@/lib/market-settlement";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NOTIFICATION_NAVIGATION_EVENT } from "@/lib/notifications";
@@ -79,6 +79,17 @@ export function indexMarketQuotes(quotes: Quote[]) {
   return new Map(quotes.map(q => [q.card_id + ":" + q.form, q.current_price]));
 }
 
+export function indexMarketOwnership(copies: readonly { card_id: string; transcended?: boolean; customTranscendance?: boolean }[], catalog: ReadonlyMap<string, Card>) {
+  const counts = new Map<string, number>();
+  for (const copy of copies) {
+    const card = catalog.get(copy.card_id);
+    if (!card) continue;
+    const key = marketQuoteKey(card, copy.transcended, copy.customTranscendance);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return counts;
+}
+
 export function isVisibleMarketSale(online: boolean, status?: string) {
   return !online || status === "active";
 }
@@ -143,6 +154,7 @@ export function LocalMarket() {
   }
   const [rarityFilter, setRarityFilter] =
     useState<BaseRarity | "all">("all");
+  const [ownershipFilter, setOwnershipFilter] = useState<"all" | "owned" | "missing">("all");
   const [search, setSearch] = useState("");
   const [bids, setBids] = useState<Record<string, string>>({});
   useEffect(() => {
@@ -157,7 +169,7 @@ export function LocalMarket() {
       setPage(0);
       setTabValue(marketTabFromHash(target.slice("/market".length)));
       setSearch("");
-      setRarityFilter("all");
+      setRarityFilter("all"); setOwnershipFilter("all");
     };
     applyHash();
     window.addEventListener("hashchange", applyHash);
@@ -174,6 +186,8 @@ export function LocalMarket() {
     [cards.data, cards.isError, overrides],
   );
   const byId = useMemo(() => new Map<string, Card>(catalog.map((card) => [card.id, card])), [catalog]);
+
+  const ownership = useMemo(() => owned.isSuccess && !owned.isError ? indexMarketOwnership(owned.data, byId) : undefined, [owned.data, owned.isSuccess, owned.isError, byId]);
 
   const refresh = useCallback(() => {
     if (beta2) return;
@@ -298,11 +312,15 @@ export function LocalMarket() {
       ? "transcendance" as const
       : card?.rarity ?? item.rarity;
 
-    return { item, card, rarity };
-  }).filter(({ item, card, rarity }) =>
+    const serverRow = serverById.get(item.id);
+    const key = serverRow ? serverRow.card_id + ":" + serverRow.card_form : card ? marketQuoteKey(card, item.copy?.transcended, item.copy?.customTranscendance) : undefined;
+    const ownedCount = ownership && key && card ? ownership.get(key) ?? 0 : undefined;
+    return { item, card, rarity, ownedCount };
+  }).filter(({ item, card, rarity, ownedCount }) =>
+    (ownershipFilter === "all" || (ownedCount !== undefined && (ownershipFilter === "owned" ? ownedCount > 0 : ownedCount === 0))) &&
     (rarityFilter === "all" || rarity === rarityFilter) &&
     matchesSearch(card?.series ?? "", item.cardName, card?.name ?? "", card?.title ?? "")
-  ), [tabListings, byId, rarityFilter, matchesSearch]);
+  ), [tabListings, byId, rarityFilter, matchesSearch, serverById, ownership, ownershipFilter]);
 
   return (
     <section className="mt-8 border-t border-border pt-7 max-sm:mt-4 max-sm:pt-3">
@@ -432,20 +450,27 @@ export function LocalMarket() {
           ))}
         </div>
 
+        <div role="group" aria-label="Filtrer le marche par possession" className="flex flex-wrap gap-2">
+          {(["all", "owned", "missing"] as const).map(value => (
+            <Button key={value} type="button" size="sm" className="min-h-10" variant={ownershipFilter === value ? "hero" : "glass"} aria-pressed={ownershipFilter === value} disabled={value !== "all" && !ownership} onClick={() => setOwnershipFilter(value)}>
+              {value === "all" ? "Toutes les cartes" : value === "owned" ? "Possédées" : "Non possédées"}
+            </Button>
+          ))}
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           {snapshot && (
             <p aria-live="polite" className="text-xs text-muted-foreground">
               {filteredListings.length} / {tabListings.length} annonces
             </p>
           )}
-          {(search || rarityFilter !== "all") && (
+          {(search || rarityFilter !== "all" || ownershipFilter !== "all") && (
             <Button
               type="button"
               variant="glass"
               size="sm"
               onClick={() => {
                 setSearch("");
-                setRarityFilter("all");
+                setRarityFilter("all"); setOwnershipFilter("all");
               }}
             >
               Réinitialiser les filtres
@@ -477,7 +502,7 @@ export function LocalMarket() {
         </p>
       )}
       <div className="mt-5 grid grid-cols-2 gap-3 max-sm:mt-3 max-sm:gap-2 sm:grid-cols-3 lg:grid-cols-4">
-        {filteredListings.map(({ item, card, rarity }) => {
+        {filteredListings.map(({ item, card, rarity, ownedCount }) => {
             const serverRow = serverById.get(item.id);
             const estimatedPrice = beta2 ? (serverRow ? quotes.data?.get(serverRow.card_id + ":" + serverRow.card_form) : undefined) : card ? getCardMarketPrice({ ...card, rarity }) : undefined;
             const canRaise = item.bid === null ||
@@ -503,6 +528,9 @@ export function LocalMarket() {
                 <p className="mt-2 break-words text-sm font-bold max-sm:text-xs">{item.cardName}</p>
                 <p className={`text-xs font-semibold ${RARITY[rarity].text}`}>
                   {RARITY[rarity].label}
+                </p>
+                <p className={"mt-1 text-xs font-semibold " + (ownedCount === undefined ? "text-muted-foreground" : ownedCount > 0 ? "text-emerald-400" : "text-red-400")}>
+                  {ownedCount === undefined ? "Possession non vérifiée" : ownedCount > 0 ? `Possédée · ${ownedCount} exemplaire${ownedCount > 1 ? "s" : ""}` : "Non possédée"}
                 </p>
                 {card && <>
                   {getCardPopularityFactor(card) >= 1.4 && <span className="mt-1 self-start rounded-full bg-amber-400/15 px-2 py-0.5 text-xs font-semibold text-amber-400">Populaire 🔥</span>}
@@ -632,12 +660,12 @@ export function LocalMarket() {
           cards={catalog}
           copies={owned.data ?? []}
           onlineUserId={beta2 ? userId : undefined}
-          onOnlinePublished={listing => { setTab(listing.kind); setRarityFilter("all"); setSearch(""); toast.success(`${listing.cardName} mise en vente sur le marché.`); }}
+          onOnlinePublished={listing => { setTab(listing.kind); setRarityFilter("all"); setOwnershipFilter("all"); setSearch(""); toast.success(`${listing.cardName} mise en vente sur le marché.`); }}
           initialKind={tab === "auction" || tab === "my-auctions" ? "auction" : "fixed"}
           onClose={() => setDialogOpen(false)}
           onPublished={(listing) => {
             setTab(listing.kind);
-            setRarityFilter("all");
+            setRarityFilter("all"); setOwnershipFilter("all");
             setSearch("");
             toast.success(`${listing.cardName} mise en vente${beta2 ? " sur le marché" : " dans le marché fictif"}.`);
           }}

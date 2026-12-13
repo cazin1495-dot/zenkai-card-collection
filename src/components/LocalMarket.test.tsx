@@ -9,7 +9,7 @@ import {
   getGuestCollection,
   updateGuestState,
 } from "@/lib/guest-collection";
-import { LocalMarket, indexMarketQuotes, isVisibleMarketSale } from "./LocalMarket";
+import { LocalMarket, indexMarketQuotes, isVisibleMarketSale, indexMarketOwnership } from "./LocalMarket";
 import { getGuestMarket, initializeGuestMarket, listGuestCopy } from "@/lib/guest-market";
 import { CUSTOM_TRANSCENDANCE_CARDS, customTranscendanceAsCard } from "@/lib/transcendance-cards";
 import { seedLegacyAuction } from "@/test/legacy-market";
@@ -643,5 +643,49 @@ describe("Mes ventes - Beta 2", () => {
   });
   it("preserves local market behavior", () => {
     expect(isVisibleMarketSale(false, undefined)).toBe(true);
+  });
+});
+
+
+describe("Market ownership", () => {
+  it("counts each form independently", () => {
+    const exclusive = CUSTOM_TRANSCENDANCE_CARDS.find(card => card.id === "trans-gon");
+    if (!exclusive) throw new Error("Missing exclusive card");
+    const premium = customTranscendanceAsCard(exclusive);
+    const catalog = new Map([...cards, premium].map(card => [card.id, card]));
+    const counts = indexMarketOwnership([{card_id: "c"}, {card_id: "c"}, {card_id: "c", transcended: true}, {card_id: premium.id}], catalog);
+    expect(counts.get("c:base")).toBe(2);
+    expect(counts.get("c:awakened")).toBe(1);
+    expect(counts.get(premium.id + ":exclusive")).toBe(1);
+    expect(counts.get("r:base")).toBeUndefined();
+  });
+
+  it("handles empty collections and unknown cards", () => {
+    const catalog = new Map(cards.map(card => [card.id, card]));
+    expect(indexMarketOwnership([], catalog).size).toBe(0);
+    expect(indexMarketOwnership([{card_id: "unknown"}], catalog).size).toBe(0);
+  });
+
+  it("filters ownership and updates when collection changes", async () => {
+    localStorage.clear();
+    catalogFails = false;
+    initializeGuestMarket(cards);
+    addGuestCollectionCards([{userCardId: "owned-alpha", card: cards[0]!}]);
+    const client = new QueryClient({defaultOptions: {queries: {retry: false}}});
+    render(<QueryClientProvider client={client}><LocalMarket /></QueryClientProvider>);
+    const alpha = (await screen.findByText("Alpha")).closest("article")!;
+    await waitFor(() => expect(alpha).toHaveTextContent("Possédée · 1 exemplaire"));
+    const beta = screen.getByText("Beta").closest("article")!;
+    expect(beta).toHaveTextContent("Non possédée");
+    const filters = screen.getByRole("group", {name: "Filtrer le marche par possession"});
+    fireEvent.click(within(filters).getByRole("button", {name: "Non possédées"}));
+    expect(screen.queryByText("Alpha")).toBeNull();
+    expect(screen.getByText("Beta")).toBeTruthy();
+    fireEvent.click(within(filters).getByRole("button", {name: /^Possédées$/}));
+    expect(screen.queryByText("Beta")).toBeNull();
+    act(() => { addGuestCollectionCards([{userCardId: "owned-alpha-2", card: cards[0]!}]); });
+    await waitFor(() => expect(screen.getByText("Possédée · 2 exemplaires")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", {name: "Réinitialiser les filtres"}));
+    expect(screen.getByText("Beta")).toBeTruthy();
   });
 });
