@@ -6,7 +6,7 @@ import {
 } from "./guest-collection";
 
 import {
-  CHRISTMAS_OFFERS,
+  christmasOffersAt,
   isChristmasCardId,
   type ChristmasOffer,
 } from "./christmas-cards";
@@ -62,7 +62,7 @@ export function buyChristmasCard(cardId: string) {
     throw new Error("Boutique de Noel non ouverte.");
   }
 
-  const offer = CHRISTMAS_OFFERS.find(
+  const offer = christmasOffersAt().find(
     item => item.card.id === cardId
   );
 

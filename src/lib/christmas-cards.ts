@@ -167,9 +167,170 @@ export const CHRISTMAS_OFFERS: readonly ChristmasOffer[] = [
     onSale: true,
   },
 
+  {
+    "card": {
+      "id": "noel-009",
+      "name": "Hinata Hyûga",
+      "title": "Naruto · NOËL-009",
+      "series": "Naruto",
+      "description": "Hinata Hyûga dans une édition exclusive de Noël.",
+      "rarity": "mythique",
+      "category": "shonen",
+      "role": "protagoniste",
+      "sort_order": 110009,
+      "pack_ids": [],
+      "image_url": "/noel-009-hinata-hd.webp",
+      "popularity": 25000
+    },
+    "priceZen": 6000,
+    "onSale": true
+  },
+
+  {
+    "card": {
+      "id": "noel-010",
+      "name": "Chifuyu Matsuno",
+      "title": "Tokyo Revengers · NOËL-010",
+      "series": "Tokyo Revengers",
+      "description": "Chifuyu Matsuno dans une édition exclusive de Noël.",
+      "rarity": "mythique",
+      "category": "shonen",
+      "role": "protagoniste",
+      "sort_order": 110010,
+      "pack_ids": [],
+      "image_url": "/noel-010-chifuyu-hd.webp",
+      "popularity": 20000
+    },
+    "priceZen": 5000,
+    "onSale": true
+  },
+
+  {
+    "card": {
+      "id": "noel-011",
+      "name": "Ken Kaneki",
+      "title": "Tokyo Ghoul · NOËL-011",
+      "series": "Tokyo Ghoul",
+      "description": "Ken Kaneki dans une édition exclusive de Noël.",
+      "rarity": "mythique",
+      "category": "seinen",
+      "role": "protagoniste",
+      "sort_order": 110011,
+      "pack_ids": [],
+      "image_url": "/noel-011-kaneki-hd.webp",
+      "popularity": 50000
+    },
+    "priceZen": 7500,
+    "onSale": true
+  },
+
+  {
+    "card": {
+      "id": "noel-012",
+      "name": "Nami",
+      "title": "One Piece · NOËL-012",
+      "series": "One Piece",
+      "description": "Nami dans une édition exclusive de Noël.",
+      "rarity": "mythique",
+      "category": "shonen",
+      "role": "protagoniste",
+      "sort_order": 110012,
+      "pack_ids": [],
+      "image_url": "/noel-012-nami-hd.webp",
+      "popularity": 35000
+    },
+    "priceZen": 6500,
+    "onSale": true
+  },
+
+  {
+    "card": {
+      "id": "noel-013",
+      "name": "Son Goku",
+      "title": "Dragon Ball · NOËL-013",
+      "series": "Dragon Ball",
+      "description": "Son Goku dans une édition exclusive de Noël.",
+      "rarity": "mythique",
+      "category": "shonen",
+      "role": "protagoniste",
+      "sort_order": 110013,
+      "pack_ids": [],
+      "image_url": "/noel-013-goku-hd.webp",
+      "popularity": 50000
+    },
+    "priceZen": 7500,
+    "onSale": true
+  },
+
+  {
+    "card": {
+      "id": "noel-014",
+      "name": "Noelle Silva",
+      "title": "Black Clover · NOËL-014",
+      "series": "Black Clover",
+      "description": "Noelle Silva dans une édition exclusive de Noël.",
+      "rarity": "mythique",
+      "category": "shonen",
+      "role": "protagoniste",
+      "sort_order": 110014,
+      "pack_ids": [],
+      "image_url": "/noel-014-noelle-hd.webp",
+      "popularity": 20000
+    },
+    "priceZen": 5000,
+    "onSale": true
+  },
+
+  {
+    "card": {
+      "id": "noel-015",
+      "name": "Mao Mao",
+      "title": "Les Carnets de l’Apothicaire · NOËL-015",
+      "series": "Les Carnets de l’Apothicaire",
+      "description": "Mao Mao dans une édition exclusive de Noël.",
+      "rarity": "mythique",
+      "category": "seinen",
+      "role": "protagoniste",
+      "sort_order": 110015,
+      "pack_ids": [],
+      "image_url": "/noel-015-maomao-hd.webp",
+      "popularity": 35000
+    },
+    "priceZen": 6500,
+    "onSale": true
+  },
+
+  {
+    "card": {
+      "id": "noel-016",
+      "name": "Kyouko Hori",
+      "title": "Horimiya · NOËL-016",
+      "series": "Horimiya",
+      "description": "Kyouko Hori dans une édition exclusive de Noël.",
+      "rarity": "mythique",
+      "category": "shonen",
+      "role": "protagoniste",
+      "sort_order": 110016,
+      "pack_ids": [],
+      "image_url": "/noel-016-hori-hd.webp",
+      "popularity": 25000
+    },
+    "priceZen": 6000,
+    "onSale": true
+  },
+
   // NOEL-001
   // Les cartes seront ajoutees ici avec leur prix.
 ];
+
+export const CHRISTMAS_SWITCH_AT = Date.parse("2026-12-13T23:00:00Z");
+
+export function christmasOffersAt(now = Date.now()): readonly ChristmasOffer[] {
+  return CHRISTMAS_OFFERS.filter(offer => {
+    const nextBatch = Number(offer.card.id.slice(5)) >= 9;
+    return now >= CHRISTMAS_SWITCH_AT ? nextBatch : !nextBatch;
+  });
+}
 
 export function isChristmasCardId(id: string): boolean {
   return id.startsWith("noel-");

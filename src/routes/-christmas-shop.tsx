@@ -5,7 +5,7 @@ import { Coins, Gift, Snowflake } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ZoomableCard } from "@/components/CardZoom";
-import { CHRISTMAS_OFFERS } from "@/lib/christmas-cards";
+import { christmasOffersAt } from "@/lib/christmas-cards";
 import { buyChristmasCard } from "@/lib/christmas-shop";
 import { getGuestState } from "@/lib/guest-collection";
 
@@ -34,7 +34,7 @@ export function ChristmasShopPage() {
   }, [queryClient]);
 
   function buy(cardId: string) {
-    const offer = CHRISTMAS_OFFERS.find(
+    const offer = christmasOffersAt().find(
       item => item.card.id === cardId
     );
 
@@ -120,7 +120,7 @@ export function ChristmasShopPage() {
           </p>
         )}
 
-        {CHRISTMAS_OFFERS.length === 0 && (
+        {christmasOffersAt().length === 0 && (
           <div className="mt-6 rounded-2xl border border-emerald-400/20 bg-emerald-950/30 p-10 text-center">
             <Gift className="mx-auto size-12 text-amber-300/70" />
             <h3 className="mt-4 text-lg font-bold text-amber-200">
@@ -133,7 +133,7 @@ export function ChristmasShopPage() {
         )}
 
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {CHRISTMAS_OFFERS.map(offer => {
+          {christmasOffersAt().map(offer => {
             const price = offer.priceZen;
 
             const owned = !!player.data?.rows.some(
