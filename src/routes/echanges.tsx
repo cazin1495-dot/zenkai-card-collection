@@ -59,6 +59,7 @@ function EchangesPage() {
   const { data: offers = [], refetch: refetchOffers, isError: offersError } = useQuery({ queryKey: ["trade-offers", userId], enabled: !!userId, refetchInterval: 8000, queryFn: async () => beta2
     ? readBeta2TradeOffers()
     : (await (supabase as any).rpc("list_trade_offers")).data ?? [] });
+  const activeOffers = useMemo(() => offers.filter((offer: { status: string }) => offer.status === "pending"), [offers]);
   const [selMy, setSelMy] = useState<string[]>([]);
   const [selFriend, setSelFriend] = useState<string[]>([]);
   const [offZen, setOffZen] = useState("0");
@@ -98,7 +99,7 @@ function EchangesPage() {
       }
     }
 
-    for (const offer of offers) {
+    for (const offer of activeOffers) {
       for (const snapshot of [
         ...(offer.offered_cards ?? []),
         ...(offer.requested_cards ?? []),
@@ -116,7 +117,7 @@ function EchangesPage() {
     }
 
     return result;
-  }, [myCopies, friendCopies, offers, cardById, catalog, quotes.data]);
+  }, [myCopies, friendCopies, activeOffers, cardById, catalog, quotes.data]);
 
   const offeredValue = tradeSideTotal(selMy, availableMyCopies, references, offZen);
   const requestedValue = tradeSideTotal(selFriend, friendCopies, references, reqZen);
@@ -323,7 +324,7 @@ function EchangesPage() {
         Données des échanges indisponibles.
       </p>
     }
-    {offers.length > 0 && <div className="grid gap-3 md:grid-cols-2">{offers.map((o: any) => { const inc = o.receiver_id === userId; return (<div key={o.id} className="space-y-2 rounded-lg border bg-card p-4 text-xs"><div className="flex justify-between font-semibold"><span>{inc ? `De ${o.sender_username}` : `À ${o.receiver_username}`}</span><span className="uppercase text-primary">{o.status === "accepted" ? "Transféré ✓" : o.status}</span></div><div className="grid grid-cols-2 gap-2"><div><p className="font-semibold text-primary">{inc ? `${o.sender_username} donne :` : "Tu donnes :"}</p>{o.offered_coins > 0 && <p className="font-bold text-amber-400">{o.offered_coins} Zen</p>}{(o.offered_cards ?? []).map((c: any, i: number) => (
+    {activeOffers.length > 0 && <div className="grid gap-3 md:grid-cols-2">{activeOffers.map((o: any) => { const inc = o.receiver_id === userId; return (<div key={o.id} className="space-y-2 rounded-lg border bg-card p-4 text-xs"><div className="flex justify-between font-semibold"><span>{inc ? `De ${o.sender_username}` : `À ${o.receiver_username}`}</span><span className="uppercase text-primary">{o.status === "accepted" ? "Transféré ✓" : o.status}</span></div><div className="grid grid-cols-2 gap-2"><div><p className="font-semibold text-primary">{inc ? `${o.sender_username} donne :` : "Tu donnes :"}</p>{o.offered_coins > 0 && <p className="font-bold text-amber-400">{o.offered_coins} Zen</p>}{(o.offered_cards ?? []).map((c: any, i: number) => (
       <p key={c.id ?? c.copy_id ?? i}>
         {cardById.get(c.card_id)?.name ?? c.card_id}
         {" · "}
