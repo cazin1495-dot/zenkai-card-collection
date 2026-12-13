@@ -121,6 +121,47 @@ vi.mock("@/components/CardZoom", async (importOriginal) => {
 });
 
 describe("collection filters and sorting", () => {
+  it('keeps duplicate forms separate and combines filters', () => {
+    copies.push({ id: 'normal-mythic', card_id: 'mythic', obtained_at: '2025-01-01T00:00:00Z', transcended: false, awaken_attempted: false });
+    try {
+      localStorage.setItem('zenkai:favorite-cards', JSON.stringify(['common']));
+      render(<CollectionPage />);
+      const names = () => screen.queryAllByTestId('collection-card').map(element => element.textContent);
+      fireEvent.click(screen.getByRole('button', { name: 'Doublons uniquement' }));
+      expect(names()).toEqual(['Common']);
+      fireEvent.click(screen.getByRole('button', { name: /Favoris uniquement/ }));
+      expect(names()).toEqual(['Common']);
+      fireEvent.click(screen.getByRole('button', { name: 'Rare 0' }));
+      expect(names()).toEqual([]);
+      fireEvent.click(screen.getByRole('button', { name: /^Toutes 3$/ }));
+      expect(names()).toEqual(['Common']);
+      const search = screen.getByPlaceholderText(/Rechercher par nom/);
+      fireEvent.change(search, { target: { value: 'Common' } });
+      expect(names()).toEqual(['Common']);
+      fireEvent.change(search, { target: { value: 'Mythic' } });
+      expect(names()).toEqual([]);
+    } finally {
+      copies.pop();
+    }
+  });
+
+  it("filters duplicates and restores collection when disabled", () => {
+    render(<CollectionPage />);
+    const names = () => screen.queryAllByTestId("collection-card").map(element => element.textContent);
+    const button = screen.getByRole("button", { name: "Doublons uniquement" });
+    expect(button).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Afficher aussi les cartes non obtenues" }));
+    fireEvent.click(button);
+    expect(button).toHaveAttribute("aria-pressed", "true");
+    expect(names()).toEqual(["Common"]);
+    fireEvent.click(screen.getByRole("button", { name: "Shonen" }));
+    expect(names()).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Sport" }));
+    expect(names()).toEqual(["Common"]);
+    fireEvent.click(button);
+    expect(names()).toEqual(["Common", "Rare card"]);
+  });
+
    afterEach(() => {
     localStorage.removeItem("zenkai:favorite-cards");
     fixtures.localOwned = true;

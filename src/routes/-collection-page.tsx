@@ -173,6 +173,7 @@ export function CollectionPage() {
   const [visibleCount, setVisibleCount] = useState(60);
   const [sort, setSort] = useState<CollectionSort>("owned-rarest");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [duplicatesOnly, setDuplicatesOnly] = useState(false);
   const [showUnowned, setShowUnowned] = useState(false);
   function selectCategory(next: Filter) {
     setFilter(next);
@@ -246,9 +247,9 @@ export function CollectionPage() {
   const filtered = useMemo(() => packEntries.filter((entry) => {
     const correspondRarete = rarityFilter === "all" || entry.rarity === rarityFilter;
     const correspondFavori = !favoritesOnly || favoriteIds.has(entry.card.id);
-    if (!correspondRarete || !correspondFavori) return false;
+    if (!correspondRarete || !correspondFavori || (duplicatesOnly && entry.count < 2)) return false;
     return matchesSearch(entry.card.series ?? "", entry.card.name ?? "");
-  }), [packEntries, rarityFilter, favoritesOnly, favoriteIds, matchesSearch]);
+  }), [packEntries, rarityFilter, favoritesOnly, favoriteIds, matchesSearch, duplicatesOnly]);
   const list = useMemo(() => sortCollectionEntries(
     filterCollectionOwnership(
       filtered,
@@ -450,6 +451,7 @@ export function CollectionPage() {
           <option value="recent">Récemment obtenues</option>
         </select>
         <Button variant={favoritesOnly ? "hero" : "glass"} className="max-sm:min-h-11 max-sm:px-2 max-sm:text-xs" aria-pressed={favoritesOnly} onClick={() => setFavoritesOnly(!favoritesOnly)}>★ {favoriteError ? "Favoris indisponibles" : "Favoris uniquement"}</Button>
+        <Button variant={duplicatesOnly ? "hero" : "glass"} className="max-sm:min-h-11 max-sm:px-2 max-sm:text-xs" aria-pressed={duplicatesOnly} onClick={() => { setDuplicatesOnly(!duplicatesOnly); setVisibleCount(60); }}>Doublons uniquement</Button>
         <Button variant="glass" aria-label="Recycler" className="max-sm:min-h-11 max-sm:px-2 max-sm:text-xs" disabled={!recycleAvailable} onClick={() => setRecycleOpen(true)}>
           <Recycle className="size-4" /> Recycler <span className="rounded-full bg-primary/20 px-2 py-0.5 text-xs text-primary">{recycleAvailable ? duplicateCount > 99 ? "99+" : duplicateCount : "—"}</span>
         </Button>
