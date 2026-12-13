@@ -30,8 +30,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { cardsQuery } from "@/lib/queries";
 import { gameQuery } from "@/lib/game";
 import { isTranscendanceCatalogCard, type Card } from "@/lib/cards";
-export const Route = createFileRoute("/echanges")({ component: EchangesPage });
+export const Route = createFileRoute("/echanges")({ validateSearch: (search: Record<string, unknown>): { friendId?: string } => (typeof search["friendId"] === "string" ? { friendId: search["friendId"] } : {}), component: EchangesPage });
 function EchangesPage() {
+  const { friendId: requestedFriendId } = Route.useSearch();
+  return <EchangesContent key={requestedFriendId ?? ""} requestedFriendId={requestedFriendId} />;
+}
+function EchangesContent({ requestedFriendId }: { requestedFriendId: string | undefined }) {
   const beta2 = import.meta.env.MODE === "beta2";
   const actionLock = useRef(false);
   const { session } = useAuth();
@@ -46,10 +50,10 @@ function EchangesPage() {
       enabled: !!userId,
     });
   const friends = useMemo(() => !userId ? [] : friendships.filter((f: any) => f.status === "accepted").map((f: any) => f.requester_id === userId ? { id: f.addressee_id, username: f.addressee_username } : { id: f.requester_id, username: f.requester_username }), [friendships, userId]);
-  const [friendId, setFriendId] = useState("");
+  const [friendId, setFriendId] = useState(requestedFriendId ?? "");
   const activeFriendId = friends.some(f => f.id === friendId)
     ? friendId
-    : friends[0]?.id ?? "";
+    : friendId ? "" : friends[0]?.id ?? "";
   const { data: myCopies = [], refetch: refetchMy, isError: myError } = useQuery({ queryKey: ["my-trade-copies", userId], enabled: !!userId, queryFn: async () => beta2
     ? readBeta2Collection(userId ?? "")
     : (await (supabase as any).from("user_cards").select("id,card_id,transcended").eq("user_id", userId)).data ?? [] });
@@ -356,7 +360,7 @@ function EchangesPage() {
       Elles peuvent évoluer.
     </p>
     {o.status === "pending" && <div className="flex justify-end gap-2">{inc ? <><Button size="sm" variant="outline" disabled={busy} onClick={() => cancelOffer(o.id)}><X className="size-3.5" /> Refuser</Button><Button size="sm" disabled={busy} onClick={() => acceptOffer(o.id)}><Check className="size-3.5" /> Accepter</Button></> : <Button size="sm" variant="outline" disabled={busy} onClick={() => cancelOffer(o.id)}>Annuler</Button>}</div>}</div>); })}</div>}
-    {friends.length === 0 ? <div className="rounded-xl border bg-card p-8 text-center"><Users className="mx-auto size-8 text-muted-foreground" /><p className="mt-2 font-semibold">Ajoute un ami sur l’onglet Amis pour échanger !</p><Button asChild className="mt-3"><Link to="/friends">Aller sur Amis</Link></Button></div> : (<div className="space-y-4 rounded-xl border bg-card p-5"><div className="flex items-center gap-2"><span className="text-sm font-semibold">Ami :</span><select value={activeFriendId} onChange={(e) => { setFriendId(e.target.value); setSelFriend([]); }} className="rounded border bg-background px-3 py-1.5 text-sm">{friends.map((f: any) => <option key={f.id} value={f.id}>{f.username}</option>)}</select></div><div className="grid gap-4 lg:grid-cols-2"><div className="space-y-2 rounded-lg border p-3"><p className="text-sm font-semibold text-primary">1. Ce que tu donnes ({selMy.length})</p><div className="flex items-center gap-2 text-xs"><Coins className="size-4 text-amber-400" /> Zen : <Input type="number" min={0} value={offZen} onChange={(e) => setOffZen(e.target.value)} className="h-8 w-28" /></div>
+    {friends.length === 0 ? <div className="rounded-xl border bg-card p-8 text-center"><Users className="mx-auto size-8 text-muted-foreground" /><p className="mt-2 font-semibold">Ajoute un ami sur l’onglet Amis pour échanger !</p><Button asChild className="mt-3"><Link to="/friends">Aller sur Amis</Link></Button></div> : (<div className="space-y-4 rounded-xl border bg-card p-5"><div className="flex items-center gap-2"><span className="text-sm font-semibold">Ami :</span><select aria-label="Destinataire" value={activeFriendId} onChange={(e) => { setFriendId(e.target.value); setSelFriend([]); }} className="rounded border bg-background px-3 py-1.5 text-sm">{!activeFriendId && <option value="" disabled>Destinataire indisponible - choisir un ami</option>}{friends.map((f: any) => <option key={f.id} value={f.id}>{f.username}</option>)}</select></div><div className="grid gap-4 lg:grid-cols-2"><div className="space-y-2 rounded-lg border p-3"><p className="text-sm font-semibold text-primary">1. Ce que tu donnes ({selMy.length})</p><div className="flex items-center gap-2 text-xs"><Coins className="size-4 text-amber-400" /> Zen : <Input type="number" min={0} value={offZen} onChange={(e) => setOffZen(e.target.value)} className="h-8 w-28" /></div>
           {beta2 && !availabilityReady && (
             <p role="status" className="text-xs text-amber-400">
               {locked.isError

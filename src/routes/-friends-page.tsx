@@ -166,7 +166,7 @@ function AcceptedFriendCard({ username, avatarUrl, viewerId, friendId, pending, 
         </Button>
       </div>
       <Button variant="glass" className={`relative z-10 mt-4 max-sm:min-h-11 ${banner ? "border-white/30 bg-slate-950/65 text-white hover:bg-slate-950/80 hover:text-white" : ""}`} asChild>
-        <Link to="/echanges" search={{ pseudo: username }}>Échanger</Link>
+        <Link to="/echanges" search={{ friendId }}>Échanger</Link>
       </Button>
     </article>
   );
