@@ -163,6 +163,7 @@ export function BoostersPage() {
   const [openingTranscendRate, setOpeningTranscendRate] = useState<number | undefined>();
   const [openingRateNote, setOpeningRateNote] = useState("TAUX STANDARD");
   const [pack, setPack] = useState<PackId>("shonen");
+  const [openingPack, setOpeningPack] = useState<PackId>("shonen");
   const [heroPack, setHeroPack] = useState<PackId>("shonen");
   const [heroRestart, setHeroRestart] = useState(0);
   const [packFilter, setPackFilter] = useState<PackFilter>("free");
@@ -402,8 +403,10 @@ export function BoostersPage() {
 
   const packInfo = PACKS.find((p) => p.id === pack) ?? PACKS[0];
   if (!packInfo) return null;
+  const openingPackInfo = PACKS.find(p => p.id === openingPack) ?? packInfo;
   const heroPackInfo = PACKS.find((p) => p.id === heroPack) ?? packInfo;
   const cardBack = getPackCardBack(pack);
+  const openingCardBack = getPackCardBack(openingPack);
 
   useEffect(() => {
     preloadImages(
@@ -710,6 +713,7 @@ export function BoostersPage() {
         setPulled([]);
         setAwake({});
         setOpened(count);
+        setOpeningPack(selectedPack.id);
         setPhase(seal ? "reveal" : "opening");
 
         if (!seal) await new Promise(resolve => setTimeout(resolve, 600));
@@ -952,6 +956,7 @@ localDraw = sortBoosterCardsByRarity(
 
     boosterSelectionScroll.current = selectionScrollY;
     tearRequested.current = false;
+    setOpeningPack(localPack.id);
     setPhase("opening");
 
     setPulled([]);
@@ -1022,6 +1027,7 @@ localDraw = sortBoosterCardsByRarity(
 
       setOpeningTranscendRate(0);
       setOpeningRateNote("SCEAU MYTHIQUE");
+      setOpeningPack("shonen");
 
       setPulled(revealed);
       setAwake({});
@@ -1378,7 +1384,7 @@ localDraw = sortBoosterCardsByRarity(
             awakened={awake}
             onAwaken={onAwaken}
             onDone={() => setPhase("summary")}
-            backTheme={{ image: cardBack }}
+            backTheme={{ image: openingCardBack }}
           />
         ) : phase === "summary" ? (
           <Summary
@@ -1397,10 +1403,10 @@ localDraw = sortBoosterCardsByRarity(
                 cleanPack={true}
                 ultimate={celestialOpening}
                 state={phase === "tearing" ? "tearing" : "opening"}
-                accent={packInfo.accent}
-                category={packInfo.label}
-                artwork={PACK_ARTWORK_BY_PACK[pack]}
-                backImage={cardBack}
+                accent={openingPackInfo.accent}
+                category={openingPackInfo.label}
+                artwork={PACK_ARTWORK_BY_PACK[openingPack]}
+                backImage={openingCardBack}
                 beam={tearBeam}
                 onTear={requestTear}
               />

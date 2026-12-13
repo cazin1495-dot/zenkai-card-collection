@@ -1122,7 +1122,9 @@ it("opens ten boosters from the mobile shortcut and tears on a horizontal gestur
         result: undefined,
       }));
 
-      showPage();
+      const { container } = showPage();
+      fireEvent.click(screen.getByRole("radio", { name: "Shojo" }));
+      fireEvent.click(within(screen.getByRole("dialog", { name: "Ouvrir Shojo" })).getByRole("button", { name: "Close" }));
 
       const inventory = await screen.findByRole("region", {
         name: "Boosters de récompense",
@@ -1156,9 +1158,17 @@ it("opens ten boosters from the mobile shortcut and tears on a horizontal gestur
 
       fireEvent.click(openOne);
 
+      await waitFor(() => expect(container.querySelectorAll(".pack-art-image")).toHaveLength(2), { timeout: 3000 });
+      container.querySelectorAll(".pack-art-image").forEach(image => {
+        expect(image).toHaveAttribute("src", PACK_ARTWORK_BY_PACK.shonen);
+      });
+
       await screen.findByRole("button", {
         name: "Full Skip",
       }, { timeout: 5000 });
+
+      expect(container.querySelector(".flip-face img")).toBeTruthy();
+      expect(container.querySelector(".flip-face img")).not.toHaveAttribute("src", "/card-back-shojo.png");
 
       expect(mocks.draw).toHaveBeenCalledWith(
         cards, "shonen", 1, undefined,
