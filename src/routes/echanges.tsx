@@ -3,6 +3,11 @@ import { useMarketQuoteIndex } from "@/lib/market-quotes";
 import {
   TradeCardPicker,
   tradeCopyAllowed,
+  tradeCopyKind,
+  tradeCopyKey,
+  tradeCopyRarity,
+  tradeCompatibility,
+  type TradeCopy,
   tradeCopyCounts,
   tradeReference,
   tradeSideTotal,
@@ -98,8 +103,9 @@ function EchangesContent({ requestedFriendId }: { requestedFriendId: string | un
       const card = cardById.get(copy.card_id);
       if (!card || !tradeCopyAllowed(copy, card)) continue;
 
-      if (!result.has(card.id)) {
-        result.set(card.id, tradeReference(card, catalog, quotes.data));
+      const key = tradeCopyKey(copy, card);
+      if (!result.has(key)) {
+        result.set(key, tradeReference(card, catalog, quotes.data, copy));
       }
     }
 
@@ -110,12 +116,12 @@ function EchangesContent({ requestedFriendId }: { requestedFriendId: string | un
       ]) {
         const card = cardById.get(snapshot.card_id);
 
-        if (card && tradeCopyAllowed({
-          id: "", card_id: card.id
-        }, card) && !result.has(card.id)) {
-          result.set(card.id, tradeReference(
-            card, catalog, quotes.data
-          ));
+        const copy: TradeCopy = { ...snapshot, id: snapshot.id ?? '' };
+        if (card && tradeCopyAllowed(copy, card)) {
+          const key = tradeCopyKey(copy, card);
+          if (!result.has(key)) {
+            result.set(key, tradeReference(card, catalog, quotes.data, copy));
+          }
         }
       }
     }
@@ -123,8 +129,8 @@ function EchangesContent({ requestedFriendId }: { requestedFriendId: string | un
     return result;
   }, [myCopies, friendCopies, activeOffers, cardById, catalog, quotes.data]);
 
-  const offeredValue = tradeSideTotal(selMy, availableMyCopies, references, offZen);
-  const requestedValue = tradeSideTotal(selFriend, friendCopies, references, reqZen);
+  const offeredValue = tradeSideTotal(selMy, availableMyCopies, references, offZen, cardById);
+  const requestedValue = tradeSideTotal(selFriend, friendCopies, references, reqZen, cardById);
 
   const difference = offeredValue !== null && requestedValue !== null
     ? requestedValue - offeredValue : null;
@@ -133,8 +139,19 @@ function EchangesContent({ requestedFriendId }: { requestedFriendId: string | un
 
   const formatValue = (value: number | null) =>
     value === null ? "Indisponible" : `${value.toLocaleString("fr-FR")} Zen`;
+  function snapshotValue(snapshot: Omit<TradeCopy, 'id'>): number | null {
+    const card = cardById.get(snapshot.card_id);
+    if (!card) return null;
+    return references.get(tradeCopyKey({ ...snapshot, id: '' }, card)) ?? null;
+  }
+  function snapshotName(snapshot: Omit<TradeCopy, 'id'>): string {
+    const card = cardById.get(snapshot.card_id);
+    if (!card) return snapshot.card_id;
+    const rarity = tradeCopyRarity({ ...snapshot, id: '' }, card);
+    return card.name + (rarity === 'transcendance' ? ' (Transcendance)' : rarity === 'duo' ? ' (Duo)' : '');
+  }
   function snapshotTotal(
-    snapshots: { card_id: string }[],
+    snapshots: Omit<TradeCopy, 'id'>[],
     coins: number
   ): number | null {
     if (!Number.isSafeInteger(coins) || coins < 0) return null;
@@ -142,7 +159,7 @@ function EchangesContent({ requestedFriendId }: { requestedFriendId: string | un
     let total = coins;
 
     for (const snapshot of snapshots) {
-      const value = references.get(snapshot.card_id);
+      const value = snapshotValue(snapshot);
       if (value == null) return null;
 
       total += value;
@@ -152,7 +169,32 @@ function EchangesContent({ requestedFriendId }: { requestedFriendId: string | un
     return total;
   }
 
-  const toggle = (a: string[], id: string, fn: (v: string[]) => void) => fn(a.includes(id) ? a.filter((x) => x !== id) : [...a, id]);
+  const selectedKinds = (ids: string[], copies: TradeCopy[]) => ids.flatMap(id => {
+    const copy = copies.find(item => item.id === id);
+    const card = copy && cardById.get(copy.card_id);
+    return copy && card ? [tradeCopyKind(copy, card)] : [];
+  });
+  const myKinds = selectedKinds(selMy, availableMyCopies);
+  const friendKinds = selectedKinds(selFriend, friendCopies);
+  const allKinds = [...myKinds, ...friendKinds];
+  const specialTrade = beta2 && allKinds.some(kind => kind !== 'classic');
+  const compatibilityError = beta2 ? tradeCompatibility(myKinds, friendKinds, Number(offZen), Number(reqZen)) : null;
+  const toggle = (a: string[], id: string, fn: (v: string[]) => void, copies: TradeCopy[]) => {
+    if (a.includes(id)) { fn(a.filter(x => x !== id)); return; }
+    const copy = copies.find(item => item.id === id);
+    const card = copy && cardById.get(copy.card_id);
+    if (!copy || !card || !tradeCopyAllowed(copy, card)) return;
+    const kind = tradeCopyKind(copy, card);
+    if (beta2 && allKinds.some(existing => existing !== kind)) {
+      toast.error('Impossible de melanger les categories de cartes.');
+      return;
+    }
+    if (beta2 && kind !== 'classic') {
+      setOffZen('0');
+      setReqZen('0');
+    }
+    fn([...a, id]);
+  };
   const sendOffer = async () => {
     if (!userId || actionLock.current) return;
 
@@ -175,11 +217,15 @@ function EchangesContent({ requestedFriendId }: { requestedFriendId: string | un
 
     const eligible = (it: any) => {
       const c = cardById.get(it.card_id);
-      return !isEventExclusiveCardId(it.card_id) && !it.transcended && !it.custom_transcendence && !!c && !isTranscendanceCatalogCard(c);
+      return beta2 ? tradeCopyAllowed(it, c) : (!isEventExclusiveCardId(it.card_id) && !it.transcended && !it.custom_transcendence && !!c && !isTranscendanceCatalogCard(c));
     };
     if (selMy.some(id => !availableMyCopies.some((it: any) => it.id === id && eligible(it))) ||
         selFriend.some(id => !friendCopies.some((it: any) => it.id === id && eligible(it)))) {
-      toast.error("Les cartes événementielles, Transcendance ou indisponibles ne sont pas échangeables.");
+      toast.error('Certaines cartes sont indisponibles ou non echangeables.');
+      return;
+    }
+    if (beta2 && compatibilityError) {
+      toast.error(compatibilityError);
       return;
     }
     if (lastCards.length && !window.confirm(
@@ -259,7 +305,7 @@ function EchangesContent({ requestedFriendId }: { requestedFriendId: string | un
     )) return;
 
     if (lastOutgoing.length > 0 && !window.confirm(
-      `Attention : tu cedes ton dernier exemplaire classique de ${lastOutgoing.join(", ")}. Accepter cet echange ?`
+      `Attention : tu cedes ton dernier exemplaire de ${lastOutgoing.join(", ")}. Accepter cet echange ?`
     )) return;
 
     actionLock.current = true;
@@ -330,10 +376,10 @@ function EchangesContent({ requestedFriendId }: { requestedFriendId: string | un
     }
     {activeOffers.length > 0 && <div className="grid gap-3 md:grid-cols-2">{activeOffers.map((o: any) => { const inc = o.receiver_id === userId; return (<div key={o.id} className="space-y-2 rounded-lg border bg-card p-4 text-xs"><div className="flex justify-between font-semibold"><span>{inc ? `De ${o.sender_username}` : `À ${o.receiver_username}`}</span><span className="uppercase text-primary">{o.status === "accepted" ? "Transféré ✓" : o.status}</span></div><div className="grid grid-cols-2 gap-2"><div><p className="font-semibold text-primary">{inc ? `${o.sender_username} donne :` : "Tu donnes :"}</p>{o.offered_coins > 0 && <p className="font-bold text-amber-400">{o.offered_coins} Zen</p>}{(o.offered_cards ?? []).map((c: any, i: number) => (
       <p key={c.id ?? c.copy_id ?? i}>
-        {cardById.get(c.card_id)?.name ?? c.card_id}
+        {snapshotName(c)}
         {" · "}
         <span className="text-amber-400">
-          {formatValue(references.get(c.card_id) ?? null)}
+          {formatValue(snapshotValue(c))}
         </span>
       </p>
     ))}
@@ -343,10 +389,10 @@ function EchangesContent({ requestedFriendId }: { requestedFriendId: string | un
       ))}
     </p></div><div><p className="font-semibold text-emerald-400">{inc ? "Tu donnes :" : `${o.receiver_username} donne :`}</p>{o.requested_coins > 0 && <p className="font-bold text-amber-400">{o.requested_coins} Zen</p>}{(o.requested_cards ?? []).map((c: any, i: number) => (
       <p key={c.id ?? c.copy_id ?? i}>
-        {cardById.get(c.card_id)?.name ?? c.card_id}
+        {snapshotName(c)}
         {" · "}
         <span className="text-amber-400">
-          {formatValue(references.get(c.card_id) ?? null)}
+          {formatValue(snapshotValue(c))}
         </span>
       </p>
     ))}
@@ -360,7 +406,7 @@ function EchangesContent({ requestedFriendId }: { requestedFriendId: string | un
       Elles peuvent évoluer.
     </p>
     {o.status === "pending" && <div className="flex justify-end gap-2">{inc ? <><Button size="sm" variant="outline" disabled={busy} onClick={() => cancelOffer(o.id)}><X className="size-3.5" /> Refuser</Button><Button size="sm" disabled={busy} onClick={() => acceptOffer(o.id)}><Check className="size-3.5" /> Accepter</Button></> : <Button size="sm" variant="outline" disabled={busy} onClick={() => cancelOffer(o.id)}>Annuler</Button>}</div>}</div>); })}</div>}
-    {friends.length === 0 ? <div className="rounded-xl border bg-card p-8 text-center"><Users className="mx-auto size-8 text-muted-foreground" /><p className="mt-2 font-semibold">Ajoute un ami sur l’onglet Amis pour échanger !</p><Button asChild className="mt-3"><Link to="/friends">Aller sur Amis</Link></Button></div> : (<div className="space-y-4 rounded-xl border bg-card p-5"><div className="flex items-center gap-2"><span className="text-sm font-semibold">Ami :</span><select aria-label="Destinataire" value={activeFriendId} onChange={(e) => { setFriendId(e.target.value); setSelFriend([]); }} className="rounded border bg-background px-3 py-1.5 text-sm">{!activeFriendId && <option value="" disabled>Destinataire indisponible - choisir un ami</option>}{friends.map((f: any) => <option key={f.id} value={f.id}>{f.username}</option>)}</select></div><div className="grid gap-4 lg:grid-cols-2"><div className="space-y-2 rounded-lg border p-3"><p className="text-sm font-semibold text-primary">1. Ce que tu donnes ({selMy.length})</p><div className="flex items-center gap-2 text-xs"><Coins className="size-4 text-amber-400" /> Zen : <Input type="number" min={0} value={offZen} onChange={(e) => setOffZen(e.target.value)} className="h-8 w-28" /></div>
+    {friends.length === 0 ? <div className="rounded-xl border bg-card p-8 text-center"><Users className="mx-auto size-8 text-muted-foreground" /><p className="mt-2 font-semibold">Ajoute un ami sur l’onglet Amis pour échanger !</p><Button asChild className="mt-3"><Link to="/friends">Aller sur Amis</Link></Button></div> : (<div className="space-y-4 rounded-xl border bg-card p-5"><div className="flex items-center gap-2"><span className="text-sm font-semibold">Ami :</span><select aria-label="Destinataire" value={activeFriendId} onChange={(e) => { setFriendId(e.target.value); setSelFriend([]); }} className="rounded border bg-background px-3 py-1.5 text-sm">{!activeFriendId && <option value="" disabled>Destinataire indisponible - choisir un ami</option>}{friends.map((f: any) => <option key={f.id} value={f.id}>{f.username}</option>)}</select></div><div className="grid gap-4 lg:grid-cols-2"><div className="space-y-2 rounded-lg border p-3"><p className="text-sm font-semibold text-primary">1. Ce que tu donnes ({selMy.length})</p><div className="flex items-center gap-2 text-xs"><Coins className="size-4 text-amber-400" /> Zen : <Input type="number" min={0} disabled={specialTrade || busy} value={offZen} onChange={(e) => setOffZen(e.target.value)} className="h-8 w-28" /></div>
           {beta2 && !availabilityReady && (
             <p role="status" className="text-xs text-amber-400">
               {locked.isError
@@ -387,11 +433,13 @@ function EchangesContent({ requestedFriendId }: { requestedFriendId: string | un
             byId={cardById}
             references={references}
             selected={selMy}
-            onToggle={id => toggle(selMy, id, setSelMy)}
+            onToggle={id => toggle(selMy, id, setSelMy, availableMyCopies)}
             busy={busy}
+            allowTranscendance={beta2}
+            allowedKind={beta2 ? allKinds[0] : undefined}
             side="my"
           />
-          </div><div className="space-y-2 rounded-lg border p-3"><p className="text-sm font-semibold text-emerald-400">2. Ce que tu demandes ({selFriend.length})</p><div className="flex items-center gap-2 text-xs"><Coins className="size-4 text-amber-400" /> Zen : <Input type="number" min={0} value={reqZen} onChange={(e) => setReqZen(e.target.value)} className="h-8 w-28" /></div>
+          </div><div className="space-y-2 rounded-lg border p-3"><p className="text-sm font-semibold text-emerald-400">2. Ce que tu demandes ({selFriend.length})</p><div className="flex items-center gap-2 text-xs"><Coins className="size-4 text-amber-400" /> Zen : <Input type="number" min={0} disabled={specialTrade || busy} value={reqZen} onChange={(e) => setReqZen(e.target.value)} className="h-8 w-28" /></div>
           {selFriend.length > 0 && (
             <Button
               type="button"
@@ -411,8 +459,10 @@ function EchangesContent({ requestedFriendId }: { requestedFriendId: string | un
             byId={cardById}
             references={references}
             selected={selFriend}
-            onToggle={id => toggle(selFriend, id, setSelFriend)}
+            onToggle={id => toggle(selFriend, id, setSelFriend, friendCopies)}
             busy={busy}
+            allowTranscendance={beta2}
+            allowedKind={beta2 ? allKinds[0] : undefined}
             ownCounts={ownCounts}
             side="friend"
           />
@@ -464,6 +514,7 @@ function EchangesContent({ requestedFriendId }: { requestedFriendId: string | un
       </p>
     )}
 
-    <Button disabled={busy || (selMy.length > 0 && !availabilityReady) || (beta2 && (friendsError || myError || friendError || offersError))} onClick={sendOffer} className="rounded-full"><Send className="mr-1.5 size-4" /> Envoyer la proposition</Button></div>)}
+    {compatibilityError && <p role="alert" className="text-sm text-destructive">{compatibilityError}</p>}
+    <Button disabled={busy || !!compatibilityError || (selMy.length > 0 && !availabilityReady) || (beta2 && (friendsError || myError || friendError || offersError))} onClick={sendOffer} className="rounded-full"><Send className="mr-1.5 size-4" /> Envoyer la proposition</Button></div>)}
   </div>);
 }

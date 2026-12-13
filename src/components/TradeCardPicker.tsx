@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { resolveCardIllustration } from "@/components/AnimeCard";
+import { displayRarity, resolveCardIllustration } from "@/components/AnimeCard";
 import { createCatalogueSearch } from "@/lib/catalogue-search";
 import { isEventExclusiveCardId } from "@/lib/event-card-policy";
-import { isTranscendanceCatalogCard, type Card } from "@/lib/cards";
+import { type Card } from "@/lib/cards";
 import { getMarketReferencePrice } from "@/lib/market-reference";
 import { marketQuoteKey, type Quote } from "@/lib/market-quotes";
 
@@ -16,24 +16,44 @@ export type TradeCopy = {
   customTranscendance?: boolean;
 };
 
+export type TradeKind = 'classic' | 'duo' | 'transcendance';
+
 export function tradeCopyAllowed(copy: TradeCopy, card?: Card) {
-  return !!card &&
-    !isEventExclusiveCardId(copy.card_id) &&
-    !copy.transcended &&
-    !copy.custom_transcendence &&
-    !copy.customTranscendance &&
-    !isTranscendanceCatalogCard(card);
+  return !!card && !isEventExclusiveCardId(copy.card_id);
+}
+
+export function tradeCopyRarity(copy: TradeCopy, card: Card) {
+  return displayRarity(card, copy.transcended, copy.custom_transcendence || copy.customTranscendance);
+}
+
+export function tradeCopyKind(copy: TradeCopy, card: Card): TradeKind {
+  const rarity = tradeCopyRarity(copy, card);
+  return rarity === 'transcendance' || rarity === 'duo' ? rarity : 'classic';
+}
+
+export function tradeCopyKey(copy: TradeCopy, card: Card): string {
+  return marketQuoteKey(card, !!copy.transcended, !!(copy.custom_transcendence || copy.customTranscendance));
+}
+
+export function tradeCompatibility(offered: readonly TradeKind[], requested: readonly TradeKind[], offeredCoins: number, requestedCoins: number): string | null {
+  const kinds = new Set([...offered, ...requested]);
+  if (!kinds.has('transcendance') && !kinds.has('duo')) return null;
+  if (kinds.size !== 1) return 'Les Transcendances et les Duo doivent etre echanges uniquement contre leur propre categorie.';
+  if (offeredCoins !== 0 || requestedCoins !== 0) return 'Aucun Zen ne peut etre ajoute a un echange special.';
+  if (offered.length !== requested.length || offered.length === 0) return 'Les echanges speciaux exigent le meme nombre de cartes de chaque cote.';
+  return null;
 }
 
 export function tradeReference(
   card: Card,
   catalog: readonly Card[],
-  quotes?: ReadonlyMap<string, Quote>
+  quotes?: ReadonlyMap<string, Quote>,
+  copy: TradeCopy = { id: '', card_id: card.id }
 ): number | null {
-  const quote = quotes?.get(marketQuoteKey(card));
+  const quote = quotes?.get(tradeCopyKey(copy, card));
   const price = quote
     ? quote.current_price
-    : getMarketReferencePrice(card, { catalog });
+    : getMarketReferencePrice(card, { catalog, transcended: tradeCopyKind(copy, card) === 'transcendance' });
 
   return price !== null && Number.isSafeInteger(price) && price > 0
     ? price : null;
@@ -45,8 +65,10 @@ export function tradeCopyCounts(
 ) {
   const counts = new Map<string, number>();
   for (const copy of copies) {
-    if (!tradeCopyAllowed(copy, byId.get(copy.card_id))) continue;
-    counts.set(copy.card_id, (counts.get(copy.card_id) ?? 0) + 1);
+    const card = byId.get(copy.card_id);
+    if (!card || !tradeCopyAllowed(copy, card)) continue;
+    const key = tradeCopyKey(copy, card);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
   }
   return counts;
 }
@@ -55,7 +77,8 @@ export function tradeSideTotal(
   ids: readonly string[],
   copies: readonly TradeCopy[],
   references: ReadonlyMap<string, number | null>,
-  coins: string
+  coins: string,
+  byId: ReadonlyMap<string, Card>
 ): number | null {
   let total = Number(coins);
   if (!Number.isSafeInteger(total) || total < 0) return null;
@@ -64,7 +87,8 @@ export function tradeSideTotal(
 
   for (const id of ids) {
     const copy = byCopy.get(id);
-    const value = copy ? references.get(copy.card_id) : null;
+    const card = copy && byId.get(copy.card_id);
+    const value = copy && card ? references.get(tradeCopyKey(copy, card)) : null;
     if (value == null) return null;
     total += value;
     if (!Number.isSafeInteger(total)) return null;
@@ -86,7 +110,13 @@ export function tradeLastCards(
 
   return Array.from(selectedCounts.entries())
     .filter(([id, count]) => count >= (counts.get(id) ?? 0))
-    .map(([id]) => byId.get(id)?.name ?? id);
+    .map(([key]) => {
+      const split = key.lastIndexOf(':');
+      const id = key.slice(0, split);
+      const form = key.slice(split + 1);
+      const name = byId.get(id)?.name ?? id;
+      return form === 'base' ? name : name + ' (Transcendance)';
+    });
 }
 
 type Props = {
@@ -97,13 +127,15 @@ type Props = {
   selected: readonly string[];
   onToggle: (id: string) => void;
   busy?: boolean;
+  allowedKind?: TradeKind | undefined;
+  allowTranscendance?: boolean;
   ownCounts?: ReadonlyMap<string, number>;
   side: "my" | "friend";
 };
 
 export function TradeCardPicker({
   copies, catalog, byId, references,
-  selected, onToggle, busy, ownCounts, side
+  selected, onToggle, busy, ownCounts, side, allowedKind, allowTranscendance = false
 }: Props) {
   const [search, setSearch] = useState("");
   const [rarity, setRarity] = useState("all");
@@ -125,19 +157,20 @@ export function TradeCardPicker({
     return copies.flatMap(copy => {
       const card = byId.get(copy.card_id);
       if (!card || !tradeCopyAllowed(copy, card)) return [];
+      if (!allowTranscendance && tradeCopyKind(copy, card) === 'transcendance') return [];
 
-      const count = counts.get(copy.card_id) ?? 0;
+      const count = counts.get(tradeCopyKey(copy, card)) ?? 0;
       if (doubles && count < 2) return [];
       if (side === "friend" && ownCounts && ownership !== "all") {
-        const owned = (ownCounts.get(card.id) ?? 0) > 0;
+        const owned = (ownCounts.get(tradeCopyKey(copy, card)) ?? 0) > 0;
         if (owned !== (ownership === "owned")) return [];
       }
-      if (rarity !== "all" && card.rarity !== rarity) return [];
+      if (rarity !== "all" && tradeCopyRarity(copy, card) !== rarity) return [];
       if (!matches(card.series ?? "", card.name, card.title)) return [];
 
       return [{
         copy, card, count,
-        price: references.get(card.id) ?? null,
+        price: references.get(tradeCopyKey(copy, card)) ?? null,
       }];
     }).sort((a, b) => {
       if (sort !== "name") {
@@ -155,7 +188,7 @@ export function TradeCardPicker({
       return a.card.name.localeCompare(b.card.name, "fr");
     });
   }, [copies, byId, catalog, counts, references,
-      search, rarity, sort, doubles, ownership, ownCounts, side]);
+      search, rarity, sort, doubles, ownership, ownCounts, side, allowTranscendance]);
 
   const label = side === "my" ? "ma collection" : "collection amie";
 
@@ -218,6 +251,7 @@ export function TradeCardPicker({
           <option value="legendaire">Légendaire</option>
           <option value="mythique">Mythique</option>
           <option value="duo">Duo</option>
+          {allowTranscendance && <option value="transcendance">Transcendance</option>}
         </select>
 
         <select
@@ -242,18 +276,19 @@ export function TradeCardPicker({
 
       <div className="max-h-[42dvh] space-y-1.5 overflow-y-auto overscroll-contain">
         {rows.slice(0, limit).map(({copy, card, count, price}) => {
-          const art = resolveCardIllustration(card);
+          const art = resolveCardIllustration(card, copy.transcended, copy.custom_transcendence || copy.customTranscendance);
           const active = selected.includes(copy.id);
-          const owned = ownCounts?.get(card.id) ?? 0;
+          const incompatible = !active && !!allowedKind && tradeCopyKind(copy, card) !== allowedKind;
+          const owned = ownCounts?.get(tradeCopyKey(copy, card)) ?? 0;
 
           return (
             <button
               type="button"
               key={copy.id}
-              disabled={busy}
+              disabled={busy || incompatible}
               aria-pressed={active}
               onClick={() => onToggle(copy.id)}
-              className={`flex w-full items-center gap-2 rounded-lg border p-2 text-left ${
+              className={`flex w-full items-center gap-2 rounded-lg border p-2 text-left disabled:opacity-40 disabled:cursor-not-allowed ${
                 active
                   ? "border-primary bg-primary/15"
                   : "hover:bg-muted/30"
@@ -276,7 +311,8 @@ export function TradeCardPicker({
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-bold">{card.name}</span>
                 <span className="block text-xs text-muted-foreground">{card.series}</span>
-                <span className="block text-xs text-amber-400">{card.rarity}</span>
+                <span className="block text-xs text-amber-400">{tradeCopyRarity(copy, card)}</span>
+                {incompatible && <span className="block text-xs text-muted-foreground">Categorie incompatible</span>}
                 <span className="block text-xs">
                   {count} exemplaire(s) visible(s) · {Math.max(0, count - 1)} double(s)
                 </span>

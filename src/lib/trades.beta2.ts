@@ -16,6 +16,9 @@ const snapshotSchema = z.object({
   id: z.string().optional(),
   copy_id: z.string().optional(),
   card_id: z.string(),
+  rarity: z.string().optional(),
+  transcended: z.boolean().optional(),
+  custom_transcendence: z.boolean().optional(),
 });
 
 const offerSchema = z.object({

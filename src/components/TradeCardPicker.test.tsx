@@ -5,6 +5,8 @@ import type { Quote } from "@/lib/market-quotes";
 import {
   TradeCardPicker,
   tradeCopyAllowed,
+  tradeCopyKind,
+  tradeCompatibility,
   tradeCopyCounts,
   tradeReference,
   tradeSideTotal,
@@ -54,9 +56,9 @@ const copies: TradeCopy[] = [
 ];
 
 const references = new Map<string, number | null>([
-  ["test-eren", 30],
-  ["test-nana", 400],
-  ["test-nanami", 60],
+  ["test-eren:base", 30],
+  ["test-nana:base", 400],
+  ["test-nanami:base", 60],
 ]);
 
 function renderPicker() {
@@ -70,7 +72,7 @@ function renderPicker() {
       references={references}
       selected={["eren-1"]}
       onToggle={onToggle}
-      ownCounts={new Map([["test-eren", 2]])}
+      ownCounts={new Map([["test-eren:base", 2]])}
       side="friend"
     />
   );
@@ -78,19 +80,19 @@ function renderPicker() {
   return onToggle;
 }
 
-it("conserve les restrictions des cartes non echangeables", () => {
+it("autorise les formes speciales mais refuse les cartes inconnues", () => {
   expect(tradeCopyAllowed(copies[0]!, catalog[0])).toBe(true);
-  expect(tradeCopyAllowed(copies[2]!, catalog[0])).toBe(false);
+  expect(tradeCopyAllowed(copies[2]!, catalog[0])).toBe(true);
 
   expect(tradeCopyAllowed({
     ...copies[0]!,
     custom_transcendence: true,
-  }, catalog[0])).toBe(false);
+  }, catalog[0])).toBe(true);
 
   expect(tradeCopyAllowed({
     ...copies[0]!,
     customTranscendance: true,
-  }, catalog[0])).toBe(false);
+  }, catalog[0])).toBe(true);
 
   expect(tradeCopyAllowed(copies[0]!)).toBe(false);
 });
@@ -98,8 +100,9 @@ it("conserve les restrictions des cartes non echangeables", () => {
 it("compte les doubles sans melanger les formes", () => {
   const counts = tradeCopyCounts(copies, byId);
 
-  expect(counts.get("test-eren")).toBe(2);
-  expect(counts.get("test-nana")).toBe(1);
+  expect(counts.get("test-eren:base")).toBe(2);
+  expect(counts.get("test-nana:base")).toBe(1);
+  expect(counts.get("test-eren:awakened")).toBe(1);
 });
 
 it("utilise la cote officielle avant estimation locale", () => {
@@ -129,27 +132,27 @@ it("utilise la cote officielle avant estimation locale", () => {
 
 it("additionne les cartes et les Zen de chaque cote", () => {
   expect(tradeSideTotal(
-    ["eren-1", "eren-2"], copies, references, "100"
+    ["eren-1", "eren-2"], copies, references, "100", byId
   )).toBe(160);
 
   expect(tradeSideTotal(
-    ["nana-1"], copies, references, "50"
+    ["nana-1"], copies, references, "50", byId
   )).toBe(450);
 
-  expect(tradeSideTotal([], copies, references, "200")).toBe(200);
+  expect(tradeSideTotal([], copies, references, "200", byId)).toBe(200);
 });
 
 it("ne presente pas un total incomplet comme une valeur fiable", () => {
   expect(tradeSideTotal(
-    ["inconnue"], copies, references, "0"
+    ["inconnue"], copies, references, "0", byId
   )).toBeNull();
 
   expect(tradeSideTotal(
-    ["eren-1"], copies, new Map(), "0"
+    ["eren-1"], copies, new Map(), "0", byId
   )).toBeNull();
 
-  expect(tradeSideTotal([], copies, references, "-1")).toBeNull();
-  expect(tradeSideTotal([], copies, references, "1.5")).toBeNull();
+  expect(tradeSideTotal([], copies, references, "-1", byId)).toBeNull();
+  expect(tradeSideTotal([], copies, references, "1.5", byId)).toBeNull();
 });
 
 it("detecte le depart du dernier exemplaire", () => {
@@ -278,4 +281,32 @@ it("filtre la collection amie par possession sans perdre la selection", () => {
   fireEvent.click(screen.getByLabelText("Doubles uniquement"));
   fireEvent.change(ownership, { target: { value: "all" } });
   expect(screen.getByRole("button", { name: /Nana Osaki/ })).toBeInTheDocument();
+});
+
+it('classe correctement les formes', () => {
+  expect(tradeCopyKind(copies[0]!, catalog[0]!)).toBe('classic');
+  expect(tradeCopyKind(copies[2]!, catalog[0]!)).toBe('transcendance');
+  expect(tradeCopyKind(copies[0]!, { ...catalog[0]!, rarity: 'duo' })).toBe('duo');
+});
+it('autorise les echanges speciaux equivalents', () => {
+  expect(tradeCompatibility(['transcendance'], ['transcendance'], 0, 0)).toBeNull();
+  expect(tradeCompatibility(['duo'], ['duo'], 0, 0)).toBeNull();
+});
+it('refuse les categories incompatibles', () => {
+  expect(tradeCompatibility(['transcendance'], ['duo'], 0, 0)).not.toBeNull();
+  expect(tradeCompatibility(['duo'], ['classic'], 0, 0)).not.toBeNull();
+  expect(tradeCompatibility(['classic'], ['transcendance'], 0, 0)).not.toBeNull();
+});
+it('refuse les quantites speciales differentes', () => {
+  expect(tradeCompatibility(['duo', 'duo'], ['duo'], 0, 0)).not.toBeNull();
+  expect(tradeCompatibility(['transcendance'], [], 0, 0)).not.toBeNull();
+});
+it('refuse les Zen et les melanges dans les echanges speciaux', () => {
+  expect(tradeCompatibility(['duo'], ['duo'], 100, 0)).not.toBeNull();
+  expect(tradeCompatibility(['transcendance'], ['transcendance'], 0, 100)).not.toBeNull();
+  expect(tradeCompatibility(['duo', 'classic'], ['duo', 'classic'], 0, 0)).not.toBeNull();
+  expect(tradeCompatibility(['classic'], [], 0, 100)).toBeNull();
+});
+it('detecte le dernier exemplaire transcende independamment des classiques', () => {
+  expect(tradeLastCards(['eren-tr'], copies, byId)).toEqual(['Eren Yeager (Transcendance)']);
 });
