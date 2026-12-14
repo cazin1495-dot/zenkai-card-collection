@@ -245,8 +245,23 @@ async function fetchHsrFromBrowser(): Promise<Card[]> {
   }
 }
 
+const wakfuArcaneReleaseAt = Date.parse("2026-12-14T23:00:00Z");
+const wakfuArcaneReleaseIds = ["wakfu-yugo", "wakfu-tristepin", "wakfu-nox", "wakfu-qilby", "wakfu-adamai", "wakfu-amalia", "wakfu-evangelyne", "wakfu-ruel", "al-318488", "arcane-vi", "al-200025", "al-200022", "arcane-silco", "arcane-sevika", "arcane-viktor", "arcane-jayce", "arcane-vander", "arcane-isha", "arcane-mel", "arcane-heimerdinger"];
+
+function wakfuArcanePending(data: unknown): boolean {
+  if (import.meta.env.MODE !== "beta2") return false;
+  if (!Array.isArray(data)) return true;
+  const ids = new Set(data.map(card => card.id));
+  return wakfuArcaneReleaseIds.some(id => !ids.has(id));
+}
+
 export const cardsQuery = queryOptions({
-  staleTime: Infinity,
+  staleTime: query => wakfuArcanePending(query.state.data) && Date.now() >= wakfuArcaneReleaseAt ? 0 : Infinity,
+  refetchInterval: query => {
+    if (!wakfuArcanePending(query.state.data)) return false;
+    const remaining = wakfuArcaneReleaseAt - Date.now();
+    return remaining > 0 ? Math.min(2147483647, remaining + 2000) : 15000;
+  },
   gcTime: 1000 * 60 * 60,
   queryKey: [
     import.meta.env.MODE === "beta2"
@@ -386,8 +401,7 @@ void saveDisplayCatalogue(catalogue);
 return catalogue;
 
     },
-  refetchInterval: false,
-  refetchOnWindowFocus: false,
+  refetchOnWindowFocus: query => wakfuArcanePending(query.state.data) && Date.now() >= wakfuArcaneReleaseAt,
 });
 
 export const profileQuery = (userId: string) =>

@@ -324,3 +324,36 @@ expect(cards.some((card) => card.id === "al-1")).toBe(false);
     }
   });
 });
+
+
+describe("Wakfu Arcane release", () => {
+  it("refreshes after midnight and stops when all 20 cards arrive", async () => {
+    const { QueryObserver } = await import("@tanstack/react-query");
+    const { default: releasedCards } = await import("./static-catalogue/part-15");
+    vi.stubEnv("MODE", "beta2");
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-14T22:59:50Z"));
+    const client = new QueryClient();
+    const queryFn = vi.fn().mockResolvedValueOnce([]).mockResolvedValue(releasedCards);
+    client.setQueryData(cardsQuery.queryKey, []);
+    const observer = new QueryObserver(client, { ...cardsQuery, queryFn, gcTime: Infinity });
+    const unsubscribe = observer.subscribe(() => {});
+    try {
+      expect(releasedCards).toHaveLength(20);
+      await vi.advanceTimersByTimeAsync(10000);
+      expect(queryFn).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(queryFn).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(15000);
+      expect(queryFn).toHaveBeenCalledTimes(2);
+      expect(observer.getCurrentResult().data).toEqual(releasedCards);
+      await vi.advanceTimersByTimeAsync(60000);
+      expect(queryFn).toHaveBeenCalledTimes(2);
+    } finally {
+      unsubscribe();
+      client.clear();
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+    }
+  });
+});
