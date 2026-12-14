@@ -457,9 +457,9 @@ export function DuoAstralEffect({ cardId }: { cardId: string }) {
     // Shared Duo aura, with face-safe particle placement.
     const face = (x: number, y: number) => {
       if (romanticDuo) {
-        return ((x - 65) / 57) ** 2 + ((y - 75) / 70) ** 2 < 1.25
-          || ((x - 198) / 55) ** 2 + ((y - 145) / 65) ** 2 < 1.25
-          || ((x - 80) / 25) ** 2 + ((y - 210) / 30) ** 2 < 1.25;
+        // DUO-009 : portrait 768 x 1376, object-cover / center top.
+        return ((x - 106) / 37) ** 2 + ((y - 173) / 43) ** 2 < 1.25
+          || ((x - 162) / 36) ** 2 + ((y - 203) / 45) ** 2 < 1.25;
       }
       if (solarDuo) {
         return ((x - 98) / 28) ** 2 + ((y - 40) / 33) ** 2 < 1.25

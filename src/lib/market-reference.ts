@@ -66,6 +66,30 @@ function premiumPrice(
   ) * 5;
 }
 
+/** Cotes de lancement validees pour les Duo sans membres au catalogue. */
+export const DUO_MANUAL_REFERENCE_PRICES: Readonly<Record<string, number | undefined>> = Object.freeze({
+  "duo-zero-two-hiro": 20000,
+  "duo-joel-ellie": 22000,
+  "duo-leon-ada": 20000,
+  "duo-roxas-axel": 18000,
+  "duo-sora-riku": 22000,
+});
+
+// Secours limite aux trois nouvelles Duo Demon Slayer.
+// Ne remplace jamais un score de popularite connu.
+const DUO_RARITY_FALLBACK_IDS = new Set([
+  "duo-mitsuri-obanai",
+  "duo-tanjiro-giyu",
+  "duo-zenitsu-nezuko",
+]);
+
+function duoMemberScore(duoId: string, member: Card): number | null {
+  const score = marketPopularityScore(member);
+  if (score !== null || !DUO_RARITY_FALLBACK_IDS.has(duoId)) return score;
+  const rank = BASE_RARITIES.findIndex(rarity => rarity === member.rarity);
+  return rank >= 0 ? rank * 20 : null;
+}
+
 export type MarketReferenceOptions = {
   transcended?: boolean;
   character?: Card;
@@ -86,6 +110,9 @@ export function getMarketReferencePrice(
   if (isEventExclusiveCardId(card.id)) return null;
 
   if (card.rarity === "duo") {
+    const manualPrice = DUO_MANUAL_REFERENCE_PRICES[card.id];
+    if (typeof manualPrice === "number") return manualPrice;
+
     const members = options.duoMembers ??
       resolveDuoMembers(
         card.id,
@@ -98,8 +125,8 @@ export function getMarketReferencePrice(
 
     if (first.id === second.id) return null;
 
-    const a = marketPopularityScore(first);
-    const b = marketPopularityScore(second);
+    const a = duoMemberScore(card.id, first);
+    const b = duoMemberScore(card.id, second);
 
     if (a === null || b === null) return null;
 

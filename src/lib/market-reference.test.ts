@@ -15,6 +15,7 @@ import {
 import { describe, expect, it } from "vitest";
 import { getCardMarketPrice, type Card } from "./cards";
 import {
+  DUO_MANUAL_REFERENCE_PRICES,
   getMarketReferencePrice,
   marketPopularityScore,
 } from "./market-reference";
@@ -119,13 +120,19 @@ describe("ZENKAI - Prix de reference", () => {
 
 
 describe("ZENKAI - Liaison automatique Duo", () => {
-  it("associe deux personnages a chaque Duo", () => {
+  it("exige deux membres ou une cote manuelle explicite pour chaque Duo", () => {
     for (const card of DUO_CARDS) {
       const members = DUO_MARKET_MEMBERS[card.id];
+      const manual = DUO_MANUAL_REFERENCE_PRICES[card.id];
 
-      expect(members).toBeDefined();
-      expect(members).toHaveLength(2);
-      expect(members?.[0]).not.toBe(members?.[1]);
+      if (typeof manual === "number") {
+        expect(members).toBeUndefined();
+        expect(getMarketReferencePrice(card)).toBe(manual);
+      } else {
+        expect(members).toBeDefined();
+        expect(members).toHaveLength(2);
+        expect(members?.[0]).not.toBe(members?.[1]);
+      }
     }
   });
 
@@ -166,6 +173,54 @@ describe("ZENKAI - Liaison automatique Duo", () => {
     expect(getMarketReferencePrice(duo, {
       catalog: [character("al-246", 70000)],
     })).toBeNull();
+  });
+});
+
+
+describe("ZENKAI - Exceptions ciblees des nouvelles Duo", () => {
+  const manualPrices = [
+    ["duo-zero-two-hiro", 20000],
+    ["duo-joel-ellie", 22000],
+    ["duo-leon-ada", 20000],
+    ["duo-roxas-axel", 18000],
+    ["duo-sora-riku", 22000],
+  ] as const;
+
+  it("limite les prix manuels aux cinq identifiants valides", () => {
+    expect(DUO_MANUAL_REFERENCE_PRICES).toEqual(Object.fromEntries(manualPrices));
+  });
+
+  it.each(manualPrices)("conserve la cote manuelle %s", (id, price) => {
+    const card = character(id, 0, "duo");
+    expect(getMarketReferencePrice(card)).toBe(price);
+    expect(getMarketReferencePrice(card, { catalog: [] })).toBe(price);
+    expect(DUO_MARKET_MEMBERS[id]).toBeUndefined();
+  });
+
+  it.each([
+    ["duo-mitsuri-obanai", 0, "mythique", 0, "legendaire", 22000],
+    ["duo-tanjiro-giyu", 70000, "mythique", 0, "mythique", 24000],
+    ["duo-zenitsu-nezuko", 0, "mythique", 65000, "mythique", 23285],
+  ] as const)("utilise le secours cible pour %s", (id, popA, rarityA, popB, rarityB, price) => {
+    const card = character(id, 0, "duo");
+    const a = character("test-secours-a", popA, rarityA);
+    const b = character("test-secours-b", popB, rarityB);
+    expect(getMarketReferencePrice(card, { duoMembers: [a, b] })).toBe(price);
+    expect(getMarketReferencePrice(card, { duoMembers: [b, a] })).toBe(price);
+    expect(getMarketReferencePrice(card, { catalog: [] })).toBeNull();
+  });
+
+  it("ne remplace jamais un score connu ni une popularite historique inconnue", () => {
+    const a = character("test-score-a", 10000, "mythique");
+    const b = character("test-score-b", 20000, "mythique");
+    const standard = character("duo-test", 0, "duo");
+    const targeted = character("duo-mitsuri-obanai", 0, "duo");
+    expect(getMarketReferencePrice(targeted, { duoMembers: [a, b] }))
+      .toBe(getMarketReferencePrice(standard, { duoMembers: [a, b] }));
+    expect(getMarketReferencePrice(standard, {
+      duoMembers: [a, character("test-score-inconnu", 0, "mythique")],
+    })).toBeNull();
+    expect(getMarketReferencePrice(targeted, { duoMembers: [a, a] })).toBeNull();
   });
 });
 
