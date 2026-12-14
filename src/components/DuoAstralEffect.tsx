@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 
 const W = 250;
 const H = 350;
-const N = 320;
+const N = 240;
 const PALETTE = {
   gold: ["#ffc23d", "#fff3b0"],
   cyan: ["#00bcff", "#a9f6ff"],
