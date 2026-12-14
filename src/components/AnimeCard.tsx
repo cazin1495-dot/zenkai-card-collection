@@ -469,7 +469,7 @@ export function AnimeCard({ preloadImages = false, card, backTheme, flipped = tr
           )}
           {rarity === "transcendance" && !locked && <TranscendFrame />}
           {rarity === "duo" && !locked && flipped && !staticEffects && <DuoAstralEffect cardId={card.id} />}
-          {rarity === "duo" && !locked && <DuoFrame />}
+          {rarity === "duo" && !locked && <DuoFrame innerGlow={flipped && !staticEffects} />}
           <div className={cn(
             "absolute inset-x-0 top-0 flex items-start justify-between gap-1",
             christmas && "christmas-card-header",

@@ -1,6 +1,6 @@
 import { useId } from "react";
 
-export function DuoFrame() {
+export function DuoFrame({ innerGlow = false }: { innerGlow?: boolean }) {
   const id = useId();
 
   return (
@@ -32,6 +32,15 @@ export function DuoFrame() {
           <stop offset="85%" stopColor="#fde68a" />
           <stop offset="100%" stopColor="#7dd3fc" />
         </linearGradient>
+        <linearGradient id={id + "-inner-energy"} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="250" y2="0">
+          <stop offset="0%" stopColor="#00bcff" />
+          <stop offset="48%" stopColor="#326cff" />
+          <stop offset="52%" stopColor="#ad36ff" />
+          <stop offset="100%" stopColor="#ff16b7" />
+        </linearGradient>
+        <filter id={id + "-inner-blur"} x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="3.5" />
+        </filter>
       </defs>
 
       <rect x="3" y="3" width="244" height="344" rx="13"
@@ -52,6 +61,14 @@ export function DuoFrame() {
         d="M22 13 H91 L125 35 L159 13 H228 L238 25 V325 L225 337 H155 L125 315 L95 337 H25 L12 325 V25 Z"
         fill="none" stroke="#f9e2ff" strokeWidth="1.4"
       />
+
+      {innerGlow && (
+        <g fill="none" stroke={"url(#" + id + "-inner-energy)"} strokeLinejoin="round" strokeLinecap="round">
+          <path d="M22 13 H91 L125 35 L159 13 H228 L238 25 V325 L225 337 H155 L125 315 L95 337 H25 L12 325 V25 Z" strokeWidth="14" filter={"url(#" + id + "-inner-blur)"} className="duo-inner-energy-halo" />
+          <path d="M22 13 H91 L125 35 L159 13 H228 L238 25 V325 L225 337 H155 L125 315 L95 337 H25 L12 325 V25 Z" strokeWidth="3" className="duo-inner-energy-line" />
+          <path d="M22 13 H91 L125 35 L159 13 H228 L238 25 V325 L225 337 H155 L125 315 L95 337 H25 L12 325 V25 Z" strokeWidth="4" strokeDasharray="24 62" className="duo-inner-energy-flow" />
+        </g>
+      )}
 
       <g fill={`url(#${id}-prism)`} stroke="#f5d0fe" strokeWidth=".7">
         <path d="M8 32 L32 8 H55 L26 19 Z" />

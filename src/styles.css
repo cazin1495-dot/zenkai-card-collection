@@ -4583,3 +4583,10 @@ section.profile-progression-banner.profile-banner-kota_kaneki::after { content: 
   font-size: clamp(5px, 3.4cqw, 18px);
   line-height: 1.2;
 }
+
+.duo-inner-energy-halo { animation: duo-inner-pulse 2.4s ease-in-out infinite alternate; }
+.duo-inner-energy-line { opacity: .85; }
+.duo-inner-energy-flow { animation: duo-inner-flow 3s linear infinite; }
+@keyframes duo-inner-pulse { from { opacity: .35; } to { opacity: .95; } }
+@keyframes duo-inner-flow { from { stroke-dashoffset: 86; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .duo-inner-energy-halo, .duo-inner-energy-flow { animation: none; } }
