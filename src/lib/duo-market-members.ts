@@ -64,6 +64,21 @@ export const DUO_MARKET_MEMBERS: Readonly<
   "duo-gabimaru-sagiri": ["jigo-gabimaru", "jigo-sagiri"],
   "duo-shawn-aiden": ["al-26939", "pc3-atsuya"],
   "duo-draken-mikey": ["tr-draken", "tr-mikey"],
+  "duo-ho-oh-lugia": ["pk-250", "pk-249"],
+  "duo-mew-mewtwo": ["pk-151", "pk-150"],
+  "duo-koraidon-miraidon": ["pk-1007", "pk-1008"],
+  "duo-zacian-zamazenta": ["pk-888", "pk-889"],
+  "duo-solgaleo-lunala": ["pk-791", "pk-792"],
+  "duo-groudon-kyogre": ["pk-383", "pk-382"],
+  "duo-reshiram-zekrom": ["pk-643", "pk-644"],
+  "duo-xerneas-yveltal": ["pk-716", "pk-717"],
+  "duo-gladio-silvallie": ["al-131545", "pk-773"],
+  "duo-cynthia-carchacrok": ["al-17947", "pk-445"],
+  "duo-sacha-pikachu": ["al-2473", "pk-25"],
+  "duo-aurore-tiplouf": ["al-3966", "pk-393"],
+  "duo-ondine-togepi": ["al-2909", "pk-175"],
+  "duo-lilie-goupix-alola": ["al-125925", "pk-37"],
+  "duo-cornelia-lucario": ["al-146598", "pk-448"],
 };
 
 export function resolveDuoMembers(
