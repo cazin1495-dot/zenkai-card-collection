@@ -39,7 +39,7 @@ export function useSyncRarityOverrides(queryClient: QueryClient) {
       }
     };
     void sync();
-    const timer = window.setInterval(() => void sync(), 5_000);
+    const timer = window.setInterval(() => void sync(), 300_000);
     const onFocus = () => void sync();
     window.addEventListener("focus", onFocus);
     return () => {

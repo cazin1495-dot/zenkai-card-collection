@@ -32,6 +32,9 @@ export function openingFailureMessage(reason: unknown): string {
     ["Stock bonus insuffisant", "Stock de boosters bonus insuffisant."],
     ["Stock de boosters insuffisant", "Stock de boosters gratuits insuffisant."],
   ]);
+  if (failure?.code === "57014" || failure?.code === "55P03" || failure?.code === "40P01") {
+    return "Serveur occupé. Reprends le tirage en attente pour éviter un double débit.";
+  }
   return (failure?.code === "P0001" && failure.message ? messages.get(failure.message) : undefined)
     ?? "Ouverture non confirmée. Reprends le tirage en attente si proposé, sans double débit.";
 }
