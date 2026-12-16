@@ -1,0 +1,294 @@
+import { getBeta2Client } from "@/integrations/supabase/client.beta2";
+import { openBeta2Boosters } from "./economy.beta2";
+import {
+  isTranscendanceCatalogCard,
+  type Card,
+  type PulledCard,
+  type BaseRarity,
+} from "./cards";
+
+import { cardDiscoveryXp } from "./xp-rewards";
+
+export type SealOpeningSummary = {
+  reward: "sceau_mythique" | "sceau_transcendance" | "sceau_duo";
+  cardCount: number;
+  discoveryXp: number;
+  discoveries: Partial<Record<BaseRarity, number>>;
+};
+
+export function isRewardSeal(
+  reward: string | null | undefined
+): reward is "sceau_mythique" | "sceau_transcendance" | "sceau_duo" {
+  return reward === "sceau_mythique" ||
+    reward === "sceau_transcendance" ||
+    reward === "sceau_duo";
+}
+
+type PendingOpening = {
+  requestId: string;
+  pack: string;
+  count: number;
+  reward: string | null;
+  useBonus?: boolean;
+};
+
+const running = new Set<string>();
+
+function storageKey(userId: string) {
+  return `zenkai:beta2:pending-opening:${userId}`;
+}
+
+function record(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("Resultat serveur invalide.");
+  }
+  return value as Record<string, unknown>;
+}
+
+export function parseBeta2Opening(
+  value: unknown,
+  request: PendingOpening,
+  cards: readonly Card[],
+) {
+  const result = record(value);
+
+  const seal = isRewardSeal(request.reward);
+
+  const historicalMythic =
+    request.reward === "sceau_mythique" &&
+    Array.isArray(result["cards"]) &&
+    result["cards"].length === 1 &&
+    result["opened"] === undefined;
+
+  const expectedRarities: BaseRarity[] = historicalMythic
+    ? ["mythique"]
+    : [
+        "commune",
+        "non_commune",
+        "rare",
+        "epique",
+        request.reward === "sceau_transcendance"
+          ? "transcendance"
+          : request.reward === "sceau_duo"
+            ? "duo"
+            : "mythique",
+      ];
+
+  if (
+    result["request_id"] !== request.requestId ||
+    (seal
+      ? request.count !== 1 ||
+        result["consumed_reward"] !== request.reward ||
+        result["zen_cost"] !== 0 ||
+        result["stock_used"] !== 0 ||
+        result["bonus_used"] !== 0 ||
+        (!historicalMythic && (
+          result["opened"] !== 1 ||
+          result["booster_xp"] !== 0
+        ))
+      : result["pack"] !== request.pack ||
+        result["opened"] !== request.count) ||
+    !Array.isArray(result["cards"]) ||
+    result["cards"].length !== (
+      seal ? expectedRarities.length : request.count * 5
+    )
+  ) {
+    throw new Error("Resultat du booster incoherent.");
+  }
+
+  const catalogue = new Map(cards.map(card => [card.id, card]));
+  const copies = new Set<string>();
+  const discoveries: Partial<Record<BaseRarity, number>> = {};
+  let expectedXp = 0;
+
+  const pulled: PulledCard[] = result["cards"].map((value, index) => {
+    const row = record(value);
+
+    if (
+      typeof row["user_card_id"] !== "string" ||
+      typeof row["card_id"] !== "string" ||
+      typeof row["custom_transcendance"] !== "boolean" ||
+      typeof row["new_to_collection"] !== "boolean" ||
+      copies.has(row["user_card_id"])
+    ) {
+      throw new Error("Carte obtenue invalide.");
+    }
+
+    const card = catalogue.get(row["card_id"]);
+
+    if (!card) {
+      throw new Error("Catalogue a actualiser avant de reveler le tirage.");
+    }
+
+    if (seal) {
+      const expected = expectedRarities[index];
+
+      const correctRarity = expected === "transcendance"
+        ? row["custom_transcendance"] === true &&
+          isTranscendanceCatalogCard(card)
+        : row["custom_transcendance"] === false &&
+          !isTranscendanceCatalogCard(card) &&
+          card.rarity === expected;
+
+      if (!correctRarity) {
+        throw new Error("Composition du sceau incoherente.");
+      }
+
+      if (typeof row["new_discovery"] !== "boolean") {
+        throw new Error("Decouverte du sceau invalide.");
+      }
+
+      if (row["new_discovery"] && expected) {
+        discoveries[expected] =
+          (discoveries[expected] ?? 0) + 1;
+
+        expectedXp += cardDiscoveryXp(expected);
+      }
+    }
+
+    copies.add(row["user_card_id"]);
+
+    return {
+      userCardId: row["user_card_id"],
+      card,
+      customTranscendance: row["custom_transcendance"],
+      isNew: row["new_to_collection"],
+    };
+  });
+
+  let sealSummary: SealOpeningSummary | null = null;
+
+  if (isRewardSeal(request.reward)) {
+    const officialDiscoveries = record(result["discoveries"]);
+
+    if (
+      result["discovery_xp"] !== expectedXp ||
+      result["booster_xp"] !== 0 ||
+      Object.keys(officialDiscoveries).length !==
+        Object.keys(discoveries).length ||
+      Object.entries(discoveries).some(
+        ([rarity, count]) =>
+          officialDiscoveries[rarity] !== count
+      )
+    ) {
+      throw new Error("Bilan XP du sceau incoherent.");
+    }
+
+    sealSummary = {
+      reward: request.reward,
+      cardCount: pulled.length,
+      discoveryXp: expectedXp,
+      discoveries,
+    };
+  }
+
+  return { pulled, requestId: request.requestId, sealSummary };
+}
+
+export async function executeBeta2Opening(
+  userId: string,
+  pack: string,
+  count: number,
+  reward: string | null,
+  cards: readonly Card[],
+  useBonus = false,
+) {
+  if (running.has(userId)) {
+    throw new Error("Une ouverture est deja en cours.");
+  }
+
+  if (![1, 5, 10].includes(count) || !cards.length || (isRewardSeal(reward) && count !== 1) || (useBonus && (reward || pack === "zenkai" || pack === "duo"))) {
+    throw new Error("Ouverture indisponible.");
+  }
+
+  running.add(userId);
+
+  try {
+    const { data, error } = await getBeta2Client().auth.getSession();
+
+    if (error || data.session?.user.id !== userId) {
+      throw new Error("Session joueur indisponible.");
+    }
+
+    const key = storageKey(userId);
+    const saved = localStorage.getItem(key);
+
+    const request: PendingOpening = saved
+      ? JSON.parse(saved)
+      : {
+          requestId: crypto.randomUUID(),
+          pack,
+          count,
+          reward,
+          useBonus,
+        };
+
+    if (
+      request.pack !== pack ||
+      request.count !== count ||
+      request.reward !== reward || !!request.useBonus !== useBonus
+    ) {
+      throw new Error(
+        "Une ouverture reste a confirmer. Relance le meme pack et la meme quantite."
+      );
+    }
+
+    localStorage.setItem(key, JSON.stringify(request));
+
+    let result: unknown;
+
+    try {
+      if (isRewardSeal(reward)) {
+        const response = await getBeta2Client().rpc(
+          "redeem_reward_seal",
+          {
+            _seal: reward,
+            _request_id: request.requestId,
+          }
+        );
+        if (response.error) throw response.error;
+        result = response.data;
+      } else result = await openBeta2Boosters({
+        _pack: pack,
+        _count: count,
+        _request_id: request.requestId,
+        _use_bonus: useBonus,
+        ...(reward ? { _reward: reward } : {}),
+      });
+    } catch (reason) {
+      const code =
+        reason && typeof reason === "object" && "code" in reason
+          ? reason.code : undefined;
+
+      if (code === "P0001" || code === "22023" || code === "57014" || code === "55P03" || code === "40P01") {
+        localStorage.removeItem(key);
+      }
+
+      throw reason;
+    }
+
+    return parseBeta2Opening(result, request, cards);
+  } finally {
+    running.delete(userId);
+  }
+}
+
+export function acknowledgeBeta2Opening(
+  userId: string,
+  requestId: string,
+) {
+  const key = storageKey(userId);
+  const saved = localStorage.getItem(key);
+
+  if (saved && JSON.parse(saved).requestId === requestId) {
+    localStorage.removeItem(key);
+  }
+}
+
+export function readPendingBeta2Opening(userId:string):PendingOpening|null {
+ const raw=localStorage.getItem(storageKey(userId));
+ if(!raw)return null;
+ const r=JSON.parse(raw) as PendingOpening;
+ if(typeof r.requestId!=="string"||typeof r.pack!=="string"||![1,5,10].includes(r.count)||(r.reward!==null&&typeof r.reward!=="string")||(r.useBonus!==undefined&&typeof r.useBonus!=="boolean"))throw new Error("Demande en attente invalide.");
+ return r;
+}
