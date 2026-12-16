@@ -1,5 +1,5 @@
 import { searchKey, createCatalogueSearch } from "@/lib/catalogue-search";
-import { memo, useMemo, useRef, useState } from "react";
+import { memo, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { getBeta2Client } from "@/integrations/supabase/client.beta2";
@@ -65,6 +65,26 @@ export function AnimeAlbum({
   const { online, busy, claimOnline } = useAlbumRemote(userId);
   const [selectedSeries, setSelectedSeries] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const albumListRef = useRef<HTMLDivElement>(null);
+  const returnPosition = useRef<{
+    series: string;
+    viewportTop: number;
+    scrollY: number;
+  } | null>(null);
+
+  // Restore after React has remounted the album list, not while the detail is visible.
+  useLayoutEffect(() => {
+    if (selectedSeries !== null || !returnPosition.current || !albumListRef.current) return;
+    const position = returnPosition.current;
+    returnPosition.current = null;
+    const button = Array.from(albumListRef.current.querySelectorAll<HTMLButtonElement>("button[data-album-series]"))
+      .find(item => item.dataset["albumSeries"] === position.series);
+    button?.focus({ preventScroll: true });
+    const top = button
+      ? window.scrollY + button.getBoundingClientRect().top - position.viewportTop
+      : position.scrollY;
+    window.scrollTo({ top: Math.max(0, top), behavior: "instant" });
+  }, [selectedSeries]);
   const groups = useMemo(() => {
     const result = new Map<string, Card[]>();
     const ids = new Map<string, Set<string>>();
@@ -118,14 +138,22 @@ export function AnimeAlbum({
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          <div ref={albumListRef} className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {filteredGroups.map(([series, group]) => {
               const count = group.filter((card) => owned.has(card.id)).length;
               return (
                 <button
                   key={series}
                   type="button"
-                  onClick={() => setSelectedSeries(series)}
+                  data-album-series={series}
+                  onClick={(event) => {
+                    returnPosition.current = {
+                      series,
+                      viewportTop: event.currentTarget.getBoundingClientRect().top,
+                      scrollY: window.scrollY,
+                    };
+                    setSelectedSeries(series);
+                  }}
                   className="min-h-24 rounded-2xl border border-amber-400/25 bg-gradient-to-br from-violet-950/40 to-surface p-4 text-left transition-colors hover:border-amber-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
                 >
                   <span className="block font-bold text-amber-300">{series}</span>

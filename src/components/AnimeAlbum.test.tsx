@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AnimeAlbum } from "./AnimeAlbum";
 import { getGuestBalance } from "@/lib/guest-collection";
 import type { Card } from "@/lib/cards";
@@ -42,7 +42,14 @@ const cards: Card[] = [
 ];
 
 describe("anime album", () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
   it("counts unique owned ids, locks missing cards and claims a completed series once", () => {
     const copies = [
       { card_id: "a", transcended: false },
@@ -98,5 +105,81 @@ describe("anime album", () => {
       target: { value: "introuvable" },
     });
     expect(screen.getByText("Aucun anime ne correspond à la recherche.")).toBeTruthy();
+  });
+
+  function simulateViewport(initialTop: number, initialScroll: number) {
+    let top = initialTop;
+    vi.stubGlobal("scrollY", initialScroll);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => ({
+      x: 0, y: top, top, left: 0, right: 100, bottom: top + 100,
+      width: 100, height: 100, toJSON: () => ({}),
+    }));
+    return (nextTop: number, nextScroll: number) => {
+      top = nextTop;
+      vi.stubGlobal("scrollY", nextScroll);
+    };
+  }
+
+  function albumButton(index: number) {
+    return screen.getByRole("button", { name: new RegExp(cards[index]!.series!) });
+  }
+
+  function backToAlbums() {
+    fireEvent.click(screen.getByRole("button", { name: /Retour/ }));
+  }
+
+  it("restaure la position relative de l'album apres remontage de la grille", () => {
+    const viewport = simulateViewport(180, 700);
+    render(<AnimeAlbum cards={cards} copies={[]} userId={null} />);
+    expect(window.scrollTo).not.toHaveBeenCalled();
+    fireEvent.click(albumButton(2));
+    expect(window.scrollTo).not.toHaveBeenCalled();
+    // La page de detail a une hauteur differente : scroll et position ont change.
+    viewport(760, 120);
+    backToAlbums();
+    expect(window.scrollTo).toHaveBeenCalledTimes(1);
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 700, behavior: "instant" });
+  });
+
+  it("conserve la recherche et rend le focus a l'album consulte", () => {
+    const viewport = simulateViewport(100, 300);
+    render(<AnimeAlbum cards={cards} copies={[]} userId={null} />);
+    fireEvent.change(screen.getByRole("searchbox", { name: "Rechercher un anime" }), {
+      target: { value: "serie b" },
+    });
+    fireEvent.click(albumButton(2));
+    viewport(250, 150);
+    backToAlbums();
+    expect(screen.getByRole("searchbox", { name: "Rechercher un anime" })).toHaveValue("serie b");
+    expect(screen.queryByRole("button", { name: new RegExp(cards[0]!.series!) })).toBeNull();
+    expect(document.activeElement).toBe(albumButton(2));
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 300, behavior: "instant" });
+  });
+
+  it("memorise une nouvelle position pour chaque ouverture successive", () => {
+    const viewport = simulateViewport(100, 400);
+    render(<AnimeAlbum cards={cards} copies={[]} userId={null} />);
+    fireEvent.click(albumButton(0));
+    viewport(450, 50);
+    backToAlbums();
+    expect(window.scrollTo).toHaveBeenNthCalledWith(1, { top: 400, behavior: "instant" });
+    expect(document.activeElement).toBe(albumButton(0));
+
+    viewport(220, 900);
+    fireEvent.click(albumButton(2));
+    viewport(1020, 100);
+    backToAlbums();
+    expect(window.scrollTo).toHaveBeenNthCalledWith(2, { top: 900, behavior: "instant" });
+    expect(window.scrollTo).toHaveBeenCalledTimes(2);
+    expect(document.activeElement).toBe(albumButton(2));
+  });
+
+  it("ne demande jamais un defilement negatif apres un changement de disposition", () => {
+    const viewport = simulateViewport(600, 0);
+    render(<AnimeAlbum cards={cards} copies={[]} userId={null} />);
+    fireEvent.click(albumButton(0));
+    viewport(100, 0);
+    backToAlbums();
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "instant" });
   });
 });
