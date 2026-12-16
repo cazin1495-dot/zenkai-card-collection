@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { gameQuery } from "@/lib/game";
+import type { Beta2ClaimFeedback } from "@/lib/mission-rewards.beta2";
 import {
   readBeta2Missions,
   claimBeta2Mission,
@@ -25,15 +26,16 @@ export function Beta2MissionsPanel() {
     refetchInterval: 60000,
   });
 
-  async function claim(action: () => Promise<void>) {
+  async function claim(action: () => Promise<Beta2ClaimFeedback>) {
     if (!userId || lock.current || state.isError) return;
 
     lock.current = true;
     setPending(true);
 
     try {
-      await action();
-      toast.success("Récompense réclamée !");
+      const feedback = await action();
+      if (feedback.tone === "info") toast.info(feedback.message);
+      else toast.success(feedback.message);
     } catch {
       toast.error("Récompense non confirmée. Actualise ta progression.");
     } finally {

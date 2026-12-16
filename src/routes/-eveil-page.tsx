@@ -2,6 +2,7 @@ import { useSecretQuests } from "@/hooks/use-secret-quests";
 import { SECRET_QUESTS } from "@/lib/quests";
 import { getBeta2Client } from "@/integrations/supabase/client.beta2";
 import { gameQuery } from "@/lib/game";
+import type { Beta2ClaimFeedback } from "@/lib/mission-rewards.beta2";
 import {
   readBeta2Missions,
   claimBeta2Mission,
@@ -55,7 +56,7 @@ export function MissionsPage() {
 
   async function runOnlineClaim(
     id: string,
-    action: () => Promise<void>
+    action: () => Promise<Beta2ClaimFeedback>
   ) {
     if (!userId || missionLock.current ||
         onlineMissions.isError || !onlineMissions.data) return;
@@ -71,8 +72,9 @@ export function MissionsPage() {
         throw new Error("Session indisponible.");
       }
 
-      await action();
-      toast.success("Récompense réclamée !");
+      const feedback = await action();
+      if (feedback.tone === "info") toast.info(feedback.message);
+      else toast.success(feedback.message);
     } catch {
       toast.error("Récompense non confirmée. Réessaie.");
     } finally {

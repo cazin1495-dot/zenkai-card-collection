@@ -3,6 +3,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { getBeta2Client } from "@/integrations/supabase/client.beta2";
 import { parseOnlineGameState } from "./game";
+import { formatBeta2ClaimFeedback } from "./mission-rewards.beta2";
 
 const amount = z.number().int().nonnegative()
   .max(Number.MAX_SAFE_INTEGER);
@@ -57,22 +58,25 @@ export async function readBeta2Missions(context?: { queryKey: readonly unknown[]
 }
 
 export async function claimBeta2Mission(id: string) {
-  const { error } = await getBeta2Client()
+  const { data, error } = await getBeta2Client()
     .rpc("claim_mission", { _mission: id });
 
   if (error) throw error;
+  return formatBeta2ClaimFeedback("mission", data, id);
 }
 
 export async function claimAllBeta2Missions() {
-  const { error } = await getBeta2Client()
+  const { data, error } = await getBeta2Client()
     .rpc("claim_all_missions");
 
   if (error) throw error;
+  return formatBeta2ClaimFeedback("all", data);
 }
 
 export async function claimBeta2DailyLogin() {
-  const { error } = await getBeta2Client()
+  const { data, error } = await getBeta2Client()
     .rpc("claim_daily_login");
 
   if (error) throw error;
+  return formatBeta2ClaimFeedback("login", data);
 }

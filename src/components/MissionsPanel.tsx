@@ -1,4 +1,5 @@
 import type { readBeta2Missions } from "@/lib/missions.beta2";
+import { BETA2_DAILY_LOGIN_REWARDS } from "@/lib/mission-rewards.beta2";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -176,20 +177,14 @@ function MissionPanelView({
           <p className="mt-1 text-xs text-muted-foreground">{beta2 ? "Une récompense quotidienne sur ton compte." : "Une récompense locale par jour, partagée sur cet appareil."}</p>
           {dailyError && <p role="alert" className="mt-3 text-sm text-destructive">{beta2 ? "Bonus de connexion serveur indisponible." : "Bonus de connexion indisponible. Vérifie le stockage et la date de l’appareil."}</p>}
           <div className="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-7">
-            {DAILY_LOGIN_REWARDS.map((reward, index) => {
+            {(beta2 ? BETA2_DAILY_LOGIN_REWARDS : DAILY_LOGIN_REWARDS).map((reward, index) => {
               const day = index + 1;
               const claimed = daily && (daily.claimed ? day <= daily.streak : day < daily.day);
               const available = daily && !daily.claimed && day === daily.day;
               return <div key={day} className={`min-w-0 rounded-xl border p-1 text-center sm:p-3 ${available ? "border-amber-400 shadow-[0_0_15px_rgba(251,191,36,0.45)]" : claimed ? "border-emerald-400/40 bg-emerald-950/20" : "border-white/10 bg-white/5"}`}>
                 <p className="break-words text-[10px] font-bold text-amber-200 sm:text-xs">Jour {day}{day === 7 && " · Coffret Ultime"}</p>
-                {beta2 ? (
-                  <p className="mt-2 text-[10px] font-bold sm:text-sm">
-                    Récompense du jour
-                  </p>
-                ) : <>
-                  <p className="mt-2 text-[10px] font-bold sm:text-sm">{reward.zen.toLocaleString("fr-FR")} Zen</p>
-                  <p className="text-[10px] text-muted-foreground sm:text-xs">+{reward.xp} XP</p>
-                </>}
+                <p className="mt-2 text-[10px] font-bold sm:text-sm">{reward.zen.toLocaleString("fr-FR")} Zen</p>
+                <p className="text-[10px] text-muted-foreground sm:text-xs">+{reward.xp} XP</p>
                 <p className="mt-2 flex flex-wrap items-center justify-center gap-0.5 text-[9px] text-muted-foreground sm:gap-1 sm:text-xs">
                   {claimed ? <><Check className="size-3 text-emerald-400" />Réclamé</> : available ? "Disponible" : <><Lock className="size-3" />Verrouillé</>}
                 </p>
@@ -209,7 +204,14 @@ function MissionPanelView({
             const progress = Math.min(quest.progress, quest.target);
             const claimed = quest.claimed;
             return <div key={quest.id} className="flex items-center justify-between gap-3 rounded-xl border border-violet-400/20 bg-violet-950/20 p-3">
-              <div><p className="text-sm font-semibold">{quest.label}</p><p className="text-xs text-muted-foreground">{progress} / {quest.target} · +{quest.reward.toLocaleString("fr-FR")} Zen · +{quest.xp} XP</p></div>
+              <div className="min-w-0"><p className="text-sm font-semibold">{quest.label}</p>
+                {beta2 ? <>
+                  <p className="text-xs text-muted-foreground">{progress} / {quest.target}</p>
+                  <p className="mt-1 text-xs font-semibold text-amber-200">
+                    {claimed ? "Récompense obtenue" : "Récompense"} : +{quest.reward.toLocaleString("fr-FR")} Zen · +{quest.xp.toLocaleString("fr-FR")} XP
+                  </p>
+                </> : <p className="text-xs text-muted-foreground">{progress} / {quest.target} · +{quest.reward.toLocaleString("fr-FR")} Zen · +{quest.xp} XP</p>}
+              </div>
               <Button size="sm" variant={progress >= quest.target && !claimed ? "hero" : "glass"} disabled={busy || !quest.available || claimed || progress < quest.target}
                 onClick={() => claimMission(quest.id)}>{claimed ? "Réclamée" : "Réclamer"}</Button>
             </div>;
