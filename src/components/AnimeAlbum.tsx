@@ -145,6 +145,9 @@ export function AnimeAlbum({
           <div ref={albumListRef} className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {filteredGroups.map(([series, group]) => {
               const count = group.filter((card) => owned.has(card.id)).length;
+              const remote = online.data?.find(album => album.series === series);
+              const rewardClaimed = beta2 ? !online.isError && remote?.claimed === true : !error && state?.albums.includes(series) === true;
+              const rewardAvailable = beta2 ? !online.isError && remote?.completed === true && remote.claimed === false : !error && !!state && count === group.length && !rewardClaimed;
               return (
                 <button
                   key={series}
@@ -158,12 +161,14 @@ export function AnimeAlbum({
                     };
                     setSelectedSeries(series);
                   }}
-                  className="min-h-24 rounded-2xl border border-amber-400/25 bg-gradient-to-br from-violet-950/40 to-surface p-4 text-left transition-colors hover:border-amber-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
+                  className={`min-h-24 rounded-2xl border bg-gradient-to-br to-surface p-4 text-left transition-colors focus-visible:outline focus-visible:outline-2 ${rewardAvailable ? "border-green-400 from-green-950/60 hover:border-green-300 focus-visible:outline-green-400" : "border-amber-400/25 from-violet-950/40 hover:border-amber-400 focus-visible:outline-amber-400"}` }
                 >
-                  <span className="block font-bold text-amber-300">{series}</span>
+                  <span className={`block font-bold ${rewardAvailable ? "text-green-300" : "text-amber-300"}`}>{series}</span>
                   <span className="mt-2 block text-sm text-muted-foreground">
                     {count} / {group.length} cartes débloquées
                   </span>
+                  {rewardAvailable && <span className="mt-2 block text-xs font-semibold text-green-300">Récompense disponible !</span>}
+                  {rewardClaimed && <span className="mt-2 block text-xs text-muted-foreground">Récompense réclamée</span>}
                 </button>
               );
             })}

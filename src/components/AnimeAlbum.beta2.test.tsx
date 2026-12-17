@@ -1,0 +1,83 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Card } from "@/lib/cards";
+
+const mocks = vi.hoisted(() => ({ rpc: vi.fn(), getSession: vi.fn() }));
+vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ session: { user: { id: "player" } }, guest: false }) }));
+vi.mock("@/hooks/use-quests", () => ({ useQuests: vi.fn() }));
+vi.mock("@/components/CardZoom", () => ({ ZoomableCollectionCard: () => null }));
+vi.mock("@/lib/game-notify", () => ({ notifyGameSuccess: vi.fn() }));
+vi.mock("@/lib/quests", () => ({ claimAlbum: vi.fn() }));
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+// The production client exposes auth.getSession.
+vi.mock("@/integrations/supabase/client.beta2", () => ({ getBeta2Client: () => ({ rpc: mocks.rpc, auth: { getSession: mocks.getSession } }) }));
+
+const cards: Card[] = [{ id: "a", name: "Alpha", title: "", description: "", rarity: "rare", sort_order: 0, series: "Album A" }];
+const copies = [{ card_id: "a", transcended: false }];
+const row = (completed: boolean, claimed: boolean) => ({ series: "Album A", total_cards: 1, owned_cards: completed ? 1 : 0, completed, claimed });
+let client: QueryClient;
+async function mount() {
+  const { AnimeAlbum } = await import("./AnimeAlbum");
+  return render(<QueryClientProvider client={client}><AnimeAlbum cards={cards} copies={copies} userId="player" /></QueryClientProvider>);
+}
+const tile = () => screen.getByRole("button", { name: /Album A/ });
+const available = () => screen.queryByText("R\u00e9compense disponible !");
+const claimedLabel = () => screen.queryByText("R\u00e9compense r\u00e9clam\u00e9e");
+
+describe("Beta2 album reward indicators", () => {
+  beforeEach(() => {
+    vi.stubEnv("MODE", "beta2");
+    mocks.rpc.mockReset();
+    mocks.getSession.mockReset();
+    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  });
+  afterEach(() => { cleanup(); client.clear(); vi.unstubAllEnvs(); });
+  it.each([[false, false], [true, false], [true, true], [false, true]])("completed=%s claimed=%s", async (completed, claimed) => {
+    mocks.rpc.mockResolvedValue({ data: [row(completed, claimed)], error: null });
+    await mount();
+    await waitFor(() => expect(client.getQueryState(["beta2-albums", "player"])?.status).toBe("success"));
+    expect(tile()).toHaveClass(completed && !claimed ? "border-green-400" : "border-amber-400/25");
+    expect(Boolean(available())).toBe(completed && !claimed);
+    expect(Boolean(claimedLabel())).toBe(claimed);
+  });
+  it("does not show green while loading", async () => {
+    mocks.rpc.mockImplementation(() => new Promise(() => {}));
+    await mount();
+    expect(tile()).not.toHaveClass("border-green-400");
+    expect(available()).toBeNull();
+  });
+  it("does not show green for a missing server album", async () => {
+    mocks.rpc.mockResolvedValue({ data: [], error: null });
+    await mount();
+    await waitFor(() => expect(client.getQueryState(["beta2-albums", "player"])?.status).toBe("success"));
+    expect(tile()).not.toHaveClass("border-green-400");
+    expect(available()).toBeNull();
+  });
+  it("does not show green when the server fails", async () => {
+    mocks.rpc.mockResolvedValue({ data: null, error: new Error("offline") });
+    await mount();
+    await screen.findByRole("alert");
+    expect(tile()).not.toHaveClass("border-green-400");
+    expect(available()).toBeNull();
+  });
+  it("removes green after a successful claim and server refresh", async () => {
+    let claimed = false;
+    mocks.getSession.mockResolvedValue({ data: { session: { user: { id: "player" } } }, error: null });
+    mocks.rpc.mockImplementation(async (name: string) => {
+      if (name === "album_state") return { data: [row(true, claimed)], error: null };
+      if (name === "claim_album") { claimed = true; return { data: {}, error: null }; }
+      throw new Error("Unexpected RPC: " + name);
+    });
+    await mount();
+    await waitFor(() => expect(available()).toBeTruthy());
+    fireEvent.click(tile());
+    fireEvent.click(screen.getByRole("button", { name: /R\u00e9clamer la r\u00e9compense/ }));
+    await waitFor(() => expect(screen.getByRole("button", { name: /R\u00e9clam\u00e9e/ })).toBeDisabled());
+    fireEvent.click(screen.getByRole("button", { name: /Retour/ }));
+    expect(tile()).not.toHaveClass("border-green-400");
+    expect(available()).toBeNull();
+    expect(claimedLabel()).toBeTruthy();
+    expect(mocks.rpc).toHaveBeenCalledWith("claim_album", { _series: "Album A" });
+  });
+});
