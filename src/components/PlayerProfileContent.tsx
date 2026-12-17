@@ -2,6 +2,7 @@ import { daiBannerStateQuery } from "@/lib/dai-banners.beta2";
 import { adventStateQuery } from "@/lib/advent.beta2";
 import { ADVENT_PROFILE_COSMETICS, adventProfileCosmetic, ownsAdventProfileCosmetic } from "@/lib/advent-profile";
 import { readBeta2ProfileAlbums } from "@/lib/secrets.beta2";
+import { Wishlist } from "@/components/Wishlist";
 import { Beta2AccountSettings } from "@/components/Beta2AccountSettings";
 import { collectionQuery } from "@/lib/queries";
 import { gameQuery } from "@/lib/game";
@@ -1260,6 +1261,7 @@ function ProfileContent({ onSaved }: { onSaved: () => void }) {
         </DialogContent>
       </Dialog>
     </form>
+    {beta2 && userId && catalog.data && <Wishlist key={userId} userId={userId} catalog={catalog.data} />}
     {beta2 && <Beta2AccountSettings />}
     </>
   );
