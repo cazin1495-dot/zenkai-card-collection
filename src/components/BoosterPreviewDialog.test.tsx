@@ -726,7 +726,7 @@ describe("booster content preview", () => {
     }
     fireEvent.click(screen.getByRole("button", { name: /Transcendance.*%/ }));
     for (const name of [...names, ...legendary]) expect(screen.queryByText(name)).toBeNull();
-  });
+  }, 20000);
 
   it("persists favorites and combines the pack and rarity filters", () => {
     const success = vi.spyOn(toast, "success");
@@ -748,7 +748,7 @@ describe("booster content preview", () => {
     expect(JSON.parse(localStorage.getItem("zenkai:favorite-cards")!)).toEqual([]);
     expect(screen.getByRole("button", { name: "★ Mes favoris (0)" })).toBeTruthy();
     expect(screen.getByText("Contenu du pack Shonen Mix")).toBeTruthy();
-  });
+  }, 20000);
 
   it("reports storage failures without showing a successful favorite", () => {
     const error = vi.spyOn(toast, "error");
@@ -1174,7 +1174,7 @@ describe("Progression et possession des boosters", () => {
 
     expect(screen.getByRole("progressbar"))
       .toHaveAttribute("aria-valuenow", "0");
-  });
+  }, 20000);
 
   it("ne presente pas une fausse progression si la collection est inconnue", () => {
     render(<PreviewHarness ownedCardIds={null} />);

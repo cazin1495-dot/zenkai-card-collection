@@ -107,6 +107,16 @@ describe("anime album", () => {
     expect(screen.getByText("Aucun anime ne correspond à la recherche.")).toBeTruthy();
   });
 
+  it("sorts album cards from highest to lowest rarity without changing catalogue order", () => {
+    const rarities = ["commune", "rare", "mythique", "duo", "non_commune", "transcendance", "epique", "legendaire", "rare"] as const;
+    const catalogue: Card[] = rarities.map((rarity, index) => ({ id: `sort-${index}`, name: `Personnage ${index}`, title: "", description: "", rarity: rarity === "transcendance" ? "mythique" : rarity, ...(rarity === "transcendance" ? { transcendance_series_number: "TR-TEST" } : {}), sort_order: index, series: "Tri album" }));
+    const original = catalogue.map(card => card.id);
+    render(<AnimeAlbum cards={catalogue} copies={[]} userId={null} />);
+    fireEvent.click(screen.getByRole("button", { name: /Tri album/ }));
+    expect(screen.getAllByText(/^Personnage [0-9]+$/).map(node => node.textContent)).toEqual([5, 3, 2, 7, 6, 1, 8, 4, 0].map(index => `Personnage ${index}`));
+    expect(catalogue.map(card => card.id)).toEqual(original);
+  });
+
   function simulateViewport(initialTop: number, initialScroll: number) {
     let top = initialTop;
     vi.stubGlobal("scrollY", initialScroll);

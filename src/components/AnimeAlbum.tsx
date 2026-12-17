@@ -43,7 +43,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ZoomableCollectionCard } from "@/components/CardZoom";
 import { useQuests } from "@/hooks/use-quests";
-import { isTranscendanceCatalogCard, RARITY, type Card } from "@/lib/cards";
+import { isTranscendanceCatalogCard, rarityRank, RARITY, type Card } from "@/lib/cards";
 import { claimAlbum } from "@/lib/quests";
 
 const AlbumCard = memo(ZoomableCollectionCard);
@@ -101,6 +101,7 @@ export function AnimeAlbum({
       result.set(series, group);
       ids.set(series, seen);
     }
+    for (const group of result.values()) group.sort((a, b) => rarityRank(isTranscendanceCatalogCard(a) ? "transcendance" : a.rarity) - rarityRank(isTranscendanceCatalogCard(b) ? "transcendance" : b.rarity));
     return result;
   }, [cards]);
   const owned = useMemo(() => {
