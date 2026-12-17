@@ -1,3 +1,4 @@
+import { narutoBorutoPending } from "./catalogue-release.beta2";
 import { readBeta2Cards } from "./catalogue.beta2";
 import {
   readBeta2Profile,
@@ -78,7 +79,7 @@ export const cardsQuery = queryOptions({
   gcTime: 1000 * 60 * 60,
   queryKey: [
     import.meta.env.MODE === "beta2"
-      ? "beta2-catalogue-v1"
+      ? "beta2-catalogue-v2"
       : "cards-v4"
   ],
   queryFn: async () => {
@@ -91,7 +92,9 @@ export const cardsQuery = queryOptions({
     const existingIds = new Set(cleaned.map((c) => c.id));
     return [...cleaned, ...jjk.filter((c) => !existingIds.has(c.id))].map((card) => normalizeCatalogCard(card));
   },
-  staleTime: Infinity,
+  staleTime: query => narutoBorutoPending(query.state.data) ? 0 : Infinity,
+  refetchInterval: query => narutoBorutoPending(query.state.data) ? 15000 : false,
+  refetchOnWindowFocus: query => narutoBorutoPending(query.state.data),
 });
 
 export const profileQuery = (userId: string) =>

@@ -1,3 +1,4 @@
+import { narutoBorutoPending } from "./catalogue-release.beta2";
 import { readBeta2Cards } from "./catalogue.beta2";
 import {
   readBeta2Profile,
@@ -256,8 +257,9 @@ function wakfuArcanePending(data: unknown): boolean {
 }
 
 export const cardsQuery = queryOptions({
-  staleTime: query => wakfuArcanePending(query.state.data) && Date.now() >= wakfuArcaneReleaseAt ? 0 : Infinity,
+  staleTime: query => narutoBorutoPending(query.state.data) || (wakfuArcanePending(query.state.data) && Date.now() >= wakfuArcaneReleaseAt) ? 0 : Infinity,
   refetchInterval: query => {
+    if (narutoBorutoPending(query.state.data)) return 15000;
     if (!wakfuArcanePending(query.state.data)) return false;
     const remaining = wakfuArcaneReleaseAt - Date.now();
     return remaining > 0 ? Math.min(2147483647, remaining + 2000) : 15000;
@@ -265,7 +267,7 @@ export const cardsQuery = queryOptions({
   gcTime: 1000 * 60 * 60,
   queryKey: [
     import.meta.env.MODE === "beta2"
-      ? "beta2-catalogue-v1"
+      ? "beta2-catalogue-v2"
       : "cards-v133"
   ],
   queryFn: async () => {
@@ -401,7 +403,7 @@ void saveDisplayCatalogue(catalogue);
 return catalogue;
 
     },
-  refetchOnWindowFocus: query => wakfuArcanePending(query.state.data) && Date.now() >= wakfuArcaneReleaseAt,
+  refetchOnWindowFocus: query => narutoBorutoPending(query.state.data) || (wakfuArcanePending(query.state.data) && Date.now() >= wakfuArcaneReleaseAt),
 });
 
 export const profileQuery = (userId: string) =>

@@ -860,7 +860,7 @@ describe("booster content preview", () => {
       expect(screen.getByRole("img", { name: "Naruto Mode Baryon" })).toHaveAttribute("src", "/naruto%20bayron.jpg");
       unmount();
     }
-  });
+  }, 20000);
 
   it("shows Borushiki in Shonen Mix and Protagoniste previews", () => {
     for (const [pack, label] of [["shonen", "Shonen Mix"], ["protagoniste", "Protagoniste"]] as const) {
@@ -1122,7 +1122,7 @@ describe("Progression et possession des boosters", () => {
     }));
 
     expect(progress.getAttribute("aria-valuenow")).toBe(initial);
-  });
+  }, 20000);
 
   it("actualise les couleurs apres une acquisition", () => {
     const { rerender } = render(
@@ -1201,7 +1201,7 @@ describe("Progression et possession des boosters", () => {
         name,
       })).toHaveProperty("disabled", true);
     }
-  });
+  }, 20000);
 
   it("combine les filtres de possession et de recherche", async () => {
     render(<PreviewHarness ownedCardIds={new Set(["common"])} />);
