@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { narutoBorutoPending, narutoBorutoReleaseAt, narutoBorutoReleaseIds } from './catalogue-release.beta2';
-import cards from './static-catalogue/part-16';
+import historicalCards from './static-catalogue/part-16';
+
+const cards = historicalCards.filter(c => c.id !== 'al-8760');
 
 afterEach(() => {
   vi.useRealTimers();
@@ -8,9 +10,9 @@ afterEach(() => {
 });
 
 describe('Naruto Boruto release', () => {
-  it('matches all 59 catalogue identifiers', () => {
-    expect(narutoBorutoReleaseIds).toHaveLength(59);
-    expect(new Set(narutoBorutoReleaseIds).size).toBe(59);
+  it('matches all 58 catalogue identifiers', () => {
+    expect(narutoBorutoReleaseIds).toHaveLength(58);
+    expect(new Set(narutoBorutoReleaseIds).size).toBe(58);
     expect([...narutoBorutoReleaseIds].sort()).toEqual(cards.map(c => c.id).sort());
   });
   it('does not activate before release', () => {

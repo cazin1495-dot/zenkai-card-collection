@@ -27,7 +27,6 @@ export const narutoBorutoReleaseIds = [
   "al-57881",
   "al-55293",
   "al-8497",
-  "al-8760",
   "al-8495",
   "al-22923",
   "al-10791",
