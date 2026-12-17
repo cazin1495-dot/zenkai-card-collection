@@ -41,6 +41,20 @@ describe("Beta2 album reward indicators", () => {
     expect(Boolean(available())).toBe(completed && !claimed);
     expect(Boolean(claimedLabel())).toBe(claimed);
   });
+  it.each([[true, false], [true, true], [false, true], [false, false]])('preserves reward state with a historical empty album: completed=%s claimed=%s', async (completed, claimed) => {
+    mocks.rpc.mockResolvedValue({ data: [row(completed, claimed), { series: 'Boruto: Two Blue Vortex', total_cards: 0, owned_cards: 0, completed: false, claimed: true }], error: null });
+    await mount();
+    await waitFor(() => expect(client.getQueryState(['beta2-albums', 'player'])?.status).toBe('success'));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Two Blue Vortex/ })).toBeNull();
+    expect(Boolean(available())).toBe(completed && !claimed);
+    expect(Boolean(claimedLabel())).toBe(claimed);
+    expect(tile()).toHaveClass(completed && !claimed ? 'border-green-400' : 'border-amber-400/25');
+    fireEvent.click(tile());
+    const reward = screen.getByRole('button', { name: /Titre/ });
+    expect(reward).toHaveProperty('disabled', !completed || claimed);
+    expect(mocks.rpc).not.toHaveBeenCalledWith('claim_album', expect.anything());
+  });
   it("does not show green while loading", async () => {
     mocks.rpc.mockImplementation(() => new Promise(() => {}));
     await mount();

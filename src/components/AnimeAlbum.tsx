@@ -5,7 +5,7 @@ import { z } from "zod";
 import { getBeta2Client } from "@/integrations/supabase/client.beta2";
 const beta2 = import.meta.env.MODE === "beta2";
 const useAlbumQuests = beta2 ? (_id: string | null) => ({state: null, error: false}) : useQuests;
-const albumSchema = z.array(z.object({series: z.string(), total_cards: z.number().int().positive(), owned_cards: z.number().int().nonnegative(), completed: z.boolean(), claimed: z.boolean()}));
+const albumSchema = z.array(z.object({series: z.string(), total_cards: z.number().int().nonnegative(), owned_cards: z.number().int().nonnegative(), completed: z.boolean(), claimed: z.boolean()}));
 function useOnlineAlbum(userId: string | null) {
   const qc = useQueryClient();
   const lock = useRef(false);
