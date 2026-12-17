@@ -74,7 +74,11 @@ export function AnimeAlbum({
 
   // Restore after React has remounted the album list, not while the detail is visible.
   useLayoutEffect(() => {
-    if (selectedSeries !== null || !returnPosition.current || !albumListRef.current) return;
+    if (selectedSeries !== null) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      return;
+    }
+    if (!returnPosition.current || !albumListRef.current) return;
     const position = returnPosition.current;
     returnPosition.current = null;
     const button = Array.from(albumListRef.current.querySelectorAll<HTMLButtonElement>("button[data-album-series]"))

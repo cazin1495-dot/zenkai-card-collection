@@ -133,12 +133,12 @@ describe("anime album", () => {
     render(<AnimeAlbum cards={cards} copies={[]} userId={null} />);
     expect(window.scrollTo).not.toHaveBeenCalled();
     fireEvent.click(albumButton(2));
-    expect(window.scrollTo).not.toHaveBeenCalled();
+    expect(window.scrollTo).toHaveBeenNthCalledWith(1, { top: 0, behavior: "instant" });
     // La page de detail a une hauteur differente : scroll et position ont change.
     viewport(760, 120);
     backToAlbums();
-    expect(window.scrollTo).toHaveBeenCalledTimes(1);
-    expect(window.scrollTo).toHaveBeenCalledWith({ top: 700, behavior: "instant" });
+    expect(window.scrollTo).toHaveBeenCalledTimes(2);
+    expect(window.scrollTo).toHaveBeenNthCalledWith(2, { top: 700, behavior: "instant" });
   });
 
   it("conserve la recherche et rend le focus a l'album consulte", () => {
@@ -153,24 +153,26 @@ describe("anime album", () => {
     expect(screen.getByRole("searchbox", { name: "Rechercher un anime" })).toHaveValue("serie b");
     expect(screen.queryByRole("button", { name: new RegExp(cards[0]!.series!) })).toBeNull();
     expect(document.activeElement).toBe(albumButton(2));
-    expect(window.scrollTo).toHaveBeenCalledWith({ top: 300, behavior: "instant" });
+    expect(window.scrollTo).toHaveBeenNthCalledWith(2, { top: 300, behavior: "instant" });
   });
 
   it("memorise une nouvelle position pour chaque ouverture successive", () => {
     const viewport = simulateViewport(100, 400);
     render(<AnimeAlbum cards={cards} copies={[]} userId={null} />);
     fireEvent.click(albumButton(0));
+    expect(window.scrollTo).toHaveBeenNthCalledWith(1, { top: 0, behavior: "instant" });
     viewport(450, 50);
     backToAlbums();
-    expect(window.scrollTo).toHaveBeenNthCalledWith(1, { top: 400, behavior: "instant" });
+    expect(window.scrollTo).toHaveBeenNthCalledWith(2, { top: 400, behavior: "instant" });
     expect(document.activeElement).toBe(albumButton(0));
 
     viewport(220, 900);
     fireEvent.click(albumButton(2));
+    expect(window.scrollTo).toHaveBeenNthCalledWith(3, { top: 0, behavior: "instant" });
     viewport(1020, 100);
     backToAlbums();
-    expect(window.scrollTo).toHaveBeenNthCalledWith(2, { top: 900, behavior: "instant" });
-    expect(window.scrollTo).toHaveBeenCalledTimes(2);
+    expect(window.scrollTo).toHaveBeenNthCalledWith(4, { top: 900, behavior: "instant" });
+    expect(window.scrollTo).toHaveBeenCalledTimes(4);
     expect(document.activeElement).toBe(albumButton(2));
   });
 
@@ -180,6 +182,6 @@ describe("anime album", () => {
     fireEvent.click(albumButton(0));
     viewport(100, 0);
     backToAlbums();
-    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "instant" });
+    expect(window.scrollTo).toHaveBeenNthCalledWith(2, { top: 0, behavior: "instant" });
   });
 });
