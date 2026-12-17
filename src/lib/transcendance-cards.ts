@@ -453,7 +453,7 @@ export function customTranscendanceAsCard(card: CustomTranscendanceCard): Card {
     description: merged.description ?? "Carte Transcendance exclusive.",
     sort_order: -1,
     category,
-    series: merged.anime,
+    series: merged.id === "naruto-baryon-transcendance" ? "Boruto" : merged.anime === "Naruto Shippuden" ? "Naruto" : merged.anime === "Boruto: Two Blue Vortex" ? "Boruto" : merged.anime,
     role,
     image_url: merged.image_url,
     ...(merged.image_position !== undefined ? { image_position: merged.image_position } : {}),

@@ -1,3 +1,4 @@
+import { DUO_CARDS } from "./duo-cards";
 import { describe, expect, it } from "vitest";
 import { inPack, isTranscendanceCatalogCard } from "./cards";
 import { CUSTOM_TRANSCENDANCE_CARDS, customTranscendanceAsCard, customTranscendanceInPack } from "./transcendance-cards";
@@ -731,4 +732,31 @@ describe("dedicated Transcendance catalogue", () => {
     expect(inPack(card, "protagoniste")).toBe(false);
   });
 
+});
+
+
+describe("Naruto and Boruto album separation", () => {
+  const expected = [["naruto-baryon-transcendance", "Boruto"], ["borushiki-transcendance", "Boruto"], ["kawaki-TR", "Boruto"], ["sasuke-TR", "Naruto"], ["gai-huit-portes-transcendance", "Naruto"], ["kakashi-double-mangekyo-transcendance", "Naruto"], ["obito-jubito-transcendance", "Naruto"], ["itachi-susanoo-transcendance", "Naruto"], ["madara-jubi-transcendance", "Naruto"]] as const;
+  it.each(expected)("assigns %s to %s", (id, series) => {
+    const source = CUSTOM_TRANSCENDANCE_CARDS.find((card) => card.id === id);
+    if (!source) throw new Error(id);
+    expect(customTranscendanceAsCard(source)).toMatchObject({
+      id, series, name: source.name, title: source.title ?? source.anime,
+      image_url: source.image_url, rarity: "mythique",
+      transcendance_series_number: source.series_number,
+    });
+  });
+  it("preserves every other anime series", () => {
+    for (const source of CUSTOM_TRANSCENDANCE_CARDS) {
+      if (expected.some(([id]) => id === source.id)) continue;
+      expect(customTranscendanceAsCard(source).series).toBe(source.anime);
+    }
+  });
+  it("preserves Naruto and Sasuke Duo identity", () => {
+    expect(DUO_CARDS.find((card) => card.id === "duo-naruto-sasuke")).toMatchObject({
+      series: "Naruto", rarity: "duo", sort_order: 100011,
+      title: "Naruto Shippuden · DUO-011",
+      image_url: "/duo-naruto-sasuke.webp",
+    });
+  });
 });

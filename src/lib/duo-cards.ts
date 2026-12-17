@@ -145,7 +145,7 @@ export const DUO_CARDS: Card[] = [
     id: "duo-naruto-sasuke",
     name: "Naruto & Sasuke",
     title: "Naruto Shippuden · DUO-011",
-    series: "Naruto Shippuden",
+    series: "Naruto",
     description: "Deux rivaux liés par le destin. Malgré leurs chemins opposés, Naruto et Sasuke unissent leurs forces lorsque le monde ninja en a le plus besoin.",
     rarity: "duo",
     sort_order: 100011,
