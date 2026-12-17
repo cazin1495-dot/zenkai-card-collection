@@ -1,5 +1,6 @@
 import { Beta2ProfileEditor } from "@/components/Beta2ProfileEditor";
 import { profileSettingsQuery } from "@/lib/profile-settings.beta2";
+import { Wishlist } from "@/components/Wishlist";
 import { Beta2AccountSettings } from "@/components/Beta2AccountSettings";
 import { useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -275,6 +276,7 @@ export default function Beta2PlayerProfileContent({
         />
       )}
 
+      {cards.data && <Wishlist key={userId} userId={userId} catalog={cards.data} />}
       <Beta2AccountSettings />
 
       <Button variant="glass" onClick={onSaved}>

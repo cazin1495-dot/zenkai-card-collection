@@ -83,6 +83,9 @@ vi.mock("@/lib/queries", () => ({
       {
         id: "al-246",
         name: "Goku",
+        series: "Dragon Ball",
+        rarity: "mythique",
+        title: "",
         image_url: "https://example.invalid/goku.webp",
       },
     ],
@@ -90,6 +93,12 @@ vi.mock("@/lib/queries", () => ({
 }));
 
 vi.mock("@/components/AnimeCard", () => ({
+  displayRarity: (card: { rarity: string }) =>
+    card.rarity,
+
+  resolveCardIllustration: (card: { image_url: string }) =>
+    card.image_url,
+
   AnimeCard: ({
     card,
     transcended,
@@ -163,9 +172,22 @@ beforeEach(() => {
     error: null,
   });
 
-  mocks.rpc.mockResolvedValue({
-    data: profile,
-    error: null,
+  mocks.rpc.mockImplementation(async (name: string) => {
+    if (name === "get_friend_profile") {
+      return {
+        data: profile,
+        error: null,
+      };
+    }
+
+    if (name === "get_friend_wishlist") {
+      return {
+        data: ["al-246"],
+        error: null,
+      };
+    }
+
+    throw new Error(`RPC inattendue : ${name}`);
   });
 
   mocks.list.mockResolvedValue([
@@ -268,13 +290,27 @@ async function openProfile() {
 describe("Consultation des profils amis Beta 2", () => {
   it('charge uniquement le profil des amis acceptes sans ouvrir le dialogue', async () => {
     showPage();
+
     await screen.findByText('Carol');
-    await screen.findByRole('button', { name: 'Voir le profil de Bob' });
-    await waitFor(() => {
-      expect(mocks.rpc).toHaveBeenCalledWith('get_friend_profile', { _friend_id: mocks.friend });
+
+    await screen.findByRole('button', {
+      name: 'Voir le profil de Bob',
     });
+
+    await waitFor(() => {
+      expect(mocks.rpc).toHaveBeenCalledWith(
+        'get_friend_profile',
+        { _friend_id: mocks.friend }
+      );
+    });
+
     expect(mocks.rpc).toHaveBeenCalledTimes(1);
-    expect(mocks.rpc).not.toHaveBeenCalledWith('get_friend_profile', { _friend_id: mocks.pending });
+
+    expect(mocks.rpc).not.toHaveBeenCalledWith(
+      'get_friend_profile',
+      { _friend_id: mocks.pending }
+    );
+
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.queryByText(profile.bio)).toBeNull();
   });
@@ -329,7 +365,30 @@ describe("Consultation des profils amis Beta 2", () => {
     expect(dialog.getAllByText("Emplacement libre"))
       .toHaveLength(7);
 
-    expect(dialog.queryByRole("textbox")).toBeNull();
+    const wishlist = within(
+      await dialog.findByRole("region", {
+        name: "Liste d'envies de ton ami",
+      })
+    );
+
+    expect(await wishlist.findByText("Goku"))
+      .toBeVisible();
+
+    expect(wishlist.getByRole("textbox", {
+      name: "Rechercher une carte",
+    })).toBeVisible();
+
+    expect(dialog.getAllByRole("textbox"))
+      .toHaveLength(1);
+
+    expect(wishlist.queryByRole("button", {
+      name: /ajouter|retirer|modifier|enregistrer/i,
+    })).toBeNull();
+
+    expect(mocks.rpc).toHaveBeenCalledWith(
+      "get_friend_wishlist",
+      { _friend_id: mocks.friend },
+    );
 
     expect(dialog.queryByRole("button", {
       name: /modifier|enregistrer|changer|retirer/i,

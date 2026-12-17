@@ -319,6 +319,9 @@ claim_advent_2026: { Args: { _day: number }; Returns: Json };
 "game_state":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+list_card_wishlist: { Args: Record<PropertyKey, never>; Returns: Json };
+set_card_wishlist: { Args: { _card_id: string; _wanted: boolean }; Returns: boolean };
+get_friend_wishlist: { Args: { _friend_id: string }; Returns: Json };
 "list_card_favorites":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },

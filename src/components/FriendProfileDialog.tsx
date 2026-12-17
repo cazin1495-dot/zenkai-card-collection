@@ -15,6 +15,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { FriendWishlist } from "@/components/FriendWishlist";
 import { AnimeCard } from "@/components/AnimeCard";
 import { cardsQuery } from "@/lib/queries";
 import { cardArt } from "@/lib/cards";
@@ -305,6 +306,15 @@ function FriendProfileContent({
           </div>
         )}
       </section>
+
+      {!cards.isError && cards.data && (
+        <FriendWishlist
+          viewerId={viewerId}
+          friendId={friendId}
+          catalog={cards.data}
+        />
+      )
+      }
     </div>
   );
 }
