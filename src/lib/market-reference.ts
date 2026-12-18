@@ -75,12 +75,13 @@ export const DUO_MANUAL_REFERENCE_PRICES: Readonly<Record<string, number | undef
   "duo-sora-riku": 22000,
 });
 
-// Secours limite aux trois nouvelles Duo Demon Slayer.
+// Secours limite aux Duo explicitement autorisees.
 // Ne remplace jamais un score de popularite connu.
 const DUO_RARITY_FALLBACK_IDS = new Set([
   "duo-mitsuri-obanai",
   "duo-tanjiro-giyu",
   "duo-zenitsu-nezuko",
+  "duo-dialga-palkia",
 ]);
 
 function duoMemberScore(duoId: string, member: Card): number | null {

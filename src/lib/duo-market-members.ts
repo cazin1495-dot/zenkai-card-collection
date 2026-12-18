@@ -102,6 +102,9 @@ export const DUO_MARKET_MEMBERS: Readonly<
   "duo-zenitsu-nezuko": ["trans-ds-zenitsu", "trans-ds-nezuko"],
   "duo-ash-eiji": ["bf-ash", "bf-eiji"],
   "duo-hori-miyamura": ["hr-hori", "hr-miyamura"],
+  "duo-dialga-palkia": ["pk-483", "pk-484"],
+  "duo-karma-nagisa": ["ac-karma", "ac-nagisa"],
+  "duo-gazelle-torch": ["pc3-gazelle", "pc3-burn"],
 };
 
 export function resolveDuoMembers(

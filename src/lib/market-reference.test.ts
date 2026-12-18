@@ -319,3 +319,20 @@ describe("ZENKAI - Liaison des Transcendances", () => {
     })).toBeNull();
   });
 });
+
+describe("ZENKAI - Cotations des Duo 067 a 069", () => {
+  it.each([
+    ["duo-dialga-palkia", "pk-483", 0, "legendaire", "pk-484", 0, "legendaire", 20000],
+    ["duo-karma-nagisa", "ac-karma", 21500, "mythique", "ac-nagisa", 20000, "mythique", 9930],
+    ["duo-gazelle-torch", "pc3-gazelle", 8800, "non_commune", "pc3-burn", 8800, "non_commune", 6515],
+  ] as const)("calcule la cote officielle de %s", (id, idA, popA, rarityA, idB, popB, rarityB, price) => {
+    const duo = DUO_CARDS.find(card => card.id === id)!;
+    const a = character(idA, popA, rarityA);
+    const b = character(idB, popB, rarityB);
+    expect(duo).toBeDefined();
+    expect(resolveDuoMembers(id, [a, b])).toEqual([a, b]);
+    expect(getMarketReferencePrice(duo, { catalog: [a, b] })).toBe(price);
+    expect(getMarketReferencePrice(duo, { catalog: [b, a] })).toBe(price);
+    expect(getMarketReferencePrice(duo, { catalog: [a] })).toBeNull();
+  });
+});
