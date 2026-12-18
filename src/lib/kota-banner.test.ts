@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { DAI_BANNERS, DAI_LUFFY_BANNER, IKEA_BANNER, AQUAELLI_BANNER, KOTA_BANNER, CHAMA_BANNER, EXCLUSIVE_BANNERS, isExclusiveBanner, isDaiBanner } from "./dai-banners";
+import { DAI_BANNERS, DAI_LUFFY_BANNER, IKEA_BANNER, AQUAELLI_BANNER, KOTA_BANNER, CHAMA_BANNER, JESAISPLUS_BANNER, EXCLUSIVE_BANNERS, isExclusiveBanner, isDaiBanner } from "./dai-banners";
 import { PROFILE_COSMETICS, ADVENT_EQUIPMENT, canEquipCosmetic, getProfileCosmetic } from "./profile-cosmetics";
 import { savedProfileBanner } from "./profile-appearance";
 describe("Kota Kaneki exclusive banner", () => {
   it("preserves Kota among the nine exclusive banners", () => {
-    expect(EXCLUSIVE_BANNERS).toEqual([...DAI_BANNERS,IKEA_BANNER,DAI_LUFFY_BANNER,AQUAELLI_BANNER,KOTA_BANNER,CHAMA_BANNER]);
-    expect(new Set(EXCLUSIVE_BANNERS.map(c => c.id)).size).toBe(9);
+    expect(EXCLUSIVE_BANNERS).toEqual([...DAI_BANNERS,IKEA_BANNER,DAI_LUFFY_BANNER,AQUAELLI_BANNER,KOTA_BANNER,CHAMA_BANNER,JESAISPLUS_BANNER]);
+    expect(new Set(EXCLUSIVE_BANNERS.map(c => c.id)).size).toBe(10);
     expect(isDaiBanner(KOTA_BANNER.id)).toBe(false);
     expect(isExclusiveBanner(KOTA_BANNER.id)).toBe(true);
     expect([...PROFILE_COSMETICS,...ADVENT_EQUIPMENT].some(c => String(c.id) === KOTA_BANNER.id)).toBe(false);

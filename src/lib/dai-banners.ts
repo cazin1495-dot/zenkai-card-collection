@@ -16,7 +16,8 @@ export const DAI_LUFFY_BANNER = { id: "dai_luffy_gear5", name: "Dai · Luffy Gea
 export const AQUAELLI_BANNER = { id: "aquaelli_ogerpon", name: "Aquaelli · Ogerpon chibi", category: "banner", level: 0, color: "#b8d47c" } as const;
 export const KOTA_BANNER = { id: "kota_kaneki", name: "Kota · Kaneki — L’Éveil du Ghoul", category: "banner", level: 0, color: "#e74663" } as const;
 export const CHAMA_BANNER = { id: "chama_tiplouf", name: "Chama · Tiplouf", category: "banner", level: 0, color: "#7dd3fc" } as const;
-export const EXCLUSIVE_BANNERS = [...DAI_BANNERS, IKEA_BANNER, DAI_LUFFY_BANNER, AQUAELLI_BANNER, KOTA_BANNER, CHAMA_BANNER] as const;
+export const JESAISPLUS_BANNER = { id: "jesaisplus_kirua", name: "Jesaisplus · Kirua chibi", category: "banner", level: 0, color: "#a5b4fc" } as const;
+export const EXCLUSIVE_BANNERS = [...DAI_BANNERS, IKEA_BANNER, DAI_LUFFY_BANNER, AQUAELLI_BANNER, KOTA_BANNER, CHAMA_BANNER, JESAISPLUS_BANNER] as const;
 export type ExclusiveBannerId = (typeof EXCLUSIVE_BANNERS)[number]["id"];
 export function isExclusiveBanner(id: string): id is ExclusiveBannerId {
   return EXCLUSIVE_BANNERS.some(item => item.id === id);
