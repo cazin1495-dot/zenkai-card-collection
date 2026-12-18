@@ -520,6 +520,20 @@ export function AnimeCard({ preloadImages = false, card, backTheme, flipped = tr
               >
                 {identity.name}
               </span>
+              <span
+                data-duo-series
+                className="block font-medium"
+                style={{
+                  color: "#e9d5ff",
+                  fontSize: "clamp(6px, 4.2cqw, 15px)",
+                  lineHeight: 1.15,
+                  marginTop: "2px",
+                  overflowWrap: "anywhere",
+                  textShadow: "0 1px 3px #000",
+                }}
+              >
+                {identity.title.replace(/\s*·\s*DUO-\d+\s*$/i, "").trim() || card.series}
+              </span>
             </div>
           ) : (
           <div className={cn(

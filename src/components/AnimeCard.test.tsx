@@ -1,3 +1,4 @@
+import { DUO_CARDS } from "@/lib/duo-cards";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { AnimeCard } from "./AnimeCard";
@@ -395,5 +396,32 @@ describe("AnimeCard illustration", () => {
       "opacity-100",
       "z-20",
     );
+  });
+});
+
+
+describe("Duo series display", () => {
+  it.each(DUO_CARDS)("displays the series for $id", (duo) => {
+    const expected = duo.title.split(" · DUO-")[0];
+    const { container, rerender } = render(<AnimeCard card={duo} staticEffects />);
+    const label = container.querySelector("[data-duo-series]");
+    expect(label?.textContent).toBe(expected);
+    expect(label?.parentElement?.textContent).toContain(duo.name);
+    rerender(<AnimeCard card={duo} compact staticEffects />);
+    expect(container.querySelector("[data-duo-series]")?.textContent).toBe(expected);
+  });
+
+  it("preserves locked Duo rendering", () => {
+    const duo = DUO_CARDS[0];
+    if (!duo) throw new Error("Duo catalogue is empty.");
+    const { container } = render(<AnimeCard card={duo} locked />);
+    expect(container.querySelector("[data-duo-series]")).toBeNull();
+    expect(container.querySelector("[data-duo-nameplate]")).toBeNull();
+  });
+
+  it("preserves regular card titles", () => {
+    const { container } = render(<AnimeCard card={card} />);
+    expect(container.querySelector("[data-duo-series]")).toBeNull();
+    expect(screen.getByText(card.title)).toBeTruthy();
   });
 });
