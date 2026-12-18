@@ -181,7 +181,7 @@ export function MarketSaleDialog({
       try {
         const current = await getBeta2Client().auth.getSession();
         if (current.error || current.data.session?.user.id !== onlineUserId) throw new Error("Session indisponible");
-        if (kind === "fixed") await publishBeta2Sale(onlineUserId, selected.id, amount);
+        if (kind === "fixed") await publishBeta2Sale(onlineUserId, selected.id, amount, Number(duration));
         else await publishBeta2Auction(onlineUserId, selected.id, amount, Number(duration), buyout);
         onOnlinePublished?.({ kind, cardName: selectedCard.name });
         onClose();

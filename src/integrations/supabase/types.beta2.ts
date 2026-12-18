@@ -295,7 +295,7 @@ isOneToOne: false
 { Args: { "_buyout_price": number,"_copy_id": string,"_duration_minutes": number,"_request_id": string,"_start_price": number }; Returns: Json
                            },
 "create_market_listing":
-{ Args: { "_copy_id": string,"_price": number,"_request_id": string }; Returns: Json
+{ Args: { "_copy_id": string,"_price": number,"_request_id": string,"_duration_minutes"?: number }; Returns: Json
                            },
 "create_trade_offer":
 { Args: { "_offered_coins": number,"_offered_copy_ids": (string)[],"_receiver_id": string,"_request_id": string,"_requested_coins": number,"_requested_copy_ids": (string)[] }; Returns: Json

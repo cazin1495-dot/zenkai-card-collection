@@ -131,7 +131,7 @@ export function Beta2Market() {
     if (!window.confirm("Confirmer cette mise en vente ?")) return;
 
     await run(() => kind === "fixed"
-      ? publishBeta2Sale(userId, copyId, amount)
+      ? publishBeta2Sale(userId, copyId, amount, duration)
       : publishBeta2Auction(
           userId, copyId, amount, duration, immediate
         )
@@ -216,9 +216,9 @@ export function Beta2Market() {
           onChange={event => setPrice(event.target.value)}
         />
 
-        {kind === "auction" && <>
+        <>
           <select
-            aria-label="Durée de l'enchère"
+            aria-label={kind === "auction" ? "Durée de l'enchère" : "Durée de la vente"}
             className="w-full rounded-lg border bg-background p-3"
             disabled={busy}
             value={duration}
@@ -231,7 +231,7 @@ export function Beta2Market() {
             <option value={2880}>48 heures</option>
           </select>
 
-          <Input
+          {kind === "auction" && <Input
             aria-label="Prix d'achat immédiat"
             type="number"
             min={1}
@@ -240,8 +240,8 @@ export function Beta2Market() {
             value={buyout}
             disabled={busy}
             onChange={event => setBuyout(event.target.value)}
-          />
-        </>}
+          />}
+        </>
 
         <Button variant="hero"
           disabled={busy || unavailable || !copyId || !price}
@@ -276,8 +276,8 @@ export function Beta2Market() {
           const card = catalogue.get(listing.card_id);
           const own = listing.seller_id === userId;
           const active = listing.status === "active";
-          const expired = listing.auction_ends_at !== null &&
-            Date.parse(listing.auction_ends_at) <= Date.now();
+          const endsAt = listing.kind === "fixed" ? listing.expires_at : listing.auction_ends_at;
+          const expired = !!endsAt && Date.parse(endsAt) <= Date.now();
 
           return <article key={listing.id}
             className="space-y-3 rounded-xl border border-primary/20 bg-surface p-3">
@@ -327,9 +327,9 @@ export function Beta2Market() {
                 Tu es le meilleur enchérisseur.
               </p>}
 
-            {listing.kind === "auction" && listing.auction_ends_at &&
+            {endsAt &&
               <p className="text-xs text-muted-foreground">
-                Fin : {new Date(listing.auction_ends_at)
+                Fin : {new Date(endsAt)
                   .toLocaleString("fr-FR")}
               </p>}
 

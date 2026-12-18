@@ -22,6 +22,7 @@ const listingSchema = z.object({
   status: z.enum(["active", "sold", "cancelled"]),
   kind: z.enum(["fixed", "auction"]),
   auction_ends_at: z.string().nullable(),
+  expires_at: z.string().nullable().optional(),
   auction_bid: zen.nullable(),
   buyout_price: zen.nullable(),
   auction_final_price: zen.nullable(),
@@ -103,8 +104,11 @@ export async function publishBeta2Sale(
   userId: string,
   copyId: string,
   price: number,
+  duration: number = 1440,
 ) {
+  if (![60, 360, 720, 1440, 2880].includes(duration)) throw new Error("Duree invalide.");
   const payload = {
+    _duration_minutes: duration,
     _copy_id: copyId,
     _price: zen.min(1).parse(price),
   };

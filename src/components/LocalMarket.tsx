@@ -60,7 +60,7 @@ function viewListing(row: Beta2Listing, userId: string): MarketListing {
       id: row.copy_id, card_id: row.card_id, obtained_at: row.created_at,
       transcended: true, awaken_attempted: true,
     } : null,
-    price: row.price, endAt: row.auction_ends_at ? Date.parse(row.auction_ends_at) : null,
+    price: row.price, endAt: row.kind === "fixed" ? (row.expires_at ? Date.parse(row.expires_at) : null) : (row.auction_ends_at ? Date.parse(row.auction_ends_at) : null),
     npcAt: null, rivalAt: null, buyoutPrice: row.buyout_price,
     bid: row.auction_bid, bidCount: row.auction_bid_count,
     bidder: row.is_highest_bidder || row.auction_bidder_id === userId || row.buyer_id === userId ? "guest" : row.auction_bid !== null ? "npc" : null,
@@ -540,6 +540,7 @@ export function LocalMarket() {
                 <p className="mt-2 text-sm font-bold text-primary">
                   {item.kind === "fixed" ? `${item.price} Zen` : `Départ : ${item.price} Zen`}
                 </p>
+                {beta2 && item.kind === "fixed" && status === "active" && countdown && <p className="mt-1 text-xs text-amber-400">Fin : {countdown.label}</p>}
                 {item.kind === "auction" && item.endAt !== null && (
                   <>
                     <p className="mt-1 text-xs">Enchère actuelle : {item.bid === null ? "aucune" : `${item.bid} Zen`}</p>
