@@ -174,6 +174,7 @@ export function BoostersPage() {
   const [xpResult, setXpResult] = useState<OpeningXpResult | null>(null);
 
   const [opened, setOpened] = useState(1);
+  const [lastOpening, setLastOpening] = useState<{ count: number; category: string; useBonus: boolean } | null>(null);
   const [awake, setAwake] = useState<Awake>({});
   const [returningToBoosters, setReturningToBoosters] = useState(false);
   const [quantity, setQuantity] = useState<(typeof OPEN_COUNTS)[number]>(1);
@@ -624,6 +625,21 @@ export function BoostersPage() {
     return openingDisabled(beta2, !!pendingOpening, beta2OpeningIssue(count, category, useBonus));
   }
 
+  function renderReopenButton() {
+    if (!lastOpening || sealSummary) return null;
+    const { count, category, useBonus } = lastOpening;
+    const price = boosterZenPrice(category) * count;
+    const issue = beta2OpeningIssue(count, category, useBonus);
+    return (
+      <div className="mx-auto mb-3 w-full max-w-md text-center">
+        <Button type="button" variant="hero" size="lg" className="h-auto min-h-12 w-full whitespace-normal rounded-full" disabled={!ready || busy || !!pendingOpening || beta2OpeningDisabled(count, category, useBonus)} onClick={() => void open(count, category, useBonus)}>
+          Ouvrir à nouveau x{count}{price > 0 ? ` · ${price.toLocaleString("fr-FR")} Zen` : ""}
+        </Button>
+        {beta2 && issue && <p className="mt-2 text-xs text-muted-foreground" role="status">{issue}</p>}
+      </div>
+    );
+  }
+
   async function open(count: number, category: string = pack, useBonus = false) {
     if (busy) return;
 
@@ -688,7 +704,7 @@ export function BoostersPage() {
           ? result.pulled
           : sortBoosterCardsByRarity(result.pulled);
 
-        boosterSelectionScroll.current = window.scrollY;
+        if (phase !== "summary") boosterSelectionScroll.current = window.scrollY;
         tearRequested.current = false;
 
         setXpResult(null);
@@ -712,6 +728,7 @@ export function BoostersPage() {
 
         setPulled([]);
         setAwake({});
+        setLastOpening(seal ? null : { count, category, useBonus });
         setOpened(count);
         setOpeningPack(selectedPack.id);
         setPhase(seal ? "reveal" : "opening");
@@ -954,7 +971,7 @@ localDraw = sortBoosterCardsByRarity(
 
 
 
-    boosterSelectionScroll.current = selectionScrollY;
+    if (phase !== "summary") boosterSelectionScroll.current = selectionScrollY;
     tearRequested.current = false;
     setOpeningPack(localPack.id);
     setPhase("opening");
@@ -973,6 +990,7 @@ localDraw = sortBoosterCardsByRarity(
     );
     setPulled(localDraw);
     void queryClient.invalidateQueries({ queryKey: ["guest-collection"] });
+    setLastOpening({ count, category, useBonus });
     setOpened(count);
 
 
@@ -1031,6 +1049,7 @@ localDraw = sortBoosterCardsByRarity(
 
       setPulled(revealed);
       setAwake({});
+      setLastOpening(null);
       setOpened(1);
       setPhase("reveal");
 
@@ -1053,6 +1072,7 @@ localDraw = sortBoosterCardsByRarity(
   }
 
   async function returnToBoosterSelection() {
+    setLastOpening(null);
     setSealSummary(null);
     setXpResult(null);
     setPulled([]);
@@ -1363,6 +1383,8 @@ localDraw = sortBoosterCardsByRarity(
         </Button>
       )}
 
+      {phase === "summary" && renderReopenButton()}
+
       {phase === "summary" && sealSummary && (
         <SealXpSummary result={sealSummary} />
       )}
@@ -1395,6 +1417,7 @@ localDraw = sortBoosterCardsByRarity(
             best={best}
             signedIn={!!session}
             onReturnToBoosters={returnToBoosterSelection}
+            reopenButton={renderReopenButton()}
           />
         ) : (
           <div className="flex flex-col items-center gap-3">
@@ -1449,7 +1472,7 @@ function boosterZenPrice(pack: string): number {
 }
 
 function Summary({
-  items, opened, awake, onAwaken, best, signedIn, onReturnToBoosters,
+  items, opened, awake, onAwaken, best, signedIn, onReturnToBoosters, reopenButton,
 }: {
   items: PulledCard[];
   opened: number;
@@ -1458,6 +1481,7 @@ function Summary({
   best: Rarity | null;
   signedIn: boolean;
   onReturnToBoosters: () => void;
+  reopenButton?: import("react").ReactNode;
 }) {
   return (
     <div className="relative flex w-full flex-col items-center">
@@ -1482,6 +1506,7 @@ function Summary({
           />
         ))}
       </div>
+      <div className="mt-6 w-full">{reopenButton}</div>
       <Button variant="hero" size="lg" className="mt-6 rounded-full" onClick={onReturnToBoosters}>
         Retour aux boosters
       </Button>

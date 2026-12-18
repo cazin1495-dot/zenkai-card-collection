@@ -661,6 +661,45 @@ function showAllPreviewCards() {
     expect(screen.getByRole("heading", { name: "Choisis ton booster" })).toBeTruthy();
   });
 
+  it.each([1, 5, 10])("reopens the same pack and quantity x%s directly from summary", async (count) => {
+    vi.useFakeTimers();
+    let drawNumber = 0;
+    mocks.draw.mockImplementation((catalog: Card[], _pack: string, n: number) => {
+      const batch = ++drawNumber;
+      return Array.from({ length: n * 5 }, (_, i) => ({ userCardId: `reopen-${batch}-${i}`, card: catalog[i % catalog.length] }));
+    });
+    const { unmount } = showPage();
+    try {
+      fireEvent.click(screen.getByAltText("Booster Shojo"));
+      const dialog = screen.getByRole("dialog", { name: "Ouvrir Shojo" });
+      fireEvent.click(within(dialog).getByRole("button", { name: `Ouvrir x${count} · Gratuit` }));
+      await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+      fireEvent.click(screen.getByRole("button", { name: "Full Skip" }));
+      const buttons = screen.getAllByRole("button", { name: `Ouvrir à nouveau x${count}` });
+      expect(buttons).toHaveLength(2);
+      const before = getGuestState();
+      const button = buttons[0]!;
+      fireEvent.click(button);
+      fireEvent.click(button);
+      if (count === 10) {
+        expect(mocks.draw).toHaveBeenCalledTimes(1);
+        expect(getGuestState()).toEqual(before);
+      } else {
+        expect(mocks.draw).toHaveBeenCalledTimes(2);
+        expect(mocks.draw).toHaveBeenLastCalledWith(expect.anything(), "shojo", count, undefined, 0);
+        expect(getGuestState().rows).toHaveLength(before.rows.length + count * 5);
+        expect(getGuestState().boosterStock?.count).toBe((before.boosterStock?.count ?? 0) - count);
+        await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+        fireEvent.click(screen.getByRole("button", { name: "Full Skip" }));
+      }
+      await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Retour aux boosters" })); });
+      expect(screen.queryAllByRole("button", { name: /Ouvrir à nouveau/ })).toHaveLength(0);
+    } finally {
+      unmount();
+      vi.useRealTimers();
+    }
+  });
+
   it("opens one booster from the mobile shortcut", () => {
     vi.useFakeTimers();
     const { unmount } = showPage();

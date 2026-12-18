@@ -65,6 +65,28 @@ describe("Reprise des ouvertures Beta2 apres erreur temporaire", () => {
 
   afterEach(() => localStorage.removeItem(key));
 
+  it.each([1, 5, 10])("creates a fresh request after an acknowledged opening x%s", async (count) => {
+    mocks.openBoosters.mockImplementation(async (args) => ({
+      ...receipt(null),
+      request_id: args._request_id,
+      opened: count,
+      cards: Array.from({ length: count * 5 }, (_, i) => ({
+        ...receipt(null).cards[i % 5]!,
+        user_card_id: `${args._request_id}-${i}`,
+      })),
+    }));
+    const first = await executeBeta2Opening(userId, "shonen", count, null, cards);
+    acknowledgeBeta2Opening(userId, first.requestId);
+    expect(readPendingBeta2Opening(userId)).toBeNull();
+    const second = await executeBeta2Opening(userId, "shonen", count, null, cards);
+    expect(second.requestId).not.toBe(first.requestId);
+    expect(second.pulled).toHaveLength(count * 5);
+    expect(mocks.openBoosters).toHaveBeenCalledTimes(2);
+    expect(mocks.openBoosters).toHaveBeenLastCalledWith({ _pack: "shonen", _count: count, _request_id: second.requestId, _use_bonus: false });
+    acknowledgeBeta2Opening(userId, second.requestId);
+    expect(readPendingBeta2Opening(userId)).toBeNull();
+  });
+
   it.each(cases)("conserve la demande $reward apres $code", async ({ reward, code }) => {
     const pending = { requestId, pack: "shonen", count: 1, reward, useBonus: false };
     // La demande a ete enregistree avant le premier appel au serveur.
