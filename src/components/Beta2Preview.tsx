@@ -97,6 +97,9 @@ export function Beta2Preview({
   return (
     <div key={session.user.id}>
       <SiteHeader />
+      <div className="border-b border-amber-400/30 bg-violet-950/60 px-3 py-2 text-center text-xs font-bold text-amber-200 sm:text-sm">
+        ✦ ZENKAI BÊTA 2 · PROLONGÉE JUSQU'AU 31 MAI 2027 INCLUS ✦
+      </div>
       <SecretQuestEffects />
 
       <main className="min-w-0 overflow-x-clip pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
