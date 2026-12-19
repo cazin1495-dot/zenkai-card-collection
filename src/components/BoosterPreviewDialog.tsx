@@ -87,6 +87,7 @@ export function BoosterPreviewDialog({
   const [filter, setFilter] = useState<RarityFilter>("all");
   useEffect(() => {
     if (
+      (filter === "secrete" && !["shonen", "antagoniste", "zenkai"].includes(pack)) ||
       (pack === "duo" && filter === "transcendance") ||
       (pack !== "duo" && filter === "duo")
     ) {
@@ -317,7 +318,8 @@ export function BoosterPreviewDialog({
       ];
     }));
   }, [pack, customForPack, entries, hasTranscendance, officialCatalogue]);
-  const filters: RarityFilter[] = ["all", ...RARITY_ORDER.filter(r => r !== "secrete").filter((r) =>
+  const showSecret = officialCatalogue && catalogueKnown && ["shonen", "antagoniste", "zenkai"].includes(pack);
+  const filters: RarityFilter[] = ["all", ...RARITY_ORDER.filter(r => r !== "secrete" || showSecret).filter((r) =>
     pack === "duo"
       ? r !== "transcendance"
       : r !== "duo" &&
@@ -474,14 +476,15 @@ export function BoosterPreviewDialog({
               {rarity === "all" ? "Toutes" : (
                 <>
                   {RARITY[rarity].label}
-                  <span className="text-[10px] opacity-75">{rateLabels.get(rarity)}</span>
+                  <span className="text-[10px] opacity-75">{rarity === "secrete" ? "???" : rateLabels.get(rarity)}</span>
                 </>
               )}
             </Button>
           ))}
         </div>
 
-        {!catalogueKnown ? null : visibleEntries.length === 0 ? (
+        {showSecret && (filter === "all" || filter === "secrete") && !searchTerm && !favoritesOnly && activeOwnershipFilter !== "owned" && (<div aria-label="Carte secrète" className="w-full max-w-44 space-y-2"><img src="/secrets/sukuna/frame-preview.png" alt="Carte secrète" className="w-full rounded-xl" draggable={false} /></div>)}
+        {!catalogueKnown ? null : filter === "secrete" && showSecret ? null : visibleEntries.length === 0 ? (
           <p className="py-10 text-center text-sm text-muted-foreground">{searchTerm ? "Aucune carte ne correspond à cette recherche et à ces filtres." : favoritesOnly ? "Aucune carte favorite ne correspond à ces filtres dans ce pack." : activeOwnershipFilter === "owned"
               ? "Aucune carte possédée ne correspond à ces filtres."
               : activeOwnershipFilter === "missing"
