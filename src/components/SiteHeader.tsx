@@ -1,3 +1,5 @@
+import { SoundSettings } from "@/components/SoundSettings";
+import { unlockZenkaiAudio, playZenkaiSound } from "@/lib/sfx";
 import { CompactProfileAvatar } from "@/components/CompactProfileAvatar";
 import { profileSettingsQuery } from "@/lib/profile-settings.beta2";
 import { readBeta2Missions } from "@/lib/missions.beta2";
@@ -79,6 +81,22 @@ export function SiteHeader() {
     enabled: !!session,
     refetchInterval: beta2 ? 30000 : false,
   });
+  const audioLevel = useRef<{ userId: string; level: number } | null>(null);
+  useEffect(() => {
+    const userId = session?.user.id;
+    if (!beta2 || !userId) { audioLevel.current = null; return; }
+    if (game.isError || !game.data) return;
+    const level = game.data.level;
+    const previous = audioLevel.current;
+    if (!previous || previous.userId !== userId) {
+      audioLevel.current = { userId, level };
+      return;
+    }
+    if (level > previous.level) {
+      audioLevel.current = { userId, level };
+      playZenkaiSound("level");
+    }
+  }, [session?.user.id, game.data, game.isError]);
   const plus = useZenkaiPlus();
   const usernameColor = useSubscriptionUsernameColor();
   const readyMissions = useHeaderMissionCount();
@@ -98,6 +116,15 @@ export function SiteHeader() {
   const mobileMenu = useRef<HTMLDetailsElement>(null);
   const desktopPlusMenu = useRef<HTMLDetailsElement>(null);
   const desktopProfileMenu = useRef<HTMLDetailsElement>(null);
+
+  useEffect(() => {
+    document.addEventListener("pointerdown", unlockZenkaiAudio, true);
+    document.addEventListener("keydown", unlockZenkaiAudio, true);
+    return () => {
+      document.removeEventListener("pointerdown", unlockZenkaiAudio, true);
+      document.removeEventListener("keydown", unlockZenkaiAudio, true);
+    };
+  }, []);
 
   function closeDesktopPlusMenu() {
     if (desktopPlusMenu.current) desktopPlusMenu.current.open = false;
@@ -299,6 +326,7 @@ export function SiteHeader() {
               <Link key={tab.to} to={tab.to} onClick={closeMobileMenu} className="flex min-h-11 items-center gap-2 rounded-md px-2 text-sm"><tab.icon className="size-4" />{tab.label}</Link>
             ))}
             <ZenkaiPlus cards={cards.data ?? []} />
+            <SoundSettings />
             {session ? <Button variant="ghost" onClick={signOut}>Se déconnecter</Button> : guest ? <>
               <Button variant="ghost" className="min-h-11" disabled={googleLoading} onClick={signInGoogle}>{googleLoading ? "Connexion…" : "Connexion Google"}</Button>
               <Link to="/auth" onClick={closeMobileMenu} className="flex min-h-11 items-center px-2 text-sm">Connexion</Link>
@@ -331,6 +359,7 @@ export function SiteHeader() {
           <div className="absolute right-0 top-full z-50 mt-2 flex w-72 flex-col gap-3 rounded-xl border border-border bg-background p-3 shadow-2xl">
             <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Espace joueur</p>
             <PlayerProfileDialog />
+            <SoundSettings />
             <div className="border-t border-border" />
             {session ? <div aria-label="Profil joueur" className="player-panel grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md border border-border bg-foreground/5 p-2">
           <div className="min-w-0"><p style={{ color: usernameColor }} className="max-w-28 truncate text-[11px] font-semibold">{playerName}</p>{plusActive && <PlusBadge tier={getSubscriptionTier(plus.state)} />}<LocalLevel compact /><div className="player-metrics mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[9px] text-muted-foreground"><span title="Zenkai Coins" className="flex items-center gap-1 whitespace-nowrap"><Coins className="size-3 text-rarity-legendaire" /> {game.data?.coins ?? "…"}</span><span aria-label="Boosters disponibles" className="flex items-center gap-1 text-accent"><Package className="size-3" />{stock === null ? "…" : stock + (game.data?.bonus_boosters ?? 0)}</span></div></div>

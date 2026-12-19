@@ -1,3 +1,4 @@
+import { playZenkaiSound, setOpeningAudio, resetOpeningAudio } from "@/lib/sfx";
 import { openingAvailability, openingDisabled, matchesPendingOpening, openingFailureMessage } from "@/lib/booster-opening-availability";
 import { onlineBoosterSeconds } from "@/lib/booster-stock.beta2";
 import { readBeta2Missions } from "@/lib/missions.beta2";
@@ -158,6 +159,10 @@ export function BoostersPage() {
     }, [userId, pity.data, pity.isError]);
 
   const [phase, setPhase] = useState<Phase>("idle");
+  useEffect(() => {
+    setOpeningAudio(phase === "opening" || phase === "tearing" || phase === "reveal");
+  }, [phase]);
+  useEffect(() => () => resetOpeningAudio(), [userId]);
   const [sealSummary, setSealSummary] =
     useState<SealOpeningSummary | null>(null);
   const [openingTranscendRate, setOpeningTranscendRate] = useState<number | undefined>();
@@ -464,6 +469,7 @@ export function BoostersPage() {
       });
     }
     tearRequested.current = false;
+    playZenkaiSound("pack");
     setPhase("tearing");
     await new Promise<void>((resolve) =>
       window.setTimeout(resolve, PACK_TEAR_DURATION_MS),
@@ -731,6 +737,7 @@ export function BoostersPage() {
         setLastOpening(seal ? null : { count, category, useBonus });
         setOpened(count);
         setOpeningPack(selectedPack.id);
+        setOpeningAudio(true);
         setPhase(seal ? "reveal" : "opening");
 
         if (!seal) await new Promise(resolve => setTimeout(resolve, 600));

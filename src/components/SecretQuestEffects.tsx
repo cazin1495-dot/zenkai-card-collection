@@ -1,3 +1,4 @@
+import { playZenkaiSound } from "@/lib/sfx";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -56,7 +57,7 @@ function OnlineAccountSecretEffects({userId}:{userId:string}){
   // RPC eligibility uses only claims confirmed by the server, not browser storage.
   seen.current=new Set<SecretQuestId>([...(seen.current??[]),...next]);
   rememberSeenSecrets(userId,merged);
-  if(fresh.length)setQueue(old=>[...new Set([...old,...fresh])]);
+  if(fresh.length){playZenkaiSound("coin");setQueue(old=>[...new Set([...old,...fresh])]);}
  },[state,error,userId]);
  useEffect(()=>{
   if(!userId)return;

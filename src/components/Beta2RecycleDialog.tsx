@@ -1,3 +1,4 @@
+import { playZenkaiSound } from "@/lib/sfx";
 import { useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { getBeta2Client } from "@/integrations/supabase/client.beta2";
@@ -58,6 +59,7 @@ export function Beta2RecycleDialog({
       const current = await getBeta2Client().auth.getSession();
       if (current.error || current.data.session?.user.id !== userId) throw new Error("Session indisponible");
       await recycleBeta2Selection(quote, ids);
+        playZenkaiSound("coin");
 
       toast.success(
         `${ids.length} doublons recyclés. +${total} Zen.`

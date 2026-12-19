@@ -1,3 +1,4 @@
+import { playZenkaiSound } from "@/lib/sfx";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { readBeta2Notifications, changeBeta2Notification, respondBeta2FriendRequest } from "@/lib/notifications.beta2";
@@ -150,6 +151,18 @@ function NotificationBellView({ scope, onNavigate, online }: BellProps & { onlin
     };
   }, [scope, onlineRefresh]);
 
+  const seenSounds = useRef<{ scope: string | null; ids: Set<string> } | null>(null);
+  useEffect(() => {
+    if (!scope || error || (beta2 && !online?.updatedAt)) return;
+    const previous = seenSounds.current;
+    if (!previous || previous.scope !== scope) {
+      seenSounds.current = { scope, ids: new Set(items.map(item => item.id)) };
+      return;
+    }
+    const fresh = items.some(item => !item.read && !previous.ids.has(item.id));
+    items.forEach(item => previous.ids.add(item.id));
+    if (fresh && !document.hidden) playZenkaiSound("notify");
+  }, [scope, error, online?.updatedAt, items]);
   const unread = items.filter(item => !item.read).length;
 
   function run(action: (scope: string) => void, online: "read"|"all"|"remove"|"clear", id?: string) {

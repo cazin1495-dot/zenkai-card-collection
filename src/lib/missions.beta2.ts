@@ -3,6 +3,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { getBeta2Client } from "@/integrations/supabase/client.beta2";
 import { parseOnlineGameState } from "./game";
+import { playZenkaiSound } from "./sfx";
 import { formatBeta2ClaimFeedback } from "./mission-rewards.beta2";
 
 const amount = z.number().int().nonnegative()
@@ -62,7 +63,9 @@ export async function claimBeta2Mission(id: string) {
     .rpc("claim_mission", { _mission: id });
 
   if (error) throw error;
-  return formatBeta2ClaimFeedback("mission", data, id);
+  const feedback = formatBeta2ClaimFeedback("mission", data, id);
+  if (feedback.tone === "success") playZenkaiSound("coin");
+  return feedback;
 }
 
 export async function claimAllBeta2Missions() {
@@ -70,7 +73,9 @@ export async function claimAllBeta2Missions() {
     .rpc("claim_all_missions");
 
   if (error) throw error;
-  return formatBeta2ClaimFeedback("all", data);
+  const feedback = formatBeta2ClaimFeedback("all", data);
+  if (feedback.tone === "success") playZenkaiSound("coin");
+  return feedback;
 }
 
 export async function claimBeta2DailyLogin() {
@@ -78,5 +83,7 @@ export async function claimBeta2DailyLogin() {
     .rpc("claim_daily_login");
 
   if (error) throw error;
-  return formatBeta2ClaimFeedback("login", data);
+  const feedback = formatBeta2ClaimFeedback("login", data);
+  if (feedback.tone === "success") playZenkaiSound("coin");
+  return feedback;
 }

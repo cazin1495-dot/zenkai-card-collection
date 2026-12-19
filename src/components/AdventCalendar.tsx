@@ -1,3 +1,4 @@
+import { playZenkaiSound } from "@/lib/sfx";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -41,6 +42,7 @@ export function AdventCalendar({ userId, state, failed, retry }: {
     try {
       const result = await claimAdvent(day);
       setNewGift(!result.already_claimed);
+        if (!result.already_claimed) playZenkaiSound("coin");
       setReceipt(result);
       qc.setQueryData<AdventState>(["beta2-advent-2026", userId], current => current ? {
         ...current,

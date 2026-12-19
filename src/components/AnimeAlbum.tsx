@@ -1,3 +1,4 @@
+import { playZenkaiSound } from "@/lib/sfx";
 import { searchKey, createCatalogueSearch } from "@/lib/catalogue-search";
 import { memo, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -25,6 +26,7 @@ function useOnlineAlbum(userId: string | null) {
       const result = await getBeta2Client().rpc("claim_album", {_series: series});
       if (result.error) throw result.error;
       toast.success("Récompense d'album réclamée !");
+        playZenkaiSound("coin");
     } catch { toast.error("Récompense non confirmée."); }
     finally {
       void Promise.all(["beta2-albums", "game", "profile", "beta2-missions", "beta2-notifications"].map(key => qc.invalidateQueries({queryKey:[key]})));

@@ -1,3 +1,4 @@
+import { playZenkaiSound } from "@/lib/sfx";
 import { searchKey, createCatalogueSearch } from "@/lib/catalogue-search";
 import { Beta2RecycleDialog } from "@/components/Beta2RecycleDialog";
 import { readBeta2Collection } from "@/lib/player-data.beta2";
@@ -134,6 +135,7 @@ export function CollectionPage() {
         const current = await getBeta2Client().auth.getSession();
         if (current.error || current.data.session?.user.id !== userId) throw new Error("Session indisponible");
         await recycleBeta2Selection(quote, [copy.copy_id]);
+        playZenkaiSound("coin");
         toast.success(`Doublon recyclé · +${copy.base_value} Zen`);
       } catch { toast.error("Recyclage non confirmé. Vérifie ton solde et ta collection."); }
       finally {

@@ -1,3 +1,4 @@
+import { playCardRevealSound, stopZenkaiSounds } from "@/lib/sfx";
 import { preloadImages } from "@/lib/preload-images";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
@@ -61,6 +62,8 @@ export function CardReveal({
   const cardScene = useRef<HTMLDivElement | null>(null);
   const startX = useRef<number | null>(null);
   const swiped = useRef(false);
+  const lastSoundIndex = useRef(-1);
+  useEffect(() => () => stopZenkaiSounds(), []);
 
   useEffect(() => {
     if (!revealSequence) return;
@@ -134,6 +137,9 @@ export function CardReveal({
 
   function flip() {
     if (flipped || revealSequence) return;
+    if (lastSoundIndex.current === index) return;
+    lastSoundIndex.current = index;
+    playCardRevealSound(rarity, item?.isNew ?? false);
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
@@ -153,6 +159,7 @@ export function CardReveal({
 
   function next() {
     if (revealSequence) return;
+    stopZenkaiSounds();
     if (isLast) {
       onDone();
       return;
@@ -205,6 +212,7 @@ export function CardReveal({
 
   function skipToNextRare() {
     if (!revealSequence && nextRareIndex >= 0) {
+      stopZenkaiSounds();
       setIndex(nextRareIndex);
       setFlipped(false);
       setDragX(0);
@@ -214,6 +222,7 @@ export function CardReveal({
   }
 
   function fullSkip() {
+    stopZenkaiSounds();
     if (revealSequence && sequenceKind === "duo") setFlipped(true);
     setRevealSequence(false);
     onDone();
