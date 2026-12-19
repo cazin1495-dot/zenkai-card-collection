@@ -43,8 +43,8 @@ function useOnlineBell(scope: string | null) {
     queryKey: ["beta2-notifications", id],
     queryFn: () => readBeta2Notifications(id),
     enabled: !!id,
-    staleTime: 30_000,
-    refetchInterval: 30_000,
+    staleTime: 60_000,
+    refetchInterval: 60_000,
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: false,
     retry: false,
@@ -124,7 +124,12 @@ function NotificationBellView({ scope, onNavigate, online }: BellProps & { onlin
       element.style.setProperty("--notification-top", `${top}px`);
     };
 
-    element?.addEventListener("toggle", positionPanel);
+    const onToggle = () => {
+      positionPanel();
+      if (beta2 && element?.open) refresh();
+    };
+
+    element?.addEventListener("toggle", onToggle);
     window.addEventListener("resize", positionPanel);
     window.addEventListener("scroll", positionPanel, true);
     window.addEventListener("focus", refresh);
@@ -138,7 +143,7 @@ function NotificationBellView({ scope, onNavigate, online }: BellProps & { onlin
     document.addEventListener("keydown", closeOnEscape);
 
     return () => {
-      element?.removeEventListener("toggle", positionPanel);
+      element?.removeEventListener("toggle", onToggle);
       window.removeEventListener("resize", positionPanel);
       window.removeEventListener("scroll", positionPanel, true);
       window.removeEventListener("focus", refresh);

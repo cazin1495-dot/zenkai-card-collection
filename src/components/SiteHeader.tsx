@@ -2,7 +2,7 @@ import { SoundSettings } from "@/components/SoundSettings";
 import { unlockZenkaiAudio, playZenkaiSound } from "@/lib/sfx";
 import { CompactProfileAvatar } from "@/components/CompactProfileAvatar";
 import { profileSettingsQuery } from "@/lib/profile-settings.beta2";
-import { readBeta2Missions } from "@/lib/missions.beta2";
+import { useBeta2Missions } from "@/hooks/use-beta2-missions";
 import { useProfileAvatar } from "@/hooks/use-profile-avatar";
 import { useSubscriptionUsernameColor } from "@/hooks/use-subscription-username-color";
 import { useEffect, useRef, useState } from "react";
@@ -52,12 +52,7 @@ function useLegacyMissionCount() {
 function useOnlineMissionCount() {
   const { session } = useAuth();
 
-  const missions = useQuery({
-    queryKey: ["beta2-missions", session?.user.id ?? ""],
-    queryFn: readBeta2Missions,
-    enabled: !!session,
-    refetchInterval: 60000,
-  });
+  const missions = useBeta2Missions(session?.user.id ?? "", !!session, true);
 
   if (missions.isError || !missions.data) return 0;
 

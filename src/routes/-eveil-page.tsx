@@ -1,10 +1,10 @@
+import { useBeta2Missions } from "@/hooks/use-beta2-missions";
 import { useSecretQuests } from "@/hooks/use-secret-quests";
 import { SECRET_QUESTS } from "@/lib/quests";
 import { getBeta2Client } from "@/integrations/supabase/client.beta2";
 import { gameQuery } from "@/lib/game";
 import type { Beta2ClaimFeedback } from "@/lib/mission-rewards.beta2";
 import {
-  readBeta2Missions,
   claimBeta2Mission,
   claimAllBeta2Missions,
   claimBeta2DailyLogin,
@@ -45,12 +45,7 @@ export function MissionsPage() {
 
   const guestQuests = useEveilQuests(null);
 
-  const onlineMissions = useQuery({
-    queryKey: ["beta2-missions", userId],
-    queryFn: readBeta2Missions,
-    enabled: beta2 && !!session,
-    refetchInterval: beta2 ? 60000 : false,
-  });
+  const onlineMissions = useBeta2Missions(userId, beta2 && !!session);
 
   const missionLock = useRef(false);
 

@@ -436,5 +436,18 @@ describe("Notification navigation Beta 2", () => {
   });
 });
 
+it("actualise les notifications a ouverture de la cloche", async () => {
+  render(<NotificationBell scope={`account:${USER}`} />);
+  await waitFor(() => expect(client.getQueryState(["beta2-notifications", USER])?.status).toBe("success"));
+  expect(mocks.read).toHaveBeenCalledTimes(1);
+  rows = [{ ...pending }, { ...market }];
+  const element = screen.getByLabelText("Notifications").closest("details");
+  if (!element) throw new Error("Cloche absente");
+  element.open = true;
+  fireEvent(element, new Event("toggle"));
+  await screen.findByText(market.message);
+  expect(mocks.read.mock.calls.length).toBeGreaterThan(1);
+});
+
 // Release the shared query cache after each test.
 afterEach(() => { client?.clear(); });

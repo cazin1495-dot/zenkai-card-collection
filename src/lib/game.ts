@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getPlayerXp, levelProgress } from "@/lib/level";
 import { parseOnlineStockTiming, type OnlineStockTiming } from "@/lib/booster-stock.beta2";
 
-export type GameState = { username: string; coins: number; xp: number; level: number; bonus_boosters: number; boosters_stored: number; stock_updated_at: string; reward_packs: Record<string, number>; cosmetics: Record<string, string | number | boolean | string[]>; mission_started_at: string; mission_opened: number; mission_recycled: number; mission_claims: string[]; stockTiming?: OnlineStockTiming };
+export type GameState = { username: string; coins: number; xp: number; level: number; bonus_boosters: number; boosters_stored: number; stock_updated_at: string; reward_packs: Record<string, number>; cosmetics: Record<string, string | number | boolean | string[]>; mission_started_at: string; mission_opened: number; mission_recycled: number; mission_claims: string[]; stockTiming?: OnlineStockTiming; daily_missions?: unknown; daily_login?: unknown };
 
 export function parseOnlineGameState(data: unknown): GameState {
   if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("État du compte invalide.");
@@ -35,6 +35,8 @@ export function parseOnlineGameState(data: unknown): GameState {
   const stockTiming = parseOnlineStockTiming(data as Record<string, unknown>);
   return {
     ...(stockTiming ? { stockTiming } : {}),
+    daily_missions: (data as Record<string, unknown>)['daily_missions'],
+    daily_login: (data as Record<string, unknown>)['daily_login'],
     username, coins, xp, level, bonus_boosters, boosters_stored, stock_updated_at,
     mission_started_at, mission_opened, mission_recycled, mission_claims,
     reward_packs, cosmetics: cosmeticData,
@@ -83,7 +85,7 @@ export const gameQuery = (userId: string) => queryOptions({
       mission_claims: JSON.parse(localStorage.getItem("zenkai_beta_claims") || "[]"),
     };
   },
-  staleTime: 2_000,
+  staleTime: import.meta.env.MODE === "beta2" ? 30_000 : 2_000,
 });
 
 

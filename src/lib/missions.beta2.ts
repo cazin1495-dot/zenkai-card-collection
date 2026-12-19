@@ -2,7 +2,7 @@ import { readBeta2GameState } from "./game-state.beta2";
 import type { QueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { getBeta2Client } from "@/integrations/supabase/client.beta2";
-import { parseOnlineGameState } from "./game";
+import { parseOnlineGameState, type GameState } from "./game";
 import { playZenkaiSound } from "./sfx";
 import { formatBeta2ClaimFeedback } from "./mission-rewards.beta2";
 
@@ -31,13 +31,29 @@ export async function readBeta2Missions(context?: { queryKey: readonly unknown[]
   if (game.error) throw game.error;
   if (achievements.error) throw achievements.error;
 
-  const raw = z.record(z.string(), z.unknown()).parse(game.data);
+  return combineBeta2Missions(parseOnlineGameState(game.data), achievements.data);
+}
+
+export async function readBeta2Achievements(userId: string) {
+  const client = getBeta2Client();
+  const session = await client.auth.getSession();
+  if (session.error) throw session.error;
+  if (session.data.session?.user.id !== userId) {
+    throw new Error("Session Beta2 invalide.");
+  }
+  const { data, error } = await client.rpc("achievement_state");
+  if (error) throw error;
+  return z.array(missionSchema).parse(data);
+}
+
+export function combineBeta2Missions(game: GameState, achievements: unknown) {
+  const raw = game;
 
   const dailyMissions = z.array(missionSchema)
     .parse(raw["daily_missions"]);
 
   const successes = z.array(missionSchema)
-    .parse(achievements.data);
+    .parse(achievements);
 
   const login = z.record(z.string(), z.unknown())
     .parse(raw["daily_login"]);
@@ -49,7 +65,7 @@ export async function readBeta2Missions(context?: { queryKey: readonly unknown[]
   }
 
   return {
-    game: parseOnlineGameState(game.data),
+    game,
     missions,
     login,
     ready: missions.filter(

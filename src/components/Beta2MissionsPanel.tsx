@@ -1,12 +1,11 @@
+import { useBeta2Missions } from "@/hooks/use-beta2-missions";
 import { useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
-import { gameQuery } from "@/lib/game";
 import type { Beta2ClaimFeedback } from "@/lib/mission-rewards.beta2";
 import {
-  readBeta2Missions,
   claimBeta2Mission,
   claimAllBeta2Missions,
   claimBeta2DailyLogin,
@@ -19,12 +18,7 @@ export function Beta2MissionsPanel() {
   const lock = useRef(false);
   const [pending, setPending] = useState(false);
 
-  const state = useQuery({
-    queryKey: ["beta2-missions", userId],
-    queryFn: readBeta2Missions,
-    enabled: !!userId,
-    refetchInterval: 60000,
-  });
+  const state = useBeta2Missions(userId, !!userId);
 
   async function claim(action: () => Promise<Beta2ClaimFeedback>) {
     if (!userId || lock.current || state.isError) return;
@@ -42,9 +36,6 @@ export function Beta2MissionsPanel() {
       try {
         await Promise.all([
           state.refetch(),
-          client.invalidateQueries({
-            queryKey: gameQuery(userId).queryKey,
-          }),
           client.invalidateQueries({
             queryKey: ["profile", userId],
           }),
