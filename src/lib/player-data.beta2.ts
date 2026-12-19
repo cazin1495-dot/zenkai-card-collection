@@ -17,7 +17,7 @@ async function collectionPage(userId: string, cursor?: string) {
     .select("id, card_id, obtained_at, transcended, awaken_attempted")
     .eq("user_id", userId)
     .order("id", { ascending: true })
-    .limit(500);
+    .limit(1000);
 
   if (cursor) query = query.gt("id", cursor);
 
@@ -45,7 +45,6 @@ export async function readBeta2Collection(userId: string) {
     }
 
     cursor = next;
-    if (data.length < 500) break;
   }
 
   return rows.sort((a, b) =>
