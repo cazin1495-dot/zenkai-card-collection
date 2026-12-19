@@ -75,6 +75,11 @@ export const DUO_MANUAL_REFERENCE_PRICES: Readonly<Record<string, number | undef
   "duo-sora-riku": 22000,
 });
 
+export const TRANSCENDANCE_MANUAL_REFERENCE_PRICES: Readonly<Record<string, number | undefined>> = Object.freeze({
+  "gogeta-film-z-transcendance": 25000,
+  "vegetto-blue-transcendance": 25000,
+});
+
 // Secours limite aux Duo explicitement autorisees.
 // Ne remplace jamais un score de popularite connu.
 const DUO_RARITY_FALLBACK_IDS = new Set([
@@ -82,6 +87,21 @@ const DUO_RARITY_FALLBACK_IDS = new Set([
   "duo-tanjiro-giyu",
   "duo-zenitsu-nezuko",
   "duo-dialga-palkia",
+  "duo-aurore-tiplouf",
+  "duo-cornelia-lucario",
+  "duo-cynthia-carchacrok",
+  "duo-gladio-silvallie",
+  "duo-groudon-kyogre",
+  "duo-ho-oh-lugia",
+  "duo-koraidon-miraidon",
+  "duo-lilie-goupix-alola",
+  "duo-mew-mewtwo",
+  "duo-ondine-togepi",
+  "duo-reshiram-zekrom",
+  "duo-sacha-pikachu",
+  "duo-solgaleo-lunala",
+  "duo-xerneas-yveltal",
+  "duo-zacian-zamazenta",
 ]);
 
 function duoMemberScore(duoId: string, member: Card): number | null {
@@ -138,6 +158,9 @@ export function getMarketReferencePrice(
     options.transcended ||
     isTranscendanceCatalogCard(card)
   ) {
+    const manualPrice = TRANSCENDANCE_MANUAL_REFERENCE_PRICES[card.id];
+    if (isTranscendanceCatalogCard(card) && typeof manualPrice === "number") return manualPrice;
+
     const member = options.character ??
       resolveTranscendanceMember(
         card.id,

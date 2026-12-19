@@ -336,3 +336,76 @@ describe("ZENKAI - Cotations des Duo 067 a 069", () => {
     expect(getMarketReferencePrice(duo, { catalog: [a] })).toBeNull();
   });
 });
+
+describe("ZENKAI - Correction des references marche 142", () => {
+  it.each([
+    "gogeta-film-z-transcendance",
+    "vegetto-blue-transcendance",
+  ])("attribue la reference validee a %s", (id) => {
+    const source = CUSTOM_TRANSCENDANCE_CARDS.find(card => card.id === id);
+    expect(source).toBeDefined();
+    const card = customTranscendanceAsCard(source!);
+    expect(getMarketReferencePrice(card)).toBe(25000);
+    expect(getMarketReferencePrice(card, { catalog: [], transcended: true })).toBe(25000);
+  });
+
+  it("ne cree pas de reference pour une exclusive inconnue", () => {
+    const source = CUSTOM_TRANSCENDANCE_CARDS.find(card => card.id === "gogeta-film-z-transcendance")!;
+    const card = customTranscendanceAsCard({ ...source, id: "exclusive-inconnue", name: "Personnage inconnu" });
+    expect(getMarketReferencePrice({ ...card, popularity: 0 })).toBeNull();
+  });
+
+  it.each([
+    "duo-aurore-tiplouf",
+    "duo-cornelia-lucario",
+    "duo-cynthia-carchacrok",
+    "duo-gladio-silvallie",
+    "duo-groudon-kyogre",
+    "duo-ho-oh-lugia",
+    "duo-koraidon-miraidon",
+    "duo-lilie-goupix-alola",
+    "duo-mew-mewtwo",
+    "duo-ondine-togepi",
+    "duo-reshiram-zekrom",
+    "duo-sacha-pikachu",
+    "duo-solgaleo-lunala",
+    "duo-xerneas-yveltal",
+    "duo-zacian-zamazenta",
+  ])("synchronise le secours serveur pour %s", (id) => {
+    const card = DUO_CARDS.find(item => item.id === id)!;
+    expect(card).toBeDefined();
+    const a = character("test-pokemon-a", 0, "mythique");
+    const b = character("test-pokemon-b", 0, "legendaire");
+    expect(getMarketReferencePrice(card, { duoMembers: [a, b] })).toBe(22000);
+    expect(getMarketReferencePrice(card, { duoMembers: [b, a] })).toBe(22000);
+    expect(getMarketReferencePrice(card, { catalog: [] })).toBeNull();
+  });
+
+  it("preserve les popularites connues des Duo Pokemon", () => {
+    const a = character("test-pokemon-a", 10000, "mythique");
+    const b = character("test-pokemon-b", 20000, "legendaire");
+    const standard = character("duo-test", 0, "duo");
+    const expected = getMarketReferencePrice(standard, { duoMembers: [a, b] });
+    expect(expected).not.toBeNull();
+    for (const id of [
+      "duo-aurore-tiplouf",
+      "duo-cornelia-lucario",
+      "duo-cynthia-carchacrok",
+      "duo-gladio-silvallie",
+      "duo-groudon-kyogre",
+      "duo-ho-oh-lugia",
+      "duo-koraidon-miraidon",
+      "duo-lilie-goupix-alola",
+      "duo-mew-mewtwo",
+      "duo-ondine-togepi",
+      "duo-reshiram-zekrom",
+      "duo-sacha-pikachu",
+      "duo-solgaleo-lunala",
+      "duo-xerneas-yveltal",
+      "duo-zacian-zamazenta",
+    ]) {
+      const card = DUO_CARDS.find(item => item.id === id)!;
+      expect(getMarketReferencePrice(card, { duoMembers: [a, b] })).toBe(expected);
+    }
+  });
+});
