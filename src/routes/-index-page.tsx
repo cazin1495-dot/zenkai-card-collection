@@ -744,6 +744,10 @@ export function BoostersPage() {
 
         setPulled(drawn);
 
+        if (drawn.some(entry => entry.card.rarity === "secrete")) {
+          void queryClient.invalidateQueries({ queryKey: cardsQuery.queryKey });
+        }
+
         void queryClient.invalidateQueries({
           queryKey: ["collection", userId],
         });
