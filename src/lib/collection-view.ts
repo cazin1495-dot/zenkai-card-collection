@@ -46,6 +46,20 @@ export function collectionEntries(
   });
 }
 
+export function collectionFormKey(cardId: string, transcended: boolean, custom: boolean) {
+  return JSON.stringify([cardId, custom ? false : transcended, custom]);
+}
+
+export function availableCollectionCounts(copies: readonly (Copy & { id: string })[], lockedIds: ReadonlySet<string>, customIds: ReadonlySet<string>) {
+  const counts = new Map<string, number>();
+  for (const copy of copies) {
+    if (lockedIds.has(copy.id)) continue;
+    const key = collectionFormKey(copy.card_id, copy.transcended, customIds.has(copy.card_id));
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return counts;
+}
+
 export function sortCollectionEntries(entries: CollectionEntry[], sort: CollectionSort) {
   return [...entries].sort((a, b) => {
     if (sort === "owned-rarest" || sort === "rarest" || sort === "commonest") {

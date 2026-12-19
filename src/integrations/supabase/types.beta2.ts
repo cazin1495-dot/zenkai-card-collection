@@ -344,6 +344,9 @@ get_friend_wishlist: { Args: { _friend_id: string }; Returns: Json };
 "list_market_listings":
 { Args: { "_limit"?: number,"_offset"?: number }; Returns: Json
                            },
+"list_my_locked_market_copy_ids":
+{ Args: Record<PropertyKey, never>; Returns: string[]
+                           },
 "list_my_market_transactions":
 { Args: { "_limit"?: number,"_offset"?: number }; Returns: Json
                            },

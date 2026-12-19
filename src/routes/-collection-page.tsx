@@ -1,3 +1,5 @@
+import { availableCollectionCounts, collectionFormKey } from "@/lib/collection-view";
+import { useMarketLockedCopies } from "@/lib/market-locked-copies";
 import { playZenkaiSound } from "@/lib/sfx";
 import { searchKey, createCatalogueSearch } from "@/lib/catalogue-search";
 import { Beta2RecycleDialog } from "@/components/Beta2RecycleDialog";
@@ -210,6 +212,16 @@ export function CollectionPage() {
     ownedRows ?? [],
     new Set(CUSTOM_TRANSCENDANCE_CARDS.map((card) => card.id)),
   ), [visibleCatalog, ownedRows]);
+  const lockedMarket = useMarketLockedCopies(userId ?? "", beta2 && !!ownedRows, false);
+  const availableEntries = useMemo(() => {
+    if (!beta2 || !lockedMarket.isSuccess || lockedMarket.isError || !lockedMarket.data) return undefined;
+    return availableCollectionCounts(ownedRows ?? [], lockedMarket.data, new Set(CUSTOM_TRANSCENDANCE_CARDS.map(card => card.id)));
+  }, [beta2, ownedRows, lockedMarket.data, lockedMarket.isSuccess, lockedMarket.isError]);
+  function displayCount(entry: CollectionEntry) {
+    if (!beta2) return entry.count || undefined;
+    if (!availableEntries) return undefined;
+    return availableEntries.get(collectionFormKey(entry.card.id, entry.transcended, entry.customTranscendance)) ?? 0;
+  }
   const packEntries = useMemo(() => entries.filter((entry) => {
     if (filter === "all") return true;
 
@@ -576,7 +588,7 @@ export function CollectionPage() {
           const evolved = rarity === "transcendance";
           return <div key={`${card.id}-${rarity}`} className="flex flex-col items-center gap-2">
             <CollectionArtwork immediate={index < 12}>
-              <MemoCollectionCard card={card} count={count || undefined} locked={!count} transcended={entry.transcended} customTranscendance={entry.customTranscendance} />
+              <MemoCollectionCard card={card} count={displayCount(entry)} locked={!count} transcended={entry.transcended} customTranscendance={entry.customTranscendance} />
               {favoriteIds.has(card.id) && <span role="img" aria-label="Carte favorite" className="pointer-events-none absolute right-2 top-2 z-40 rounded-full bg-background/80 p-1.5"><Heart aria-hidden className="size-4 fill-amber-400 text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.7)]" /></span>}
             </CollectionArtwork>
             {isChristmasCardId(card.id) && (
@@ -610,9 +622,9 @@ export function CollectionPage() {
         <DialogContent className="max-h-[90dvh] max-w-sm overflow-y-auto border-primary/40 bg-surface p-3 sm:p-6">
           <DialogHeader>
             <DialogTitle>{cardIdentity(detail.card, detail.transcended).name}</DialogTitle>
-            <DialogDescription>{detail.card.description || RARITY[detail.rarity].label} · ×{detail.count}</DialogDescription>
+            <DialogDescription>{detail.card.description || RARITY[detail.rarity].label}{(beta2 ? (displayCount(detail) ?? 0) <= 1 : displayCount(detail) === undefined) ? "" : ` · ×${displayCount(detail)}`}</DialogDescription>
           </DialogHeader>
-          <div className="mx-auto w-36"><ZoomableCollectionCard card={detail.card} transcended={detail.transcended} customTranscendance={detail.customTranscendance} count={detail.count} /></div>
+          <div className="mx-auto w-36"><ZoomableCollectionCard card={detail.card} transcended={detail.transcended} customTranscendance={detail.customTranscendance} count={displayCount(detail)} /></div>
           {(catalogueReady || isEventExclusiveCardId(detail.card.id)) &&
             <CardValues catalog={catalog} entry={detail} bonus={localCollection ? localBonus : "free"} />}
           {detail.count > 0 && !isEventExclusiveCardId(detail.card.id) && <Button variant="hero" disabled={!catalogueReady} onClick={() => { setDetail(null); sellCopy(detail.card, detail.rarity === "transcendance"); }}>Vendre</Button>}

@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { getBeta2Client } from "@/integrations/supabase/client.beta2";
 import { useQuery } from "@tanstack/react-query";
 import {
   MARKET_PAGE_SIZE,
@@ -39,17 +41,27 @@ export async function readLockedMarketCopyIds(
   return locked;
 }
 
+export async function readMyLockedMarketCopyIds(userId: string): Promise<Set<string>> {
+  const client = getBeta2Client();
+  const current = await client.auth.getSession();
+  if (current.error || current.data.session?.user.id !== userId) throw new Error("Session indisponible");
+  const result = await client.rpc("list_my_locked_market_copy_ids");
+  if (result.error) throw result.error;
+  return new Set(z.array(z.string().uuid()).parse(result.data));
+}
+
 export function useMarketLockedCopies(
   userId: string,
-  enabled: boolean
+  enabled: boolean,
+  poll = true
 ) {
   return useQuery({
     queryKey: ["beta2-market", "locked-copies", userId],
-    queryFn: () => readLockedMarketCopyIds(userId),
+    queryFn: () => readMyLockedMarketCopyIds(userId),
     enabled: enabled && !!userId,
     staleTime: 0,
     refetchOnMount: "always",
     refetchOnWindowFocus: true,
-    refetchInterval: 10000,
+    refetchInterval: poll ? 10000 : false,
   });
 }

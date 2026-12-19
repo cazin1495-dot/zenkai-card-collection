@@ -1,3 +1,4 @@
+import { availableCollectionCounts, collectionFormKey } from "./collection-view";
 import { describe, expect, it } from "vitest";
 import { collectionEntries, filterCollectionOwnership, sortCollectionEntries } from "./collection-view";
 import { normalizeCatalogCard, type Card } from "./cards";
@@ -176,5 +177,42 @@ describe("Affichage des cartes possedees", () => {
     expect(
       filterCollectionOwnership(empty, false)
     ).toEqual([]);
+  });
+});
+
+describe('available collection counts', () => {
+  const copies = [
+    { id: 'a', card_id: 'goku', obtained_at: '2026-12-19', transcended: false },
+    { id: 'b', card_id: 'goku', obtained_at: '2026-12-19', transcended: false },
+    { id: 'c', card_id: 'goku', obtained_at: '2026-12-19', transcended: false },
+  ];
+  const key = collectionFormKey('goku', false, false);
+  it.each([[[], 3], [['a'], 2], [['a', 'b'], 1], [['a', 'b', 'c'], 0]] as const)('subtracts active listings', (locked, expected) => {
+    expect(availableCollectionCounts(copies, new Set<string>(locked), new Set()).get(key) ?? 0).toBe(expected);
+  });
+  it('restores counts after cancellation', () => {
+    expect(availableCollectionCounts(copies, new Set(['a']), new Set()).get(key)).toBe(2);
+    expect(availableCollectionCounts(copies, new Set(), new Set()).get(key)).toBe(3);
+  });
+  it('does not subtract a sold copy twice', () => {
+    expect(availableCollectionCounts(copies.slice(1), new Set(['a']), new Set()).get(key)).toBe(2);
+  });
+  it('keeps awakened copies separate', () => {
+    const rows = [...copies, { ...copies[0]!, id: 'evolved', transcended: true }];
+    const counts = availableCollectionCounts(rows, new Set(['evolved']), new Set());
+    expect(counts.get(key)).toBe(3);
+    expect(counts.get(collectionFormKey('goku', true, false)) ?? 0).toBe(0);
+  });
+  it('groups custom transcendances consistently', () => {
+    const rows = [...copies, { ...copies[0]!, id: 'custom', transcended: true }];
+    const counts = availableCollectionCounts(rows, new Set(['a']), new Set(['goku']));
+    expect(counts.size).toBe(1);
+    expect(counts.get(collectionFormKey('goku', false, true))).toBe(3);
+  });
+  it('preserves actual ownership when all copies are listed', () => {
+    const entries = collectionEntries([card('goku', 'mythique')], copies, new Set());
+    const counts = availableCollectionCounts(copies, new Set(['a', 'b', 'c']), new Set());
+    expect(counts.size).toBe(0);
+    expect(filterCollectionOwnership(entries, false)[0]?.count).toBe(3);
   });
 });
