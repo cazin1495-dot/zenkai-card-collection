@@ -229,6 +229,7 @@
   --opening-legendaire: var(--rarity-legendaire);
   --opening-mythique: var(--rarity-mythique);
   --opening-transcendance: var(--rarity-transcendance);
+  --opening-secrete: #b8b2d8;
   --gradient-opening-aura: radial-gradient(ellipse, color-mix(in oklab, var(--beam) 36%, transparent), transparent 70%);
   --gradient-opening-flash: radial-gradient(ellipse at 50% 16%, var(--flash), color-mix(in oklab, var(--beam) 70%, transparent) 25%, transparent 70%);
   --gradient-god-ray: linear-gradient(to top, color-mix(in oklab, var(--beam) 65%, var(--flash)), color-mix(in oklab, var(--beam) 35%, transparent) 45%, transparent);
@@ -4660,4 +4661,17 @@ section.profile-progression-banner.profile-banner-jesaisplus_kirua::before {
 section.profile-progression-banner.profile-banner-jesaisplus_kirua::after { content: none; animation: none; }
 @media (max-width: 639px) {
   section.profile-progression-banner.profile-banner-jesaisplus_kirua::before { margin: 0 -0.75rem 1rem; }
+}
+
+
+/* ZENKAI - Ouverture astrale Secrete */
+.pack-opening-scene[data-clean-pack="true"][data-rarity="secrete"] .pack-rarity-beam {
+  background: linear-gradient(90deg, transparent 0%, #625b8055 12%, #b8b2d8cc 25%, #f4f1ff 34%, #242131 43%, #050407 50%, #242131 57%, #f4f1ff 66%, #b8b2d8cc 75%, #625b8055 88%, transparent 100%);
+  filter: blur(17px);
+}
+.pack-opening-scene[data-clean-pack="true"][data-rarity="secrete"] .pack-rarity-mouth {
+  background: radial-gradient(ellipse, #f4f1ff 0%, #b8b2d8 22%, #625b80 45%, transparent 75%);
+}
+.pack-opening-scene[data-clean-pack="true"][data-rarity="secrete"][data-state="tearing"] .pack-first-card {
+  box-shadow: 0 0 14px 3px #f4f1ff99, 0 0 30px 9px #b8b2d866, 0 0 60px 12px #625b8044;
 }
