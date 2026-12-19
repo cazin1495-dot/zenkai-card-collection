@@ -164,10 +164,14 @@ export function MarketSaleDialog({
   const [pickerLimit, setPickerLimit] = useState(30);
   const [duration, setDuration] = useState("1440");
   const selected = selectable.find((copy) => copy.id === copyId);
-  const last = selected && copies.filter((copy) => sameForm(copy, selected)).length === 1;
+  const [quantity, setQuantity] = useState(1);
+  const availableCopies = selected ? (copyGroups.get(saleFormKey(selected)) ?? []) : [];
+  const saleQuantity = kind === "fixed" ? Math.min(quantity, Math.max(1, availableCopies.length)) : 1;
+  const saleCopies = selected ? [selected, ...availableCopies.filter(copy => copy.id !== selected.id)].slice(0, saleQuantity) : [];
+  const last = selected && selectable.filter(copy => sameForm(copy, selected)).length <= saleQuantity;
 
   async function publish() {
-    if (lock.current || !availabilityReady) return;
+    if (lock.current || !availabilityReady || !selected || saleCopies.length !== saleQuantity || medianPrice <= 0) return;
     if (beta2) {
       if (!onlineUserId || !selected || !selectedCard) return;
       const amount = Number(price);
@@ -178,20 +182,28 @@ export function MarketSaleDialog({
       }
       if (last && !window.confirm(`C'est ton dernier exemplaire de ${selectedCard.name}. Le mettre en vente ?`)) return;
       lock.current = true; setBusy(true);
+      let published = 0;
       try {
         const current = await getBeta2Client().auth.getSession();
         if (current.error || current.data.session?.user.id !== onlineUserId) throw new Error("Session indisponible");
-        if (kind === "fixed") await publishBeta2Sale(onlineUserId, selected.id, amount, Number(duration));
-        else await publishBeta2Auction(onlineUserId, selected.id, amount, Number(duration), buyout);
-        onOnlinePublished?.({ kind, cardName: selectedCard.name });
+        for (const copy of saleCopies) {
+          if (kind === "fixed") await publishBeta2Sale(onlineUserId, copy.id, amount, Number(duration));
+          else await publishBeta2Auction(onlineUserId, copy.id, amount, Number(duration), buyout);
+          published++;
+        }
+        onOnlinePublished?.({ kind, cardName: saleQuantity > 1 ? `${saleQuantity} exemplaires de ${selectedCard.name}` : selectedCard.name });
         onClose();
-      } catch { toast.error("Publication non confirmée. Vérifie ta collection et tes annonces."); }
+      } catch {
+        toast.error(`${published}/${saleQuantity} publication(s) confirmée(s). Vérifie tes annonces avant de réessayer.`);
+        onClose();
+      }
       finally {
         void Promise.all(["collection", "game", "profile", "beta2-market", "beta2-recycle-quote", "beta2-notifications", "beta2-albums", "beta2-missions"].map(key => queryClient.invalidateQueries({queryKey: [key]})));
         lock.current = false; setBusy(false);
       }
       return;
     }
+    let published = 0;
     try {
       const current = getGuestCollection();
       const copy = current.find((item) => item.id === copyId);
@@ -207,7 +219,8 @@ export function MarketSaleDialog({
       const buyout = kind === "auction" && buyoutPrice.trim() !== "" ? Number(buyoutPrice) : null;
       if (buyout !== null && (!Number.isSafeInteger(buyout) || buyout <= amount))
         throw new Error("Le prix d'achat immédiat doit être un entier supérieur au prix de départ.");
-      const isLast = current.filter((item) => sameForm(item, copy)).length === 1;
+      if (!saleCopies.every(item => current.some(row => row.id === item.id && saleFormKey(row) === saleFormKey(copy)))) throw new Error("Certains exemplaires ne sont plus disponibles.");
+      const isLast = current.filter((item) => sameForm(item, copy)).length <= saleQuantity;
       if (
         isLast &&
         !window.confirm(`C'est ton dernier exemplaire de ${card.name}. Le mettre en vente ?`)
@@ -222,15 +235,19 @@ export function MarketSaleDialog({
         )
       )?.current_price ?? null;
 
-      const listing = listGuestCopy(
-        copy.id, card, kind, amount,
-        Number(duration), Date.now(),
-        buyout, cards, officialQuote
-      );
+      for (const item of saleCopies) {
+        const listing = listGuestCopy(
+          item.id, card, kind, amount,
+          Number(duration), Date.now(),
+          buyout, cards, officialQuote
+        );
+        published++;
+        onPublished(listing);
+      }
       void queryClient.invalidateQueries({ queryKey: ["guest-collection"] });
       onClose();
-      onPublished(listing);
     } catch (reason) {
+      if (published > 0) onClose();
       toast.error(reason instanceof Error ? reason.message : "Publication impossible.");
       void queryClient.invalidateQueries({ queryKey: ["guest-collection"] });
     }
@@ -430,6 +447,7 @@ export function MarketSaleDialog({
                       disabled={busy}
                       onClick={() => {
                         setCopyId(copy.id);
+                        setQuantity(1);
                         setPrice(null);
                         setBuyoutPrice(null);
                         setPickerOpen(false);
@@ -541,6 +559,7 @@ export function MarketSaleDialog({
             ) ? "Prix de référence" : "Médiane"}</span>
           <button
             type="button"
+            disabled={busy}
             onClick={() => medianPrice > 0 && setPrice(String(medianPrice))}
             className="text-sm font-extrabold text-amber-400 hover:underline"
           >
@@ -553,6 +572,7 @@ export function MarketSaleDialog({
           <button
             type="button"
             onClick={() => {
+              if (lock.current) return;
               setKind("fixed");
               if (copyId) setPrice(suggestedPrices(copyId, "fixed").price);
             }}
@@ -567,7 +587,9 @@ export function MarketSaleDialog({
           <button
             type="button"
             onClick={() => {
+              if (lock.current) return;
               setKind("auction");
+              setQuantity(1);
               if (copyId) {
                 const s = suggestedPrices(copyId, "auction");
                 setPrice(s.price);
@@ -584,16 +606,32 @@ export function MarketSaleDialog({
           </button>
         </div>
 
+        {kind === "fixed" && selected && sellableCount > 1 && (
+          <div className="space-y-2 rounded-xl border border-white/10 bg-[#181c27] p-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold">Quantité à vendre</span>
+              <div className="flex items-center gap-3">
+                <Button type="button" variant="glass" aria-label="Diminuer la quantité" disabled={busy || saleQuantity <= 1} onClick={() => setQuantity(saleQuantity - 1)}>-</Button>
+                <span className="font-bold" aria-live="polite">{saleQuantity}</span>
+                <Button type="button" variant="glass" aria-label="Augmenter la quantité" disabled={busy || saleQuantity >= sellableCount} onClick={() => setQuantity(saleQuantity + 1)}>+</Button>
+              </div>
+            </div>
+            <p className="text-xs text-zinc-400">{sellableCount - saleQuantity} exemplaire(s) encore disponible(s)</p>
+            <p className="text-sm font-bold text-amber-400">Total potentiel : {(BigInt(Number.isSafeInteger(Number(price)) && Number(price) > 0 ? Number(price) : 0) * BigInt(saleQuantity)).toLocaleString("fr-FR")} Zen</p>
+          </div>
+        )}
+
         {/* Champ Prix de vente */}
         <div>
           <label htmlFor="sale-price" className="mb-1.5 block text-xs font-medium text-zinc-400">
-            {kind === "fixed" ? "Prix de vente (◆)" : "Mise de départ (◆)"}
+            {kind === "fixed" ? "Prix de vente unitaire (◆)" : "Mise de départ (◆)"}
           </label>
                    <input
             id="sale-price"
             type="number"
             min={1}
             value={price}
+             disabled={busy}
             onChange={(event) => setPrice(event.target.value)}
             placeholder="Ex. 525"
             className="w-full rounded-xl border border-white/10 bg-[#191d28] px-3.5 py-2.5 text-base font-bold text-white outline-none focus:border-amber-500"
@@ -611,6 +649,7 @@ export function MarketSaleDialog({
               type="number"
               min={1}
               value={buyoutPrice}
+               disabled={busy}
               onChange={(event) => setBuyoutPrice(event.target.value)}
               placeholder="Ex. 900"
               className="w-full rounded-xl border border-white/10 bg-[#191d28] px-3.5 py-2.5 text-sm font-semibold text-white outline-none max-sm:text-base focus:border-amber-500"
@@ -632,7 +671,8 @@ export function MarketSaleDialog({
               <button
                 key={opt.value}
                 type="button"
-                onClick={() => setDuration(opt.value)}
+                disabled={busy}
+                 onClick={() => setDuration(opt.value)}
                 className={`rounded-xl border py-2 text-sm font-bold transition max-sm:min-h-11 ${
                   duration === opt.value
                     ? "border-amber-500/80 bg-amber-500/15 text-amber-300"
@@ -665,7 +705,7 @@ export function MarketSaleDialog({
           disabled={busy || !selected || !price || medianPrice <= 0}
           onClick={publish}
         >
-          Mettre en vente
+          {busy ? "Publication en cours..." : saleQuantity > 1 ? `Mettre en vente ${saleQuantity} exemplaires` : "Mettre en vente"}
         </Button>
       </DialogContent>
     </Dialog>

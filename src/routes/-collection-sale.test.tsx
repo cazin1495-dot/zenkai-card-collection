@@ -311,3 +311,36 @@ describe("selling from collection", () => {
     )?.copy?.id).toBe("local-copy");
   });
 });
+
+it("sells two of three identical copies at the unit price", async () => {
+  localStorage.clear();
+  mocks.session = null;
+  mocks.guest = true;
+  addGuestCollectionCards([
+    { userCardId: "copy-one", card: cards[0]! },
+    { userCardId: "copy-two", card: cards[0]! },
+    { userCardId: "copy-three", card: cards[0]! },
+  ]);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+  try {
+    render(<QueryClientProvider client={client}><CollectionPage /></QueryClientProvider>);
+    fireEvent.click(await screen.findByRole("button", { name: "Vendre Alpha" }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText(/Prix de vente/), { target: { value: "500" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: /Augmenter la quantit/ }));
+    expect(within(dialog).getByText(/Total potentiel : 1\s*000 Zen/)).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Mettre en vente 2 exemplaires" }));
+    await waitFor(() => expect(getGuestCollection()).toHaveLength(1));
+    const listings = getGuestMarket().listings.filter(item => item.seller === "guest");
+    expect(listings).toHaveLength(2);
+    expect(new Set(listings.map(item => item.copy?.id)).size).toBe(2);
+    expect(listings.every(item => item.price === 500)).toBe(true);
+    expect(listings.map(item => item.copy?.id)).not.toContain(getGuestCollection()[0]!.id);
+    expect(confirm).not.toHaveBeenCalled();
+  } finally {
+    cleanup();
+    confirm.mockRestore();
+    localStorage.clear();
+  }
+});
