@@ -147,7 +147,13 @@ export function MarketSaleDialog({
       buyout: String(suggestion.buyout),
     };
   }, [selectableById, byId, quotes.data, cards]);
-  const [copyId, setCopyId] = useState(initialCopyId);
+  const [requestedCopyId, setCopyId] = useState(initialCopyId);
+  const requestedCopy = copies.find(copy => copy.id === requestedCopyId);
+  const copyId = selectableById.has(requestedCopyId)
+    ? requestedCopyId
+    : requestedCopy
+      ? copyGroups.get(saleFormKey(requestedCopy))?.[0]?.id ?? requestedCopyId
+      : requestedCopyId;
   const [kind, setKind] = useState<"fixed" | "auction">(initialKind);
   const [manualPrice, setPrice] = useState<string | null>(null);
   const [manualBuyout, setBuyoutPrice] = useState<string | null>(null);
@@ -350,6 +356,12 @@ export function MarketSaleDialog({
         )}
 
         {/* Sélecteur de personnage sans aucun code chiffré (uniquement si aucun personnage pré-sélectionné) */}
+        {initialCopyId && availabilityReady && !selected && (
+          <p role="status" className="rounded-lg border border-amber-500/30 p-3 text-xs text-amber-300">
+            Aucun exemplaire disponible de cette carte. Verifie tes annonces actives ou actualise ta collection.
+          </p>
+        )}
+
         {!initialCopyId && (
           <div className="relative">
             <span className="mb-1.5 block text-xs font-medium text-zinc-400">

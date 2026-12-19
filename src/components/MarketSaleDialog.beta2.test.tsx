@@ -15,6 +15,8 @@ let client: QueryClient;
 beforeEach(() => {
   vi.stubEnv("MODE", "beta2");
   vi.clearAllMocks();
+  mocks.locked.clear();
+  mocks.locked.add("locked");
   localStorage.clear();
   mocks.sale.mockReset().mockResolvedValue({});
   mocks.session.mockResolvedValue({ data: { session: { user: { id: "player" } } }, error: null });
@@ -23,11 +25,11 @@ beforeEach(() => {
   addGuestCollectionCards([{ userCardId: "evolved", card, transcended: true }]);
 });
 afterEach(() => { cleanup(); client.clear(); vi.restoreAllMocks(); vi.unstubAllEnvs(); localStorage.clear(); });
-async function mount() {
+async function mount(initialCopyId = "first", increase = true) {
   const { MarketSaleDialog } = await import("./MarketSaleDialog");
-  render(<QueryClientProvider client={client}><MarketSaleDialog cards={[card]} copies={getGuestCollection()} initialCopyId="first" onlineUserId="player" onClose={close} onPublished={vi.fn()} onOnlinePublished={published} /></QueryClientProvider>);
+  render(<QueryClientProvider client={client}><MarketSaleDialog cards={[card]} copies={getGuestCollection()} initialCopyId={initialCopyId} onlineUserId="player" onClose={close} onPublished={vi.fn()} onOnlinePublished={published} /></QueryClientProvider>);
   fireEvent.change(screen.getByLabelText(/Prix de vente/), { target: { value: "500" } });
-  fireEvent.click(screen.getByRole("button", { name: /Augmenter la quantit/ }));
+  if (increase) fireEvent.click(screen.getByRole("button", { name: /Augmenter la quantit/ }));
 }
 it("publishes two distinct available copies without mixing forms", async () => {
   await mount();
@@ -57,5 +59,24 @@ it("requires confirmation before listing every available copy", async () => {
   expect(screen.getByRole("button", { name: /Augmenter la quantit/ })).toBeDisabled();
   fireEvent.click(screen.getByRole("button", { name: "Mettre en vente 3 exemplaires" }));
   expect(confirm).toHaveBeenCalledOnce();
+  expect(mocks.sale).not.toHaveBeenCalled();
+});
+
+it("replaces a locked initial copy with available copies of the same form", async () => {
+  await mount("locked");
+  fireEvent.click(screen.getByRole("button", { name: "Mettre en vente 2 exemplaires" }));
+  await waitFor(() => expect(close).toHaveBeenCalledOnce());
+  expect(mocks.sale).toHaveBeenCalledTimes(2);
+  const ids = mocks.sale.mock.calls.map(call => call[1]);
+  expect(new Set(ids).size).toBe(2);
+  expect(ids.every(id => ["first", "second", "third"].includes(id))).toBe(true);
+});
+it("blocks publication when all copies of the requested form are locked", async () => {
+  for (const id of ["first", "second", "third"]) mocks.locked.add(id);
+  await mount("locked", false);
+  expect(screen.getByText(/Aucun exemplaire disponible/)).toBeInTheDocument();
+  const button = screen.getByRole("button", { name: "Mettre en vente" });
+  expect(button).toBeDisabled();
+  fireEvent.click(button);
   expect(mocks.sale).not.toHaveBeenCalled();
 });
