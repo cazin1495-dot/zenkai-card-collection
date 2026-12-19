@@ -19,7 +19,7 @@ export type TradeCopy = {
 export type TradeKind = 'classic' | 'duo' | 'transcendance';
 
 export function tradeCopyAllowed(copy: TradeCopy, card?: Card) {
-  return !!card && !isEventExclusiveCardId(copy.card_id);
+  return !!card && card.rarity !== "secrete" && !isEventExclusiveCardId(copy.card_id);
 }
 
 export function tradeCopyRarity(copy: TradeCopy, card: Card) {

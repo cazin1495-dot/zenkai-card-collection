@@ -13,9 +13,9 @@ import ryujin from "@/assets/characters/ryujin.jpg";
 import ultraInstinct from "@/assets/goku-ultra-instinct.png.asset.json";
 
 /** Rarities used by draw, display, and economy rules. */
-export type BaseRarity = "commune" | "non_commune" | "rare" | "epique" | "legendaire" | "mythique" | "transcendance" | "duo";
+export type BaseRarity = "commune" | "non_commune" | "rare" | "epique" | "legendaire" | "mythique" | "transcendance" | "duo" | "secrete";
 /** Standard catalogue cards never store Transcendance; that is a copy/custom-card state. */
-export type CatalogRarity = Exclude<BaseRarity, "transcendance" | "duo">;
+export type CatalogRarity = Exclude<BaseRarity, "transcendance" | "duo" | "secrete">;
 export type Rarity = BaseRarity;
 
 export const CATALOG_RARITIES = ["commune", "non_commune", "rare", "epique", "legendaire", "mythique"] as const satisfies readonly CatalogRarity[];
@@ -182,7 +182,7 @@ export type Card = {
   id: string;
   name: string;
   title: string;
-  rarity: CatalogRarity | "duo";
+  rarity: CatalogRarity | "duo" | "secrete";
   serverRarity?: CatalogRarity;
   description: string;
   sort_order: number;
@@ -431,7 +431,7 @@ export function characterRarity(
   cardId?: string,
   overrides = getUserRarityOverrides(),
 ): BaseRarity {
-  if (rarity === "transcendance") return rarity;
+  if (rarity === "transcendance" || rarity === "secrete") return rarity;
 
   if (cardId && isCatalogRarityLocked(cardId)) {
     const registry: Readonly<Record<string, string>> = catalogRarities;
@@ -565,7 +565,7 @@ const falseMythicMatches = new Set([
 ]);
 
 function normalizeCatalogCardUnrestricted(card: Card, overrides = getUserRarityOverrides()): Card {
-  if (card.rarity === "duo") return card;
+  if (card.rarity === "duo" || card.rarity === "secrete") return card;
   if (isTranscendanceCatalogCard(card)) return card;
   const baseRarity = card.serverRarity ?? card.rarity;
 
@@ -660,6 +660,7 @@ export const DROP_RATES: Record<BaseRarity, number> = {
   mythique: 0.35,
   transcendance: 0.02,
   duo: 0,
+  secrete: 0,
 };
 
 export const ZENKAI_DROP_RATES: Record<BaseRarity, number> = {
@@ -671,6 +672,7 @@ export const ZENKAI_DROP_RATES: Record<BaseRarity, number> = {
   mythique: 0.7,
   transcendance: 0.1,
   duo: 0,
+  secrete: 0,
 };
 export const DUO_DROP_RATES: Record<BaseRarity, number> = {
   ...ZENKAI_DROP_RATES,
@@ -682,7 +684,7 @@ export const ZENKAI_BOOSTER_COST = 500;
 
 const CARD_BASE_MARKET_PRICES: Record<BaseRarity, number> = {
   commune: 10, non_commune: 25, rare: 60, epique: 150,
-  legendaire: 400, mythique: 1200, transcendance: 5000, duo: 0,
+  legendaire: 400, mythique: 1200, transcendance: 5000, duo: 0, secrete: 0,
 };
 
 const ICONIC_PRICE_FACTORS: Record<string, number> = {
@@ -714,7 +716,7 @@ export function getCardMarketPrice(card: { name?: string; rarity: BaseRarity; po
 }
 
 export function getCardRecycleValue(card: { name?: string; rarity: BaseRarity; popularity?: number }): number {
-  return card.rarity === "transcendance" || card.rarity === "duo" ? 0 : Math.max(2, Math.round(getCardMarketPrice(card) * 0.4));
+  return card.rarity === "transcendance" || card.rarity === "duo" || card.rarity === "secrete" ? 0 : Math.max(2, Math.round(getCardMarketPrice(card) * 0.4));
 }
 
 export const PITY_LIMIT = 250;
@@ -756,7 +758,7 @@ export function cardArt(card: Pick<Card, "id" | "image_url">, transcended = fals
   return card.image_url || CARD_ART[card.id] || "";
 }
 
-export const RARITY_ORDER: Rarity[] = ["transcendance", "duo", "mythique", "legendaire", "epique", "rare", "non_commune", "commune"];
+export const RARITY_ORDER: Rarity[] = ["secrete", "transcendance", "duo", "mythique", "legendaire", "epique", "rare", "non_commune", "commune"];
 
 export function rarityRank(r: Rarity) {
   return RARITY_ORDER.indexOf(r);
@@ -769,6 +771,7 @@ export const RARITY: Record<Rarity, { label: string; text: string; border: strin
   epique: { label: "Épique", text: "text-rarity-epique", border: "border-rarity-epique", glow: "glow-epique", bg: "bg-rarity-epique" },
   legendaire: { label: "Légendaire", text: "text-rarity-legendaire", border: "border-rarity-legendaire", glow: "glow-legendaire", bg: "bg-rarity-legendaire" },
   mythique: { label: "Mythique", text: "text-rarity-mythique", border: "border-rarity-mythique", glow: "glow-mythique", bg: "bg-rarity-mythique" },
+  secrete: { label: "Secrète", text: "text-red-400", border: "border-red-900", glow: "glow-secrete", bg: "bg-black" },
   duo: {
     label: "Duo",
     text: "text-emerald-300",
@@ -854,6 +857,7 @@ export function customTranscendenceInPack(card: CustomTranscendenceCard, pack: P
 
 
 export function inPack(card: Card, pack: PackId | string) {
+  if (card.rarity === "secrete") return false;
   if (isEventExclusiveCardId(card.id)) return false;
   if (card.name?.toLowerCase() === "taiyou asano") return false;
   const normalized = pack.trim().toLocaleLowerCase("en").replace(/[\s_-]+/g, "");

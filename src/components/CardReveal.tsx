@@ -1,4 +1,5 @@
-import { playCardRevealSound, stopZenkaiSounds } from "@/lib/sfx";
+import { SukunaReveal } from "@/components/secrets/SukunaReveal";
+import { getSoundPreferences, playCardRevealSound, stopZenkaiSounds } from "@/lib/sfx";
 import { preloadImages } from "@/lib/preload-images";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
@@ -56,7 +57,7 @@ export function CardReveal({
   const [dragX, setDragX] = useState(0);
   const [revealSequence, setRevealSequence] = useState(false);
   const [sequenceKind, setSequenceKind] =
-    useState<"transcendance" | "duo">("transcendance");
+    useState<"transcendance" | "duo" | "secrete">("transcendance");
   const [impactOrigin, setImpactOrigin] = useState<{ x: number; y: number } | null>(null);
   const { favoriteCardIds } = useFavoriteCards();
   const cardScene = useRef<HTMLDivElement | null>(null);
@@ -66,7 +67,7 @@ export function CardReveal({
   useEffect(() => () => stopZenkaiSounds(), []);
 
   useEffect(() => {
-    if (!revealSequence) return;
+    if (!revealSequence || sequenceKind === "secrete") return;
     const finish = () => {
       swiped.current = false;
       if (sequenceKind === "duo") setFlipped(true);
@@ -129,7 +130,8 @@ export function CardReveal({
   const rarity = getEffectiveRarity(item);
   const isTranscendence = rarity === "transcendance";
   const r = RARITY[rarity];
-  const glow = RARITY_GLOW_CONFIG[rarity];
+  const visualRarity = rarity === "secrete" && !flipped ? "commune" : rarity;
+  const glow = RARITY_GLOW_CONFIG[visualRarity];
   const isLast = index === cards.length - 1;
   const glowStyle: CSSProperties & { "--rarity-glow-color": string } = {
     "--rarity-glow-color": glow.color,
@@ -144,7 +146,11 @@ export function CardReveal({
       "(prefers-reduced-motion: reduce)"
     ).matches;
 
-    if (rarity === "duo" && !reducedMotion) {
+    if (card.id === "sukuna-secret" && rarity === "secrete" && !reducedMotion) {
+      stopZenkaiSounds();
+      setSequenceKind("secrete");
+      setRevealSequence(true);
+    } else if (rarity === "duo" && !reducedMotion) {
       setSequenceKind("duo");
       setRevealSequence(true);
     } else {
@@ -205,15 +211,17 @@ export function CardReveal({
 
   const minTargetLevel = Math.max(3, getRarityLevel(item) + 1);
   const nextRareIndex = cards.findIndex(
-    (candidate, candidateIndex) => candidateIndex > index && getRarityLevel(candidate) >= minTargetLevel,
+    (candidate, candidateIndex) => candidateIndex > index && getEffectiveRarity(candidate) !== "secrete" && getRarityLevel(candidate) >= minTargetLevel,
   );
   const nextRare = cards[nextRareIndex];
   const nextRareRarity = nextRare ? getEffectiveRarity(nextRare) : null;
 
   function skipToNextRare() {
+    if (!revealSequence && rarity === "secrete" && !flipped) { flip(); return; }
     if (!revealSequence && nextRareIndex >= 0) {
       stopZenkaiSounds();
-      setIndex(nextRareIndex);
+      const secretIndex = cards.findIndex((candidate, i) => i > index && i < nextRareIndex && getEffectiveRarity(candidate) === "secrete");
+      setIndex(secretIndex >= 0 ? secretIndex : nextRareIndex);
       setFlipped(false);
       setDragX(0);
       startX.current = null;
@@ -222,14 +230,29 @@ export function CardReveal({
   }
 
   function fullSkip() {
+    if (revealSequence && sequenceKind === "secrete") return;
+    if (rarity === "secrete" && !flipped) { flip(); return; }
+    const secretIndex = cards.findIndex((candidate, i) => i > index && getEffectiveRarity(candidate) === "secrete");
+    if (secretIndex >= 0) {
+      stopZenkaiSounds();
+      setRevealSequence(false);
+      setIndex(secretIndex);
+      setFlipped(false);
+      setDragX(0);
+      startX.current = null;
+      swiped.current = false;
+      return;
+    }
     stopZenkaiSounds();
     if (revealSequence && sequenceKind === "duo") setFlipped(true);
     setRevealSequence(false);
     onDone();
   }
 
+  const sound = getSoundPreferences();
   return (
     <div className="flex w-full flex-col items-center bg-transparent">
+      {revealSequence && sequenceKind === "secrete" && <SukunaReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => { swiped.current = false; setFlipped(true); setRevealSequence(false); }} />}
       {revealSequence && sequenceKind === "duo" && createPortal(
         <div className="duo-cinematic">
           <div
@@ -352,10 +375,10 @@ export function CardReveal({
         ref={cardScene}
         className={cn(
           "zenkai-reveal-scene relative isolate bg-transparent",
-          openingEffects(rarity).suspense && "card-reveal-premium",
+          openingEffects(visualRarity).suspense && "card-reveal-premium",
           isTranscendence && "card-reveal-transcendence mt-9",
         )}
-        data-rarity={rarity}
+        data-rarity={visualRarity}
         data-transcendence-id={isTranscendence ? card.id : undefined}
         data-transcendence-sequence={
           isTranscendence && revealSequence
@@ -427,7 +450,7 @@ export function CardReveal({
                 <div
                   aria-hidden
                   className="card-opening-rarity-outline pointer-events-none"
-                  data-card-rarity={rarity}
+                  data-card-rarity={visualRarity}
                 />
               )}
             </div>

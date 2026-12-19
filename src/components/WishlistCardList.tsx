@@ -40,7 +40,7 @@ export function WishlistCardList({
   );
 
   const series = useMemo(
-    () => catalog.map(card => card.series ?? ""),
+    () => catalog.filter(card => card.rarity !== "secrete").map(card => card.series ?? ""),
     [catalog]
   );
 
@@ -48,6 +48,7 @@ export function WishlistCardList({
     const unique = new Map<string, Card>();
 
     for (const card of catalog) {
+      if (card.rarity === "secrete") continue;
       if (!unique.has(card.id)) {
         unique.set(card.id, card);
       }
@@ -124,7 +125,7 @@ export function WishlistCardList({
             Toutes les raretés
           </option>
 
-          {RARITY_ORDER.map(value => (
+          {RARITY_ORDER.filter(value => value !== "secrete").map(value => (
             <option key={value} value={value}>
               {RARITY[value].label}
             </option>

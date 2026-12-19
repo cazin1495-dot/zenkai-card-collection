@@ -69,7 +69,7 @@ export function MarketSaleDialog({
     if (!availabilityReady) return [];
 
     return copies.filter(copy =>
-      byId.has(copy.card_id) &&
+      byId.has(copy.card_id) && byId.get(copy.card_id)?.rarity !== "secrete" &&
       !isEventExclusiveCardId(copy.card_id) &&
       (!beta2 || !locked.data?.has(copy.id))
     );
@@ -197,6 +197,7 @@ export function MarketSaleDialog({
       const copy = current.find((item) => item.id === copyId);
       const card = copy ? byId.get(copy.card_id) : undefined;
       if (!copy || !card) throw new Error("Cette copie n'est plus disponible.");
+      if (card.rarity === "secrete") throw new Error("Cette carte secrete ne peut pas etre vendue.");
       if (isEventExclusiveCardId(copy.card_id)) {
         throw new Error("Cette carte evenementielle ne peut pas etre vendue.");
       }

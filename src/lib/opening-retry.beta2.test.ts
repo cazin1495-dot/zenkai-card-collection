@@ -139,3 +139,32 @@ describe("Reprise des ouvertures Beta2 apres erreur temporaire", () => {
     expect(readPendingBeta2Opening(userId)).toBeNull();
   });
 });
+
+const refreshCatalogue = vi.hoisted(() => vi.fn());
+vi.mock("./catalogue.beta2", () => ({ readBeta2Cards: refreshCatalogue }));
+describe("Secret catalogue recovery", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    localStorage.removeItem(key);
+    mocks.getSession.mockResolvedValue({ data: { session: { user: { id: userId } } }, error: null });
+    localStorage.setItem(key, JSON.stringify({ requestId, pack: "shonen", count: 1, reward: null, useBonus: false }));
+  });
+  afterEach(() => localStorage.removeItem(key));
+  it.each([true, false])("recovers secret without another opening: %s", async (success) => {
+    const secret: Card = { ...cards[0]!, id: "sukuna-secret", rarity: "secrete" };
+    const result = receipt(null);
+    result.cards[4] = { ...result.cards[4]!, card_id: secret.id, new_discovery: true, new_to_collection: true };
+    mocks.openBoosters.mockResolvedValue(result);
+    if (success) {
+      refreshCatalogue.mockResolvedValue([...cards, secret]);
+      const opening = await executeBeta2Opening(userId, "shonen", 1, null, cards);
+      expect(opening.pulled[4]?.card).toEqual(secret);
+    } else {
+      refreshCatalogue.mockRejectedValue(new Error("Catalogue indisponible"));
+      await expect(executeBeta2Opening(userId, "shonen", 1, null, cards)).rejects.toThrow("Catalogue indisponible");
+    }
+    expect(refreshCatalogue).toHaveBeenCalledTimes(1);
+    expect(mocks.openBoosters).toHaveBeenCalledTimes(1);
+    expect(readPendingBeta2Opening(userId)?.requestId).toBe(requestId);
+  });
+});

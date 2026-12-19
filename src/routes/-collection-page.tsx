@@ -202,11 +202,14 @@ export function CollectionPage() {
       .filter((card) => guestOwned.data?.some((row) => row.card_id === card.id))
       .map(customTranscendanceAsCard) : []),
   ], [cards.data, displayCatalogue, localCollection, guestOwned.data]);
+  const ownedSecretIds = useMemo(() => new Set((ownedRows ?? []).map(row => row.card_id)), [ownedRows]);
+  const visibleCatalog = useMemo(() => catalog.filter(card => card.rarity !== "secrete" || ownedSecretIds.has(card.id)), [catalog, ownedSecretIds]);
+  const visibleRarities = RARITY_ORDER.filter(rarity => rarity !== "secrete" || visibleCatalog.some(card => card.rarity === "secrete"));
   const entries = useMemo(() => collectionEntries(
-    catalog,
+    visibleCatalog,
     ownedRows ?? [],
     new Set(CUSTOM_TRANSCENDANCE_CARDS.map((card) => card.id)),
-  ), [catalog, ownedRows]);
+  ), [visibleCatalog, ownedRows]);
   const packEntries = useMemo(() => entries.filter((entry) => {
     if (filter === "all") return true;
 
@@ -290,6 +293,7 @@ export function CollectionPage() {
       toast.error("Actualisation du catalogue nécessaire.");
       return;
     }
+    if (card.rarity === "secrete") return;
     if (isEventExclusiveCardId(card.id)) {
       toast.error("Cette carte événementielle ne peut pas être vendue.");
       return;
@@ -318,7 +322,7 @@ export function CollectionPage() {
   const albumCatalog = useMemo(() => [...new Map([
     ...(cards.data ?? []),
     ...(beta2 ? [] : CUSTOM_TRANSCENDANCE_CARDS.map(customTranscendanceAsCard)),
-  ].map((card) => [card.id, card])).values()], [cards.data, beta2]);
+  ].filter(card => card.rarity !== "secrete" || ownedSecretIds.has(card.id)).map((card) => [card.id, card])).values()], [cards.data, beta2, ownedSecretIds]);
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-20 pt-10 max-sm:px-3 max-sm:pt-4 sm:px-6">
@@ -410,7 +414,7 @@ export function CollectionPage() {
             onChange={(event) => setRarityFilter(event.target.value as Rarity | "all")}
             className="min-h-11 w-full min-w-0 rounded-lg border border-border bg-surface px-2 text-base"
           >
-            {(["all", ...RARITY_ORDER] as const).map(rarity => (
+            {(["all", ...visibleRarities] as const).map(rarity => (
               <option key={rarity} value={rarity}>
                 {rarity === "all" ? "Toutes" : RARITY[rarity].label} ({rarity === "all" ? packEntries.filter(entry => entry.count > 0).length : rarityCounts.get(rarity) ?? 0})
               </option>
@@ -459,7 +463,7 @@ export function CollectionPage() {
         </Button>
       </div>
       <div role="group" aria-label="Filtrer par rareté" className="mt-4 hidden max-w-full gap-2 overflow-x-auto pb-2 sm:flex sm:flex-wrap sm:overflow-visible">
-        {(["all", ...RARITY_ORDER] as const).map((rarity) => (
+        {(["all", ...visibleRarities] as const).map((rarity) => (
           <Button key={rarity} variant={rarityFilter === rarity ? "hero" : "glass"} size="sm" className="min-h-11 shrink-0 sm:min-h-0" aria-pressed={rarityFilter === rarity} onClick={() => setRarityFilter(rarity)}>
             {rarity === "all" ? "Toutes" : RARITY[rarity].label} {rarity === "all" ? packEntries.filter((entry) => entry.count > 0).length : rarityCounts.get(rarity) ?? 0}
           </Button>
@@ -593,9 +597,9 @@ export function CollectionPage() {
               </p>
             )}
             {!!count && <Button variant="glass" size="sm" disabled={!catalogueReady && !isEventExclusiveCardId(card.id)} aria-label={`Détails ${card.name}${evolved ? " transcendée" : ""}`} onClick={() => setDetail(entry)} className="w-full">Détails</Button>}
-{!!count && !isEventExclusiveCardId(card.id) && <Button variant="hero" size="sm" disabled={!catalogueReady} aria-label={`Vendre ${card.name}${entry.rarity === "transcendance" ? " transcendée" : ""}`} onClick={() => sellCopy(card, entry.rarity === "transcendance")} className="w-full">Vendre</Button>}
+{!!count && card.rarity !== "secrete" && !isEventExclusiveCardId(card.id) && <Button variant="hero" size="sm" disabled={!catalogueReady} aria-label={`Vendre ${card.name}${entry.rarity === "transcendance" ? " transcendée" : ""}`} onClick={() => sellCopy(card, entry.rarity === "transcendance")} className="w-full">Vendre</Button>}
             {beta2 && count > 1 && !evolved && entry.rarity !== "transcendance" && onlineRecycleByCard.has(card.id) && <Button variant="glass" size="sm" disabled={!recycleAvailable || !!recycling} onClick={() => recycle(card)} className="h-auto w-full whitespace-normal text-[10px]"><Recycle className="size-3" /> Recycler · +{onlineRecycleByCard.get(card.id)?.base_value} Zen</Button>}
-            {localCollection && count > 1 && !evolved && !isEventExclusiveCardId(card.id) && card.rarity !== "duo" && <Button variant="glass" size="sm" disabled={!catalogueReady || !!recycling || !plus.data || plus.isError || (!!session && (!accountPlus.state || accountPlus.error))} onClick={() => recycle(card)} className="h-auto w-full whitespace-normal text-[10px]"><Recycle className="size-3" /> {catalogueReady
+            {localCollection && count > 1 && !evolved && !isEventExclusiveCardId(card.id) && card.rarity !== "duo" && card.rarity !== "secrete" && <Button variant="glass" size="sm" disabled={!catalogueReady || !!recycling || !plus.data || plus.isError || (!!session && (!accountPlus.state || accountPlus.error))} onClick={() => recycle(card)} className="h-auto w-full whitespace-normal text-[10px]"><Recycle className="size-3" /> {catalogueReady
                 ? `Recycler · +${getCardRecycleValue(card) + plusRecycleBonus(getCardRecycleValue(card), localBonus)} Zen locaux`
                 : "Recyclage en attente"}</Button>}
           </div>;

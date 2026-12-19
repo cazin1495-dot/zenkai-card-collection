@@ -255,10 +255,12 @@ export function BourseZenkai() {
     return images;
   }, [catalogue.data]);
 
+  const publicQuotes = useMemo(() => (query.data ?? []).filter(q => q.card_id !== "sukuna-secret" && String(q.reference.rarity) !== "secrete"), [query.data]);
+
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
 
-    return (query.data ?? [])
+    return publicQuotes
       .filter(q =>
         (rarity === "all" ||
           q.reference.rarity === rarity) &&
@@ -274,7 +276,7 @@ export function BourseZenkai() {
 
         return b.current_price - a.current_price;
       });
-  }, [query.data, search, rarity, sort]);
+  }, [publicQuotes, search, rarity, sort]);
 
   return (
     <section className="mt-6 space-y-4">
@@ -298,7 +300,7 @@ export function BourseZenkai() {
               Cartes cotées
             </p>
             <p className="mt-1 text-2xl font-black text-amber-400">
-              {query.data ? formatZen(query.data.length) : "—"}
+              {query.data ? formatZen(publicQuotes.length) : "—"}
             </p>
           </div>
 

@@ -267,7 +267,14 @@ export async function executeBeta2Opening(
       throw reason;
     }
 
-    return parseBeta2Opening(result, request, cards);
+    try {
+      return parseBeta2Opening(result, request, cards);
+    } catch (reason) {
+      if (!(reason instanceof Error) || reason.message !== "Catalogue a actualiser avant de reveler le tirage.") throw reason;
+      const { readBeta2Cards } = await import("./catalogue.beta2");
+      const refreshedCards = await readBeta2Cards();
+      return parseBeta2Opening(result, request, refreshedCards);
+    }
   } finally {
     running.delete(userId);
   }

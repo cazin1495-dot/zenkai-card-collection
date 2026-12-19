@@ -15,6 +15,7 @@ export const CARD_DISCOVERY_XP: Record<BaseRarity, number> = {
   mythique: 800,
   transcendance: 2500,
   duo: 2500,
+  secrete: 10000,
 };
 
 export function cardDiscoveryXp(rarity: BaseRarity): number {

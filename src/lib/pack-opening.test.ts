@@ -26,8 +26,10 @@ describe("pack seal rarity cues", () => {
       "mythique",
       "non_commune",
       "rare",
+      "secrete",
       "transcendance",
     ]);
+    expect(RARITY_GLOW_CONFIG.secrete).toMatchObject({ effect: "none", flash: false, particles: 0, shake: false });
     expect(RARITY_GLOW_CONFIG.rare.color).toBe("#3b82f6");
     expect(RARITY_GLOW_CONFIG.epique.color).toBe("#a855f7");
     expect(RARITY_GLOW_CONFIG.legendaire.particles).toBeGreaterThan(0);

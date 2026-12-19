@@ -178,6 +178,7 @@ export function BoosterPreviewDialog({
 
     const seenCharacterKeys = new Set<string>();
   const dedupedRawEntries = rawEntries.filter((entry) => {
+    if (entry.card.rarity === "secrete") return false;
     if (officialCatalogue) {
       if (seenCharacterKeys.has(entry.card.id)) return false;
       seenCharacterKeys.add(entry.card.id);
@@ -289,7 +290,7 @@ export function BoosterPreviewDialog({
   }, [hasTranscendance, filter]);
   const favoriteCount = useMemo(() => entries.filter((entry) => favoriteIds.has(entry.card.id)).length, [entries, favoriteIds]);
   const rateLabels = useMemo(() => {
-    const rarities = new Set<Rarity>(RARITY_ORDER.filter(r =>
+    const rarities = new Set<Rarity>(RARITY_ORDER.filter(r => r !== "secrete").filter(r =>
       pack === "duo" ? r !== "transcendance" : r !== "duo" && (r !== "transcendance" || hasTranscendance)
     ));
     for (const entry of entries) rarities.add(entry.customTranscendance ? "transcendance" : entry.card.rarity);
@@ -316,7 +317,7 @@ export function BoosterPreviewDialog({
       ];
     }));
   }, [pack, customForPack, entries, hasTranscendance, officialCatalogue]);
-  const filters: RarityFilter[] = ["all", ...RARITY_ORDER.filter((r) =>
+  const filters: RarityFilter[] = ["all", ...RARITY_ORDER.filter(r => r !== "secrete").filter((r) =>
     pack === "duo"
       ? r !== "transcendance"
       : r !== "duo" &&

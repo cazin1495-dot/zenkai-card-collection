@@ -27,6 +27,7 @@ export function divineDropRates(
     mythique: 0.35,
     transcendance: transcend,
     duo: 0,
+    secrete: 0,
   };
 }
 

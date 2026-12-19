@@ -63,7 +63,7 @@ export function Beta2Market() {
   );
 
   const eligible = (owned.data ?? []).filter(copy =>
-    catalogue.has(copy.card_id) &&
+    catalogue.has(copy.card_id) && catalogue.get(copy.card_id)?.rarity !== "secrete" &&
     !isEventExclusiveCardId(copy.card_id)
   );
 

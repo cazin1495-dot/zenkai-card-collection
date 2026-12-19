@@ -235,7 +235,8 @@ function renderZenkaiSound(key: ZenkaiSound, discovery: boolean, requestedAt: nu
   } catch { stopZenkaiSounds(); }
 }
 const raritySounds = { commune: "common", non_commune: "uncommon", rare: "rare", epique: "epic", legendaire: "legend", mythique: "myth", transcendance: "trans", duo: "duo" } as const;
-export function playCardRevealSound(rarity: keyof typeof raritySounds, discovery = false) {
+export function playCardRevealSound(rarity: keyof typeof raritySounds | "secrete", discovery = false) {
+  if (rarity === "secrete") return;
   if (!getSoundPreferences().boosters) {
     if (discovery) playZenkaiSound("discover");
     return;

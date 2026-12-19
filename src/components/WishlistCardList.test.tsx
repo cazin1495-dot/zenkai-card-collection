@@ -317,7 +317,13 @@ describe("WishlistCardList", () => {
     ).toBeNull();
   });
 
-  it.each(RARITY_ORDER)(
+  it("hides secret cards from the wishlist", () => {
+    render(<WishlistCardList catalog={[makeCard("sukuna-secret", "Sukuna", "secrete")]} cardIds={[]} mode="add" onChange={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "Ajouter Sukuna" })).toBeNull();
+    expect(screen.queryByRole("option", { name: /secr.te/i })).toBeNull();
+  });
+
+  it.each(RARITY_ORDER.filter(value => value !== "secrete"))(
     "filtre correctement la rarete %s",
     rarity => {
       const cards = RARITY_ORDER.map(value =>

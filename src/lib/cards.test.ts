@@ -83,6 +83,7 @@ describe("card identity", () => {
 
 describe("booster content", () => {
   const rates = {
+      secrete: 0,
       commune: 44.03,
       duo: 0,
       non_commune: 31.5,

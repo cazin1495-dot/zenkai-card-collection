@@ -31,7 +31,7 @@ export function CardCinema({ card, onDone }: { card: Card; onDone: () => void })
 export function InspectableCard({ card, transcended = false, customTranscendance = false, count, locked = false }: { card: Card; transcended?: boolean; customTranscendance?: boolean; count?: number | undefined; locked?: boolean }) {
   const [cinema, setCinema] = useState(false);
   const [flash, setFlash] = useState(false);
-  if (isEventExclusiveCardId(card.id)) {
+  if (card.rarity === "secrete" || isEventExclusiveCardId(card.id)) {
     return <div className="relative w-full">
       <AnimeCard card={card} count={count} locked={locked} />
     </div>;

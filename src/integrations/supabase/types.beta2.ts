@@ -395,7 +395,7 @@ get_friend_wishlist: { Args: { _friend_id: string }; Returns: Json };
                            }
           }
           Enums: {
-            "card_rarity": "commune"|"non_commune"|"rare"|"epique"|"legendaire"|"mythique"|"transcendance"|"duo"
+            "card_rarity": "commune"|"non_commune"|"rare"|"epique"|"legendaire"|"mythique"|"transcendance"|"duo"|"secrete"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -511,7 +511,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "card_rarity": ["commune", "non_commune", "rare", "epique", "legendaire", "mythique", "transcendance", "duo"]
+            "card_rarity": ["commune", "non_commune", "rare", "epique", "legendaire", "mythique", "transcendance", "duo", "secrete"]
           }
         }
 } as const

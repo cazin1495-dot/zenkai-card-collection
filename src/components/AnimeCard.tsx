@@ -1,3 +1,4 @@
+import { SukunaCard } from "@/components/secrets/SukunaCard";
 import { useId as useTranscendFrameId } from "react";
 import { DuoFrame } from "@/components/DuoFrame";
 import { ChristmasFrame } from "@/components/ChristmasFrame";
@@ -423,6 +424,12 @@ export function AnimeCard({ preloadImages = false, card, backTheme, flipped = tr
           className={cn("flip-face flip-front overflow-hidden rounded-2xl bg-transparent", locked ? "border border-border" : christmas ? "zenkai-christmas-front" : rarity === "transcendance" ? "reverse-card zenkai-transcendance-card" : r.glow)}
           style={{ backgroundColor: card.image_scale ? "#0a0a0a" : undefined }}
         >
+          {card.id === "sukuna-secret" && !locked && (
+            <div className="absolute inset-0 z-[60] bg-black">
+              <SukunaCard staticEffects={!!staticEffects || !flipped} />
+              {count && count > 1 ? <span className="absolute right-2 top-2 rounded-full bg-black/80 px-2 py-1 text-xs font-bold text-white">{"x"}{count}</span> : null}
+            </div>
+          )}
           {christmas && !locked && flipped && (
             <ChristmasFrame staticEffects={staticEffects} />
           )}
