@@ -1321,7 +1321,7 @@ localDraw = sortBoosterCardsByRarity(
                 <div className="mt-4 [&>button]:w-full">
                   <BoosterPreviewDialog cards={cards} pack={pack} packLabel={packInfo.label} open={isPackPreviewOpen} onOpenChange={setIsPackPreviewOpen} ownedCardIds={ownedCardIds} officialCatalogue={beta2} catalogueUnavailable={catalogueError || cataloguePlaceholder} onRetryCatalogue={() => { void refetchCatalogue(); }} ownershipError={guestCollection.isError} onRetryOwnership={() => { void guestCollection.refetch(); }} />
                 </div>
-                <BoosterDropRates pack={pack} />
+                <BoosterDropRates pack={pack} official={beta2} />
                 <div role="radiogroup" aria-label="Quantité de boosters" className="mt-4 flex gap-2">
                   {OPEN_COUNTS.map((n) => (
                     <Button key={n} role="radio" aria-checked={quantity === n} variant={quantity === n ? "hero" : "glass"} className="min-w-0 flex-1 px-1" onClick={() => setQuantity(n)}>{n}x</Button>
@@ -1542,18 +1542,21 @@ function SummaryCard({ item, delay, state, onAwaken }: { item: PulledCard; delay
 /** Affichage commun des probabilites par carte. */
 function BoosterDropRates({
   pack = "shonen",
+  official = false,
 }: {
   pack?: PackId;
+  official?: boolean;
 }) {
+  const showSecret = official && ["shonen", "antagoniste", "zenkai"].includes(pack);
   return (
     <div className="mt-5 text-left">
       <h3 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Chance par booster <span className="font-normal normal-case tracking-normal">· par carte</span></h3>
       <ul className="mt-3 space-y-2">
-        {(["commune", "non_commune", "rare", "epique", "legendaire", "mythique", pack === "duo" ? "duo" : "transcendance"] as const).filter(rarity =>
+        {(["commune", "non_commune", "rare", "epique", "legendaire", "mythique", pack === "duo" ? "duo" : "transcendance", ...(showSecret ? ["secrete"] as const : [])] as const).filter(rarity =>
           rarity !== "transcendance" ||
           getPackDropRate(rarity, pack) > 0
         ).map((rarity) => {
-          const rate = getPackDropRate(rarity, pack);
+          const rate = rarity === "secrete" ? 0.001 : getPackDropRate(rarity, pack);
           return <li key={rarity} className="grid grid-cols-[minmax(0,1fr)_minmax(40px,1fr)_auto] items-center gap-2 text-[10px]">
             <span className="truncate text-muted-foreground">{RARITY[rarity].label}</span>
             <span aria-hidden className="h-1 overflow-hidden rounded-full bg-white/10"><span className={cn("block h-full min-w-px rounded-full", RARITY[rarity].bg)} style={{ width: `${rate}%` }} /></span>
