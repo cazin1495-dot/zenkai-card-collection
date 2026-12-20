@@ -640,7 +640,7 @@ export function BoostersPage() {
         <Button type="button" variant="hero" size="lg" className="h-auto min-h-12 w-full whitespace-normal rounded-full" disabled={!ready || busy || !!pendingOpening || beta2OpeningDisabled(count, category, useBonus)} onClick={() => void open(count, category, useBonus)}>
           Ouvrir à nouveau x{count}{price > 0 ? ` · ${price.toLocaleString("fr-FR")} Zen` : ""}
         </Button>
-        {beta2 && (
+        {beta2 && price > 0 && !useBonus && (
           <p className="mt-1 flex items-center justify-center gap-1 text-xs text-muted-foreground sm:hidden">
             <Gem className="size-3 text-amber-400" aria-hidden />
             Solde restant : <span className="font-semibold text-amber-400">{localZenError ? "Indisponible" : localZen === null || game.isFetching ? "Actualisation..." : `${localZen.toLocaleString("fr-FR")} Zen`}</span>
