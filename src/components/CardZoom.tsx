@@ -1,4 +1,7 @@
-import type { ComponentProps } from "react";
+import { useState, type ComponentProps } from "react";
+import { SukunaReveal } from "@/components/secrets/SukunaReveal";
+import { LuffyReveal } from "@/components/secrets/LuffyReveal";
+import { getSoundPreferences, stopZenkaiSounds } from "@/lib/sfx";
 import { AnimeCard } from "@/components/AnimeCard";
 import { InspectableCard } from "@/components/Transcendance";
 import { cardIdentity } from "@/lib/cards";
@@ -12,14 +15,20 @@ import {
 
 type ZoomProps = ComponentProps<typeof AnimeCard> & {
   preserveCinema?: boolean;
+  allowSecretReplay?: boolean;
   previewGrayscale?: boolean;
 };
 
 export function ZoomableCard({
   preserveCinema = false,
+  allowSecretReplay = false,
   previewGrayscale = false,
   ...props
 }: ZoomProps) {
+  const [open, setOpen] = useState(false);
+  const [replaying, setReplaying] = useState(false);
+  const canReplay = allowSecretReplay && !props.locked && props.card.rarity === "secrete" && ["sukuna-secret", "luffy-secret"].includes(props.card.id);
+  const sound = replaying ? getSoundPreferences() : null;
   const identity = cardIdentity(
     props.card,
     props.transcended
@@ -37,7 +46,8 @@ export function ZoomableCard({
     !props.customTranscendance;
 
   return (
-    <Dialog>
+    <>
+    <Dialog open={open && !replaying} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <button
           type="button"
@@ -93,6 +103,12 @@ export function ZoomableCard({
           )}
         </div>
 
+        {canReplay && (
+          <button type="button" className="w-full rounded-xl border border-violet-400/50 bg-violet-950/70 px-4 py-3 text-sm font-bold text-violet-100 hover:bg-violet-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-400" onClick={() => { stopZenkaiSounds(); setReplaying(true); }}>
+            Rejouer la cinématique
+          </button>
+        )}
+
         {hasCinema && (
           <p className="text-center text-xs text-amber-300">
             Appuie sur la carte pour lancer sa cinematique
@@ -104,11 +120,17 @@ export function ZoomableCard({
         </p>
       </DialogContent>
     </Dialog>
+    {canReplay && replaying && sound && (props.card.id === "luffy-secret" ? (
+      <LuffyReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => setReplaying(false)} />
+    ) : (
+      <SukunaReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => setReplaying(false)} />
+    ))}
+    </>
   );
 }
 
 export function ZoomableCollectionCard(
-  props: ComponentProps<typeof InspectableCard>
+  { allowSecretReplay = true, ...props }: ComponentProps<typeof InspectableCard> & { allowSecretReplay?: boolean }
 ) {
   if (props.locked) {
     return <InspectableCard {...props} />;
@@ -118,6 +140,7 @@ export function ZoomableCollectionCard(
     <ZoomableCard
       {...props}
       preserveCinema
+      allowSecretReplay={allowSecretReplay}
     />
   );
 }

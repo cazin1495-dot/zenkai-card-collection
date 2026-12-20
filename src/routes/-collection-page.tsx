@@ -624,10 +624,10 @@ export function CollectionPage() {
             <DialogTitle>{cardIdentity(detail.card, detail.transcended).name}</DialogTitle>
             <DialogDescription>{detail.card.description || RARITY[detail.rarity].label}{(beta2 ? (displayCount(detail) ?? 0) <= 1 : displayCount(detail) === undefined) ? "" : ` · ×${displayCount(detail)}`}</DialogDescription>
           </DialogHeader>
-          <div className="mx-auto w-36"><ZoomableCollectionCard card={detail.card} transcended={detail.transcended} customTranscendance={detail.customTranscendance} count={displayCount(detail)} /></div>
+          <div className="mx-auto w-36"><ZoomableCollectionCard allowSecretReplay={false} card={detail.card} transcended={detail.transcended} customTranscendance={detail.customTranscendance} count={displayCount(detail)} /></div>
           {(catalogueReady || isEventExclusiveCardId(detail.card.id)) &&
             <CardValues catalog={catalog} entry={detail} bonus={localCollection ? localBonus : "free"} />}
-          {detail.count > 0 && !isEventExclusiveCardId(detail.card.id) && <Button variant="hero" disabled={!catalogueReady} onClick={() => { setDetail(null); sellCopy(detail.card, detail.rarity === "transcendance"); }}>Vendre</Button>}
+          {detail.count > 0 && detail.card.rarity !== "secrete" && !isEventExclusiveCardId(detail.card.id) && <Button variant="hero" disabled={!catalogueReady} onClick={() => { setDetail(null); sellCopy(detail.card, detail.rarity === "transcendance"); }}>Vendre</Button>}
         </DialogContent>
       </Dialog>}
       {localCollection && recycleOpen && recycleAvailable && cards.data && guestOwned.data && plus.data && <RecycleDialog
