@@ -1545,7 +1545,7 @@ function SummaryCard({ item, delay, state, onAwaken }: { item: PulledCard; delay
 
 
 /** Affichage commun des probabilites par carte. */
-function BoosterDropRates({
+export function BoosterDropRates({
   pack = "shonen",
   official = false,
 }: {
@@ -1561,7 +1561,7 @@ function BoosterDropRates({
           rarity !== "transcendance" ||
           getPackDropRate(rarity, pack) > 0
         ).map((rarity) => {
-          const rate = rarity === "secrete" ? 0.001 : getPackDropRate(rarity, pack);
+          const rate = rarity === "secrete" ? (pack === "zenkai" ? 0.002 : 0.001) : getPackDropRate(rarity, pack);
           return <li key={rarity} className="grid grid-cols-[minmax(0,1fr)_minmax(40px,1fr)_auto] items-center gap-2 text-[10px]">
             <span className="truncate text-muted-foreground">{RARITY[rarity].label}</span>
             <span aria-hidden className="h-1 overflow-hidden rounded-full bg-white/10"><span className={cn("block h-full min-w-px rounded-full", RARITY[rarity].bg)} style={{ width: `${rate}%` }} /></span>

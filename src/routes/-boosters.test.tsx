@@ -2,7 +2,7 @@ import { setPlus } from "@/lib/subscription";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BoostersPage } from "./-index-page";
+import { BoostersPage, BoosterDropRates } from "./-index-page";
 import { PACKS, PACK_ARTWORK_BY_PACK, type Card } from "@/lib/cards";
 import { addGuestCollectionCards, getGuestCollection, getGuestState, updateGuestState } from "@/lib/guest-collection";
 import { getQuestState, getSecretQuests } from "@/lib/quests";
@@ -1415,3 +1415,20 @@ it("opens ten boosters from the mobile shortcut and tears on a horizontal gestur
 vi.mock("@/lib/subscription-policy", () => ({
   SUBSCRIPTIONS_ENABLED: true,
 }));
+
+
+describe("Secret drop rates", () => {
+  it.each(["shonen", "antagoniste", "zenkai"] as const)("displays the correct secret rate for %s", (pack) => {
+    render(<BoosterDropRates pack={pack} official />);
+    expect(screen.getByText(pack === "zenkai" ? "0,002 %" : "0,001 %")).toBeTruthy();
+  });
+  it("hides secret rates for ineligible packs", () => {
+    render(<BoosterDropRates pack="seinen" official />);
+    expect(screen.queryByText("0,001 %")).toBeNull();
+    expect(screen.queryByText("0,002 %")).toBeNull();
+  });
+  it("hides secret rates outside official mode", () => {
+    render(<BoosterDropRates pack="zenkai" />);
+    expect(screen.queryByText("0,002 %")).toBeNull();
+  });
+});
