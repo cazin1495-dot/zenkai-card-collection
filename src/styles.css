@@ -4675,3 +4675,32 @@ section.profile-progression-banner.profile-banner-jesaisplus_kirua::after { cont
 .pack-opening-scene[data-clean-pack="true"][data-rarity="secrete"][data-state="tearing"] .pack-first-card {
   box-shadow: 0 0 14px 3px #f4f1ff99, 0 0 30px 9px #b8b2d866, 0 0 60px 12px #625b8044;
 }
+
+
+/* ZENKAI - Secret monochrome aura */
+.secret-reveal-aura { position:absolute; inset:-8px; z-index:1; pointer-events:none; border-radius:24px; }
+.secret-aura-dark,.secret-aura-light { position:absolute; border-radius:inherit; pointer-events:none; }
+.secret-aura-dark { inset:-14px; background:conic-gradient(from 0deg,#000 0deg,transparent 45deg,#000 90deg,transparent 135deg,#000 180deg,transparent 225deg,#000 270deg,transparent 315deg,#000 360deg); filter:blur(9px); box-shadow:0 0 24px 12px #000; animation:secret-dark-pulse 1.8s ease-in-out infinite alternate; }
+.secret-aura-light { inset:2px; border:2px solid #fff; box-shadow:0 0 8px 3px #fff,0 0 24px 5px #fff9,0 0 46px 8px #fff4; animation:secret-light-pulse 1.3s ease-in-out infinite alternate; }
+.secret-aura-particle { position:absolute; width:5px; height:5px; border-radius:50%; background:#fff; box-shadow:0 0 8px 2px #fff; animation:secret-particle-rise 2.4s ease-in-out infinite; }
+.secret-aura-particle:nth-of-type(even) { background:#000; box-shadow:0 0 4px 1px #fff; }
+@keyframes secret-dark-pulse { from { transform:scale(.99) skew(-1deg); opacity:.7; } to { transform:scale(1.07) skew(1deg); opacity:1; } }
+@keyframes secret-light-pulse { from { opacity:.65; } to { opacity:1; box-shadow:0 0 12px 4px #fff,0 0 30px 8px #fffc,0 0 52px 10px #fff5; } }
+@keyframes secret-particle-rise { 0% { transform:translateY(12px) scale(.5); opacity:0; } 35% { opacity:1; } 100% { transform:translateY(-32px) scale(1.2); opacity:0; } }
+@media (prefers-reduced-motion: reduce) { .secret-aura-dark,.secret-aura-light,.secret-aura-particle { animation:none; } .secret-aura-particle { display:none; } }
+.secret-aura-particle:nth-of-type(1) { left:-3%; top:0%; animation-delay:-0.0s; }
+.secret-aura-particle:nth-of-type(2) { left:103%; top:23%; animation-delay:-0.17s; }
+.secret-aura-particle:nth-of-type(3) { left:34%; top:-3%; animation-delay:-0.34s; }
+.secret-aura-particle:nth-of-type(4) { left:51%; top:103%; animation-delay:-0.51s; }
+.secret-aura-particle:nth-of-type(5) { left:-3%; top:92%; animation-delay:-0.68s; }
+.secret-aura-particle:nth-of-type(6) { left:103%; top:15%; animation-delay:-0.85s; }
+.secret-aura-particle:nth-of-type(7) { left:2%; top:-3%; animation-delay:-1.02s; }
+.secret-aura-particle:nth-of-type(8) { left:19%; top:103%; animation-delay:-1.19s; }
+.secret-aura-particle:nth-of-type(9) { left:-3%; top:84%; animation-delay:-1.36s; }
+.secret-aura-particle:nth-of-type(10) { left:103%; top:7%; animation-delay:-1.53s; }
+.secret-aura-particle:nth-of-type(11) { left:70%; top:-3%; animation-delay:-1.7s; }
+.secret-aura-particle:nth-of-type(12) { left:87%; top:103%; animation-delay:-1.87s; }
+.secret-aura-particle:nth-of-type(13) { left:-3%; top:76%; animation-delay:-2.04s; }
+.secret-aura-particle:nth-of-type(14) { left:103%; top:99%; animation-delay:-2.21s; }
+.secret-aura-particle:nth-of-type(15) { left:38%; top:-3%; animation-delay:-2.38s; }
+.secret-aura-particle:nth-of-type(16) { left:55%; top:103%; animation-delay:-2.55s; }

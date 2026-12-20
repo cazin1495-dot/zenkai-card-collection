@@ -312,6 +312,150 @@ export function TranscendFrame() {
   );
 }
 
+export function SecretFrame() {
+  const uid = useTranscendFrameId();
+
+  const gradients = [
+    {
+      name: "top",
+      vertical: false,
+      stops: [
+        [0, "#ffffff"],
+        [.18, "#050505"],
+        [.32, "#050505"],
+        [.43, "#ffffff"],
+        [.50, "#050505"],
+        [.61, "#ffffff"],
+        [.72, "#050505"],
+        [.84, "#ffffff"],
+        [1, "#ffffff"],
+      ],
+    },
+    {
+      name: "right",
+      vertical: true,
+      stops: [
+        [0, "#ffffff"],
+        [.13, "#050505"],
+        [.25, "#ffffff"],
+        [.36, "#050505"],
+        [.48, "#ffffff"],
+        [.56, "#050505"],
+        [.65, "#ffffff"],
+        [.74, "#050505"],
+        [.81, "#ffffff"],
+        [.92, "#050505"],
+        [1, "#ffffff"],
+      ],
+    },
+    {
+      name: "bottom",
+      vertical: false,
+      stops: [
+        [0, "#ffffff"],
+        [.17, "#050505"],
+        [.31, "#050505"],
+        [.44, "#ffffff"],
+        [.58, "#050505"],
+        [.69, "#ffffff"],
+        [.80, "#ffffff"],
+        [.93, "#050505"],
+        [1, "#ffffff"],
+      ],
+    },
+    {
+      name: "left",
+      vertical: true,
+      stops: [
+        [0, "#ffffff"],
+        [.16, "#050505"],
+        [.31, "#050505"],
+        [.40, "#ffffff"],
+        [.49, "#ffffff"],
+        [.58, "#050505"],
+        [.69, "#ffffff"],
+        [.82, "#ffffff"],
+        [1, "#ffffff"],
+      ],
+    },
+  ] as const;
+
+  const color = (side: string) =>
+    `url(#${uid}-${side})`;
+
+  return (
+    <svg
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-30 size-full"
+      data-secret-frame="v2"
+      viewBox="4 6 262 358"
+      preserveAspectRatio="none"
+    >
+      <defs>
+        {gradients.map(({ name, vertical, stops }) => (
+          <linearGradient
+            key={name}
+            id={`${uid}-${name}`}
+            gradientUnits="userSpaceOnUse"
+            x1={vertical ? 0 : 10}
+            y1={vertical ? 10 : 0}
+            x2={vertical ? 0 : 260}
+            y2={vertical ? 360 : 0}
+          >
+            {stops.map(([offset, shade]) => (
+              <stop
+                key={offset}
+                offset={offset}
+                stopColor={shade}
+              />
+            ))}
+          </linearGradient>
+        ))}
+      </defs>
+
+      {/* ZENKAI - Coins prismatiques */}
+      <path d="M4 6 H24 L4 26 Z" fill={color("top")} />
+      <path d="M246 6 H266 V26 Z" fill={color("top")} />
+      <path d="M4 344 L24 364 H4 Z" fill={color("bottom")} />
+      <path d="M266 344 V364 H246 Z" fill={color("bottom")} />
+
+      <path
+        d="M20 6 H250 Q253 6 256 9 L264 17 Q266 19 266 23 V347 Q266 350 263 353 L255 361 Q252 364 248 364 H22 Q18 364 15 361 L7 353 Q4 350 4 347 V23 Q4 19 7 16 L15 9 Q17 6 20 6Z M24 18 H246 L254 26 V344 L246 352 H24 L16 344 V26Z"
+        fill="#111111"
+        fillRule="evenodd"
+      />
+
+      {[0, 2.8, 5.6, 8.4].map((d) => (
+        <g
+          key={d}
+          data-secret-ring={d}
+          fill="none"
+          strokeWidth={2}
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        >
+          <path
+            d={`M${5.5+d} ${21+d*.4} L${20+d*.4} ${7.5+d} H${250-d*.4} L${264.5-d} ${21+d*.4}`}
+            stroke={color("top")}
+          />
+          <path
+            d={`M${264.5-d} ${21+d*.4} V${349-d*.4}`}
+            stroke={color("right")}
+          />
+          <path
+            d={`M${264.5-d} ${349-d*.4} L${250-d*.4} ${362.5-d} H${20+d*.4} L${5.5+d} ${349-d*.4}`}
+            stroke={color("bottom")}
+          />
+          <path
+            d={`M${5.5+d} ${349-d*.4} V${21+d*.4}`}
+            stroke={color("left")}
+          />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 /** Trading card with a flip animation and a rarity-coloured frame. */
 export function resolveCardIllustration(
   card: Card,
@@ -417,6 +561,7 @@ export function AnimeCard({ preloadImages = false, card, backTheme, flipped = tr
             <span className={cn("font-display font-bold tracking-[0.3em] text-foreground/70", compact ? "text-[10px]" : "text-xl")}>ZENKAI</span>
           )}
           {rarity === "transcendance" && !locked && <TranscendFrame />}
+          {rarity === "secrete" && !locked && !flipped && <SecretFrame />}
         </div>
 
         <div

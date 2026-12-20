@@ -405,6 +405,13 @@ export function CardReveal({
             <span className="rarity-glow-particle" key={particle} />
           ))}
         </div>
+        {rarity === "secrete" && !flipped && !revealSequence && (
+          <div aria-hidden className="secret-reveal-aura">
+            <div className="secret-aura-dark" />
+            <div className="secret-aura-light" />
+            {Array.from({ length: 16 }, (_, i) => <span key={i} className="secret-aura-particle" />)}
+          </div>
+        )}
         {isTranscendence && flipped && <>
           <div aria-hidden className="transcendence-divine-rays pointer-events-none" />
           <div className="transcendence-ultimate-seal pointer-events-none">
