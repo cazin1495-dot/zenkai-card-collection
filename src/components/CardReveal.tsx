@@ -1,3 +1,4 @@
+import { LuffyReveal } from "@/components/secrets/LuffyReveal";
 import { SukunaReveal } from "@/components/secrets/SukunaReveal";
 import { getSoundPreferences, playCardRevealSound, stopZenkaiSounds } from "@/lib/sfx";
 import { preloadImages } from "@/lib/preload-images";
@@ -141,12 +142,12 @@ export function CardReveal({
     if (flipped || revealSequence) return;
     if (lastSoundIndex.current === index) return;
     lastSoundIndex.current = index;
-    playCardRevealSound(rarity, item?.isNew ?? false);
+    if (card.id !== "luffy-secret") playCardRevealSound(rarity, item?.isNew ?? false);
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
 
-    if (card.id === "sukuna-secret" && rarity === "secrete" && !reducedMotion) {
+    if ((card.id === "sukuna-secret" || card.id === "luffy-secret") && rarity === "secrete" && !reducedMotion) {
       stopZenkaiSounds();
       setSequenceKind("secrete");
       setRevealSequence(true);
@@ -252,7 +253,8 @@ export function CardReveal({
   const sound = getSoundPreferences();
   return (
     <div className="flex w-full flex-col items-center bg-transparent">
-      {revealSequence && sequenceKind === "secrete" && <SukunaReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => { swiped.current = false; setFlipped(true); setRevealSequence(false); }} />}
+      {revealSequence && sequenceKind === "secrete" && card.id !== "luffy-secret" && <SukunaReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => { swiped.current = false; setFlipped(true); setRevealSequence(false); }} />}
+      {revealSequence && sequenceKind === "secrete" && card.id === "luffy-secret" && <LuffyReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => { swiped.current = false; setFlipped(true); setRevealSequence(false); }} />}
       {revealSequence && sequenceKind === "duo" && createPortal(
         <div className="duo-cinematic">
           <div

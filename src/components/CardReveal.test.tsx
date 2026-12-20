@@ -626,3 +626,56 @@ describe("Secret Sukuna reveal", () => {
     expect(screen.getByRole("button", { name: /Ryomen Sukuna,/ })).toBeTruthy();
   });
 });
+
+vi.mock("@/components/secrets/LuffyReveal", () => ({ LuffyReveal: ({ onDone }: { onDone: () => void }) => <button onClick={onDone}>Terminer Luffy</button> }));
+
+describe("Secret Luffy reveal", () => {
+  const secret: PulledCard = { userCardId: "luffy-secret-copy", card: { ...cards[0]!.card, id: "luffy-secret", name: "Monkey D. Luffy", rarity: "secrete" } };
+  afterEach(() => vi.restoreAllMocks());
+  it("conceals secret rarity before flipping", () => {
+    const { container } = render(<CardReveal cards={[secret]} onDone={vi.fn()} />);
+    expect(container.querySelector(".zenkai-reveal-scene")).toHaveAttribute("data-rarity", "commune");
+    expect(screen.queryByRole("button", { name: /Terminer Luffy/ })).toBeNull();
+  });
+  it("starts only one secret cinematic", () => {
+    render(<CardReveal cards={[secret]} onDone={vi.fn()} />);
+    const button = screen.getByRole("button", { name: "Retourner la carte" });
+    fireEvent.click(button); fireEvent.click(button);
+    expect(screen.getAllByRole("button", { name: "Terminer Luffy" })).toHaveLength(1);
+    expect(screen.queryByText("Terminer Sukuna")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Monkey D. Luffy,/ })).toBeNull();
+  });
+  it("preserves secret during full skip", () => {
+    const onDone = vi.fn();
+    render(<CardReveal cards={[cards[0]!, secret]} onDone={onDone} />);
+    fireEvent.click(screen.getByRole("button", { name: "Full Skip" }));
+    expect(screen.getByLabelText("Carte 2 sur 2")).toBeTruthy();
+    expect(onDone).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Full Skip" }));
+    expect(screen.getByText("Terminer Luffy")).toBeTruthy();
+  });
+  it("intercepts rarity skip without announcing secret", () => {
+    render(<CardReveal cards={[cards[0]!, secret, cards[2]!]} onDone={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /Skip.*Prochaine L/ }));
+    expect(screen.getByLabelText("Carte 2 sur 3")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Retourner la carte" }));
+    expect(screen.getByText("Terminer Luffy")).toBeTruthy();
+  });
+  it("reveals secret after cinematic and advances", () => {
+    const onDone = vi.fn();
+    render(<CardReveal cards={[secret]} onDone={onDone} />);
+    fireEvent.click(screen.getByRole("button", { name: "Retourner la carte" }));
+    fireEvent.click(screen.getByText("Terminer Luffy"));
+    expect(screen.getByRole("button", { name: /Monkey D. Luffy,/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Voir le r/ }));
+    expect(onDone).toHaveBeenCalledOnce();
+  });
+  it("bypasses cinematic with reduced motion", () => {
+    const original = window.matchMedia;
+    vi.spyOn(window, "matchMedia").mockImplementation(query => ({ ...original(query), matches: query === "(prefers-reduced-motion: reduce)" }));
+    render(<CardReveal cards={[secret]} onDone={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Retourner la carte" }));
+    expect(screen.queryByText("Terminer Luffy")).toBeNull();
+    expect(screen.getByRole("button", { name: /Monkey D. Luffy,/ })).toBeTruthy();
+  });
+});
