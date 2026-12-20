@@ -1291,6 +1291,27 @@ describe("Catalogue officiel Beta2", () => {
     }));
   }
 
+  it.each([["shonen", 2], ["zenkai", 2], ["protagoniste", 1], ["antagoniste", 1], ["seinen", 0], ["shojo", 0], ["sport", 0], ["duo", 0]] as const)("shows the correct secret preview count in %s", (pack, count) => {
+    render(<OfficialHarness pack={pack} catalog={[officialCard("test-common", "Test", [pack])]} />);
+    openPreview();
+    expect(screen.queryAllByRole("img", { name: "Carte secrète" })).toHaveLength(count);
+    const filter = screen.queryByRole("button", { name: /^Secrète/ });
+    if (count === 0) {
+      expect(filter).toBeNull();
+    } else {
+      expect(filter).not.toBeNull();
+      fireEvent.click(filter!);
+      expect(filter).toHaveAttribute("aria-pressed", "true");
+      const images = screen.getAllByRole("img", { name: "Carte secrète" });
+      expect(images).toHaveLength(count);
+      for (const image of images) {
+        expect(image).toHaveAttribute("src", "/secrets/sukuna/frame-preview.png");
+      }
+      expect(screen.queryByText("Monkey D. Luffy")).toBeNull();
+      expect(screen.queryByText("Ryomen Sukuna")).toBeNull();
+    }
+  });
+
   function progress() {
     return screen.getByRole("progressbar");
   }
