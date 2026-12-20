@@ -319,16 +319,170 @@ export const CHRISTMAS_OFFERS: readonly ChristmasOffer[] = [
     "onSale": true
   },
 
+  {
+    "card": {
+      "id": "noel-017",
+      "name": "Levi Ackerman",
+      "title": "L'Attaque des Titans · NOËL-017",
+      "series": "L'Attaque des Titans",
+      "description": "Levi Ackerman dans une édition exclusive de Noël.",
+      "rarity": "mythique",
+      "category": "shonen",
+      "role": "protagoniste",
+      "sort_order": 110017,
+      "pack_ids": [],
+      "image_url": "/noel-017-levi-hd.webp",
+      "popularity": 50000
+    },
+    "priceZen": 7500,
+    "onSale": true
+  },
+
+  {
+    "card": {
+      "id": "noel-018",
+      "name": "Meliodas",
+      "title": "Seven Deadly Sins · NOËL-018",
+      "series": "Seven Deadly Sins",
+      "description": "Meliodas dans une édition exclusive de Noël.",
+      "rarity": "mythique",
+      "category": "shonen",
+      "role": "protagoniste",
+      "sort_order": 110018,
+      "pack_ids": [],
+      "image_url": "/noel-018-meliodas-hd.webp",
+      "popularity": 50000
+    },
+    "priceZen": 7500,
+    "onSale": true
+  },
+
+  {
+    "card": {
+      "id": "noel-019",
+      "name": "Kakashi Hatake",
+      "title": "Naruto · NOËL-019",
+      "series": "Naruto",
+      "description": "Kakashi Hatake dans une édition exclusive de Noël.",
+      "rarity": "mythique",
+      "category": "shonen",
+      "role": "protagoniste",
+      "sort_order": 110019,
+      "pack_ids": [],
+      "image_url": "/noel-019-kakashi-hd.webp",
+      "popularity": 50000
+    },
+    "priceZen": 7500,
+    "onSale": true
+  },
+
+  {
+    "card": {
+      "id": "noel-020",
+      "name": "Kirua Zoldyck",
+      "title": "Hunter x Hunter · NOËL-020",
+      "series": "Hunter x Hunter",
+      "description": "Kirua Zoldyck dans une édition exclusive de Noël.",
+      "rarity": "mythique",
+      "category": "shonen",
+      "role": "protagoniste",
+      "sort_order": 110020,
+      "pack_ids": [],
+      "image_url": "/noel-020-kirua-hd.webp",
+      "popularity": 35000
+    },
+    "priceZen": 6500,
+    "onSale": true
+  },
+
+  {
+    "card": {
+      "id": "noel-021",
+      "name": "Boa Hancock",
+      "title": "One Piece · NOËL-021",
+      "series": "One Piece",
+      "description": "Boa Hancock dans une édition exclusive de Noël.",
+      "rarity": "mythique",
+      "category": "shonen",
+      "role": "protagoniste",
+      "sort_order": 110021,
+      "pack_ids": [],
+      "image_url": "/noel-021-boa-hancock-hd.webp",
+      "popularity": 35000
+    },
+    "priceZen": 6500,
+    "onSale": true
+  },
+
+  {
+    "card": {
+      "id": "noel-022",
+      "name": "Lady Nagant",
+      "title": "My Hero Academia · NOËL-022",
+      "series": "My Hero Academia",
+      "description": "Lady Nagant dans une édition exclusive de Noël.",
+      "rarity": "mythique",
+      "category": "shonen",
+      "role": "protagoniste",
+      "sort_order": 110022,
+      "pack_ids": [],
+      "image_url": "/noel-022-lady-nagant-hd.webp",
+      "popularity": 20000
+    },
+    "priceZen": 5000,
+    "onSale": true
+  },
+
+  {
+    "card": {
+      "id": "noel-023",
+      "name": "Shoko Nishimiya",
+      "title": "Silent Voice · NOËL-023",
+      "series": "Silent Voice",
+      "description": "Shoko Nishimiya dans une édition exclusive de Noël.",
+      "rarity": "mythique",
+      "category": "shojo",
+      "role": "protagoniste",
+      "sort_order": 110023,
+      "pack_ids": [],
+      "image_url": "/noel-023-shoko-nishimiya-hd.webp",
+      "popularity": 20000
+    },
+    "priceZen": 5000,
+    "onSale": true
+  },
+
+  {
+    "card": {
+      "id": "noel-024",
+      "name": "Shinobu Kocho",
+      "title": "Demon Slayer · NOËL-024",
+      "series": "Demon Slayer",
+      "description": "Shinobu Kocho dans une édition exclusive de Noël.",
+      "rarity": "mythique",
+      "category": "shonen",
+      "role": "protagoniste",
+      "sort_order": 110024,
+      "pack_ids": [],
+      "image_url": "/noel-024-shinobu-hd.webp",
+      "popularity": 35000
+    },
+    "priceZen": 6500,
+    "onSale": true
+  },
+
   // NOEL-001
   // Les cartes seront ajoutees ici avec leur prix.
 ];
 
 export const CHRISTMAS_SWITCH_AT = Date.parse("2026-12-13T23:00:00Z");
+export const CHRISTMAS_THIRD_SWITCH_AT = Date.parse("2026-12-20T23:00:00Z");
 
 export function christmasOffersAt(now = Date.now()): readonly ChristmasOffer[] {
+  const start = now >= CHRISTMAS_THIRD_SWITCH_AT ? 17 : now >= CHRISTMAS_SWITCH_AT ? 9 : 1;
   return CHRISTMAS_OFFERS.filter(offer => {
-    const nextBatch = Number(offer.card.id.slice(5)) >= 9;
-    return now >= CHRISTMAS_SWITCH_AT ? nextBatch : !nextBatch;
+    const id = Number(offer.card.id.slice(5));
+    return id >= start && id < start + 8;
   });
 }
 

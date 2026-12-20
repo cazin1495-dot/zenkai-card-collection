@@ -53,7 +53,7 @@ describe("catalog query", () => {
       ["Sanemi Shinazugawa", "Pilier du Vent", "11/556642.jpg"],
       ["Gyomei Himejima", "Pilier de la Roche", "10/550017.jpg"],
     ]) {
-      const matches = cards.filter((card) => card.name === name);
+      const matches = cards.filter((card) => card.name === name && !card.id.startsWith("noel-"));
       expect(matches).toHaveLength(1);
       expect(matches[0]).toMatchObject({
         title: `Demon Slayer · ${title}`, rarity: DEFAULT_USER_RARITY_OVERRIDES[matches[0]!.id] ?? "mythique", series: "Demon Slayer",
