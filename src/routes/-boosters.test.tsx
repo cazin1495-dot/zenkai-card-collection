@@ -1420,17 +1420,21 @@ vi.mock("@/lib/subscription-policy", () => ({
 describe("Secret drop rates", () => {
   it.each(["shonen", "protagoniste", "antagoniste", "zenkai"] as const)("displays the correct secret rate for %s", (pack) => {
     render(<BoosterDropRates pack={pack} official />);
-    expect(screen.getByText(pack === "zenkai" ? "0,004 %" : pack === "shonen" ? "0,002 %" : "0,001 %")).toBeTruthy();
+    expect(screen.getByText(pack === "zenkai" ? "0,006 %" : pack === "shonen" ? "0,003 %" : pack === "protagoniste" ? "0,002 %" : "0,001 %")).toBeTruthy();
   });
   it("hides secret rates for ineligible packs", () => {
     render(<BoosterDropRates pack="seinen" official />);
     expect(screen.queryByText("0,001 %")).toBeNull();
     expect(screen.queryByText("0,002 %")).toBeNull();
+    expect(screen.queryByText("0,003 %")).toBeNull();
     expect(screen.queryByText("0,004 %")).toBeNull();
+    expect(screen.queryByText("0,006 %")).toBeNull();
   });
   it("hides secret rates outside official mode", () => {
     render(<BoosterDropRates pack="zenkai" />);
     expect(screen.queryByText("0,002 %")).toBeNull();
+    expect(screen.queryByText("0,003 %")).toBeNull();
     expect(screen.queryByText("0,004 %")).toBeNull();
+    expect(screen.queryByText("0,006 %")).toBeNull();
   });
 });
