@@ -1,7 +1,7 @@
 import { useState, type ComponentProps } from "react";
 import { SukunaReveal } from "@/components/secrets/SukunaReveal";
 import { LuffyReveal } from "@/components/secrets/LuffyReveal";
-import { getSoundPreferences, stopZenkaiSounds } from "@/lib/sfx";
+import { getSoundPreferences, stopZenkaiSounds, unlockZenkaiAudio } from "@/lib/sfx";
 import { AnimeCard } from "@/components/AnimeCard";
 import { InspectableCard } from "@/components/Transcendance";
 import { cardIdentity } from "@/lib/cards";
@@ -104,7 +104,7 @@ export function ZoomableCard({
         </div>
 
         {canReplay && (
-          <button type="button" className="w-full rounded-xl border border-violet-400/50 bg-violet-950/70 px-4 py-3 text-sm font-bold text-violet-100 hover:bg-violet-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-400" onClick={() => { stopZenkaiSounds(); setReplaying(true); }}>
+          <button type="button" className="w-full rounded-xl border border-violet-400/50 bg-violet-950/70 px-4 py-3 text-sm font-bold text-violet-100 hover:bg-violet-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-400" onClick={() => { stopZenkaiSounds(); unlockZenkaiAudio(); setReplaying(true); }}>
             Rejouer la cinématique
           </button>
         )}

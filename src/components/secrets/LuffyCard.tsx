@@ -14,8 +14,8 @@ export function LuffyCard({ staticEffects = false, className = "" }: Props) {
   return (
     <div className={"luffy-card-shell " + className}>
       <div className="luffy-card-art">
-        <video className="luffy-card-backdrop" src="/secrets/luffy/card.mp4" autoPlay muted loop playsInline aria-hidden />
-        <video className="luffy-card-loop" src="/secrets/luffy/card.mp4" autoPlay muted loop playsInline aria-label="Carte Secrete animee" />
+        <video className="luffy-card-backdrop" src="/secrets/luffy/card.mp4" preload="auto" autoPlay muted loop playsInline aria-hidden />
+        <video className="luffy-card-loop" poster="/secrets/luffy/card-static.png" src="/secrets/luffy/card.mp4" preload="auto" autoPlay muted loop playsInline aria-label="Carte Secrete animee" />
         <img className="luffy-cosmic-frame" src="/secrets/luffy/frame.png" alt="" draggable={false} />
         <canvas ref={canvas} className="luffy-haki" aria-hidden />
       </div>

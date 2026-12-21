@@ -13,6 +13,15 @@ export function LuffyReveal({ soundEnabled, volume, onDone }: Props) {
   const completed = useRef(false);
   const [revealed, setRevealed] = useState(false);
   done.current = onDone;
+  useEffect(() => {
+    if (!revealed || !root.current) return;
+    for (const video of root.current.querySelectorAll<HTMLVideoElement>(".luffy-reveal-card video")) {
+      video.muted = true;
+      video.defaultMuted = true;
+      video.playsInline = true;
+      void video.play().catch(() => {});
+    }
+  }, [revealed]);
   function finish() {
     if (completed.current) return;
     completed.current = true;
@@ -31,7 +40,7 @@ export function LuffyReveal({ soundEnabled, volume, onDone }: Props) {
         <div className="luffy-reveal-moon" aria-hidden />
         <div className="luffy-reveal-pulse" aria-hidden />
         <canvas className="luffy-reveal-clouds" aria-hidden />
-        {revealed && <div className="luffy-reveal-card" style={{ display: "block" }}><LuffyCard /></div>}
+        <div className="luffy-reveal-card" style={{ display: "block", opacity: revealed ? 1 : 0 }} aria-hidden={!revealed}><LuffyCard /></div>
         <div className="luffy-reveal-flash" aria-hidden />
         <div className="luffy-reveal-subtitle" />
       </div>

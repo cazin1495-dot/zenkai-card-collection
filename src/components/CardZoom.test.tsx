@@ -5,7 +5,7 @@ import type { Card } from "@/lib/cards";
 
 vi.mock("@/components/AnimeCard", () => ({ AnimeCard: () => <div>Carte</div> }));
 vi.mock("@/components/Transcendance", () => ({ InspectableCard: () => <div>Carte</div> }));
-vi.mock("@/lib/sfx", () => ({ getSoundPreferences: () => ({ enabled: true, boosters: true, volume: 65 }), stopZenkaiSounds: vi.fn() }));
+vi.mock("@/lib/sfx", () => ({ getSoundPreferences: () => ({ enabled: true, boosters: true, volume: 65 }), stopZenkaiSounds: vi.fn(), unlockZenkaiAudio: vi.fn() }));
 vi.mock("@/components/secrets/SukunaReveal", () => ({ SukunaReveal: ({ onDone, soundEnabled, volume }: { onDone: () => void; soundEnabled: boolean; volume: number }) => <button onClick={onDone}>Sukuna {String(soundEnabled)} {volume}</button> }));
 vi.mock("@/components/secrets/LuffyReveal", () => ({ LuffyReveal: ({ onDone, soundEnabled, volume }: { onDone: () => void; soundEnabled: boolean; volume: number }) => <button onClick={onDone}>Luffy {String(soundEnabled)} {volume}</button> }));
 

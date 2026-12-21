@@ -140,6 +140,9 @@ export function setSoundPreferences(patch: Partial<SoundPreferences>) {
   if (!next.enabled || !next.volume || previous.boosters !== next.boosters || previous.ui !== next.ui || previous.notifications !== next.notifications) stopZenkaiSounds();
   listeners.forEach(listener => listener());
 }
+export function getZenkaiAudioContext() {
+  try { return audio(); } catch { return null; }
+}
 export function unlockZenkaiAudio() {
   if (!getSoundPreferences().enabled) return;
   try { audio(); } catch { /* unsupported audio */ }
