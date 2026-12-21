@@ -1,3 +1,4 @@
+import { IzukuReveal } from "@/components/secrets/IzukuReveal";
 import { useState, type ComponentProps } from "react";
 import { SukunaReveal } from "@/components/secrets/SukunaReveal";
 import { LuffyReveal } from "@/components/secrets/LuffyReveal";
@@ -27,7 +28,7 @@ export function ZoomableCard({
 }: ZoomProps) {
   const [open, setOpen] = useState(false);
   const [replaying, setReplaying] = useState(false);
-  const canReplay = allowSecretReplay && !props.locked && props.card.rarity === "secrete" && ["sukuna-secret", "luffy-secret"].includes(props.card.id);
+  const canReplay = allowSecretReplay && !props.locked && props.card.rarity === "secrete" && ["sukuna-secret", "luffy-secret", "izuku-secret"].includes(props.card.id);
   const sound = replaying ? getSoundPreferences() : null;
   const identity = cardIdentity(
     props.card,
@@ -122,6 +123,8 @@ export function ZoomableCard({
     </Dialog>
     {canReplay && replaying && sound && (props.card.id === "luffy-secret" ? (
       <LuffyReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => setReplaying(false)} />
+    ) : props.card.id === "izuku-secret" ? (
+      <IzukuReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => setReplaying(false)} />
     ) : (
       <SukunaReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => setReplaying(false)} />
     ))}

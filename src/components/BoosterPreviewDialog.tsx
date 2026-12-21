@@ -318,7 +318,7 @@ export function BoosterPreviewDialog({
       ];
     }));
   }, [pack, customForPack, entries, hasTranscendance, officialCatalogue]);
-  const secretCount = officialCatalogue && catalogueKnown ? (pack === "shonen" || pack === "zenkai" ? 2 : pack === "protagoniste" || pack === "antagoniste" ? 1 : 0) : 0;
+  const secretCount = officialCatalogue && catalogueKnown ? (pack === "shonen" || pack === "zenkai" ? 3 : pack === "protagoniste" ? 2 : pack === "antagoniste" ? 1 : 0) : 0;
   const showSecret = secretCount > 0;
   const filters: RarityFilter[] = ["all", ...RARITY_ORDER.filter(r => r !== "secrete" || showSecret).filter((r) =>
     pack === "duo"

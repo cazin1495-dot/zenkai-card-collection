@@ -8,6 +8,7 @@ vi.mock("@/components/Transcendance", () => ({ InspectableCard: () => <div>Carte
 vi.mock("@/lib/sfx", () => ({ getSoundPreferences: () => ({ enabled: true, boosters: true, volume: 65 }), stopZenkaiSounds: vi.fn(), unlockZenkaiAudio: vi.fn() }));
 vi.mock("@/components/secrets/SukunaReveal", () => ({ SukunaReveal: ({ onDone, soundEnabled, volume }: { onDone: () => void; soundEnabled: boolean; volume: number }) => <button onClick={onDone}>Sukuna {String(soundEnabled)} {volume}</button> }));
 vi.mock("@/components/secrets/LuffyReveal", () => ({ LuffyReveal: ({ onDone, soundEnabled, volume }: { onDone: () => void; soundEnabled: boolean; volume: number }) => <button onClick={onDone}>Luffy {String(soundEnabled)} {volume}</button> }));
+vi.mock("@/components/secrets/IzukuReveal", () => ({ IzukuReveal: ({ onDone, soundEnabled, volume }: { onDone: () => void; soundEnabled: boolean; volume: number }) => <button onClick={onDone}>Izuku {String(soundEnabled)} {volume}</button> }));
 
 const secret: Card = { id: "sukuna-secret", name: "Sukuna", rarity: "secrete", title: "", description: "", sort_order: 0 };
 const replay = /Rejouer la cin.matique/;
@@ -15,7 +16,7 @@ const replay = /Rejouer la cin.matique/;
 afterEach(cleanup);
 
 describe("secret collection replay", () => {
-  it.each([["sukuna-secret", "Sukuna"], ["luffy-secret", "Luffy"]])("replays the correct cinematic for %s", (id, name) => {
+  it.each([["sukuna-secret", "Sukuna"], ["luffy-secret", "Luffy"], ["izuku-secret", "Izuku"]])("replays the correct cinematic for %s", (id, name) => {
     render(<ZoomableCollectionCard card={{ ...secret, id, name }} count={1} />);
     fireEvent.click(screen.getByRole("button", { name: /Agrandir/ }));
     for (let i = 0; i < 2; i++) {

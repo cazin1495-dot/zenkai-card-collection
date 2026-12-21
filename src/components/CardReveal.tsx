@@ -1,3 +1,4 @@
+import { IzukuReveal } from "@/components/secrets/IzukuReveal";
 import { LuffyReveal } from "@/components/secrets/LuffyReveal";
 import { SukunaReveal } from "@/components/secrets/SukunaReveal";
 import { getSoundPreferences, playCardRevealSound, stopZenkaiSounds } from "@/lib/sfx";
@@ -147,7 +148,7 @@ export function CardReveal({
       "(prefers-reduced-motion: reduce)"
     ).matches;
 
-    if ((card.id === "sukuna-secret" || card.id === "luffy-secret") && rarity === "secrete" && !reducedMotion) {
+    if ((card.id === "sukuna-secret" || card.id === "luffy-secret" || card.id === "izuku-secret") && rarity === "secrete" && !reducedMotion) {
       stopZenkaiSounds();
       setSequenceKind("secrete");
       setRevealSequence(true);
@@ -253,8 +254,9 @@ export function CardReveal({
   const sound = getSoundPreferences();
   return (
     <div className="flex w-full flex-col items-center bg-transparent">
-      {revealSequence && sequenceKind === "secrete" && card.id !== "luffy-secret" && <SukunaReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => { swiped.current = false; setFlipped(true); setRevealSequence(false); }} />}
+      {revealSequence && sequenceKind === "secrete" && card.id === "sukuna-secret" && <SukunaReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => { swiped.current = false; setFlipped(true); setRevealSequence(false); }} />}
       {revealSequence && sequenceKind === "secrete" && card.id === "luffy-secret" && <LuffyReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => { swiped.current = false; setFlipped(true); setRevealSequence(false); }} />}
+      {revealSequence && sequenceKind === "secrete" && card.id === "izuku-secret" && <IzukuReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => { swiped.current = false; setFlipped(true); setRevealSequence(false); }} />}
       {revealSequence && sequenceKind === "duo" && createPortal(
         <div className="duo-cinematic">
           <div
