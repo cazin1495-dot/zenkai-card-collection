@@ -14,7 +14,7 @@ import { MobileSecretConsole, type MobileSecretUnlock } from "./MobileSecretCons
 import { useAuth } from "@/hooks/use-auth";
 import { useSecretQuests } from "@/hooks/use-secret-quests";
 import { useQueryClient } from "@tanstack/react-query";
-import { claimBeta2BrowserSecret } from "@/lib/secrets.beta2";
+import { claimBeta2BrowserSecret, acknowledgeBeta2SecretReveal } from "@/lib/secrets.beta2";
 // Only presentation history is stored locally. Supabase remains authoritative for rewards.
 function secretRevealStorageKey(userId: string) {
   return `zenkai:beta2-secret-reveals:v1:${userId}`;
@@ -46,6 +46,30 @@ function OnlineAccountSecretEffects({userId}:{userId:string}){
  const seen=useRef<Set<SecretQuestId>|null>(null);
  const acknowledged=useRef(new Set<SecretQuestId>());
  const [queue,setQueue]=useState<SecretQuestId[]>([]);
+ const confirmedReveals=useRef(new Set<SecretQuestId>());
+ const closingReveal=useRef(false);
+ const [openingActive,setOpeningActive]=useState(false);
+ const visibleSecret=openingActive?undefined:queue[0];
+ const soundedSecret=useRef<SecretQuestId|undefined>(undefined);
+ useEffect(()=>{
+  if(visibleSecret && soundedSecret.current!==visibleSecret){
+   soundedSecret.current=visibleSecret;
+   playZenkaiSound("coin");
+  }
+ },[visibleSecret]);
+ useEffect(()=>{
+  let previous=false;
+  const refresh=()=>{
+   const active=!!document.querySelector("[data-opening-phase=opening],[data-opening-phase=tearing],[data-opening-phase=reveal]");
+   if(active===previous)return;
+   previous=active;
+   setOpeningActive(active);
+  };
+  refresh();
+  const observer=new MutationObserver(refresh);
+  observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["data-opening-phase"]});
+  return ()=>observer.disconnect();
+ },[]);
  useEffect(()=>{
   if(!state||error)return;
   const initialized=seen.current!==null;
@@ -57,7 +81,8 @@ function OnlineAccountSecretEffects({userId}:{userId:string}){
   // RPC eligibility uses only claims confirmed by the server, not browser storage.
   seen.current=new Set<SecretQuestId>([...(seen.current??[]),...next]);
   rememberSeenSecrets(userId,merged);
-  if(fresh.length){playZenkaiSound("coin");setQueue(old=>[...new Set([...old,...fresh])]);}
+  const pending=(state.pending_reveals??[]).filter(id=>!confirmedReveals.current.has(id));
+  if(fresh.length||pending.length){setQueue(old=>[...new Set([...old,...fresh,...pending])]);}
  },[state,error,userId]);
  useEffect(()=>{
   if(!userId)return;
@@ -80,9 +105,23 @@ function OnlineAccountSecretEffects({userId}:{userId:string}){
   window.addEventListener("keydown",onKey);window.addEventListener("click",onClick);
   return ()=>{alive=false;mobileUnlock.current=()=>{};window.removeEventListener("keydown",onKey);window.removeEventListener("click",onClick);};
  },[userId,qc]);
+ async function closeOnlineReveal(){
+  const id=visibleSecret;
+  if(!id||closingReveal.current)return;
+  closingReveal.current=true;
+  try{
+   if(state?.pending_reveals?.includes(id)){
+    await acknowledgeBeta2SecretReveal(userId,id);
+    confirmedReveals.current.add(id);
+    void qc.invalidateQueries({queryKey:["beta2-secrets",userId]});
+   }
+   setQueue(old=>old.filter(item=>item!==id));
+  }catch{toast.error("Confirmation impossible. Reessaie.");}
+  finally{closingReveal.current=false;}
+ }
  return <>
   <MobileSecretConsole key={userId} enabled={!!userId && !!state && !error} onUnlock={(id,sequence)=>mobileUnlock.current(id,sequence)}/>
-  <SecretReveal queue={queue} onClose={()=>setQueue(old=>old.slice(1))} online/>
+  <SecretReveal queue={openingActive?[]:queue} onClose={()=>{void closeOnlineReveal();}} online/>
  </>;
 }
 export function SecretQuestEffects(){return import.meta.env.MODE==="beta2"?<OnlineSecretEffects/>:<LegacySecretEffects/>;}

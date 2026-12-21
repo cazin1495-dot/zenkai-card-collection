@@ -1421,7 +1421,7 @@ localDraw = sortBoosterCardsByRarity(
             cards={displayedPulled}
             awakened={awake}
             onAwaken={onAwaken}
-            onDone={() => setPhase("summary")}
+            onDone={() => { setPhase("summary"); if (beta2 && userId) void queryClient.invalidateQueries({ queryKey: ["beta2-secrets", userId] }); }}
             backTheme={{ image: openingCardBack }}
           />
         ) : phase === "summary" ? (

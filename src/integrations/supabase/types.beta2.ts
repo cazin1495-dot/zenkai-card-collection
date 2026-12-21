@@ -387,6 +387,9 @@ get_friend_wishlist: { Args: { _friend_id: string }; Returns: Json };
 "remove_game_notification":
 { Args: { "_notification_id": string }; Returns: boolean
                            },
+"acknowledge_secret_reveal":
+{ Args: { "_secret": string }; Returns: boolean
+                           },
 "secret_state":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },

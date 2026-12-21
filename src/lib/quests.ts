@@ -71,7 +71,7 @@ export const SECRET_QUESTS = [
   { id: "crew", name: "L'Équipage au Complet", action: "Posséder 10 cartes uniques One Piece.", zen: 900, xp: 400, title: "Roi des Pirates" },
 ] as const;
 export type SecretQuestId = (typeof SECRET_QUESTS)[number]["id"];
-export type SecretQuestState = { unlocked: SecretQuestId[]; claimed: SecretQuestId[]; recycled: number; clickerResetDone?: boolean; clickerManualResetDone?: boolean };
+export type SecretQuestState = { unlocked: SecretQuestId[]; claimed: SecretQuestId[]; recycled: number; pending_reveals?: SecretQuestId[]; clickerResetDone?: boolean; clickerManualResetDone?: boolean };
 
 export function readSecretQuests(raw: unknown): SecretQuestState {
   if (raw === undefined) return { unlocked: [], claimed: [], recycled: 0 };
@@ -81,14 +81,16 @@ export function readSecretQuests(raw: unknown): SecretQuestState {
     value.every((id) => SECRET_QUESTS.some((quest) => quest.id === id)) && new Set(value).size === value.length;
   const unlocked = state["unlocked"];
   const claimed = state["claimed"];
+  const pending = state["pending_reveals"];
   if (!validIds(unlocked) || !validIds(claimed) ||
       claimed.some((id) => !unlocked.includes(id)) ||
+      (pending !== undefined && (!validIds(pending) || pending.some((id) => !claimed.includes(id)))) ||
       typeof state["recycled"] !== "number" || !Number.isSafeInteger(state["recycled"]) || state["recycled"] < 0 ||
       (state["clickerResetDone"] !== undefined && typeof state["clickerResetDone"] !== "boolean") ||
       (state["clickerManualResetDone"] !== undefined && typeof state["clickerManualResetDone"] !== "boolean")) {
     throw new Error("Succès secrets invalides.");
   }
-  return { unlocked, claimed, recycled: state["recycled"], ...(state["clickerResetDone"] === true ? { clickerResetDone: true } : {}), ...(state["clickerManualResetDone"] === true ? { clickerManualResetDone: true } : {}) };
+  return { unlocked, claimed, recycled: state["recycled"], ...(pending !== undefined ? { pending_reveals: pending } : {}), ...(state["clickerResetDone"] === true ? { clickerResetDone: true } : {}), ...(state["clickerManualResetDone"] === true ? { clickerManualResetDone: true } : {}) };
 }
 
 export function getSecretQuests() { return readSecretQuests(getGuestState().secrets); }
