@@ -733,3 +733,58 @@ describe("Secret Izuku reveal", () => {
     expect(screen.getByRole("button", { name: /Izuku Midoriya,/ })).toBeTruthy();
   });
 });
+
+vi.mock("@/components/secrets/BakugoReveal", () => ({ BakugoReveal: ({ onDone }: { onDone: () => void }) => <button onClick={onDone}>Terminer Bakugo</button> }));
+
+describe("Secret Bakugo reveal", () => {
+  const secret: PulledCard = { userCardId: "bakugo-secret-copy", card: { ...cards[0]!.card, id: "bakugo-secret", name: "Katsuki Bakugo", rarity: "secrete" } };
+  afterEach(() => vi.restoreAllMocks());
+  it("conceals secret rarity before flipping", () => {
+    const { container } = render(<CardReveal cards={[secret]} onDone={vi.fn()} />);
+    expect(container.querySelector(".zenkai-reveal-scene")).toHaveAttribute("data-rarity", "commune");
+    expect(screen.queryByRole("button", { name: /Terminer Bakugo/ })).toBeNull();
+  });
+  it("starts only one secret cinematic", () => {
+    render(<CardReveal cards={[secret]} onDone={vi.fn()} />);
+    const button = screen.getByRole("button", { name: "Retourner la carte" });
+    fireEvent.click(button); fireEvent.click(button);
+    expect(screen.getAllByRole("button", { name: "Terminer Bakugo" })).toHaveLength(1);
+    expect(screen.queryByText("Terminer Sukuna")).toBeNull();
+    expect(screen.queryByText("Terminer Luffy")).toBeNull();
+    expect(screen.queryByText("Terminer Izuku")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Katsuki Bakugo,/ })).toBeNull();
+  });
+  it("preserves secret during full skip", () => {
+    const onDone = vi.fn();
+    render(<CardReveal cards={[cards[0]!, secret]} onDone={onDone} />);
+    fireEvent.click(screen.getByRole("button", { name: "Full Skip" }));
+    expect(screen.getByLabelText("Carte 2 sur 2")).toBeTruthy();
+    expect(onDone).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Full Skip" }));
+    expect(screen.getByText("Terminer Bakugo")).toBeTruthy();
+  });
+  it("intercepts rarity skip without announcing secret", () => {
+    render(<CardReveal cards={[cards[0]!, secret, cards[2]!]} onDone={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /Skip.*Prochaine L/ }));
+    expect(screen.getByLabelText("Carte 2 sur 3")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Retourner la carte" }));
+    expect(screen.getByText("Terminer Bakugo")).toBeTruthy();
+  });
+  it("reveals secret after cinematic and advances", () => {
+    const onDone = vi.fn();
+    render(<CardReveal cards={[secret]} onDone={onDone} />);
+    fireEvent.click(screen.getByRole("button", { name: "Retourner la carte" }));
+    fireEvent.click(screen.getByText("Terminer Bakugo"));
+    expect(screen.getByRole("button", { name: /Katsuki Bakugo,/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Voir le r/ }));
+    expect(onDone).toHaveBeenCalledOnce();
+  });
+  it("bypasses cinematic with reduced motion", () => {
+    const original = window.matchMedia;
+    vi.spyOn(window, "matchMedia").mockImplementation(query => ({ ...original(query), matches: query === "(prefers-reduced-motion: reduce)" }));
+    render(<CardReveal cards={[secret]} onDone={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Retourner la carte" }));
+    expect(screen.queryByText("Terminer Bakugo")).toBeNull();
+    expect(screen.getByRole("button", { name: /Katsuki Bakugo,/ })).toBeTruthy();
+  });
+});

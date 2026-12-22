@@ -1,7 +1,8 @@
+import { BakugoReveal } from "@/components/secrets/BakugoReveal";
 import { IzukuReveal } from "@/components/secrets/IzukuReveal";
 import { LuffyReveal } from "@/components/secrets/LuffyReveal";
 import { SukunaReveal } from "@/components/secrets/SukunaReveal";
-import { getSoundPreferences, playCardRevealSound, stopZenkaiSounds } from "@/lib/sfx";
+import { getSoundPreferences, playCardRevealSound, stopZenkaiSounds, unlockZenkaiAudio } from "@/lib/sfx";
 import { preloadImages } from "@/lib/preload-images";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
@@ -148,8 +149,9 @@ export function CardReveal({
       "(prefers-reduced-motion: reduce)"
     ).matches;
 
-    if ((card.id === "sukuna-secret" || card.id === "luffy-secret" || card.id === "izuku-secret") && rarity === "secrete" && !reducedMotion) {
+    if ((card.id === "sukuna-secret" || card.id === "luffy-secret" || card.id === "izuku-secret" || card.id === "bakugo-secret") && rarity === "secrete" && !reducedMotion) {
       stopZenkaiSounds();
+      if (card.id === "bakugo-secret") unlockZenkaiAudio();
       setSequenceKind("secrete");
       setRevealSequence(true);
     } else if (rarity === "duo" && !reducedMotion) {
@@ -257,6 +259,7 @@ export function CardReveal({
       {revealSequence && sequenceKind === "secrete" && card.id === "sukuna-secret" && <SukunaReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => { swiped.current = false; setFlipped(true); setRevealSequence(false); }} />}
       {revealSequence && sequenceKind === "secrete" && card.id === "luffy-secret" && <LuffyReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => { swiped.current = false; setFlipped(true); setRevealSequence(false); }} />}
       {revealSequence && sequenceKind === "secrete" && card.id === "izuku-secret" && <IzukuReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => { swiped.current = false; setFlipped(true); setRevealSequence(false); }} />}
+      {revealSequence && sequenceKind === "secrete" && card.id === "bakugo-secret" && <BakugoReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => { swiped.current = false; setFlipped(true); setRevealSequence(false); }} />}
       {revealSequence && sequenceKind === "duo" && createPortal(
         <div className="duo-cinematic">
           <div

@@ -1,3 +1,4 @@
+import { BakugoCard } from "@/components/secrets/BakugoCard";
 import { IzukuCard } from "@/components/secrets/IzukuCard";
 import { LuffyCard } from "@/components/secrets/LuffyCard";
 import { SukunaCard } from "@/components/secrets/SukunaCard";
@@ -586,6 +587,12 @@ export function AnimeCard({ preloadImages = false, card, backTheme, flipped = tr
           {card.id === "izuku-secret" && !locked && (
             <div className="absolute inset-0 z-[60] bg-black">
               <IzukuCard staticEffects={!!staticEffects || !flipped} />
+              {count && count > 1 ? <span className="absolute right-2 top-2 rounded-full bg-black/80 px-2 py-1 text-xs font-bold text-white">{"x"}{count}</span> : null}
+            </div>
+          )}
+          {card.id === "bakugo-secret" && !locked && (
+            <div className="absolute inset-0 z-[60] bg-black">
+              <BakugoCard staticEffects={!!staticEffects || !flipped} />
               {count && count > 1 ? <span className="absolute right-2 top-2 rounded-full bg-black/80 px-2 py-1 text-xs font-bold text-white">{"x"}{count}</span> : null}
             </div>
           )}
