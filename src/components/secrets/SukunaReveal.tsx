@@ -12,7 +12,7 @@ export function SukunaReveal({ onDone, soundEnabled, volume }: Props) {
   }, [soundEnabled, volume]);
   return createPortal(<div ref={root} className="sukuna-stage" role="dialog" aria-label="Révélation secrète">
     <canvas aria-hidden="true" />
-    <video muted loop playsInline src="/secrets/sukuna/card.mp4" />
+    <video muted loop playsInline src="/secrets/sukuna/card.mp4?v=84ac48f" />
     <audio preload="auto" src="/secrets/sukuna/voice.mp3" />
     <div id="sub" /><div id="hint" hidden />
     <div id="controls" hidden><button type="button" onClick={onDone}>Continuer</button></div>
