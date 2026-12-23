@@ -8,6 +8,8 @@ type Props = { soundEnabled: boolean; volume: number; onDone: () => void };
 
 // The approved V10 is the visual master. Audio follows the media clock,
 // including stalls, rather than a separate wall clock.
+// V10: frame 254 (24 fps) starts the final explosion, before the card appears.
+const CARD_PHASE_START = 254 / 24;
 export function BakugoReveal({ soundEnabled, volume, onDone }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const done = useRef(onDone);
@@ -29,6 +31,21 @@ export function BakugoReveal({ soundEnabled, volume, onDone }: Props) {
     let source: AudioBufferSourceNode | undefined, gain: GainNode | undefined;
     let audioStart = 0, mediaStart = 0;
     let loadTimer: number | undefined, stallTimer: number | undefined, syncTimer: number | undefined;
+    let framingFrame: number | undefined;
+    function updateFraming() {
+      if (disposed || settled) return;
+      v!.classList.toggle("bakugo-cinema-card-phase", v!.currentTime >= CARD_PHASE_START);
+    }
+    function stopFraming() {
+      if (framingFrame !== undefined) window.cancelAnimationFrame(framingFrame);
+      framingFrame = undefined;
+    }
+    function trackFraming() {
+      framingFrame = undefined;
+      if (disposed || settled || !playing) return;
+      updateFraming();
+      framingFrame = window.requestAnimationFrame(trackFraming);
+    }
     function stopVoice() {
       try { source?.stop(); } catch { /* already ended */ }
       source?.disconnect(); gain?.disconnect(); source = undefined; gain = undefined;
@@ -47,17 +64,23 @@ export function BakugoReveal({ soundEnabled, volume, onDone }: Props) {
     function clearStall() { window.clearTimeout(stallTimer); }
     function settle() {
       if (disposed || settled) return;
-      settled = true; playing = false; stopVoice(); clearStall();
+      settled = true; playing = false; stopFraming(); stopVoice(); clearStall();
       window.clearTimeout(loadTimer); window.clearInterval(syncTimer);
       abort.abort(); v!.pause(); setRevealed(true);
     }
     function waiting() {
       if (disposed || settled) return;
-      playing = false; stopVoice(); clearStall();
+      playing = false; stopFraming(); stopVoice(); clearStall();
       if (!settled && !disposed) stallTimer = window.setTimeout(settle, 5000);
     }
-    function onPlaying() { if (disposed || settled) return; playing = true; clearStall(); startVoice(); }
+    function onPlaying() {
+      if (disposed || settled) return;
+      playing = true; clearStall(); startVoice();
+      if (framingFrame === undefined) trackFraming();
+    }
     function onMotion() { if (motion.matches) { setReduced(true); settle(); } }
+    updateFraming();
+    v.addEventListener("timeupdate", updateFraming);
     v.addEventListener("playing", onPlaying);
     v.addEventListener("waiting", waiting);
     v.addEventListener("pause", waiting);
@@ -97,8 +120,9 @@ export function BakugoReveal({ soundEnabled, volume, onDone }: Props) {
     }, 250);
     void begin();
     return () => {
-      disposed = true; settled = true; abort.abort(); stopVoice(); clearStall();
+      disposed = true; settled = true; abort.abort(); stopFraming(); stopVoice(); clearStall();
       window.clearTimeout(loadTimer); window.clearInterval(syncTimer);
+      v.removeEventListener("timeupdate", updateFraming);
       v.removeEventListener("playing", onPlaying); v.removeEventListener("waiting", waiting);
       v.removeEventListener("pause", waiting); v.removeEventListener("seeking", waiting);
       v.removeEventListener("ended", settle); v.removeEventListener("error", settle);
