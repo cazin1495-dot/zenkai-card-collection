@@ -1,0 +1,65 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { openBeta2Boosters, type Beta2OpeningArgs } from "./economy.beta2";
+
+const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
+vi.mock("@/integrations/supabase/client.beta2", () => ({
+  getBeta2Client: () => ({ rpc }),
+}));
+
+const args: Beta2OpeningArgs = {
+  _pack: "zenkai",
+  _count: 10,
+  _request_id: "00000000-0000-4000-8000-000000000001",
+  _use_bonus: false,
+};
+
+describe("Ghost Pack RPC client", () => {
+  beforeEach(() => rpc.mockReset());
+
+  it.each([50, 55])("transmet le recu de %i cartes sans modification", async (count) => {
+    const receipt = {
+      request_id: args._request_id,
+      cards: Array.from({ length: count }, (_, i) => ({ card_id: `card-${i}` })),
+      ...(count === 55 ? { ghost_pack: true } : {}),
+    };
+    rpc.mockResolvedValue({ data: receipt, error: null });
+    await expect(openBeta2Boosters(args)).resolves.toBe(receipt);
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith("open_boosters_ghost_ready", args);
+  });
+
+  it("conserve les arguments et le meme identifiant de reprise", async () => {
+    const request = { ...args, _pack: "shonen", _count: 5, _reward: "rare" } as Beta2OpeningArgs;
+    const receipt = { request_id: request._request_id, cards: [] };
+    rpc.mockResolvedValue({ data: receipt, error: null });
+    await openBeta2Boosters(request);
+    await openBeta2Boosters(request);
+    expect(rpc).toHaveBeenCalledTimes(2);
+    expect(rpc).toHaveBeenNthCalledWith(1, "open_boosters_ghost_ready", request);
+    expect(rpc).toHaveBeenNthCalledWith(2, "open_boosters_ghost_ready", request);
+  });
+
+  it.each(["55000", "PGRST202", "57014", "P0001"])("aucun repli vers une ancienne RPC pour %s", async (code) => {
+    const failure = { code, message: "Erreur serveur" };
+    rpc.mockResolvedValue({ data: null, error: failure });
+    await expect(openBeta2Boosters(args)).rejects.toBe(failure);
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith("open_boosters_ghost_ready", args);
+  });
+
+  it("rejette une reponse vide sans relancer le tirage", async () => {
+    rpc.mockResolvedValue({ data: null, error: null });
+    await expect(openBeta2Boosters(args)).rejects.toThrow("Resultat du tirage indisponible.");
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+
+  it("ne contacte pas le serveur pour une quantite invalide", async () => {
+    await expect(openBeta2Boosters({ ...args, _count: 2 })).rejects.toThrow("Quantite de boosters invalide.");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("ne contacte pas le serveur sans identifiant de transaction", async () => {
+    await expect(openBeta2Boosters({ ...args, _request_id: "" })).rejects.toThrow("Identifiant de transaction obligatoire.");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+});

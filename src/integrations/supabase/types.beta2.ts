@@ -359,6 +359,7 @@ get_friend_wishlist: { Args: { _friend_id: string }; Returns: Json };
 "mark_game_notification_read":
 { Args: { "_notification_id": string }; Returns: boolean
                            },
+"open_boosters_ghost_ready": Database["public"]["Functions"]["open_boosters"];
 "open_boosters":
 { Args: { "_count": number,"_pack": string,"_request_id": string,"_reward"?: string,"_use_bonus"?: boolean }; Returns: Json
                            },

@@ -3,7 +3,7 @@ import type { Database } from "@/integrations/supabase/types.beta2";
 
 type Functions = Database["public"]["Functions"];
 
-export type Beta2OpeningArgs = Functions["open_boosters"]["Args"];
+export type Beta2OpeningArgs = Functions["open_boosters_ghost_ready"]["Args"];
 export type Beta2RecycleArgs = Functions["recycle_copies"]["Args"];
 
 export async function openBeta2Boosters(args: Beta2OpeningArgs) {
@@ -16,7 +16,7 @@ export async function openBeta2Boosters(args: Beta2OpeningArgs) {
   }
 
   const { data, error } = await getBeta2Client()
-    .rpc("open_boosters", args);
+    .rpc("open_boosters_ghost_ready", args);
 
   if (error) throw error;
   if (data === null) throw new Error("Resultat du tirage indisponible.");
