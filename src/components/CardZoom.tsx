@@ -128,7 +128,7 @@ export function ZoomableCard({
     ) : props.card.id === "izuku-secret" ? (
       <IzukuReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => setReplaying(false)} />
     ) : props.card.id === "bakugo-secret" ? (
-      <BakugoReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => setReplaying(false)} />
+      <BakugoReveal manualReplay soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => setReplaying(false)} />
     ) : props.card.id === "vegetto-secret" ? (
       <VegettoReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => setReplaying(false)} />
     ) : (

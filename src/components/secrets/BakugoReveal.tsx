@@ -4,18 +4,20 @@ import { getZenkaiAudioContext } from "@/lib/sfx";
 import { BakugoCard, BakugoCluster } from "./BakugoCard";
 import "./bakugo.css";
 
-type Props = { soundEnabled: boolean; volume: number; onDone: () => void };
+type Props = { soundEnabled: boolean; volume: number; onDone: () => void; manualReplay?: boolean };
 
 // The approved V10 is the visual master. Audio follows the media clock,
 // including stalls, rather than a separate wall clock.
 // V10: frame 254 (24 fps) starts the final explosion, before the card appears.
 const CARD_PHASE_START = 254 / 24;
-export function BakugoReveal({ soundEnabled, volume, onDone }: Props) {
+export function BakugoReveal({ soundEnabled, volume, onDone, manualReplay = false }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const done = useRef(onDone);
   const finished = useRef(false);
   const [revealed, setRevealed] = useState(false);
   const [reduced, setReduced] = useState(false);
+  const [playbackPrompt, setPlaybackPrompt] = useState<"motion" | "retry" | null>(null);
+  const retryPlayback = useRef<() => void>(() => {});
   done.current = onDone;
   const finish = () => { if (!finished.current) { finished.current = true; done.current(); } };
 
@@ -27,6 +29,7 @@ export function BakugoReveal({ soundEnabled, volume, onDone }: Props) {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const abort = new AbortController();
     let disposed = false, settled = false, playing = false;
+    let waitingForTap = false, attempt = 0;
     let ctx: AudioContext | null = null, buffer: AudioBuffer | undefined;
     let source: AudioBufferSourceNode | undefined, gain: GainNode | undefined;
     let audioStart = 0, mediaStart = 0;
@@ -64,21 +67,53 @@ export function BakugoReveal({ soundEnabled, volume, onDone }: Props) {
     function clearStall() { window.clearTimeout(stallTimer); }
     function settle() {
       if (disposed || settled) return;
-      settled = true; playing = false; stopFraming(); stopVoice(); clearStall();
+      settled = true; playing = false; waitingForTap = false;
+      setPlaybackPrompt(null); stopFraming(); stopVoice(); clearStall();
       window.clearTimeout(loadTimer); window.clearInterval(syncTimer);
       abort.abort(); v!.pause(); setRevealed(true);
     }
-    function waiting() {
+    // A replay is an explicit user action. Do not silently skip it on
+    // autoplay rejection or a temporary network/decode interruption.
+    function offerPlayback(reason: "motion" | "retry") {
       if (disposed || settled) return;
+      if (!manualReplay) { settle(); return; }
+      waitingForTap = true; attempt += 1; playing = false;
+      stopFraming(); stopVoice(); clearStall();
+      v!.pause(); setPlaybackPrompt(reason);
+    }
+    function waiting() {
+      if (disposed || settled || waitingForTap) return;
       playing = false; stopFraming(); stopVoice(); clearStall();
-      if (!settled && !disposed) stallTimer = window.setTimeout(settle, 5000);
+      stallTimer = window.setTimeout(() => offerPlayback("retry"), 5000);
     }
     function onPlaying() {
-      if (disposed || settled) return;
+      if (disposed || settled || waitingForTap) return;
       playing = true; clearStall(); startVoice();
       if (framingFrame === undefined) trackFraming();
     }
     function onMotion() { if (motion.matches) { setReduced(true); settle(); } }
+    function onError() { offerPlayback("retry"); }
+    function playVideo() {
+      if (disposed || settled) return;
+      const currentAttempt = ++attempt;
+      waitingForTap = false; setPlaybackPrompt(null);
+      try {
+        if (v!.error) v!.load();
+        v!.muted = true; v!.defaultMuted = true; v!.playsInline = true;
+        waiting();
+        // Called synchronously by the retry button to retain user activation.
+        void Promise.resolve(v!.play()).catch(() => {
+          if (currentAttempt === attempt) offerPlayback("retry");
+        });
+      } catch { if (currentAttempt === attempt) offerPlayback("retry"); }
+    }
+    retryPlayback.current = () => {
+      if (!waitingForTap || disposed || settled) return;
+      if (ctx && ctx.state !== "running") {
+        try { void ctx.resume().catch(() => {}); } catch { /* silent replay remains possible */ }
+      }
+      playVideo();
+    };
     updateFraming();
     v.addEventListener("timeupdate", updateFraming);
     v.addEventListener("playing", onPlaying);
@@ -86,10 +121,10 @@ export function BakugoReveal({ soundEnabled, volume, onDone }: Props) {
     v.addEventListener("pause", waiting);
     v.addEventListener("seeking", waiting);
     v.addEventListener("ended", settle);
-    v.addEventListener("error", settle);
+    v.addEventListener("error", onError);
     motion.addEventListener("change", onMotion);
     async function begin() {
-      if (motion.matches) { onMotion(); return; }
+      if (motion.matches && !manualReplay) { onMotion(); return; }
       if (soundEnabled && Number.isFinite(volume) && volume > 0) {
         try {
           ctx = getZenkaiAudioContext();
@@ -107,10 +142,11 @@ export function BakugoReveal({ soundEnabled, volume, onDone }: Props) {
         } catch { /* cinematic remains available without audio */ }
         finally { window.clearTimeout(loadTimer); }
       }
-      if (disposed || settled) return;
-      v!.muted = true; v!.defaultMuted = true; v!.playsInline = true;
-      waiting();
-      try { await v!.play(); } catch { settle(); }
+      if (disposed || settled || waitingForTap || attempt !== 0) return;
+      if (motion.matches) {
+        setReduced(true); offerPlayback("motion"); return;
+      }
+      playVideo();
     }
     syncTimer = window.setInterval(() => {
       if (!playing || settled || !ctx || !buffer) return;
@@ -125,16 +161,20 @@ export function BakugoReveal({ soundEnabled, volume, onDone }: Props) {
       v.removeEventListener("timeupdate", updateFraming);
       v.removeEventListener("playing", onPlaying); v.removeEventListener("waiting", waiting);
       v.removeEventListener("pause", waiting); v.removeEventListener("seeking", waiting);
-      v.removeEventListener("ended", settle); v.removeEventListener("error", settle);
+      v.removeEventListener("ended", settle); v.removeEventListener("error", onError);
       motion.removeEventListener("change", onMotion); v.pause(); document.body.style.overflow = previous;
     };
-  }, [soundEnabled, volume]);
+  }, [soundEnabled, volume, manualReplay]);
 
   return createPortal(<div className="bakugo-stage" role="dialog" aria-modal="true" aria-label="Révélation secrète">
     <video ref={video} className="bakugo-cinema" style={{ opacity: revealed ? 0 : 1 }} src="/secrets/bakugo/reveal.mp4" muted playsInline preload="auto" aria-hidden />
     <div className="bakugo-reveal-card" style={{ opacity: revealed ? 1 : 0 }} aria-hidden={!revealed}>
-      <BakugoCard staticEffects={reduced} />{revealed && !reduced && <BakugoCluster outside />}
+      {revealed && <><BakugoCard staticEffects={reduced} />{!reduced && <BakugoCluster outside />}</>}
     </div>
+    {playbackPrompt && !revealed && <div className="bakugo-playback-prompt">
+      <p>{playbackPrompt === "motion" ? "Les animations réduites sont activées sur cet appareil." : "La lecture de la cinématique a été interrompue ou bloquée."}</p>
+      <button type="button" onClick={() => retryPlayback.current()}>{playbackPrompt === "motion" ? "Lancer la cinématique" : "Relancer la cinématique"}</button>
+    </div>}
     <button className="bakugo-skip" type="button" onClick={finish}>{revealed ? "Continuer" : "Passer"}</button>
   </div>, document.body);
 }
