@@ -1,4 +1,5 @@
 import { BakugoReveal } from "@/components/secrets/BakugoReveal";
+import { VegettoReveal } from "@/components/secrets/VegettoReveal";
 import { IzukuReveal } from "@/components/secrets/IzukuReveal";
 import { LuffyReveal } from "@/components/secrets/LuffyReveal";
 import { SukunaReveal } from "@/components/secrets/SukunaReveal";
@@ -149,9 +150,9 @@ export function CardReveal({
       "(prefers-reduced-motion: reduce)"
     ).matches;
 
-    if ((card.id === "sukuna-secret" || card.id === "luffy-secret" || card.id === "izuku-secret" || card.id === "bakugo-secret") && rarity === "secrete" && !reducedMotion) {
+    if ((card.id === "sukuna-secret" || card.id === "luffy-secret" || card.id === "izuku-secret" || card.id === "bakugo-secret" || card.id === "vegetto-secret") && rarity === "secrete" && !reducedMotion) {
       stopZenkaiSounds();
-      if (card.id === "bakugo-secret") unlockZenkaiAudio();
+      if (card.id === "bakugo-secret" || card.id === "vegetto-secret") unlockZenkaiAudio();
       setSequenceKind("secrete");
       setRevealSequence(true);
     } else if (rarity === "duo" && !reducedMotion) {
@@ -260,6 +261,7 @@ export function CardReveal({
       {revealSequence && sequenceKind === "secrete" && card.id === "luffy-secret" && <LuffyReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => { swiped.current = false; setFlipped(true); setRevealSequence(false); }} />}
       {revealSequence && sequenceKind === "secrete" && card.id === "izuku-secret" && <IzukuReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => { swiped.current = false; setFlipped(true); setRevealSequence(false); }} />}
       {revealSequence && sequenceKind === "secrete" && card.id === "bakugo-secret" && <BakugoReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => { swiped.current = false; setFlipped(true); setRevealSequence(false); }} />}
+      {revealSequence && sequenceKind === "secrete" && card.id === "vegetto-secret" && <VegettoReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => { swiped.current = false; setFlipped(true); setRevealSequence(false); }} />}
       {revealSequence && sequenceKind === "duo" && createPortal(
         <div className="duo-cinematic">
           <div

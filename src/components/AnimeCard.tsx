@@ -1,4 +1,5 @@
 import { BakugoCard } from "@/components/secrets/BakugoCard";
+import { VegettoCard, VegettoAura } from "@/components/secrets/VegettoCard";
 import { IzukuCard } from "@/components/secrets/IzukuCard";
 import { LuffyCard } from "@/components/secrets/LuffyCard";
 import { SukunaCard } from "@/components/secrets/SukunaCard";
@@ -535,6 +536,7 @@ export function AnimeCard({ preloadImages = false, card, backTheme, flipped = tr
       >
       {!christmas && !staticEffects && !locked && flipped && rarity === "mythique" && <div aria-hidden className="flame-aura" />}
       {!staticEffects && !locked && flipped && rarity === "transcendance" && <div aria-hidden className="premium-awakened-aura pointer-events-none absolute inset-0 z-0 rounded-2xl" />}
+      {card.id === "vegetto-secret" && rarity === "secrete" && flipped && !locked && !staticEffects && <VegettoAura outside />}
       <div className={cn("flip-inner size-full bg-transparent", flipped && "flipped")}>
         <div
           className={cn(
@@ -593,6 +595,12 @@ export function AnimeCard({ preloadImages = false, card, backTheme, flipped = tr
           {card.id === "bakugo-secret" && !locked && (
             <div className="absolute inset-0 z-[60] bg-black">
               <BakugoCard staticEffects={!!staticEffects || !flipped} />
+              {count && count > 1 ? <span className="absolute right-2 top-2 rounded-full bg-black/80 px-2 py-1 text-xs font-bold text-white">{"x"}{count}</span> : null}
+            </div>
+          )}
+          {card.id === "vegetto-secret" && rarity === "secrete" && !locked && (
+            <div className="absolute inset-0 z-[60] bg-black">
+              <VegettoCard staticEffects={!!staticEffects || !flipped} />
               {count && count > 1 ? <span className="absolute right-2 top-2 rounded-full bg-black/80 px-2 py-1 text-xs font-bold text-white">{"x"}{count}</span> : null}
             </div>
           )}
