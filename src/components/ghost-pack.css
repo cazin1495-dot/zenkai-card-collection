@@ -1,0 +1,34 @@
+/* Ghost Pack V5 — scoped to its own appearance and card stage. */
+.ghost-opening-overlay { position:fixed; inset:0; z-index:1000; display:grid; place-items:center; background:#050509; color:#eeeaf6; overflow:auto; padding: max(8px,env(safe-area-inset-top)) 12px max(8px,env(safe-area-inset-bottom)); }
+.ghost-opening-stage { position:relative; isolation:isolate; overflow:hidden; width:min(960px,100%); height:min(720px,calc(100dvh - 24px)); min-height:280px; border:1px solid #342b45; border-radius:20px; background:#020306; box-shadow:0 0 60px #482a6822; text-align:center; }
+.ghost-opening-stage::after { content:""; position:absolute; inset:0; pointer-events:none; box-shadow:inset 0 0 100px #000b; z-index:8; }
+.ghost-rift-canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.ghost-opening-stage small,.ghost-reveal-heading small { display:block; font-size:11px; font-weight:700; letter-spacing:3px; color:#b4a1d3; }
+.ghost-opening-stage p { color:#b4a9c5; font-size:13px; margin:8px 0; }
+.ghost-opening-stage h2 { font-size:clamp(24px,5vw,39px); font-weight:900; margin:8px 0; }
+.ghost-v5-recap,.ghost-v5-signal,.ghost-v5-whisper,.ghost-v5-title { position:absolute; left:0; right:0; opacity:0; z-index:2; pointer-events:none; padding:0 12px; }
+.ghost-v5-recap { top:50%; transform:translateY(-50%); animation:ghost-recap 15s linear both; }
+.ghost-v5-signal { top:39%; font:clamp(40px,10vw,76px) monospace; letter-spacing:6px; text-shadow:2px 0 #8053a6,-2px 0 #4ca9b0; animation:ghost-signal 15s linear both; }
+.ghost-v5-signal small { margin-top:20px; }
+.ghost-v5-whisper { top:44%; color:#ddd5ec; font-size:19px; animation:ghost-whisper 15s linear both; }
+.ghost-v5-materialize { position:absolute; top:43%; left:50%; width:clamp(105px,24vw,190px); max-height:58%; object-fit:contain; filter:drop-shadow(0 0 18px #b29ae8aa); z-index:2; animation:ghost-materialize 15s linear both; }
+.ghost-v5-title { bottom:7%; font-size:clamp(25px,6vw,43px); font-weight:950; letter-spacing:5px; text-shadow:0 0 20px #b7a4ec66; animation:ghost-title 15s linear both; }
+.ghost-v5-title small { margin-top:8px; }
+.ghost-v5-progress { position:absolute; bottom:0; left:0; height:2px; background:#b9a2ef; animation:ghost-progress 15s linear both; z-index:10; }
+.ghost-skip-intro { position:absolute; top:12px; right:12px; z-index:11; padding:8px 12px; border:1px solid #423650; border-radius:7px; background:#181222; color:#ddd5ec; font-size:12px; min-height:40px; }
+.ghost-v5-pack { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:12px; z-index:2; background:radial-gradient(ellipse at 50% 43%,#251a38 0%,transparent 65%); }
+.ghost-pack-art-button { width:clamp(105px,26vw,190px); max-height:48%; padding:0; margin:6px 0 12px; border:0; background:transparent; filter:drop-shadow(0 0 25px #ae8bea88); animation:ghost-float 4s ease-in-out infinite; cursor:pointer; }
+.ghost-pack-art-button img { display:block; width:100%; max-height: min(35dvh,294px); object-fit:contain; }
+.ghost-open-action { padding:12px 22px; background:linear-gradient(135deg,#594078,#241c34); border:1px solid #9a7fbd; border-radius:9px; font-weight:700; color:#eeeaf6; margin-top:12px; cursor:pointer; }
+.ghost-card-stage { position:relative; width:min(100%,960px); min-height: min(600px,75dvh); padding:16px 8px 32px; border:1px solid #342b45; border-radius:20px; background:radial-gradient(ellipse at 50% 40%,#251936,#090710 75%); color:#eeeaf6; }
+.ghost-reveal-heading { text-align:center; padding:0 8px 16px; }
+.ghost-reveal-heading strong { display:block; letter-spacing:4px; font-size:clamp(18px,5vw,28px); font-weight:900; }
+.ghost-deck-layer { position:absolute; inset:0; border-radius:11px; background:linear-gradient(135deg,#312a47,#0c1020); border:1px solid #9582b8; transform:translate(calc(var(--ghost-depth)*3px),calc(var(--ghost-depth)*2px)) rotate(calc(var(--ghost-depth)*1deg)); pointer-events:none; }
+@keyframes ghost-recap { 0%,12%{opacity:1;transform:translate(-0px,-50%)} 14%{transform:translate(3px,-50%)} 16%{opacity:1;transform:translate(-3px,-50%)} 19%{transform:translate(2px,-50%)} 29.333%,100%{opacity:0;transform:translate(0,-50%)} }
+@keyframes ghost-signal { 0%,17.666%{opacity:0} 21.333%,29.333%{opacity:1} 34.333%,100%{opacity:0} }
+@keyframes ghost-whisper { 0%,32.666%{opacity:0} 36.666%,44%{opacity:1} 48.666%,100%{opacity:0} }
+@keyframes ghost-materialize { 0%,53.333%{opacity:0;transform:translate(-50%,-50%) scale(.16) rotateY(72deg)} 72%{opacity:1} 78.666%,100%{opacity:1;transform:translate(-50%,-50%) scale(1) rotateY(0)} }
+@keyframes ghost-title { 0%,78.666%{opacity:0} 96%,100%{opacity:1} }
+@keyframes ghost-progress { from{width:0}to{width:100%} }
+@keyframes ghost-float { 50%{transform:translateY(-9px) rotate(2deg)} }
+@media (prefers-reduced-motion:reduce) { .ghost-opening-stage *, .ghost-deck-layer { animation:none!important; transition:none!important; } }

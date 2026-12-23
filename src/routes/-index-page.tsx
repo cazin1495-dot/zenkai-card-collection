@@ -42,6 +42,7 @@ import { BoosterArtwork } from "@/components/BoosterArtwork";
 import { BoosterPreviewDialog } from "@/components/BoosterPreviewDialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CardReveal, NewCardBadge } from "@/components/CardReveal";
+import { GhostPackOpening } from "@/components/GhostPackOpening";
 import { InspectableCard } from "@/components/Transcendance";
 import { gameQuery } from "@/lib/game";
 import { useAuth } from "@/hooks/use-auth";
@@ -78,7 +79,7 @@ import { bestOpeningRarity } from "@/lib/pack-opening";
 
 
 
-type Phase = "idle" | "opening" | "tearing" | "reveal" | "summary";
+type Phase = "idle" | "opening" | "tearing" | "reveal" | "ghost" | "summary";
 type Awake = Record<string, "transcended" | "failed">;
 type PackFilter = "free" | "zen" | "all";
 
@@ -159,7 +160,7 @@ export function BoostersPage() {
 
   const [phase, setPhase] = useState<Phase>("idle");
   useEffect(() => {
-    setOpeningAudio(phase === "opening" || phase === "tearing" || phase === "reveal");
+    setOpeningAudio(phase === "opening" || phase === "tearing" || phase === "reveal" || phase === "ghost");
   }, [phase]);
   useEffect(() => () => resetOpeningAudio(), [userId]);
   const [sealSummary, setSealSummary] =
@@ -175,7 +176,19 @@ export function BoostersPage() {
   const [isPackChoiceOpen, setIsPackChoiceOpen] = useState(false);
   const [showAllPacks, setShowAllPacks] = useState(false);
   const [pulled, setPulled] = useState<PulledCard[]>([]);
+  const [ghostOpening, setGhostOpening] = useState<{
+    userId: string;
+    requestId: string;
+    cards: PulledCard[];
+  } | null>(null);
   const [xpResult, setXpResult] = useState<OpeningXpResult | null>(null);
+  useEffect(() => {
+    if (ghostOpening && ghostOpening.userId !== userId) {
+      setGhostOpening(null);
+      setPulled([]);
+      setPhase("idle");
+    }
+  }, [ghostOpening, userId]);
 
   const [opened, setOpened] = useState(1);
   const [lastOpening, setLastOpening] = useState<{ count: number; category: string; useBonus: boolean } | null>(null);
@@ -249,9 +262,13 @@ export function BoostersPage() {
     })),
     [pulled, rarityOverrides],
   );
+  const normalPulled = useMemo(
+    () => ghostOpening ? displayedPulled.slice(0, -ghostOpening.cards.length) : displayedPulled,
+    [displayedPulled, ghostOpening],
+  );
   const tearBeam = useMemo(
-    () => bestOpeningRarity(displayedPulled.map((p) => (p.transcended || p.customTranscendance ? "transcendance" : p.card.rarity))),
-    [displayedPulled],
+    () => bestOpeningRarity(normalPulled.map((p) => (p.transcended || p.customTranscendance ? "transcendance" : p.card.rarity))),
+    [normalPulled],
   );
 
   useEffect(() => {
@@ -292,6 +309,7 @@ export function BoostersPage() {
     phase === "opening" ||
     phase === "tearing" ||
     phase === "reveal" ||
+    phase === "ghost" ||
     returningToBoosters;
   const featuredCardsForPack = useMemo(() => {
     const normalized = cards.map(
@@ -552,7 +570,7 @@ export function BoostersPage() {
   useEffect(() => {
     if (
       window.innerWidth < 768 &&
-      (phase === "reveal" || phase === "summary")
+      (phase === "reveal" || phase === "ghost" || phase === "summary")
     ) {
       window.scrollTo(0, 0);
     }
@@ -711,9 +729,21 @@ export function BoostersPage() {
           useBonus
         );
 
+        // The server validates the eleven booster indices before exposing ghostCards.
+        // Never mix the bonus cards into the normal rarity sort or the tear beam.
         const drawn = seal
           ? result.pulled
-          : sortBoosterCardsByRarity(result.pulled);
+          : [
+              ...sortBoosterCardsByRarity(result.pulled.slice(
+                0, result.pulled.length - result.ghostCards.length,
+              )),
+              ...result.ghostCards,
+            ];
+        setGhostOpening(result.ghostCards.length ? {
+          userId,
+          requestId: result.requestId,
+          cards: result.ghostCards,
+        } : null);
 
         if (phase !== "summary") boosterSelectionScroll.current = window.scrollY;
         tearRequested.current = false;
@@ -776,7 +806,10 @@ export function BoostersPage() {
 
         if (!seal) await revealAfterOpening();
 
-        acknowledgeBeta2Opening(userId, result.requestId);
+        // Keep the paid receipt recoverable until the Ghost Pack is finished.
+        if (!result.ghostCards.length) {
+          acknowledgeBeta2Opening(userId, result.requestId);
+        }
       } catch (reason) {
         console.error("[Zenkai] Echec ouverture Beta2", reason);
         toast.error(openingFailureMessage(reason));
@@ -791,6 +824,7 @@ export function BoostersPage() {
     }
 
 
+    setGhostOpening(null);
     const selectionScrollY = window.scrollY;
         let currentPity: number;
 
@@ -1063,6 +1097,7 @@ localDraw = sortBoosterCardsByRarity(
       setOpeningRateNote("SCEAU MYTHIQUE");
       setOpeningPack("shonen");
 
+      setGhostOpening(null);
       setPulled(revealed);
       setAwake({});
       setLastOpening(null);
@@ -1088,6 +1123,7 @@ localDraw = sortBoosterCardsByRarity(
   }
 
   async function returnToBoosterSelection() {
+    setGhostOpening(null);
     setLastOpening(null);
     setSealSummary(null);
     setXpResult(null);
@@ -1118,6 +1154,28 @@ localDraw = sortBoosterCardsByRarity(
     }
   }
 
+  function finishNormalReveal() {
+    if (ghostOpening && ghostOpening.userId === userId) {
+      setPhase("ghost");
+      return;
+    }
+    setPhase("summary");
+    if (beta2 && userId) void queryClient.invalidateQueries({ queryKey: ["beta2-secrets", userId] });
+  }
+
+  function finishGhostReveal() {
+    if (!ghostOpening || ghostOpening.userId !== userId) return;
+    try {
+      acknowledgeBeta2Opening(ghostOpening.userId, ghostOpening.requestId);
+      setPendingOpening(readPendingBeta2Opening(ghostOpening.userId));
+    } catch (reason) {
+      console.error("[Zenkai] Confirmation Ghost Pack impossible", reason);
+      toast.error("Tirage sauvegardé. Reprends le reçu en attente si nécessaire.");
+    }
+    setPhase("summary");
+    void queryClient.invalidateQueries({ queryKey: ["beta2-secrets", ghostOpening.userId] });
+  }
+
   const onAwaken = (id: string, r: "transcended" | "failed") => setAwake((a) => ({ ...a, [id]: r }));
  const pityCount = localPity;
 
@@ -1129,7 +1187,7 @@ localDraw = sortBoosterCardsByRarity(
 
   return (
     <div data-opening-phase={phase} className="booster-hub mx-auto flex w-full max-w-7xl flex-col items-center px-4 pb-12 pt-6">
-      {(phase === "reveal" || phase === "summary") && <h1 className="sr-only">Ouverture du booster</h1>}
+      {(phase === "reveal" || phase === "ghost" || phase === "summary") && <h1 className="sr-only">Ouverture du booster</h1>}
       {(phase === "idle" || phase === "opening" || phase === "tearing") && (
         <>
           <p className="game-eyebrow"><Sparkles className="size-3.5" /> LE HUB DES COLLECTIONNEURS</p>
@@ -1418,12 +1476,20 @@ localDraw = sortBoosterCardsByRarity(
             transcendanceGuaranteed={
               sealSummary?.reward === "sceau_transcendance"
             }
-            cards={displayedPulled}
+            cards={normalPulled}
             awakened={awake}
             onAwaken={onAwaken}
-            onDone={() => { setPhase("summary"); if (beta2 && userId) void queryClient.invalidateQueries({ queryKey: ["beta2-secrets", userId] }); }}
+            onDone={finishNormalReveal}
             backTheme={{ image: openingCardBack }}
           />
+        ) : phase === "ghost" ? (
+          ghostOpening && ghostOpening.userId === userId ? (
+            <GhostPackOpening
+              key={ghostOpening.requestId}
+              cards={ghostOpening.cards}
+              onDone={finishGhostReveal}
+            />
+          ) : null
         ) : phase === "summary" ? (
           <Summary
             items={displayedPulled}

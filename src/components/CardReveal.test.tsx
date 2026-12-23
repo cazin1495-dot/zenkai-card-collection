@@ -844,3 +844,43 @@ describe("Secret Vegetto reveal", () => {
     expect(screen.getByRole("button", { name: /Vegetto Blue,/ })).toBeTruthy();
   });
 });
+
+describe("Ghost Pack manual reveal", () => {
+  afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
+  it("never allows normal skips and preserves two-click reveals", () => {
+    const done = vi.fn();
+    render(<CardReveal cards={cards} onDone={done} ghostPack />);
+    expect(screen.queryByRole("button", { name: "Full Skip" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Skip →/ })).toBeNull();
+    expect(document.querySelectorAll(".ghost-deck-layer")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Retourner la carte" }));
+    expect(screen.getByRole("button", { name: "Riku Tanaka, Commune" })).toBeTruthy();
+    expect(done).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Riku Tanaka, Commune" }));
+    expect(document.querySelectorAll(".ghost-deck-layer")).toHaveLength(1);
+    expect(screen.getByLabelText("Carte 2 sur 3")).toBeTruthy();
+  });
+  it("does not offer full skip during a Ghost Transcendance", () => {
+    vi.useFakeTimers();
+    render(<CardReveal cards={[{ ...cards[0]!, customTranscendance: true }]} ghostPack transcendanceGuaranteed onDone={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Retourner la carte" }));
+    expect(screen.getByRole("status", { name: "Révélation Transcendance" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Full Skip" })).toBeNull();
+    act(() => vi.advanceTimersByTime(3000));
+    expect(screen.getByRole("button", { name: /Voir le récapitulatif/ })).toBeEnabled();
+  });
+  it("reuses the existing secret cinematic", () => {
+    const done = vi.fn();
+    const secret: PulledCard = { ...cards[0]!, card: { ...cards[0]!.card, id: "sukuna-secret", rarity: "secrete" } };
+    const secretState = vi.fn();
+    render(<CardReveal cards={[secret]} ghostPack onDone={done} onSecretCinematicChange={secretState} />);
+    fireEvent.click(screen.getByRole("button", { name: "Retourner la carte" }));
+    expect(screen.getByText("Terminer Sukuna")).toBeTruthy();
+    expect(done).not.toHaveBeenCalled();
+    expect(secretState.mock.calls).toEqual([[true]]);
+    fireEvent.click(screen.getByText("Terminer Sukuna"));
+    expect(secretState.mock.calls).toEqual([[true], [false]]);
+    fireEvent.click(screen.getByRole("button", { name: /Voir le récapitulatif/ }));
+    expect(done).toHaveBeenCalledOnce();
+  });
+});

@@ -475,3 +475,153 @@ describe("Sceaux exclusifs Beta2", () => {
     )).toThrow();
   });
 });
+
+describe("Ghost Pack : reception du recu officiel", () => {
+  const ghostRequest = { ...request, pack: "zenkai", count: 10, useBonus: false };
+  const catalogue: Card[] = [
+    card,
+    { ...card, id: "ghost-legend-1", rarity: "legendaire" },
+    { ...card, id: "ghost-legend-2", rarity: "legendaire" },
+    { ...card, id: "ghost-mythic", rarity: "mythique" },
+    { ...card, id: "ghost-trans-1", rarity: "mythique", transcendance_series_number: "GHOST-001-TR" },
+    { ...card, id: "ghost-trans-2", rarity: "mythique", transcendance_series_number: "GHOST-002-TR" },
+    { ...card, id: "ghost-secret", rarity: "secrete" },
+  ];
+
+  function ghostReceipt(allSecretsOwned = false) {
+    const ids = [...Array<string>(50).fill(card.id),
+      "ghost-legend-1", "ghost-legend-2", "ghost-mythic", "ghost-trans-1",
+      allSecretsOwned ? "ghost-trans-2" : "ghost-secret"];
+    return {
+      request_id: ghostRequest.requestId,
+      pack: "zenkai", opened: 10, ghost_pack: true,
+      consumed_reward: null, zen_cost: 5000, stock_used: 0,
+      bonus_used: 0, booster_xp: 500,
+      cards: ids.map((id, i) => ({
+        user_card_id: `ghost-copy-${i}`, card_id: id,
+        booster_index: Math.floor(i / 5) + 1, card_index: i % 5 + 1,
+        custom_transcendance: id.startsWith("ghost-trans-"),
+        new_to_collection: i >= 50, new_discovery: i >= 50,
+      })),
+    };
+  }
+
+  it.each([false, true])("preserve 55 cartes et 5 bonus, collection complete : %s", complete => {
+    const value = ghostReceipt(complete);
+    const result = parseBeta2Opening(value, ghostRequest, catalogue);
+    expect(result.pulled).toHaveLength(55);
+    expect(result.ghostCards).toHaveLength(5);
+    expect(result.ghostCards.map(x => x.card.id)).toEqual(value.cards.slice(50).map(x => x.card_id));
+    expect(result.ghostCards.map(x => x.userCardId)).toEqual(value.cards.slice(50).map(x => x.user_card_id));
+    expect(result.pulled.slice(0, 50).every(x => x.card.id === card.id)).toBe(true);
+    expect(result.sealSummary).toBeNull();
+  });
+
+  it("accepte un x10 historique sans bonus", () => {
+    const { ghost_pack, ...value } = ghostReceipt();
+    const result = parseBeta2Opening({ ...value, cards: value.cards.slice(0, 50) }, ghostRequest, catalogue);
+    expect(result.pulled).toHaveLength(50);
+    expect(result.ghostCards).toEqual([]);
+  });
+
+  it("rejette les 55 cartes sans indicateur officiel", () => {
+    const { ghost_pack, ...value } = ghostReceipt();
+    expect(() => parseBeta2Opening(value, ghostRequest, catalogue)).toThrow();
+  });
+
+  it("rejette un indicateur Ghost Pack non booleen", () => {
+    expect(() => parseBeta2Opening({ ...ghostReceipt(), ghost_pack: "true" }, ghostRequest, catalogue)).toThrow();
+  });
+
+  it.each([
+    { pack: "shonen" }, { count: 5 }, { count: 1 },
+    { reward: "rare" }, { reward: "sceau_mythique" }, { useBonus: true },
+  ])("rejette une ouverture non eligible : %j", invalid => {
+    expect(() => parseBeta2Opening(ghostReceipt(), { ...ghostRequest, ...invalid }, catalogue)).toThrow();
+  });
+
+  it.each(["zen_cost", "stock_used", "bonus_used", "booster_xp"] as const)("rejette une valeur %s incorrecte", field => {
+    expect(() => parseBeta2Opening({ ...ghostReceipt(), [field]: 1 }, ghostRequest, catalogue)).toThrow();
+  });
+
+  it("rejette une recompense consommee", () => {
+    expect(() => parseBeta2Opening({ ...ghostReceipt(), consumed_reward: "rare" }, ghostRequest, catalogue)).toThrow();
+  });
+
+  it("rejette un bonus incomplet", () => {
+    const value = ghostReceipt();
+    value.cards.pop();
+    expect(() => parseBeta2Opening(value, ghostRequest, catalogue)).toThrow();
+  });
+
+  it("rejette une carte bonus avancee dans le lot normal", () => {
+    const value = ghostReceipt();
+    [value.cards[0], value.cards[50]] = [value.cards[50]!, value.cards[0]!];
+    expect(() => parseBeta2Opening(value, ghostRequest, catalogue)).toThrow();
+  });
+
+  it("rejette un emplacement duplique", () => {
+    const value = ghostReceipt();
+    value.cards[51]!.card_index = 1;
+    expect(() => parseBeta2Opening(value, ghostRequest, catalogue)).toThrow();
+  });
+
+  it("rejette un identifiant de copie duplique entre les lots", () => {
+    const value = ghostReceipt();
+    value.cards[50]!.user_card_id = value.cards[0]!.user_card_id;
+    expect(() => parseBeta2Opening(value, ghostRequest, catalogue)).toThrow();
+  });
+
+  it("rejette deux legendaires identiques dans le bonus", () => {
+    const value = ghostReceipt();
+    value.cards[51]!.card_id = value.cards[50]!.card_id;
+    expect(() => parseBeta2Opening(value, ghostRequest, catalogue)).toThrow();
+  });
+
+  it("rejette deux transcendances identiques dans le bonus", () => {
+    const value = ghostReceipt(true);
+    value.cards[54]!.card_id = value.cards[53]!.card_id;
+    expect(() => parseBeta2Opening(value, ghostRequest, catalogue)).toThrow();
+  });
+
+  it("rejette une fausse transcendance", () => {
+    const value = ghostReceipt();
+    value.cards[53]!.card_id = "ghost-mythic";
+    expect(() => parseBeta2Opening(value, ghostRequest, catalogue)).toThrow();
+  });
+
+  it("rejette une transcendance sans indicateur officiel", () => {
+    const value = ghostReceipt();
+    value.cards[53]!.custom_transcendance = false;
+    expect(() => parseBeta2Opening(value, ghostRequest, catalogue)).toThrow();
+  });
+
+  it("rejette une secrete deja possedee", () => {
+    const value = ghostReceipt();
+    value.cards[54]!.new_to_collection = false;
+    expect(() => parseBeta2Opening(value, ghostRequest, catalogue)).toThrow();
+  });
+
+  it("rejette une secrete deja obtenue dans les 50 cartes", () => {
+    const value = ghostReceipt();
+    value.cards[0]!.card_id = "ghost-secret";
+    expect(() => parseBeta2Opening(value, ghostRequest, catalogue)).toThrow();
+  });
+
+  it("rejette un ordre de raretes incorrect", () => {
+    const value = ghostReceipt();
+    value.cards[50]!.card_id = "ghost-mythic";
+    expect(() => parseBeta2Opening(value, ghostRequest, catalogue)).toThrow();
+  });
+
+  it("conserve le rafraichissement du catalogue pour une secrete inconnue", () => {
+    expect(() => parseBeta2Opening(ghostReceipt(), ghostRequest, catalogue.slice(0, -1))).toThrow("Catalogue a actualiser avant de reveler le tirage.");
+  });
+
+  it("rejette une position 11 dissimulee dans un recu normal", () => {
+    const { ghost_pack, ...value } = ghostReceipt();
+    const normal = value.cards.slice(0, 50);
+    normal[49]!.booster_index = 11;
+    expect(() => parseBeta2Opening({ ...value, cards: normal }, ghostRequest, catalogue)).toThrow();
+  });
+});

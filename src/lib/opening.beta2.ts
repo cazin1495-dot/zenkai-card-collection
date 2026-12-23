@@ -53,6 +53,21 @@ export function parseBeta2Opening(
   const result = record(value);
 
   const seal = isRewardSeal(request.reward);
+  const ghostPack = result["ghost_pack"] === true;
+
+  // The server alone decides whether the bonus exists. Legacy receipts
+  // omit this field; never infer a Ghost Pack from the card count.
+  if ((result["ghost_pack"] !== undefined &&
+       typeof result["ghost_pack"] !== "boolean") ||
+      (ghostPack && (
+        seal || request.pack !== "zenkai" || request.count !== 10 ||
+        request.reward !== null || !!request.useBonus ||
+        result["consumed_reward"] !== null ||
+        result["zen_cost"] !== 5000 || result["stock_used"] !== 0 ||
+        result["bonus_used"] !== 0 || result["booster_xp"] !== 500
+      ))) {
+    throw new Error("Recu Ghost Pack incoherent.");
+  }
 
   const historicalMythic =
     request.reward === "sceau_mythique" &&
@@ -90,7 +105,7 @@ export function parseBeta2Opening(
         result["opened"] !== request.count) ||
     !Array.isArray(result["cards"]) ||
     result["cards"].length !== (
-      seal ? expectedRarities.length : request.count * 5
+      seal ? expectedRarities.length : request.count * 5 + (ghostPack ? 5 : 0)
     )
   ) {
     throw new Error("Resultat du booster incoherent.");
@@ -100,6 +115,8 @@ export function parseBeta2Opening(
   const copies = new Set<string>();
   const discoveries: Partial<Record<BaseRarity, number>> = {};
   let expectedXp = 0;
+  const ghostIds = new Set<string>();
+  const normalSecretIds = new Set<string>();
 
   const pulled: PulledCard[] = result["cards"].map((value, index) => {
     const row = record(value);
@@ -118,6 +135,38 @@ export function parseBeta2Opening(
 
     if (!card) {
       throw new Error("Catalogue a actualiser avant de reveler le tirage.");
+    }
+
+    if (ghostPack) {
+      // The audited server emits every position in exact booster/slot order.
+      // Reject missing, repeated or moved positions instead of guessing.
+      if (row["booster_index"] !== Math.floor(index / 5) + 1 ||
+          row["card_index"] !== index % 5 + 1) {
+        throw new Error("Position Ghost Pack incoherente.");
+      }
+      if (index < 50) {
+        if (card.rarity === "secrete") normalSecretIds.add(card.id);
+      } else {
+        const slot = index - 50;
+        const isTranscendance = row["custom_transcendance"] === true &&
+          isTranscendanceCatalogCard(card);
+        const ordinary = row["custom_transcendance"] === false &&
+          !isTranscendanceCatalogCard(card);
+        const correct = slot < 2
+          ? ordinary && card.rarity === "legendaire"
+          : slot === 2
+            ? ordinary && card.rarity === "mythique"
+            : slot === 3
+              ? isTranscendance
+              : isTranscendance || (ordinary && card.rarity === "secrete" &&
+                  row["new_to_collection"] === true && !normalSecretIds.has(card.id));
+        if (!correct || ghostIds.has(card.id)) {
+          throw new Error("Composition Ghost Pack incoherente.");
+        }
+        ghostIds.add(card.id);
+      }
+    } else if (row["booster_index"] === 11) {
+      throw new Error("Carte Ghost Pack sans indicateur officiel.");
     }
 
     if (seal) {
@@ -182,7 +231,10 @@ export function parseBeta2Opening(
     };
   }
 
-  return { pulled, requestId: request.requestId, sealSummary };
+  // Keep the entire receipt for the summary, and expose the bonus separately.
+  // The reveal page must not sort the bonus together with normal cards.
+  const ghostCards = ghostPack ? pulled.slice(50) : [];
+  return { pulled, ghostCards, requestId: request.requestId, sealSummary };
 }
 
 export async function executeBeta2Opening(

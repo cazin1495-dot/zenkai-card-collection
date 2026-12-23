@@ -34,6 +34,9 @@ type Props = {
   transcendRate?: number | undefined;
   transcendRateNote?: string;
   transcendanceGuaranteed?: boolean;
+  /** Ghost Pack cards are revealed manually, without rarity or full skip. */
+  ghostPack?: boolean;
+  onSecretCinematicChange?: ((active: boolean) => void) | undefined;
 };
 
 /** Tap once to reveal, tap again to advance; swipe reveals without also advancing. */
@@ -46,6 +49,8 @@ export function CardReveal({
   transcendRate,
   transcendRateNote = "TAUX STANDARD",
   transcendanceGuaranteed = false,
+  ghostPack = false,
+  onSecretCinematicChange,
 }: Props) {
   const transcendRateLabel = transcendanceGuaranteed
     ? "GARANTIE"
@@ -153,6 +158,7 @@ export function CardReveal({
     if ((card.id === "sukuna-secret" || card.id === "luffy-secret" || card.id === "izuku-secret" || card.id === "bakugo-secret" || card.id === "vegetto-secret") && rarity === "secrete" && !reducedMotion) {
       stopZenkaiSounds();
       if (card.id === "bakugo-secret" || card.id === "vegetto-secret") unlockZenkaiAudio();
+      onSecretCinematicChange?.(true);
       setSequenceKind("secrete");
       setRevealSequence(true);
     } else if (rarity === "duo" && !reducedMotion) {
@@ -222,6 +228,7 @@ export function CardReveal({
   const nextRareRarity = nextRare ? getEffectiveRarity(nextRare) : null;
 
   function skipToNextRare() {
+    if (ghostPack) return;
     if (!revealSequence && rarity === "secrete" && !flipped) { flip(); return; }
     if (!revealSequence && nextRareIndex >= 0) {
       stopZenkaiSounds();
@@ -235,6 +242,7 @@ export function CardReveal({
   }
 
   function fullSkip() {
+    if (ghostPack) return;
     if (revealSequence && sequenceKind === "secrete") return;
     if (rarity === "secrete" && !flipped) { flip(); return; }
     const secretIndex = cards.findIndex((candidate, i) => i > index && getEffectiveRarity(candidate) === "secrete");
@@ -257,11 +265,11 @@ export function CardReveal({
   const sound = getSoundPreferences();
   return (
     <div className="flex w-full flex-col items-center bg-transparent">
-      {revealSequence && sequenceKind === "secrete" && card.id === "sukuna-secret" && <SukunaReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => { swiped.current = false; setFlipped(true); setRevealSequence(false); }} />}
-      {revealSequence && sequenceKind === "secrete" && card.id === "luffy-secret" && <LuffyReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => { swiped.current = false; setFlipped(true); setRevealSequence(false); }} />}
-      {revealSequence && sequenceKind === "secrete" && card.id === "izuku-secret" && <IzukuReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => { swiped.current = false; setFlipped(true); setRevealSequence(false); }} />}
-      {revealSequence && sequenceKind === "secrete" && card.id === "bakugo-secret" && <BakugoReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => { swiped.current = false; setFlipped(true); setRevealSequence(false); }} />}
-      {revealSequence && sequenceKind === "secrete" && card.id === "vegetto-secret" && <VegettoReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => { swiped.current = false; setFlipped(true); setRevealSequence(false); }} />}
+      {revealSequence && sequenceKind === "secrete" && card.id === "sukuna-secret" && <SukunaReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => { swiped.current = false; setFlipped(true); setRevealSequence(false); onSecretCinematicChange?.(false); }} />}
+      {revealSequence && sequenceKind === "secrete" && card.id === "luffy-secret" && <LuffyReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => { swiped.current = false; setFlipped(true); setRevealSequence(false); onSecretCinematicChange?.(false); }} />}
+      {revealSequence && sequenceKind === "secrete" && card.id === "izuku-secret" && <IzukuReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => { swiped.current = false; setFlipped(true); setRevealSequence(false); onSecretCinematicChange?.(false); }} />}
+      {revealSequence && sequenceKind === "secrete" && card.id === "bakugo-secret" && <BakugoReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => { swiped.current = false; setFlipped(true); setRevealSequence(false); onSecretCinematicChange?.(false); }} />}
+      {revealSequence && sequenceKind === "secrete" && card.id === "vegetto-secret" && <VegettoReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => { swiped.current = false; setFlipped(true); setRevealSequence(false); onSecretCinematicChange?.(false); }} />}
       {revealSequence && sequenceKind === "duo" && createPortal(
         <div className="duo-cinematic">
           <div
@@ -317,14 +325,14 @@ export function CardReveal({
             </div>
           </div>
 
-          <Button
+          {!ghostPack && <Button
             variant="glass"
             size="sm"
             onClick={fullSkip}
             className="duo-cinematic-skip"
           >
             Full Skip
-          </Button>
+          </Button>}
         </div>,
         document.body
       )}
@@ -350,7 +358,7 @@ export function CardReveal({
             </div>
           </div>
           <div aria-hidden className="transcendence-blackout-flash pointer-events-none absolute inset-0" />
-          <Button variant="glass" size="sm" onClick={fullSkip} className="absolute bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-6 z-10 min-h-11">Full Skip</Button>
+          {!ghostPack && <Button variant="glass" size="sm" onClick={fullSkip} className="absolute bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-6 z-10 min-h-11">Full Skip</Button>}
         </div>
         <div aria-hidden className="transcendence-slam-overlay pointer-events-none fixed inset-0 z-[101] overflow-hidden">
           {[0, 1].map((wave) => (
@@ -439,6 +447,11 @@ export function CardReveal({
                 : !flipped && "animate-card-in",
           )}
         >
+          {ghostPack && Array.from({ length: Math.max(0, cards.length - index - 1) }, (_, layer) => (
+            <div key={layer} aria-hidden="true" className="ghost-deck-layer" style={{
+              "--ghost-depth": cards.length - index - 1 - layer,
+            } as CSSProperties} />
+          ))}
           <Button
             type="button"
             variant="ghost"
@@ -500,7 +513,7 @@ export function CardReveal({
         )}
       </div>
       <div aria-hidden className="card-reveal-skip-spacer" />
-      {typeof document !== "undefined" && createPortal(
+      {!ghostPack && typeof document !== "undefined" && createPortal(
       <div className="card-reveal-skip-dock">
         {nextRareRarity && (
           <Button variant="ghost" size="sm" onClick={skipToNextRare} disabled={revealSequence} className={cn(
