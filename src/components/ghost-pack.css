@@ -32,3 +32,5 @@
 @keyframes ghost-progress { from{width:0}to{width:100%} }
 @keyframes ghost-float { 50%{transform:translateY(-9px) rotate(2deg)} }
 @media (prefers-reduced-motion:reduce) { .ghost-opening-stage *, .ghost-deck-layer { animation:none!important; transition:none!important; } }
+.ghost-music-retry { position:relative; z-index:40; border:1px solid #9582b8; border-radius:8px; padding:6px 12px; background:#151023; color:#eeeaf6; font-size:12px; }
+.ghost-opening-stage > .ghost-music-retry { position:absolute; top:max(12px,env(safe-area-inset-top)); right:12px; }
