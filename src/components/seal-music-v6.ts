@@ -11,6 +11,11 @@ export function createSealMusic(audio: HTMLAudioElement, onBlocked: (blocked: bo
   };
   const allowed = () => wanted && !secret && !disposed && !document.hidden && !pageAway && volume() > 0;
   function seek() {
+    // V8 asset starts at the cue: do not wait for metadata before play().
+    if (cue === 0) {
+      try { if (audio.currentTime !== 0) audio.currentTime = 0; return true; }
+      catch { return false; }
+    }
     if (audio.readyState < 1 || !Number.isFinite(audio.duration)) return false;
     try { audio.currentTime = Math.max(0, Math.min(cue, Math.max(0, audio.duration - 1))); return true; }
     catch { return false; }

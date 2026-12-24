@@ -43,7 +43,7 @@ import { BoosterPreviewDialog } from "@/components/BoosterPreviewDialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CardReveal, NewCardBadge } from "@/components/CardReveal";
 import { GhostPackOpening } from "@/components/GhostPackOpening";
-import { SecretSealOpening } from "@/components/SecretSealOpening";
+import { SecretSealOpening, SECRET_SEAL_THEME } from "@/components/SecretSealOpening";
 import { InspectableCard } from "@/components/Transcendance";
 import { gameQuery } from "@/lib/game";
 import { useAuth } from "@/hooks/use-auth";
@@ -167,6 +167,10 @@ export function BoostersPage() {
   const currentUserId = useRef(userId);
   currentUserId.current = userId;
   const [secretSealReceipt, setSecretSealReceipt] = useState<{ userId: string; requestId: string } | null>(null);
+  const secretThemeRef = useRef<HTMLAudioElement>(null);
+  const secretStock = Number((game.data?.reward_packs as Record<string, unknown> | undefined)?.["sceau_secret"] ?? 0);
+  // Keep the SAME preloaded media element through the receipt, cards and recap.
+  const preloadSecretTheme = beta2 && !!userId && (secretStock > 0 || pendingOpening?.reward === "sceau_secret" || secretSealReceipt?.userId === userId);
   const [sealSummary, setSealSummary] =
     useState<SealOpeningSummary | null>(null);
   const [openingTranscendRate, setOpeningTranscendRate] = useState<number | undefined>();
@@ -1232,6 +1236,7 @@ localDraw = sortBoosterCardsByRarity(
                 cards={normalPulled}
                 awakened={awake}
                 onAwaken={onAwaken}
+                secretSealAudio={!!secretChange}
                 onSecretCinematicChange={secretChange}
                 onDone={secretChange ? () => { secretChange(false); finishNormalReveal(); } : finishNormalReveal}
                 backTheme={{ image: openingCardBack }}
@@ -1256,6 +1261,7 @@ localDraw = sortBoosterCardsByRarity(
 
   return (
     <div data-opening-phase={phase} className="booster-hub mx-auto flex w-full max-w-7xl flex-col items-center px-4 pb-12 pt-6">
+      {preloadSecretTheme && <audio key={userId} ref={secretThemeRef} src={SECRET_SEAL_THEME} preload="auto" aria-hidden="true" hidden />}
       {(phase === "reveal" || phase === "ghost" || phase === "summary") && <h1 className="sr-only">Ouverture du booster</h1>}
       {(phase === "idle" || phase === "opening" || phase === "tearing") && (
         <>
@@ -1540,7 +1546,7 @@ localDraw = sortBoosterCardsByRarity(
 
         {secretSealReceipt && (phase === "reveal" || phase === "summary") ? (
           secretSealReceipt.userId === userId ? (
-            <SecretSealOpening key={secretSealReceipt.requestId}>
+            <SecretSealOpening key={secretSealReceipt.requestId} audioRef={secretThemeRef}>
               {secretChange => phase === "reveal" ? renderCardReveal(secretChange) : renderOpeningSummary()}
             </SecretSealOpening>
           ) : null

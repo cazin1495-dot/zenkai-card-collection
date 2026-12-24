@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { unlockZenkaiAudio } from "@/lib/sfx";
 import "./secret-seal-opening.css";
 import "./seal-dragon-v4.css";
@@ -7,14 +7,15 @@ import { createSealMusic } from "./seal-music-v6";
 
 export const SECRET_SEAL_RELEASE_MS = 4800;
 const ART = "/seals/secret.webp";
-const THEME = "/seals/theme-dragon-v1.m4a";
-const DEFAULT_CUE = 21.8;
+export const SECRET_SEAL_THEME = "/seals/theme-dragon-v2.m4a";
+const DEFAULT_CUE = 0; // The approved 21.8 s cue is now the physical start of the asset.
 
 /** Presentation only: cards and receipt are already committed by Supabase. */
-export function SecretSealOpening({ children }: { children: (onSecretCinematicChange: (active: boolean) => void) => ReactNode }) {
+export function SecretSealOpening({ children, audioRef }: { children: (onSecretCinematicChange: (active: boolean) => void) => ReactNode; audioRef?: RefObject<HTMLAudioElement | null> }) {
   const [stage, setStage] = useState<"ready" | "release" | "cards">("ready");
   const started = useRef(false);
-  const theme = useRef<HTMLAudioElement>(null);
+  const localTheme = useRef<HTMLAudioElement>(null);
+  const theme = audioRef ?? localTheme;
   const music = useRef<ReturnType<typeof createSealMusic> | null>(null);
   const artRef = useRef<HTMLDivElement>(null);
   const [blocked, setBlocked] = useState(false);
@@ -31,8 +32,8 @@ export function SecretSealOpening({ children }: { children: (onSecretCinematicCh
       controller.dispose();
       music.current = null;
     };
-  }, []);
-  useEffect(() => { music.current?.setCue(DEFAULT_CUE); }, []);
+  }, [theme]);
+  useEffect(() => { music.current?.setCue(DEFAULT_CUE); }, [theme]);
   const secretChange = useCallback((active: boolean) => { music.current?.setSecret(active); }, []);
   useEffect(() => {
     if (stage !== "release") return;
@@ -57,7 +58,7 @@ export function SecretSealOpening({ children }: { children: (onSecretCinematicCh
   }
 
   return <>
-    <audio ref={theme} src={THEME} preload="auto" aria-hidden="true" hidden />
+    {!audioRef && <audio ref={localTheme} src={SECRET_SEAL_THEME} preload="auto" aria-hidden="true" hidden />}
     {stage === "cards" ? <div className="flex w-full flex-col items-center">
       {blocked && <button type="button" className="secret-seal-skip" onClick={() => music.current?.retry()}>Relancer la musique</button>}
       {children(secretChange)}

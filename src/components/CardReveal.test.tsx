@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { CardReveal } from "./CardReveal";
+import * as sfx from "@/lib/sfx";
 import type { PulledCard } from "@/lib/cards";
 import { sortBoosterCardsByRarity } from "@/lib/booster-order";
 import { CUSTOM_TRANSCENDANCE_CARDS, customTranscendanceAsCard } from "@/lib/transcendance-cards";
@@ -680,7 +681,7 @@ describe("Secret Luffy reveal", () => {
   });
 });
 
-vi.mock("@/components/secrets/IzukuReveal", () => ({ IzukuReveal: ({ onDone }: { onDone: () => void }) => <button onClick={onDone}>Terminer Izuku</button> }));
+vi.mock("@/components/secrets/IzukuReveal", () => ({ IzukuReveal: ({ onDone, strictSealAudio }: { onDone: () => void; strictSealAudio?: boolean }) => <button data-seal-audio={strictSealAudio ? "true" : "false"} onClick={onDone}>Terminer Izuku</button> }));
 
 describe("Secret Izuku reveal", () => {
   const secret: PulledCard = { userCardId: "izuku-secret-copy", card: { ...cards[0]!.card, id: "izuku-secret", name: "Izuku Midoriya", rarity: "secrete" } };
@@ -882,5 +883,28 @@ describe("Ghost Pack manual reveal", () => {
     expect(secretState.mock.calls).toEqual([[true], [false]]);
     fireEvent.click(screen.getByRole("button", { name: /Voir le récapitulatif/ }));
     expect(done).toHaveBeenCalledOnce();
+  });
+});
+
+describe("Secret Seal audio handoff", () => {
+  const secret: PulledCard = { userCardId: "seal-izuku", card: { ...cards[0]!.card, id: "izuku-secret", name: "Izuku Midoriya", rarity: "secrete" } };
+  afterEach(() => vi.restoreAllMocks());
+  it("pauses only the seal music before unlocking Izuku on the flip", () => {
+    const order: string[] = [];
+    vi.spyOn(sfx, "getSoundPreferences").mockReturnValue({enabled:true,boosters:true,volume:70,ui:true,notifications:true});
+    vi.spyOn(sfx, "getZenkaiAudioContext").mockImplementation(() => { order.push("voice"); return null; });
+    render(<CardReveal cards={[secret]} secretSealAudio onDone={vi.fn()} onSecretCinematicChange={active => order.push(active ? "pause" : "resume")} />);
+    fireEvent.click(screen.getByRole("button", {name:"Retourner la carte"}));
+    expect(order).toEqual(["pause", "voice"]);
+    expect(screen.getByText("Terminer Izuku")).toHaveAttribute("data-seal-audio", "true");
+    fireEvent.click(screen.getByText("Terminer Izuku"));
+    expect(order).toEqual(["pause", "voice", "resume"]);
+  });
+  it.each([false,true])("does not enable the strict seal mode for ordinary/ghost reveals (%s)", ghostPack => {
+    const getContext = vi.spyOn(sfx, "getZenkaiAudioContext").mockReturnValue(null);
+    render(<CardReveal cards={[secret]} ghostPack={ghostPack} onDone={vi.fn()} onSecretCinematicChange={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", {name:"Retourner la carte"}));
+    expect(screen.getByText("Terminer Izuku")).toHaveAttribute("data-seal-audio", "false");
+    expect(getContext).not.toHaveBeenCalled();
   });
 });

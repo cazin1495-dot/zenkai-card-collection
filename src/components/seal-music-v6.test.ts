@@ -12,9 +12,9 @@ beforeEach(()=>{
   m.subscribe.mockImplementation((fn:()=>void)=>{notify=fn;return m.unsubscribe;});
 });
 afterEach(()=>{disposers.splice(0).forEach(fn=>fn());vi.restoreAllMocks();});
-function mount(){
+function mount(readyState = 1, duration = 236){
   const a=document.createElement("audio"); let paused=true;
-  Object.defineProperties(a,{readyState:{get:()=>1},duration:{get:()=>236},paused:{get:()=>paused}});
+  Object.defineProperties(a,{readyState:{get:()=>readyState},duration:{get:()=>duration},paused:{get:()=>paused}});
   const play=vi.spyOn(a,"play").mockImplementation(async()=>{paused=false;});
   const pause=vi.spyOn(a,"pause").mockImplementation(()=>{paused=true;});
   const blocked=vi.fn(); const music=createSealMusic(a,blocked);disposers.push(()=>music.dispose());
@@ -22,6 +22,20 @@ function mount(){
 }
 const flush=async()=>{await Promise.resolve();await Promise.resolve();};
 describe("Musique Sceau Secret",()=>{
+  it("V8 appelle play synchroniquement au geste même sans métadonnées", async()=>{
+    const {a,play,music}=mount(0,Number.NaN);
+    music.setCue(0); expect(play).not.toHaveBeenCalled();
+    music.begin(0);
+    expect(play).toHaveBeenCalledTimes(1); expect(a.currentTime).toBe(0);
+    await flush(); expect(a.muted).toBe(false);
+  });
+  it("V8 reprend au même endroit et rembobine seulement pour une nouvelle ouverture", async()=>{
+    const {a,music}=mount();
+    a.currentTime=41; music.setCue(0); expect(a.currentTime).toBe(0);
+    music.begin(0); await flush(); a.currentTime=12;
+    music.setSecret(true); music.setSecret(false); await flush();
+    expect(a.currentTime).toBe(12);
+  });
   it("ne démarre qu'au geste et au repère 21,8 s",async()=>{const {a,play,music}=mount();expect(play).not.toHaveBeenCalled();music.begin(21.8);await flush();expect(a.currentTime).toBe(21.8);expect(a.volume).toBe(.7);expect(a.muted).toBe(false);expect(play).toHaveBeenCalledTimes(1);});
   it("pause immédiatement la musique et reprend sans rembobiner",async()=>{const {a,play,music}=mount();music.begin(21.8);await flush();a.currentTime=47;music.setSecret(true);expect(a.muted).toBe(true);expect(a.paused).toBe(true);music.retry();expect(play).toHaveBeenCalledTimes(1);music.setSecret(false);await flush();expect(a.currentTime).toBe(47);expect(a.muted).toBe(false);expect(play).toHaveBeenCalledTimes(2);});
   it("respecte le son désactivé puis réactivé",async()=>{const {a,play,music}=mount();m.prefs.enabled=false;music.begin(21.8);expect(play).not.toHaveBeenCalled();m.prefs.enabled=true;notify();await flush();expect(play).toHaveBeenCalledTimes(1);m.prefs.boosters=false;notify();expect(a.muted).toBe(true);expect(a.paused).toBe(true);});
