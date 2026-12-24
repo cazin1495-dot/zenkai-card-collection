@@ -1,0 +1,24 @@
+/* V4 preview: dragon's breath from the viewer, no cracks or fragments. */
+.secret-seal-dragon-v4[data-stage="release"] .secret-seal-content { z-index:2; }
+.secret-seal-dragon-v4[data-stage="release"] .secret-seal-art { animation:dragon-consume 4.8s linear forwards; }
+.secret-seal-dragon-v4[data-stage="release"] .secret-seal-energy {animation:dragon-heat 4.8s linear forwards;background:radial-gradient(ellipse,#ffe2a9b0,#ff3c0850 50%,transparent 73%);}
+.secret-seal-dragon-v4[data-stage="release"] .secret-seal-ring {animation:dragon-ring 4.8s linear forwards;}
+.secret-seal-dragon-v4[data-stage="release"] .secret-seal-veil {z-index:6;background:#000;animation:dragon-black 4.8s linear forwards;}
+.secret-seal-dragon-v4[data-stage="release"] .secret-seal-message,.secret-seal-dragon-v4[data-stage="release"] .secret-seal-eyebrow {animation:dragon-label 4.8s linear forwards;}
+.secret-seal-dragon-v4[data-stage="release"] .secret-seal-skip {position:relative;z-index:8;}
+.dragon-fire-layer {position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden;}
+.dragon-fire-canvas,.dragon-fire-fallback,.dragon-fire-embers {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+.dragon-fire-canvas {display:block;}
+.dragon-fire-fallback {background:radial-gradient(ellipse at 50% 45%,#fff0a8 0%,#ff7b12aa 13%,#d1210080 29%,transparent 54%),conic-gradient(from 147deg at 50% 40%,transparent 0deg,#ff4e05cc 14deg,#ffd05bcc 31deg,#ff4e05cc 48deg,transparent 65deg);animation:dragon-fallback 4.8s linear forwards;filter:blur(15px);opacity:0;}
+.dragon-fire-layer:has(canvas[data-rendered="true"]) .dragon-fire-fallback {display:none;}
+.dragon-fire-embers i {position:absolute;left:var(--x);bottom:-3%;width:var(--s);height:calc(var(--s)*2);background:#ffd287;box-shadow:0 0 7px 2px #ff5209;border-radius:90%;opacity:0;animation:dragon-ember var(--dur) ease-out var(--d) 2;}
+@keyframes dragon-consume {0%,19%{opacity:1;filter:brightness(1);transform:scale(1)} 37%{opacity:1;filter:brightness(1.6) saturate(1.3);transform:scale(.99)} 56%{opacity:.9;filter:brightness(.65) sepia(.65) saturate(2);transform:scale(.98)} 74%{opacity:0;filter:brightness(.1) blur(4px);transform:scale(.95)} 100%{opacity:0;transform:scale(.95)}}
+@keyframes dragon-heat {0%,17%{opacity:0}34%,57%{opacity:.8}75%,100%{opacity:0}}
+@keyframes dragon-ring {0%,20%{opacity:.75}48%{opacity:.4}75%,100%{opacity:0}}
+@keyframes dragon-black {0%,75%{opacity:0}89%,100%{opacity:1}}
+@keyframes dragon-label {0%,16%{opacity:1}26%,100%{opacity:0}}
+@keyframes dragon-fallback {0%,12%{opacity:0;transform:scaleY(.5);transform-origin:bottom}30%,65%{opacity:1;transform:scaleY(1)}88%,100%{opacity:0}}
+@keyframes dragon-ember {0%{opacity:0;transform:translate(0,0) scale(2)}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx),-65svh) scale(.25)}}
+@media (prefers-reduced-motion:reduce){.dragon-fire-layer{display:none!important}}
+
+.secret-seal-dragon-v4[data-stage="release"] .dragon-skip{position:absolute;z-index:8;bottom:1rem;right:1rem;background:#140906c9;}

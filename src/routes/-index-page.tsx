@@ -1221,7 +1221,7 @@ localDraw = sortBoosterCardsByRarity(
     if (filter === "free" && boosterZenPrice(pack)) setPack("shonen");
   }
 
-  function renderCardReveal() {
+  function renderCardReveal(secretChange?: (active: boolean) => void) {
     return (
     <CardReveal
                 transcendRate={openingTranscendRate}
@@ -1232,9 +1232,25 @@ localDraw = sortBoosterCardsByRarity(
                 cards={normalPulled}
                 awakened={awake}
                 onAwaken={onAwaken}
-                onDone={finishNormalReveal}
+                onSecretCinematicChange={secretChange}
+                onDone={secretChange ? () => { secretChange(false); finishNormalReveal(); } : finishNormalReveal}
                 backTheme={{ image: openingCardBack }}
               />
+    );
+  }
+
+  function renderOpeningSummary() {
+    return (
+          <Summary
+            items={displayedPulled}
+            opened={opened}
+            awake={awake}
+            onAwaken={onAwaken}
+            best={best}
+            signedIn={!!session}
+            onReturnToBoosters={returnToBoosterSelection}
+            reopenButton={renderReopenButton()}
+          />
     );
   }
 
@@ -1522,14 +1538,14 @@ localDraw = sortBoosterCardsByRarity(
 
       {phase !== "idle" && <section className={cn("opening-stage flex min-h-[350px] w-full items-center justify-center", phase === "opening" || phase === "tearing" ? "fixed inset-0 z-[1000] overflow-y-auto bg-background px-4" : "relative mt-0 bg-transparent")}>
 
-        {phase === "reveal" ? (
-          secretSealReceipt ? (
-            secretSealReceipt.userId === userId ? (
-              <SecretSealOpening key={secretSealReceipt.requestId}>
-                {renderCardReveal()}
-              </SecretSealOpening>
-            ) : null
-          ) : renderCardReveal()
+        {secretSealReceipt && (phase === "reveal" || phase === "summary") ? (
+          secretSealReceipt.userId === userId ? (
+            <SecretSealOpening key={secretSealReceipt.requestId}>
+              {secretChange => phase === "reveal" ? renderCardReveal(secretChange) : renderOpeningSummary()}
+            </SecretSealOpening>
+          ) : null
+        ) : phase === "reveal" ? (
+          renderCardReveal()
         ) : phase === "ghost" ? (
           ghostOpening && ghostOpening.userId === userId ? (
             <GhostPackOpening
@@ -1539,16 +1555,7 @@ localDraw = sortBoosterCardsByRarity(
             />
           ) : null
         ) : phase === "summary" ? (
-          <Summary
-            items={displayedPulled}
-            opened={opened}
-            awake={awake}
-            onAwaken={onAwaken}
-            best={best}
-            signedIn={!!session}
-            onReturnToBoosters={returnToBoosterSelection}
-            reopenButton={renderReopenButton()}
-          />
+          renderOpeningSummary()
         ) : (
           <div className="flex flex-col items-center gap-3">
               <BoosterPack

@@ -1,14 +1,39 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { playZenkaiSound, unlockZenkaiAudio } from "@/lib/sfx";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { unlockZenkaiAudio } from "@/lib/sfx";
 import "./secret-seal-opening.css";
+import "./seal-dragon-v4.css";
+import { DragonBreath } from "./DragonBreathV4";
+import { createSealMusic } from "./seal-music-v6";
 
 export const SECRET_SEAL_RELEASE_MS = 4800;
 const ART = "/seals/secret.webp";
+const THEME = "/seals/theme-dragon-v1.m4a";
+const DEFAULT_CUE = 21.8;
 
 /** Presentation only: cards and receipt are already committed by Supabase. */
-export function SecretSealOpening({ children }: { children: ReactNode }) {
+export function SecretSealOpening({ children }: { children: (onSecretCinematicChange: (active: boolean) => void) => ReactNode }) {
   const [stage, setStage] = useState<"ready" | "release" | "cards">("ready");
   const started = useRef(false);
+  const theme = useRef<HTMLAudioElement>(null);
+  const music = useRef<ReturnType<typeof createSealMusic> | null>(null);
+  const artRef = useRef<HTMLDivElement>(null);
+  const [blocked, setBlocked] = useState(false);
+  useEffect(() => {
+    if (!theme.current) return;
+    const controller = createSealMusic(theme.current, setBlocked);
+    music.current = controller;
+    const retry = () => controller.retry();
+    window.addEventListener("pointerdown", retry, true);
+    window.addEventListener("keydown", retry, true);
+    return () => {
+      window.removeEventListener("pointerdown", retry, true);
+      window.removeEventListener("keydown", retry, true);
+      controller.dispose();
+      music.current = null;
+    };
+  }, []);
+  useEffect(() => { music.current?.setCue(DEFAULT_CUE); }, []);
+  const secretChange = useCallback((active: boolean) => { music.current?.setSecret(active); }, []);
   useEffect(() => {
     if (stage !== "release") return;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -27,14 +52,16 @@ export function SecretSealOpening({ children }: { children: ReactNode }) {
     if (started.current) return;
     started.current = true;
     unlockZenkaiAudio();
-    playZenkaiSound("pack");
+    music.current?.begin(DEFAULT_CUE);
     setStage(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "cards" : "release");
   }
 
-  if (stage === "cards") return <>{children}</>;
-
-  return (
-    <section className="secret-seal-scene" data-stage={stage} aria-label="Activation du Sceau Secret">
+  return <>
+    <audio ref={theme} src={THEME} preload="auto" aria-hidden="true" hidden />
+    {stage === "cards" ? <div className="flex w-full flex-col items-center">
+      {blocked && <button type="button" className="secret-seal-skip" onClick={() => music.current?.retry()}>Relancer la musique</button>}
+      {children(secretChange)}
+    </div> : <section className="secret-seal-scene secret-seal-dragon-v4" data-stage={stage} aria-label="Activation du Sceau Secret">
       <div className="secret-seal-aura" aria-hidden="true" />
       <div className="secret-seal-ring secret-seal-ring-outer" aria-hidden="true" />
       <div className="secret-seal-ring secret-seal-ring-inner" aria-hidden="true" />
@@ -46,7 +73,7 @@ export function SecretSealOpening({ children }: { children: ReactNode }) {
       </div>
       <div className="secret-seal-content">
         <p className="secret-seal-eyebrow">ZENKAI · RELIQUE INTERDITE</p>
-        <div className="secret-seal-art">
+        <div className="secret-seal-art" ref={artRef}>
           <img src={ART} alt="Sceau Secret de Zenkai" width={1254} height={1254} draggable={false} />
           <div className="secret-seal-energy" aria-hidden="true" />
         </div>
@@ -55,11 +82,12 @@ export function SecretSealOpening({ children }: { children: ReactNode }) {
           <button type="button" className="secret-seal-activate" onClick={release}>Libérer le sceau</button>
           <p className="secret-seal-hint">5 cartes · Une secrète garantie</p>
         </> : <>
-          <p className="secret-seal-message" role="status">Le sceau se brise…</p>
-          <button type="button" className="secret-seal-skip" onClick={() => setStage("cards")}>Passer l’introduction</button>
+          <p className="secret-seal-message" role="status">{"Le souffle du dragon consume le sceau…"}</p>
         </>}
       </div>
+      {stage === "release" && <DragonBreath target={artRef} />}
       <div className="secret-seal-veil" aria-hidden="true" />
-    </section>
-  );
+      {stage === "release" && <button type="button" className="secret-seal-skip dragon-skip" onClick={() => setStage("cards")}>Passer l’introduction</button>}
+    </section>}
+  </>;
 }
