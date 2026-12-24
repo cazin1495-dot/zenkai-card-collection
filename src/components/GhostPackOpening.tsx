@@ -7,7 +7,7 @@ import { createGhostMusic } from "@/lib/ghost-pack-music";
 
 export const GHOST_CINEMATIC_MS = 15000;
 const ART = "/ghost-pack/booster.svg";
-const BACK = "/ghost-pack/card-back.svg";
+const BACK = "/ghost-pack/card-back-corrupted-v2.webp";
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
 function rise(t: number, a: number, b: number) {
   const x = clamp((t - a) / (b - a));

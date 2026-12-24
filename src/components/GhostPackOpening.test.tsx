@@ -3,9 +3,9 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { GhostPackOpening, GHOST_CINEMATIC_MS } from "./GhostPackOpening";
 import type { PulledCard } from "@/lib/cards";
 
-vi.mock("@/components/CardReveal", () => ({ CardReveal: ({ cards, onDone, ghostPack, transcendanceGuaranteed }: {
-  cards: PulledCard[]; onDone: () => void; ghostPack: boolean; transcendanceGuaranteed: boolean;
-}) => <button onClick={onDone} data-ghost={ghostPack} data-guaranteed={transcendanceGuaranteed}>{cards.map(c => c.userCardId).join(",")}</button> }));
+vi.mock("@/components/CardReveal", () => ({ CardReveal: ({ cards, onDone, ghostPack, transcendanceGuaranteed, backTheme }: {
+  cards: PulledCard[]; onDone: () => void; ghostPack: boolean; transcendanceGuaranteed: boolean; backTheme?: { image: string };
+}) => <button onClick={onDone} data-ghost={ghostPack} data-guaranteed={transcendanceGuaranteed} data-back={backTheme?.image}>{cards.map(c => c.userCardId).join(",")}</button> }));
 const cards: PulledCard[] = Array.from({ length: 5 }, (_, i) => ({ userCardId: `ghost-${i}`, card: { id: `c-${i}`, name: `Card ${i}`, title: "", description: "", sort_order: i, rarity: "legendaire" } }));
 describe("Ghost Pack V5", () => {
   afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
@@ -23,6 +23,7 @@ describe("Ghost Pack V5", () => {
     const reveal = screen.getByRole("button", { name: "ghost-0,ghost-1,ghost-2,ghost-3,ghost-4" });
     expect(reveal).toHaveAttribute("data-ghost", "true");
     expect(reveal).toHaveAttribute("data-guaranteed", "true");
+    expect(reveal).toHaveAttribute("data-back", "/ghost-pack/card-back-corrupted-v2.webp");
     fireEvent.click(reveal); fireEvent.click(reveal);
     expect(done).toHaveBeenCalledTimes(1);
   });
