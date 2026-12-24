@@ -10,7 +10,7 @@ import {
 import { cardDiscoveryXp } from "./xp-rewards";
 
 export type SealOpeningSummary = {
-  reward: "sceau_mythique" | "sceau_transcendance" | "sceau_duo";
+  reward: "sceau_mythique" | "sceau_transcendance" | "sceau_duo" | "sceau_secret";
   cardCount: number;
   discoveryXp: number;
   discoveries: Partial<Record<BaseRarity, number>>;
@@ -18,10 +18,11 @@ export type SealOpeningSummary = {
 
 export function isRewardSeal(
   reward: string | null | undefined
-): reward is "sceau_mythique" | "sceau_transcendance" | "sceau_duo" {
+): reward is "sceau_mythique" | "sceau_transcendance" | "sceau_duo" | "sceau_secret" {
   return reward === "sceau_mythique" ||
     reward === "sceau_transcendance" ||
-    reward === "sceau_duo";
+    reward === "sceau_duo" ||
+    reward === "sceau_secret";
 }
 
 type PendingOpening = {
@@ -86,13 +87,16 @@ export function parseBeta2Opening(
           ? "transcendance"
           : request.reward === "sceau_duo"
             ? "duo"
-            : "mythique",
+            : request.reward === "sceau_secret"
+              ? "secrete"
+              : "mythique",
       ];
 
   if (
     result["request_id"] !== request.requestId ||
     (seal
       ? request.count !== 1 ||
+        (request.reward === "sceau_secret" && (request.pack !== "shonen" || !!request.useBonus)) ||
         result["consumed_reward"] !== request.reward ||
         result["zen_cost"] !== 0 ||
         result["stock_used"] !== 0 ||
@@ -183,6 +187,10 @@ export function parseBeta2Opening(
         throw new Error("Composition du sceau incoherente.");
       }
 
+      if (request.reward === "sceau_secret" && expected === "secrete" && row["new_to_collection"] !== true) {
+        throw new Error("Secrete deja possedee dans le recu.");
+      }
+
       if (typeof row["new_discovery"] !== "boolean") {
         throw new Error("Decouverte du sceau invalide.");
       }
@@ -249,7 +257,7 @@ export async function executeBeta2Opening(
     throw new Error("Une ouverture est deja en cours.");
   }
 
-  if (![1, 5, 10].includes(count) || !cards.length || (isRewardSeal(reward) && count !== 1) || (useBonus && (reward || pack === "zenkai" || pack === "duo"))) {
+  if (![1, 5, 10].includes(count) || !cards.length || (isRewardSeal(reward) && count !== 1) || (reward === "sceau_secret" && pack !== "shonen") || (useBonus && (reward || pack === "zenkai" || pack === "duo"))) {
     throw new Error("Ouverture indisponible.");
   }
 
@@ -290,7 +298,13 @@ export async function executeBeta2Opening(
     let result: unknown;
 
     try {
-      if (isRewardSeal(reward)) {
+      if (reward === "sceau_secret") {
+        const response = await getBeta2Client().rpc("redeem_secret_seal", {
+          _request_id: request.requestId,
+        });
+        if (response.error) throw response.error;
+        result = response.data;
+      } else if (isRewardSeal(reward)) {
         const response = await getBeta2Client().rpc(
           "redeem_reward_seal",
           {

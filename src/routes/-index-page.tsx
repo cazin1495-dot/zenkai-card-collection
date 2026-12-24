@@ -43,6 +43,7 @@ import { BoosterPreviewDialog } from "@/components/BoosterPreviewDialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CardReveal, NewCardBadge } from "@/components/CardReveal";
 import { GhostPackOpening } from "@/components/GhostPackOpening";
+import { SecretSealOpening } from "@/components/SecretSealOpening";
 import { InspectableCard } from "@/components/Transcendance";
 import { gameQuery } from "@/lib/game";
 import { useAuth } from "@/hooks/use-auth";
@@ -163,6 +164,9 @@ export function BoostersPage() {
     setOpeningAudio(phase === "opening" || phase === "tearing" || phase === "reveal" || phase === "ghost");
   }, [phase]);
   useEffect(() => () => resetOpeningAudio(), [userId]);
+  const currentUserId = useRef(userId);
+  currentUserId.current = userId;
+  const [secretSealReceipt, setSecretSealReceipt] = useState<{ userId: string; requestId: string } | null>(null);
   const [sealSummary, setSealSummary] =
     useState<SealOpeningSummary | null>(null);
   const [openingTranscendRate, setOpeningTranscendRate] = useState<number | undefined>();
@@ -189,6 +193,15 @@ export function BoostersPage() {
       setPhase("idle");
     }
   }, [ghostOpening, userId]);
+
+  useEffect(() => {
+    if (secretSealReceipt && secretSealReceipt.userId !== userId) {
+      setSecretSealReceipt(null);
+      setSealSummary(null);
+      setPulled([]);
+      setPhase("idle");
+    }
+  }, [secretSealReceipt, userId]);
 
   const [opened, setOpened] = useState(1);
   const [lastOpening, setLastOpening] = useState<{ count: number; category: string; useBonus: boolean } | null>(null);
@@ -684,7 +697,8 @@ export function BoostersPage() {
 
       const seal = reward === "sceau_mythique" ||
         reward === "sceau_transcendance" ||
-        reward === "sceau_duo";
+        reward === "sceau_duo" ||
+        reward === "sceau_secret";
 
       const selectedPack = PACKS.find(
         item => item.id === (reward ? "shonen" : category)
@@ -729,6 +743,9 @@ export function BoostersPage() {
           useBonus
         );
 
+        if (reward === "sceau_secret" && currentUserId.current !== userId) return;
+        setSecretSealReceipt(reward === "sceau_secret" ? { userId, requestId: result.requestId } : null);
+
         // The server validates the eleven booster indices before exposing ghostCards.
         // Never mix the bonus cards into the normal rarity sort or the tear beam.
         const drawn = seal
@@ -762,6 +779,8 @@ export function BoostersPage() {
             ? "SCEAU TRANSCENDANCE"
             : reward === "sceau_duo"
               ? "SCEAU DUO"
+              : reward === "sceau_secret"
+                ? "SCEAU SECRET"
               : seal
               ? "SCEAU MYTHIQUE"
               : "TIRAGE SERVEUR"
@@ -807,17 +826,23 @@ export function BoostersPage() {
         if (!seal) await revealAfterOpening();
 
         // Keep the paid receipt recoverable until the Ghost Pack is finished.
-        if (!result.ghostCards.length) {
+        if (!result.ghostCards.length && reward !== "sceau_secret") {
           acknowledgeBeta2Opening(userId, result.requestId);
         }
       } catch (reason) {
         console.error("[Zenkai] Echec ouverture Beta2", reason);
-        toast.error(openingFailureMessage(reason));
+        if (reward === "sceau_secret" && reason && typeof reason === "object" && "code" in reason && reason.code === "P0001" && "message" in reason && reason.message === "Toutes les cartes secretes disponibles sont deja possedees") {
+          toast.error("Tu possèdes déjà toutes les cartes secrètes actives. Ton Sceau Secret est conservé.");
+        } else {
+          toast.error(openingFailureMessage(reason));
+        }
         void queryClient.invalidateQueries({ queryKey: gameQuery(userId).queryKey });
       } finally {
         openingLock.current = false;
         setServerOpening(false);
-        try{setPendingOpening(readPendingBeta2Opening(userId));}catch{setPendingOpening(null);}
+        if (currentUserId.current === userId) {
+          try{setPendingOpening(readPendingBeta2Opening(userId));}catch{setPendingOpening(null);}
+        }
       }
 
       return;
@@ -1123,6 +1148,7 @@ localDraw = sortBoosterCardsByRarity(
   }
 
   async function returnToBoosterSelection() {
+    setSecretSealReceipt(null);
     setGhostOpening(null);
     setLastOpening(null);
     setSealSummary(null);
@@ -1155,6 +1181,16 @@ localDraw = sortBoosterCardsByRarity(
   }
 
   function finishNormalReveal() {
+    if (secretSealReceipt) {
+      if (secretSealReceipt.userId !== userId) return;
+      try {
+        acknowledgeBeta2Opening(secretSealReceipt.userId, secretSealReceipt.requestId);
+        setPendingOpening(readPendingBeta2Opening(secretSealReceipt.userId));
+      } catch (reason) {
+        console.error("[Zenkai] Confirmation Sceau Secret impossible", reason);
+        toast.error("Tirage sauvegardé. Reprends le reçu en attente si nécessaire.");
+      }
+    }
     if (ghostOpening && ghostOpening.userId === userId) {
       setPhase("ghost");
       return;
@@ -1183,6 +1219,23 @@ localDraw = sortBoosterCardsByRarity(
     setPackFilter(filter);
     if (filter === "zen") setPack("zenkai");
     if (filter === "free" && boosterZenPrice(pack)) setPack("shonen");
+  }
+
+  function renderCardReveal() {
+    return (
+    <CardReveal
+                transcendRate={openingTranscendRate}
+                transcendRateNote={openingRateNote}
+                transcendanceGuaranteed={
+                  sealSummary?.reward === "sceau_transcendance"
+                }
+                cards={normalPulled}
+                awakened={awake}
+                onAwaken={onAwaken}
+                onDone={finishNormalReveal}
+                backTheme={{ image: openingCardBack }}
+              />
+    );
   }
 
   return (
@@ -1311,7 +1364,7 @@ localDraw = sortBoosterCardsByRarity(
         serverError={beta2 && game.isError}
                   disabled={!ready || busy}
                   onOpen={(booster, count) => {
-                    if (booster === "sceau_transcendance" || booster === "sceau_duo") {
+                    if (booster === "sceau_transcendance" || booster === "sceau_duo" || booster === "sceau_secret") {
                       if (beta2) {
                         void open(1, `reward:${booster}`);
                       }
@@ -1470,18 +1523,13 @@ localDraw = sortBoosterCardsByRarity(
       {phase !== "idle" && <section className={cn("opening-stage flex min-h-[350px] w-full items-center justify-center", phase === "opening" || phase === "tearing" ? "fixed inset-0 z-[1000] overflow-y-auto bg-background px-4" : "relative mt-0 bg-transparent")}>
 
         {phase === "reveal" ? (
-          <CardReveal
-            transcendRate={openingTranscendRate}
-            transcendRateNote={openingRateNote}
-            transcendanceGuaranteed={
-              sealSummary?.reward === "sceau_transcendance"
-            }
-            cards={normalPulled}
-            awakened={awake}
-            onAwaken={onAwaken}
-            onDone={finishNormalReveal}
-            backTheme={{ image: openingCardBack }}
-          />
+          secretSealReceipt ? (
+            secretSealReceipt.userId === userId ? (
+              <SecretSealOpening key={secretSealReceipt.requestId}>
+                {renderCardReveal()}
+              </SecretSealOpening>
+            ) : null
+          ) : renderCardReveal()
         ) : phase === "ghost" ? (
           ghostOpening && ghostOpening.userId === userId ? (
             <GhostPackOpening

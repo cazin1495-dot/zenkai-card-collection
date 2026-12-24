@@ -375,6 +375,7 @@ get_friend_wishlist: { Args: { _friend_id: string }; Returns: Json };
 "recycle_quote":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"redeem_secret_seal": { Args: { _request_id: string }; Returns: Json };
 "redeem_reward_seal": {
   Args: {
     _seal: string;

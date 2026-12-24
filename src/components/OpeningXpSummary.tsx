@@ -24,6 +24,7 @@ const BOOSTER_LABELS: Record<RewardBooster, string> = {
   sceau_mythique: "Sceau Mythique",
   sceau_transcendance: "Sceau Transcendance",
   sceau_duo: "Sceau Duo",
+  sceau_secret: "Sceau Secret",
   divin_1: "Booster Divin I",
   divin_2: "Booster Divin II",
   divin_3: "Booster Divin III",
@@ -93,6 +94,8 @@ export function OpeningXpSummary({
             ? "Bilan du Sceau Mythique"
             : consumedReward === "sceau_duo"
             ? "Bilan du Sceau Duo"
+            : consumedReward === "sceau_secret"
+            ? "Bilan du Sceau Secret"
             : "Bilan de l'ouverture"}
         </p>
 
@@ -119,6 +122,8 @@ export function OpeningXpSummary({
                 ? "Activation du Sceau Mythique"
                 : consumedReward === "sceau_duo"
                 ? "Activation du Sceau Duo"
+                : consumedReward === "sceau_secret"
+                ? "Activation du Sceau Secret"
                 : `Ouverture de ${opened} booster(s)`}
             </span>
             <span className="font-bold tabular-nums">

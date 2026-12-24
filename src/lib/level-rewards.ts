@@ -8,6 +8,7 @@ export type RewardBooster =
   | "sceau_mythique"
   | "sceau_transcendance"
   | "sceau_duo"
+  | "sceau_secret"
   | "divin_1"
   | "divin_2"
   | "divin_3"

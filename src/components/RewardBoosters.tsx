@@ -15,6 +15,7 @@ const REWARDS = [
   { id: "sceau_mythique", label: "Sceau Mythique", rate: 0, color: "text-violet-400", guarantee: "1 carte Mythique garantie" },
   { id: "sceau_transcendance", label: "Sceau Transcendance", rate: 0, color: "text-amber-300", guarantee: "1 carte Transcendance garantie" },
   { id: "sceau_duo", label: "Sceau Duo", rate: 0, color: "text-amber-300", guarantee: "1 carte Duo garantie" },
+  { id: "sceau_secret", label: "Sceau Secret", rate: 0, color: "text-rose-300", guarantee: "1 carte Secrète non possédée garantie" },
   { id: "divin_1", label: "Booster Divin I", rate: DIVINE_TRANSCEND_RATES.divin_1, color: "text-amber-400", guarantee: "Mythique garantie (sauf 5 Transcendances)" },
   { id: "divin_2", label: "Booster Divin II", rate: DIVINE_TRANSCEND_RATES.divin_2, color: "text-sky-400", guarantee: "Mythique garantie (sauf 5 Transcendances)" },
   { id: "divin_3", label: "Booster Divin III", rate: DIVINE_TRANSCEND_RATES.divin_3, color: "text-violet-400", guarantee: "Mythique garantie (sauf 5 Transcendances)" },
@@ -86,7 +87,7 @@ export function RewardBoosters({
 
   const available = REWARDS.filter(
     (reward) =>
-      (beta2 || (reward.id !== "sceau_transcendance" && reward.id !== "sceau_duo")) &&
+      (beta2 || (reward.id !== "sceau_transcendance" && reward.id !== "sceau_duo" && reward.id !== "sceau_secret")) &&
       (inventory[reward.id] ?? 0) > 0
   );
 
@@ -126,9 +127,15 @@ export function RewardBoosters({
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         {available.map((reward) => (
-          <div key={reward.id} className="rounded-xl border border-white/10 bg-white/5 p-3">
+          <div key={reward.id} className={reward.id === "sceau_secret"
+            ? "rounded-xl border border-rose-500/60 bg-gradient-to-br from-rose-950/60 via-black/60 to-amber-950/30 p-3 shadow-[0_0_24px_-10px_rgba(225,29,72,0.65)]"
+            : "rounded-xl border border-white/10 bg-white/5 p-3"}>
             <div className="flex items-center gap-3">
-              {reward.id === "sceau_transcendance" ? (
+              {reward.id === "sceau_secret" ? (
+                <div className="relative size-12 shrink-0 overflow-hidden rounded-lg border border-amber-300/40 shadow-[0_0_14px_-3px_rgba(225,29,72,0.65)]">
+                  <img src="/seals/secret.webp" alt="Relique du Sceau Secret" loading="lazy" decoding="async" className="h-full w-full object-contain" />
+                </div>
+              ) : reward.id === "sceau_transcendance" ? (
                 <Sparkles className="size-7 shrink-0 text-amber-300" />
               ) : reward.id === "sceau_duo" ? (
                 <Users className={`size-7 shrink-0 ${reward.color}`} />
@@ -144,7 +151,7 @@ export function RewardBoosters({
                 <p className="text-xs text-muted-foreground">
                   {reward.id === "sceau_mythique" ||
                     reward.id === "sceau_transcendance" ||
-                    reward.id === "sceau_duo"
+                    (reward.id === "sceau_duo" || reward.id === "sceau_secret")
                     ? "Récompense exclusive"
                     : `${reward.rate.toFixed(2).replace(".", ",")} % Transcendance par carte`}
                 </p>
@@ -160,7 +167,8 @@ export function RewardBoosters({
             {beta2 && (
               reward.id === "sceau_mythique" ||
               reward.id === "sceau_transcendance" ||
-              reward.id === "sceau_duo"
+              reward.id === "sceau_duo" ||
+              reward.id === "sceau_secret"
             ) && (
               <div className="mt-3 space-y-1 rounded-lg border border-white/10 bg-black/20 p-2 text-xs">
                 <p className="font-semibold">
@@ -174,14 +182,18 @@ export function RewardBoosters({
                     ? "Mythique"
                     : reward.id === "sceau_duo"
                       ? "Duo"
-                      : "Transcendance"} garantie
+                      : reward.id === "sceau_secret"
+                        ? "Secrète"
+                        : "Transcendance"} garantie
                 </p>
               </div>
             )}
 
+            {reward.id === "sceau_secret" && <p className="mt-2 text-xs text-muted-foreground">Si tu possèdes toutes les Secrètes actives, ton sceau est conservé.</p>}
             {reward.id === "sceau_mythique" ||
               reward.id === "sceau_transcendance" ||
-              reward.id === "sceau_duo" ? (
+              reward.id === "sceau_duo" ||
+              reward.id === "sceau_secret" ? (
               <Button
                 variant="hero"
                 className="mt-3 min-h-11 w-full"

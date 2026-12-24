@@ -258,6 +258,27 @@ describe("Inventaire des boosters Beta 2", () => {
     expect(screen.queryAllByRole("button")).toHaveLength(0);
   });
 
+  it("affiche le premier visuel officiel et active un seul Sceau Secret", () => {
+    const onOpen = vi.fn();
+    const { rerender } = render(<RewardBoosters serverInventory={{ sceau_secret: 2 }} onOpen={onOpen} />);
+    expect(screen.getByRole("img", { name: "Relique du Sceau Secret" }).getAttribute("src")).toBe("/seals/secret.webp");
+    expect(screen.getByText("5 cartes garanties · 0 Zen")).toBeTruthy();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Activer le Sceau Secret" }));
+    expect(onOpen).toHaveBeenCalledExactlyOnceWith("sceau_secret", 1);
+    rerender(<RewardBoosters serverInventory={{ sceau_secret: 0 }} onOpen={onOpen} />);
+    expect(screen.queryByRole("button", { name: "Activer le Sceau Secret" })).toBeNull();
+  });
+
+  it("bloque le Sceau Secret pendant une transaction", () => {
+    const onOpen = vi.fn();
+    render(<RewardBoosters disabled serverInventory={{ sceau_secret: 1 }} onOpen={onOpen} />);
+    const button = screen.getByRole("button", { name: "Activer le Sceau Secret" });
+    expect(button).toHaveProperty("disabled", true);
+    fireEvent.click(button);
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
   it("masque les recompenses epuisees", () => {
     render(
       <RewardBoosters
