@@ -856,6 +856,16 @@ describe("Secret Levi reveal", () => {
     expect(container.querySelector(".zenkai-reveal-scene")).toHaveAttribute("data-rarity", "commune");
     expect(screen.queryByRole("button", { name: /Terminer Levi/ })).toBeNull();
   });
+  it("starts Levi on swipe release, not pointermove", () => {
+    render(<CardReveal cards={[secret]} onDone={vi.fn()} />);
+    const hidden = screen.getByRole("button", { name: "Retourner la carte" });
+    hidden.setPointerCapture = vi.fn();
+    fireEvent(hidden, new MouseEvent("pointerdown", { bubbles: true, clientX: 0 }));
+    fireEvent(hidden, new MouseEvent("pointermove", { bubbles: true, clientX: 80 }));
+    expect(screen.queryByText("Terminer Levi")).toBeNull();
+    fireEvent(hidden, new MouseEvent("pointerup", { bubbles: true, clientX: 80 }));
+    expect(screen.getAllByRole("button", { name: "Terminer Levi" })).toHaveLength(1);
+  });
   it("starts only one secret cinematic", () => {
     render(<CardReveal cards={[secret]} onDone={vi.fn()} />);
     const button = screen.getByRole("button", { name: "Retourner la carte" });

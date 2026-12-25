@@ -3,6 +3,7 @@ import { BakugoReveal } from "@/components/secrets/BakugoReveal";
 import { VegettoReveal } from "@/components/secrets/VegettoReveal";
 import { IzukuReveal } from "@/components/secrets/IzukuReveal";
 import { useState, type ComponentProps } from "react";
+import { flushSync } from "react-dom";
 import { SukunaReveal } from "@/components/secrets/SukunaReveal";
 import { LuffyReveal } from "@/components/secrets/LuffyReveal";
 import { getSoundPreferences, stopZenkaiSounds, unlockZenkaiAudio } from "@/lib/sfx";
@@ -108,7 +109,7 @@ export function ZoomableCard({
         </div>
 
         {canReplay && (
-          <button type="button" className="w-full rounded-xl border border-violet-400/50 bg-violet-950/70 px-4 py-3 text-sm font-bold text-violet-100 hover:bg-violet-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-400" onClick={() => { stopZenkaiSounds(); unlockZenkaiAudio(); setReplaying(true); }}>
+          <button type="button" className="w-full rounded-xl border border-violet-400/50 bg-violet-950/70 px-4 py-3 text-sm font-bold text-violet-100 hover:bg-violet-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-400" onClick={() => { stopZenkaiSounds(); unlockZenkaiAudio(); if (props.card.id === "levi-secret") { flushSync(() => setReplaying(true)); } else { setReplaying(true); } }}>
             Rejouer la cinématique
           </button>
         )}

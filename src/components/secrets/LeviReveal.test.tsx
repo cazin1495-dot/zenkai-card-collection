@@ -20,7 +20,7 @@ describe("Levi V14 native cinematic", () => {
   }
   it.each([false, true])("uses the native soundtrack and layout (portrait=%s)", portrait => {
     const { video } = open(portrait);
-    expect(video).toHaveAttribute("src", portrait ? "/secrets/levi/reveal-mobile.mp4" : "/secrets/levi/reveal.mp4");
+    expect(video).toHaveAttribute("src", portrait ? "/secrets/levi/reveal-mobile.mp4?v=2" : "/secrets/levi/reveal.mp4");
     expect(video).toHaveAttribute("playsinline");
     expect(video.muted).toBe(false);
     expect(video.volume).toBe(.65);
@@ -51,10 +51,45 @@ describe("Levi V14 native cinematic", () => {
     vi.useFakeTimers();
     const { video, onDone } = open();
     fireEvent.waiting(video);
-    act(() => vi.advanceTimersByTime(8000));
+    act(() => vi.advanceTimersByTime(15000));
     expect(screen.getByRole("button", { name: "Relancer la cinématique" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Passer" }));
     expect(onDone).toHaveBeenCalledOnce();
+  });
+  it("does not interrupt a slow start before the longer watchdog", () => {
+    vi.useFakeTimers();
+    const { video } = open(true);
+    fireEvent.waiting(video);
+    act(() => vi.advanceTimersByTime(9000));
+    expect(screen.queryByRole("button", { name: "Relancer la cinématique" })).toBeNull();
+    fireEvent.playing(video);
+    act(() => vi.advanceTimersByTime(9000));
+    video.currentTime = 1;
+    fireEvent.timeUpdate(video);
+    act(() => vi.advanceTimersByTime(9000));
+    expect(screen.queryByRole("button", { name: "Relancer la cinématique" })).toBeNull();
+  });
+  it("does not extend a frozen playback by repeated stall events", () => {
+    vi.useFakeTimers();
+    const { video } = open(true);
+    fireEvent.waiting(video);
+    act(() => vi.advanceTimersByTime(10000));
+    fireEvent.stalled(video);
+    act(() => vi.advanceTimersByTime(5000));
+    expect(screen.getByRole("button", { name: "Relancer la cinématique" })).toBeTruthy();
+    fireEvent.playing(video); // stale event must not hide retry prompt
+    expect(screen.getByRole("button", { name: "Relancer la cinématique" })).toBeTruthy();
+  });
+  it("reloads a failed media source during the explicit retry", () => {
+    const { video, play } = open(true);
+    const load = vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
+    Object.defineProperty(video, "error", { configurable: true, value: { code: 4 } });
+    fireEvent.error(video);
+    fireEvent.click(screen.getByRole("button", { name: "Relancer la cinématique" }));
+    expect(load).toHaveBeenCalledOnce();
+    expect(play).toHaveBeenCalledTimes(2);
+    fireEvent.playing(video);
+    expect(screen.queryByRole("button", { name: "Relancer la cinématique" })).toBeNull();
   });
   it("offers manual replay under reduced motion", () => {
     const { play } = open(false, true, true, true);

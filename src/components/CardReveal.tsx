@@ -8,7 +8,7 @@ import { SukunaReveal } from "@/components/secrets/SukunaReveal";
 import { getSoundPreferences, playCardRevealSound, stopZenkaiSounds, unlockZenkaiAudio } from "@/lib/sfx";
 import { preloadImages } from "@/lib/preload-images";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { ChevronRight, FastForward, Hand } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AnimeCard, displayRarity, resolveCardIllustration, type CardBackTheme } from "@/components/AnimeCard";
@@ -178,8 +178,13 @@ export function CardReveal({
         if (card.id === "bakugo-secret" || card.id === "vegetto-secret") unlockZenkaiAudio();
         onSecretCinematicChange?.(true);
       }
-      setSequenceKind("secrete");
-      setRevealSequence(true);
+      if (card.id === "levi-secret") {
+        // Commit Levi's native video during the gesture, before Safari loses activation.
+        flushSync(() => { setSequenceKind("secrete"); setRevealSequence(true); });
+      } else {
+        setSequenceKind("secrete");
+        setRevealSequence(true);
+      }
     } else if (rarity === "duo" && !reducedMotion) {
       setSequenceKind("duo");
       setRevealSequence(true);
@@ -220,10 +225,14 @@ export function CardReveal({
     if (Math.abs(dx) > SWIPE_DISTANCE) {
       swiped.current = true;
       startX.current = null;
-      flip();
+      // A touch pointermove is not an activation gesture on iOS. Wait for release for Levi only.
+      if (card.id !== "levi-secret" || rarity !== "secrete") flip();
     }
   }
   function onPointerUp() {
+    if (swiped.current && !flipped && !revealSequence && card.id === "levi-secret" && rarity === "secrete") {
+      flip(); return;
+    }
     if (startX.current === null) return;
     startX.current = null;
     setDragX(0);
@@ -482,6 +491,7 @@ export function CardReveal({
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             onPointerCancel={() => {
+              if (card.id === "levi-secret" && rarity === "secrete") swiped.current = false;
               startX.current = null;
               setDragX(0);
             }}

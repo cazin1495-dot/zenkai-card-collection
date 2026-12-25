@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { LeviCard } from "./LeviCard";
 import "./levi.css";
@@ -23,49 +23,68 @@ export function LeviReveal({ soundEnabled, volume, onDone, manualReplay = false 
     video.current?.pause();
     done.current();
   }
-  useEffect(() => {
+  useLayoutEffect(() => {
     const v = video.current;
     if (!v) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let disposed = false, settled = false, attempt = 0;
+    let disposed = false, settled = false, waitingForTap = false, attempt = 0;
+    let lastMediaTime = 0;
     let timer: number | undefined;
-    const clear = () => window.clearTimeout(timer);
+    const clear = () => { window.clearTimeout(timer); timer = undefined; };
     function settle() {
       if (disposed || settled || finished.current) return;
-      settled = true; ++attempt; clear();
+      settled = true; waitingForTap = false; ++attempt; clear();
       v!.pause(); setPrompt(null); setRevealed(true);
     }
     function offer(reason: "motion" | "retry") {
-      if (disposed || settled || finished.current) return;
-      ++attempt; clear(); v!.pause(); setPrompt(reason);
+      if (disposed || settled || finished.current || waitingForTap) return;
+      waitingForTap = true; ++attempt; clear(); v!.pause(); setPrompt(reason);
     }
+    // Measure lack of media progress, not the number of waiting/stalled events.
     function watchdog() {
-      clear();
-      if (!disposed && !settled && !finished.current) timer = window.setTimeout(() => offer("retry"), 8000);
+      if (timer === undefined && !disposed && !settled && !waitingForTap && !finished.current) {
+        timer = window.setTimeout(() => { timer = undefined; offer("retry"); }, 15000);
+      }
     }
-    function playing() { if (!disposed && !settled && !finished.current) { clear(); setPrompt(null); } }
+    function playing() {
+      if (disposed || settled || waitingForTap || finished.current) return;
+      lastMediaTime = v!.currentTime;
+      clear(); watchdog(); setPrompt(null);
+    }
+    function timeupdate() {
+      if (disposed || settled || waitingForTap || finished.current) return;
+      if (v!.currentTime > lastMediaTime) {
+        lastMediaTime = v!.currentTime;
+        clear(); watchdog();
+      }
+    }
     function start() {
       if (disposed || settled || finished.current) return;
       const token = ++attempt;
-      setPrompt(null);
-      v!.muted = !audible; v!.defaultMuted = !audible;
-      v!.volume = audible ? Math.max(0, Math.min(1, volume)) : 0;
-      watchdog();
-      try { void v!.play()?.catch(() => { if (token === attempt) offer("retry"); }); }
-      catch { if (token === attempt) offer("retry"); }
+      waitingForTap = false; setPrompt(null); clear();
+      lastMediaTime = v!.currentTime;
+      try {
+        v!.playsInline = true;
+        v!.muted = !audible; v!.defaultMuted = !audible;
+        // iOS controls hardware volume itself; do not let an unsupported setter block playback.
+        try { v!.volume = audible ? Math.max(0, Math.min(1, volume)) : 0; } catch { /* muted still applies */ }
+        if (v!.error) v!.load();
+        watchdog();
+        // In the normal drop/replay this layout effect runs inside the original click.
+        // A retry is also synchronous, with no fetch/await before native play().
+        void Promise.resolve(v!.play()).catch(() => { if (token === attempt) offer("retry"); });
+      } catch { if (token === attempt) offer("retry"); }
     }
-    retry.current = () => {
-      if (v.error) v.load();
-      start(); // Synchronous click retains user activation on mobile.
-    };
+    retry.current = () => { if (waitingForTap) start(); };
     function onMotion() {
       setReduced(motion.matches);
       if (motion.matches) settle();
     }
     const error = () => offer("retry");
     v.addEventListener("playing", playing);
+    v.addEventListener("timeupdate", timeupdate);
     v.addEventListener("waiting", watchdog);
     v.addEventListener("stalled", watchdog);
     v.addEventListener("ended", settle);
@@ -78,6 +97,7 @@ export function LeviReveal({ soundEnabled, volume, onDone, manualReplay = false 
     return () => {
       disposed = true; ++attempt; clear(); retry.current = () => {};
       v.removeEventListener("playing", playing);
+      v.removeEventListener("timeupdate", timeupdate);
       v.removeEventListener("waiting", watchdog);
       v.removeEventListener("stalled", watchdog);
       v.removeEventListener("ended", settle);
@@ -87,7 +107,7 @@ export function LeviReveal({ soundEnabled, volume, onDone, manualReplay = false 
     };
   }, [audible, volume, manualReplay]);
   return createPortal(<div className="levi-stage" data-layout={portrait ? "portrait" : "landscape"} role="dialog" aria-modal="true" aria-label="Révélation secrète">
-    <video ref={video} className="levi-cinema" style={{ opacity: revealed || prompt ? 0 : 1 }} src={portrait ? "/secrets/levi/reveal-mobile.mp4" : "/secrets/levi/reveal.mp4"} muted={!audible} playsInline preload="auto" aria-hidden="true" />
+    <video ref={video} className="levi-cinema" style={{ opacity: revealed || prompt ? 0 : 1 }} src={portrait ? "/secrets/levi/reveal-mobile.mp4?v=2" : "/secrets/levi/reveal.mp4"} muted={!audible} playsInline preload="auto" aria-hidden="true" />
     <div className="levi-reveal-card" style={{ opacity: revealed ? 1 : 0 }} aria-hidden={!revealed}>
       {revealed && <LeviCard staticEffects={reduced} />}
     </div>
