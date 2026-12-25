@@ -20,7 +20,7 @@ describe("Levi V14 native cinematic", () => {
   }
   it.each([false, true])("uses the native soundtrack and layout (portrait=%s)", portrait => {
     const { video } = open(portrait);
-    expect(video).toHaveAttribute("src", portrait ? "/secrets/levi/reveal-mobile.mp4?v=2" : "/secrets/levi/reveal.mp4");
+    expect(video).toHaveAttribute("src", portrait ? "/secrets/levi/reveal-mobile.mp4?v=3" : "/secrets/levi/reveal.mp4");
     expect(video).toHaveAttribute("playsinline");
     expect(video.muted).toBe(false);
     expect(video.volume).toBe(.65);

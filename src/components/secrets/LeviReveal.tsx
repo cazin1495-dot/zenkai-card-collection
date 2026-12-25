@@ -107,7 +107,7 @@ export function LeviReveal({ soundEnabled, volume, onDone, manualReplay = false 
     };
   }, [audible, volume, manualReplay]);
   return createPortal(<div className="levi-stage" data-layout={portrait ? "portrait" : "landscape"} role="dialog" aria-modal="true" aria-label="Révélation secrète">
-    <video ref={video} className="levi-cinema" style={{ opacity: revealed || prompt ? 0 : 1 }} src={portrait ? "/secrets/levi/reveal-mobile.mp4?v=2" : "/secrets/levi/reveal.mp4"} muted={!audible} playsInline preload="auto" aria-hidden="true" />
+    <video ref={video} className="levi-cinema" style={{ opacity: revealed || prompt ? 0 : 1 }} src={portrait ? "/secrets/levi/reveal-mobile.mp4?v=3" : "/secrets/levi/reveal.mp4"} muted={!audible} playsInline preload="auto" aria-hidden="true" />
     <div className="levi-reveal-card" style={{ opacity: revealed ? 1 : 0 }} aria-hidden={!revealed}>
       {revealed && <LeviCard staticEffects={reduced} />}
     </div>
