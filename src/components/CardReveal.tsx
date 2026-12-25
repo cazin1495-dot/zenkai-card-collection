@@ -1,3 +1,4 @@
+import { LeviReveal } from "@/components/secrets/LeviReveal";
 import { BakugoReveal } from "@/components/secrets/BakugoReveal";
 import { VegettoReveal } from "@/components/secrets/VegettoReveal";
 import { IzukuReveal } from "@/components/secrets/IzukuReveal";
@@ -159,7 +160,7 @@ export function CardReveal({
       "(prefers-reduced-motion: reduce)"
     ).matches;
 
-    if ((card.id === "sukuna-secret" || card.id === "luffy-secret" || card.id === "izuku-secret" || card.id === "bakugo-secret" || card.id === "vegetto-secret") && rarity === "secrete" && !reducedMotion) {
+    if ((card.id === "sukuna-secret" || card.id === "luffy-secret" || card.id === "izuku-secret" || card.id === "bakugo-secret" || card.id === "vegetto-secret" || card.id === "levi-secret") && rarity === "secrete" && !reducedMotion) {
       stopZenkaiSounds();
       if (secretSealAudio) {
         // Stop the seal music first, then unlock the cinematic on this gesture.
@@ -170,6 +171,9 @@ export function CardReveal({
         } else {
           unlockZenkaiAudio();
         }
+      } else if (card.id === "levi-secret") {
+        onSecretCinematicChange?.(true);
+        unlockZenkaiAudio();
       } else {
         if (card.id === "bakugo-secret" || card.id === "vegetto-secret") unlockZenkaiAudio();
         onSecretCinematicChange?.(true);
@@ -285,6 +289,7 @@ export function CardReveal({
       {revealSequence && sequenceKind === "secrete" && card.id === "izuku-secret" && <IzukuReveal strictSealAudio={secretSealAudio} soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => { swiped.current = false; setFlipped(true); setRevealSequence(false); onSecretCinematicChange?.(false); }} />}
       {revealSequence && sequenceKind === "secrete" && card.id === "bakugo-secret" && <BakugoReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => { swiped.current = false; setFlipped(true); setRevealSequence(false); onSecretCinematicChange?.(false); }} />}
       {revealSequence && sequenceKind === "secrete" && card.id === "vegetto-secret" && <VegettoReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => { swiped.current = false; setFlipped(true); setRevealSequence(false); onSecretCinematicChange?.(false); }} />}
+      {revealSequence && sequenceKind === "secrete" && card.id === "levi-secret" && <LeviReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => { swiped.current = false; setFlipped(true); setRevealSequence(false); onSecretCinematicChange?.(false); }} />}
       {revealSequence && sequenceKind === "duo" && createPortal(
         <div className="duo-cinematic">
           <div

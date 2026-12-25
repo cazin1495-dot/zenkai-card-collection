@@ -1,3 +1,4 @@
+import { LeviReveal } from "@/components/secrets/LeviReveal";
 import { BakugoReveal } from "@/components/secrets/BakugoReveal";
 import { VegettoReveal } from "@/components/secrets/VegettoReveal";
 import { IzukuReveal } from "@/components/secrets/IzukuReveal";
@@ -30,7 +31,7 @@ export function ZoomableCard({
 }: ZoomProps) {
   const [open, setOpen] = useState(false);
   const [replaying, setReplaying] = useState(false);
-  const canReplay = allowSecretReplay && !props.locked && props.card.rarity === "secrete" && ["sukuna-secret", "luffy-secret", "izuku-secret", "bakugo-secret", "vegetto-secret"].includes(props.card.id);
+  const canReplay = allowSecretReplay && !props.locked && props.card.rarity === "secrete" && ["sukuna-secret", "luffy-secret", "izuku-secret", "bakugo-secret", "vegetto-secret", "levi-secret"].includes(props.card.id);
   const sound = replaying ? getSoundPreferences() : null;
   const identity = cardIdentity(
     props.card,
@@ -129,6 +130,8 @@ export function ZoomableCard({
       <IzukuReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => setReplaying(false)} />
     ) : props.card.id === "bakugo-secret" ? (
       <BakugoReveal manualReplay soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => setReplaying(false)} />
+    ) : props.card.id === "levi-secret" ? (
+      <LeviReveal manualReplay soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => setReplaying(false)} />
     ) : props.card.id === "vegetto-secret" ? (
       <VegettoReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => setReplaying(false)} />
     ) : (

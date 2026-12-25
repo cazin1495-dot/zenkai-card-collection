@@ -1291,7 +1291,7 @@ describe("Catalogue officiel Beta2", () => {
     }));
   }
 
-  it.each([["shonen", 5], ["zenkai", 5], ["protagoniste", 4], ["antagoniste", 1], ["seinen", 0], ["shojo", 0], ["sport", 0], ["duo", 0]] as const)("shows the correct secret preview count in %s", (pack, count) => {
+  it.each([["shonen", 6], ["zenkai", 6], ["protagoniste", 5], ["antagoniste", 1], ["seinen", 0], ["shojo", 0], ["sport", 0], ["duo", 0]] as const)("shows the correct secret preview count in %s", (pack, count) => {
     render(<OfficialHarness pack={pack} catalog={[officialCard("test-common", "Test", [pack])]} />);
     openPreview();
     expect(screen.queryAllByRole("img", { name: "Carte secrète" })).toHaveLength(count);

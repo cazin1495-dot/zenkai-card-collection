@@ -846,6 +846,78 @@ describe("Secret Vegetto reveal", () => {
   });
 });
 
+vi.mock("@/components/secrets/LeviReveal", () => ({ LeviReveal: ({ onDone }: { onDone: () => void }) => <button onClick={onDone}>Terminer Levi</button> }));
+
+describe("Secret Levi reveal", () => {
+  const secret: PulledCard = { userCardId: "levi-secret-copy", card: { ...cards[0]!.card, id: "levi-secret", name: "Levi Ackerman", rarity: "secrete" } };
+  afterEach(() => vi.restoreAllMocks());
+  it("conceals secret rarity before flipping", () => {
+    const { container } = render(<CardReveal cards={[secret]} onDone={vi.fn()} />);
+    expect(container.querySelector(".zenkai-reveal-scene")).toHaveAttribute("data-rarity", "commune");
+    expect(screen.queryByRole("button", { name: /Terminer Levi/ })).toBeNull();
+  });
+  it("starts only one secret cinematic", () => {
+    render(<CardReveal cards={[secret]} onDone={vi.fn()} />);
+    const button = screen.getByRole("button", { name: "Retourner la carte" });
+    fireEvent.click(button); fireEvent.click(button);
+    expect(screen.getAllByRole("button", { name: "Terminer Levi" })).toHaveLength(1);
+    expect(screen.queryByText("Terminer Sukuna")).toBeNull();
+    expect(screen.queryByText("Terminer Luffy")).toBeNull();
+    expect(screen.queryByText("Terminer Izuku")).toBeNull();
+    expect(screen.queryByText("Terminer Bakugo")).toBeNull();
+    expect(screen.queryByText("Terminer Vegetto")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Levi Ackerman,/ })).toBeNull();
+  });
+  it("preserves secret during full skip", () => {
+    const onDone = vi.fn();
+    render(<CardReveal cards={[cards[0]!, secret]} onDone={onDone} />);
+    fireEvent.click(screen.getByRole("button", { name: "Full Skip" }));
+    expect(screen.getByLabelText("Carte 2 sur 2")).toBeTruthy();
+    expect(onDone).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Full Skip" }));
+    expect(screen.getByText("Terminer Levi")).toBeTruthy();
+  });
+  it("intercepts rarity skip without announcing secret", () => {
+    render(<CardReveal cards={[cards[0]!, secret, cards[2]!]} onDone={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /Skip.*Prochaine L/ }));
+    expect(screen.getByLabelText("Carte 2 sur 3")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Retourner la carte" }));
+    expect(screen.getByText("Terminer Levi")).toBeTruthy();
+  });
+  it("reveals secret after cinematic and advances", () => {
+    const onDone = vi.fn();
+    render(<CardReveal cards={[secret]} onDone={onDone} />);
+    fireEvent.click(screen.getByRole("button", { name: "Retourner la carte" }));
+    fireEvent.click(screen.getByText("Terminer Levi"));
+    expect(screen.getByRole("button", { name: /Levi Ackerman,/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Voir le r/ }));
+    expect(onDone).toHaveBeenCalledOnce();
+  });
+  it("bypasses cinematic with reduced motion", () => {
+    const original = window.matchMedia;
+    vi.spyOn(window, "matchMedia").mockImplementation(query => ({ ...original(query), matches: query === "(prefers-reduced-motion: reduce)" }));
+    render(<CardReveal cards={[secret]} onDone={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Retourner la carte" }));
+    expect(screen.queryByText("Terminer Levi")).toBeNull();
+    expect(screen.getByRole("button", { name: /Levi Ackerman,/ })).toBeTruthy();
+  });
+});
+
+describe("Levi audio handoff", () => {
+  const secret: PulledCard = { userCardId: "levi-copy", card: { ...cards[0]!.card, id: "levi-secret", name: "Levi Ackerman", rarity: "secrete" } };
+  afterEach(() => vi.restoreAllMocks());
+  it.each([false, true])("pauses and resumes the appropriate music (Ghost=%s)", ghostPack => {
+    const order: string[] = [];
+    vi.spyOn(sfx, "unlockZenkaiAudio").mockImplementation(() => { order.push("unlock"); });
+    render(<CardReveal cards={[secret]} ghostPack={ghostPack} secretSealAudio={!ghostPack} onDone={vi.fn()} onSecretCinematicChange={active => order.push(active ? "pause" : "resume")} />);
+    fireEvent.click(screen.getByRole("button", { name: "Retourner la carte" }));
+    expect(order).toEqual(["pause", "unlock"]);
+    fireEvent.click(screen.getByText("Terminer Levi"));
+    expect(order).toEqual(["pause", "unlock", "resume"]);
+    expect(screen.getByRole("button", { name: /Levi Ackerman,/ })).toBeTruthy();
+  });
+});
+
 describe("Ghost Pack manual reveal", () => {
   afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
   it("never allows normal skips and preserves two-click reveals", () => {

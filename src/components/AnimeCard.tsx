@@ -1,3 +1,4 @@
+import { LeviCard } from "@/components/secrets/LeviCard";
 import { BakugoCard } from "@/components/secrets/BakugoCard";
 import { VegettoCard, VegettoAura } from "@/components/secrets/VegettoCard";
 import { IzukuCard } from "@/components/secrets/IzukuCard";
@@ -601,6 +602,12 @@ export function AnimeCard({ preloadImages = false, card, backTheme, flipped = tr
           {card.id === "vegetto-secret" && rarity === "secrete" && !locked && (
             <div className="absolute inset-0 z-[60] bg-black">
               <VegettoCard staticEffects={!!staticEffects || !flipped} />
+              {count && count > 1 ? <span className="absolute right-2 top-2 rounded-full bg-black/80 px-2 py-1 text-xs font-bold text-white">{"x"}{count}</span> : null}
+            </div>
+          )}
+          {card.id === "levi-secret" && rarity === "secrete" && !locked && flipped && (
+            <div className="absolute inset-0 z-[60] bg-black">
+              <LeviCard staticEffects={!!staticEffects} />
               {count && count > 1 ? <span className="absolute right-2 top-2 rounded-full bg-black/80 px-2 py-1 text-xs font-bold text-white">{"x"}{count}</span> : null}
             </div>
           )}
