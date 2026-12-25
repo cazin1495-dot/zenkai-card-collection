@@ -1,3 +1,4 @@
+import { LightReveal } from "@/components/secrets/LightReveal";
 import { GohanReveal } from "@/components/secrets/GohanReveal";
 import { LeviReveal } from "@/components/secrets/LeviReveal";
 import { BakugoReveal } from "@/components/secrets/BakugoReveal";
@@ -33,7 +34,7 @@ export function ZoomableCard({
 }: ZoomProps) {
   const [open, setOpen] = useState(false);
   const [replaying, setReplaying] = useState(false);
-  const canReplay = allowSecretReplay && !props.locked && props.card.rarity === "secrete" && ["sukuna-secret", "luffy-secret", "izuku-secret", "bakugo-secret", "vegetto-secret", "levi-secret", "gohan-secret"].includes(props.card.id);
+  const canReplay = allowSecretReplay && !props.locked && props.card.rarity === "secrete" && ["sukuna-secret", "luffy-secret", "izuku-secret", "bakugo-secret", "vegetto-secret", "levi-secret", "gohan-secret", "light-secret"].includes(props.card.id);
   const sound = replaying ? getSoundPreferences() : null;
   const identity = cardIdentity(
     props.card,
@@ -110,7 +111,7 @@ export function ZoomableCard({
         </div>
 
         {canReplay && (
-          <button type="button" className="w-full rounded-xl border border-violet-400/50 bg-violet-950/70 px-4 py-3 text-sm font-bold text-violet-100 hover:bg-violet-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-400" onClick={() => { stopZenkaiSounds(); unlockZenkaiAudio(); if (props.card.id === "levi-secret" || props.card.id === "gohan-secret") { flushSync(() => setReplaying(true)); } else { setReplaying(true); } }}>
+          <button type="button" className="w-full rounded-xl border border-violet-400/50 bg-violet-950/70 px-4 py-3 text-sm font-bold text-violet-100 hover:bg-violet-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-400" onClick={() => { stopZenkaiSounds(); unlockZenkaiAudio(); if (props.card.id === "levi-secret" || props.card.id === "gohan-secret" || props.card.id === "light-secret") { flushSync(() => setReplaying(true)); } else { setReplaying(true); } }}>
             Rejouer la cinématique
           </button>
         )}
@@ -136,6 +137,8 @@ export function ZoomableCard({
       <LeviReveal manualReplay soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => setReplaying(false)} />
     ) : props.card.id === "gohan-secret" ? (
       <GohanReveal manualReplay soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => setReplaying(false)} />
+    ) : props.card.id === "light-secret" ? (
+      <LightReveal manualReplay soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => setReplaying(false)} />
     ) : props.card.id === "vegetto-secret" ? (
       <VegettoReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => setReplaying(false)} />
     ) : (

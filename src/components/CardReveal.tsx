@@ -1,3 +1,4 @@
+import { LightReveal } from "@/components/secrets/LightReveal";
 import { GohanReveal } from "@/components/secrets/GohanReveal";
 import { LeviReveal } from "@/components/secrets/LeviReveal";
 import { BakugoReveal } from "@/components/secrets/BakugoReveal";
@@ -161,7 +162,7 @@ export function CardReveal({
       "(prefers-reduced-motion: reduce)"
     ).matches;
 
-    if ((card.id === "sukuna-secret" || card.id === "luffy-secret" || card.id === "izuku-secret" || card.id === "bakugo-secret" || card.id === "vegetto-secret" || card.id === "levi-secret" || card.id === "gohan-secret") && rarity === "secrete" && !reducedMotion) {
+    if ((card.id === "sukuna-secret" || card.id === "luffy-secret" || card.id === "izuku-secret" || card.id === "bakugo-secret" || card.id === "vegetto-secret" || card.id === "levi-secret" || card.id === "gohan-secret" || card.id === "light-secret") && rarity === "secrete" && !reducedMotion) {
       stopZenkaiSounds();
       if (secretSealAudio) {
         // Stop the seal music first, then unlock the cinematic on this gesture.
@@ -172,15 +173,15 @@ export function CardReveal({
         } else {
           unlockZenkaiAudio();
         }
-      } else if (card.id === "levi-secret" || card.id === "gohan-secret") {
+      } else if (card.id === "levi-secret" || card.id === "gohan-secret" || card.id === "light-secret") {
         onSecretCinematicChange?.(true);
         unlockZenkaiAudio();
       } else {
         if (card.id === "bakugo-secret" || card.id === "vegetto-secret") unlockZenkaiAudio();
         onSecretCinematicChange?.(true);
       }
-      if (card.id === "levi-secret" || card.id === "gohan-secret") {
-        // Commit Levi's native video during the gesture, before Safari loses activation.
+      if (card.id === "levi-secret" || card.id === "gohan-secret" || card.id === "light-secret") {
+        // Commit the native secret video during the gesture, before Safari loses activation.
         flushSync(() => { setSequenceKind("secrete"); setRevealSequence(true); });
       } else {
         setSequenceKind("secrete");
@@ -226,12 +227,12 @@ export function CardReveal({
     if (Math.abs(dx) > SWIPE_DISTANCE) {
       swiped.current = true;
       startX.current = null;
-      // A touch pointermove is not an activation gesture on iOS. Wait for release for Levi only.
-      if ((card.id !== "levi-secret" && card.id !== "gohan-secret") || rarity !== "secrete") flip();
+      // A touch pointermove is not an activation gesture on iOS. Wait for release for native secret videos.
+      if ((card.id !== "levi-secret" && card.id !== "gohan-secret" && card.id !== "light-secret") || rarity !== "secrete") flip();
     }
   }
   function onPointerUp() {
-    if (swiped.current && !flipped && !revealSequence && (card.id === "levi-secret" || card.id === "gohan-secret") && rarity === "secrete") {
+    if (swiped.current && !flipped && !revealSequence && (card.id === "levi-secret" || card.id === "gohan-secret" || card.id === "light-secret") && rarity === "secrete") {
       flip(); return;
     }
     if (startX.current === null) return;
@@ -301,6 +302,7 @@ export function CardReveal({
       {revealSequence && sequenceKind === "secrete" && card.id === "vegetto-secret" && <VegettoReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => { swiped.current = false; setFlipped(true); setRevealSequence(false); onSecretCinematicChange?.(false); }} />}
       {revealSequence && sequenceKind === "secrete" && card.id === "levi-secret" && <LeviReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => { swiped.current = false; setFlipped(true); setRevealSequence(false); onSecretCinematicChange?.(false); }} />}
       {revealSequence && sequenceKind === "secrete" && card.id === "gohan-secret" && <GohanReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => { swiped.current = false; setFlipped(true); setRevealSequence(false); onSecretCinematicChange?.(false); }} />}
+      {revealSequence && sequenceKind === "secrete" && card.id === "light-secret" && <LightReveal soundEnabled={sound.enabled && sound.boosters} volume={sound.volume / 100} onDone={() => { swiped.current = false; setFlipped(true); setRevealSequence(false); onSecretCinematicChange?.(false); }} />}
       {revealSequence && sequenceKind === "duo" && createPortal(
         <div className="duo-cinematic">
           <div
@@ -493,7 +495,7 @@ export function CardReveal({
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             onPointerCancel={() => {
-              if ((card.id === "levi-secret" || card.id === "gohan-secret") && rarity === "secrete") swiped.current = false;
+              if ((card.id === "levi-secret" || card.id === "gohan-secret" || card.id === "light-secret") && rarity === "secrete") swiped.current = false;
               startX.current = null;
               setDragX(0);
             }}

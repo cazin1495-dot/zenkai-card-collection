@@ -1,3 +1,4 @@
+import { LightCard } from "@/components/secrets/LightCard";
 import { GohanCard } from "@/components/secrets/GohanCard";
 import { LeviCard } from "@/components/secrets/LeviCard";
 import { BakugoCard } from "@/components/secrets/BakugoCard";
@@ -615,6 +616,12 @@ export function AnimeCard({ preloadImages = false, card, backTheme, flipped = tr
           {card.id === "gohan-secret" && rarity === "secrete" && !locked && flipped && (
             <div className="absolute inset-0 z-[60] bg-black">
               <GohanCard staticEffects={!!staticEffects} />
+              {count && count > 1 ? <span className="absolute right-2 top-2 rounded-full bg-black/80 px-2 py-1 text-xs font-bold text-white">{"x"}{count}</span> : null}
+            </div>
+          )}
+          {card.id === "light-secret" && rarity === "secrete" && !locked && flipped && (
+            <div className="absolute inset-0 z-[60] bg-black">
+              <LightCard staticEffects={!!staticEffects} />
               {count && count > 1 ? <span className="absolute right-2 top-2 rounded-full bg-black/80 px-2 py-1 text-xs font-bold text-white">{"x"}{count}</span> : null}
             </div>
           )}

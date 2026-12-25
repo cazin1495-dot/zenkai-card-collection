@@ -1072,3 +1072,85 @@ describe("Gohan audio handoff", () => {
     expect(screen.getByRole("button", { name: /Gohan SSJ2,/ })).toBeTruthy();
   });
 });
+
+vi.mock("@/components/secrets/LightReveal", () => ({ LightReveal: ({ onDone }: { onDone: () => void }) => <button onClick={onDone}>Terminer Light</button> }));
+
+describe("Secret Light reveal", () => {
+  const secret: PulledCard = { userCardId: "light-secret-copy", card: { ...cards[0]!.card, id: "light-secret", name: "Light Yagami", rarity: "secrete" } };
+  afterEach(() => vi.restoreAllMocks());
+  it("conceals secret rarity before flipping", () => {
+    const { container } = render(<CardReveal cards={[secret]} onDone={vi.fn()} />);
+    expect(container.querySelector(".zenkai-reveal-scene")).toHaveAttribute("data-rarity", "commune");
+    expect(screen.queryByRole("button", { name: /Terminer Light/ })).toBeNull();
+  });
+  it("starts Light on swipe release, not pointermove", () => {
+    render(<CardReveal cards={[secret]} onDone={vi.fn()} />);
+    const hidden = screen.getByRole("button", { name: "Retourner la carte" });
+    hidden.setPointerCapture = vi.fn();
+    fireEvent(hidden, new MouseEvent("pointerdown", { bubbles: true, clientX: 0 }));
+    fireEvent(hidden, new MouseEvent("pointermove", { bubbles: true, clientX: 80 }));
+    expect(screen.queryByText("Terminer Light")).toBeNull();
+    fireEvent(hidden, new MouseEvent("pointerup", { bubbles: true, clientX: 80 }));
+    expect(screen.getAllByRole("button", { name: "Terminer Light" })).toHaveLength(1);
+  });
+  it("starts only one secret cinematic", () => {
+    render(<CardReveal cards={[secret]} onDone={vi.fn()} />);
+    const button = screen.getByRole("button", { name: "Retourner la carte" });
+    fireEvent.click(button); fireEvent.click(button);
+    expect(screen.getAllByRole("button", { name: "Terminer Light" })).toHaveLength(1);
+    expect(screen.queryByText("Terminer Sukuna")).toBeNull();
+    expect(screen.queryByText("Terminer Luffy")).toBeNull();
+    expect(screen.queryByText("Terminer Izuku")).toBeNull();
+    expect(screen.queryByText("Terminer Bakugo")).toBeNull();
+    expect(screen.queryByText("Terminer Vegetto")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Light Yagami,/ })).toBeNull();
+  });
+  it("preserves secret during full skip", () => {
+    const onDone = vi.fn();
+    render(<CardReveal cards={[cards[0]!, secret]} onDone={onDone} />);
+    fireEvent.click(screen.getByRole("button", { name: "Full Skip" }));
+    expect(screen.getByLabelText("Carte 2 sur 2")).toBeTruthy();
+    expect(onDone).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Full Skip" }));
+    expect(screen.getByText("Terminer Light")).toBeTruthy();
+  });
+  it("intercepts rarity skip without announcing secret", () => {
+    render(<CardReveal cards={[cards[0]!, secret, cards[2]!]} onDone={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /Skip.*Prochaine L/ }));
+    expect(screen.getByLabelText("Carte 2 sur 3")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Retourner la carte" }));
+    expect(screen.getByText("Terminer Light")).toBeTruthy();
+  });
+  it("reveals secret after cinematic and advances", () => {
+    const onDone = vi.fn();
+    render(<CardReveal cards={[secret]} onDone={onDone} />);
+    fireEvent.click(screen.getByRole("button", { name: "Retourner la carte" }));
+    fireEvent.click(screen.getByText("Terminer Light"));
+    expect(screen.getByRole("button", { name: /Light Yagami,/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Voir le r/ }));
+    expect(onDone).toHaveBeenCalledOnce();
+  });
+  it("bypasses cinematic with reduced motion", () => {
+    const original = window.matchMedia;
+    vi.spyOn(window, "matchMedia").mockImplementation(query => ({ ...original(query), matches: query === "(prefers-reduced-motion: reduce)" }));
+    render(<CardReveal cards={[secret]} onDone={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Retourner la carte" }));
+    expect(screen.queryByText("Terminer Light")).toBeNull();
+    expect(screen.getByRole("button", { name: /Light Yagami,/ })).toBeTruthy();
+  });
+});
+
+describe("Light audio handoff", () => {
+  const secret: PulledCard = { userCardId: "light-copy", card: { ...cards[0]!.card, id: "light-secret", name: "Light Yagami", rarity: "secrete" } };
+  afterEach(() => vi.restoreAllMocks());
+  it.each([false, true])("pauses and resumes the appropriate music (Ghost=%s)", ghostPack => {
+    const order: string[] = [];
+    vi.spyOn(sfx, "unlockZenkaiAudio").mockImplementation(() => { order.push("unlock"); });
+    render(<CardReveal cards={[secret]} ghostPack={ghostPack} secretSealAudio={!ghostPack} onDone={vi.fn()} onSecretCinematicChange={active => order.push(active ? "pause" : "resume")} />);
+    fireEvent.click(screen.getByRole("button", { name: "Retourner la carte" }));
+    expect(order).toEqual(["pause", "unlock"]);
+    fireEvent.click(screen.getByText("Terminer Light"));
+    expect(order).toEqual(["pause", "unlock", "resume"]);
+    expect(screen.getByRole("button", { name: /Light Yagami,/ })).toBeTruthy();
+  });
+});
