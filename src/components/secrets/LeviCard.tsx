@@ -26,8 +26,8 @@ export function LeviCard({ staticEffects = false }: { staticEffects?: boolean })
   }, [still]);
   return <div className="levi-card-shell" data-levi-card="v14">
     <div className="levi-card-art">
-      <img className="levi-card-media" src={`${base}card-static.png`} alt="Levi Ackerman" draggable={false} />
-      {!still && <video ref={video} className="levi-card-media" src={`${base}card.mp4`} poster={`${base}card-static.png`} muted autoPlay loop playsInline preload="metadata" aria-hidden="true" onError={() => setFailed(true)} />}
+      <img className="levi-card-media" src={`${base}card-static.png?v=18`} alt="Levi Ackerman" draggable={false} />
+      {!still && <video ref={video} className="levi-card-media" src={`${base}card.mp4?v=18`} poster={`${base}card-static.png?v=18`} muted autoPlay loop playsInline preload="metadata" aria-hidden="true" onError={() => setFailed(true)} />}
     </div>
   </div>;
 }
