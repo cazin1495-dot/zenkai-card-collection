@@ -1,7 +1,9 @@
-import type { Rarity } from "./cards";
+import type { PackId, Rarity } from "./cards";
 
 /** Opening presentation is independent from database drop rules. */
 export type OpeningRarity = Rarity;
+/** Visual cue only; never a catalogue rarity or a server drop rule. */
+export type OpeningBeam = OpeningRarity | "duo_secrete";
 const ORDER: OpeningRarity[] = ["commune", "non_commune", "rare", "epique", "legendaire", "mythique", "duo", "transcendance", "secrete"];
 
 export type RarityGlowEffect = "none" | "neutral" | "soft" | "pulse" | "double" | "holographic";
@@ -96,7 +98,13 @@ export function normalizeOpeningRarity(value?: string | null): OpeningRarity {
 export function bestOpeningRarity(rarities: string[]): OpeningRarity | null {
   return rarities.map(normalizeOpeningRarity).reduce<OpeningRarity | null>((best, rarity) => best === null || ORDER.indexOf(rarity) > ORDER.indexOf(best) ? rarity : best, null);
 }
+/** The Duo pack can only contain secret cards of the Duo Secret subtype. */
+export function bestOpeningBeam(rarities: string[], pack: PackId): OpeningBeam | null {
+  const best = bestOpeningRarity(rarities);
+  return pack === "duo" && best === "secrete" ? "duo_secrete" : best;
+}
 export function packSealToken(rarity?: string | null) {
+  if (rarity === "duo_secrete") return "var(--opening-duo_secrete)";
   return `var(--opening-${normalizeOpeningRarity(rarity)})`;
 }
 export function openingEffects(value?: string | null) {

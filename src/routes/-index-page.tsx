@@ -76,7 +76,7 @@ import {
 import { inPack as heroCardInPack } from "@/lib/cards";
 import { isDrawableCard } from "@/lib/drawable-cards";
 import { cn } from "@/lib/utils";
-import { bestOpeningRarity } from "@/lib/pack-opening";
+import { bestOpeningBeam } from "@/lib/pack-opening";
 
 
 
@@ -284,8 +284,8 @@ export function BoostersPage() {
     [displayedPulled, ghostOpening],
   );
   const tearBeam = useMemo(
-    () => bestOpeningRarity(normalPulled.map((p) => (p.transcended || p.customTranscendance ? "transcendance" : p.card.rarity))),
-    [normalPulled],
+    () => bestOpeningBeam(normalPulled.map((p) => (p.transcended || p.customTranscendance ? "transcendance" : p.card.rarity)), openingPack),
+    [normalPulled, openingPack],
   );
 
   useEffect(() => {

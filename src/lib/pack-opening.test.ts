@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bestOpeningRarity, normalizeOpeningRarity, openingEffects, packSealToken, RARITY_GLOW_CONFIG } from "./pack-opening";
+import { bestOpeningBeam, bestOpeningRarity, normalizeOpeningRarity, openingEffects, packSealToken, RARITY_GLOW_CONFIG } from "./pack-opening";
 
 describe("pack seal rarity cues", () => {
   it.each([["Commun", "commune"], ["COMMON", "commune"], ["Peu commun", "non_commune"], ["Uncommon", "non_commune"], ["RARE", "rare"], ["Épique", "epique"], ["EPIC", "epique"], ["Légendaire", "legendaire"], ["Legendary", "legendaire"], ["Mythique", "mythique"], ["MYTHIC", "mythique"]])("normalizes %s", (input, expected) => expect(normalizeOpeningRarity(input)).toBe(expected));
@@ -17,6 +17,24 @@ describe("pack seal rarity cues", () => {
   it("gives Épique particles and suspense", () => expect(openingEffects("epique")).toEqual({ sparks: 14, rays: 0, jackpot: false, suspense: true }));
   it("gives Légendaire golden rays and suspense", () => expect(openingEffects("legendaire")).toEqual({ sparks: 0, rays: 7, jackpot: false, suspense: true }));
   it("reserves particle explosion and flash for Mythique", () => expect(openingEffects("mythique")).toEqual({ sparks: 30, rays: 0, jackpot: true, suspense: true }));
+  it("uses a separate visual cue for any secret in the Duo pack", () => {
+    expect(bestOpeningBeam(["duo", "secrete", "mythique"], "duo")).toBe("duo_secrete");
+    expect(bestOpeningBeam(["secrete", "duo"], "duo")).toBe("duo_secrete");
+  });
+  it("does not announce a Duo Secret without a confirmed secret draw", () => {
+    expect(bestOpeningBeam([], "duo")).toBeNull();
+    expect(bestOpeningBeam(["duo", "mythique"], "duo")).toBe("duo");
+    expect(bestOpeningBeam(["rare", "epique"], "duo")).toBe("epique");
+  });
+  it.each(["shonen", "zenkai", "protagoniste", "antagoniste"] as const)("keeps classic secret cues in %s", pack => {
+    expect(bestOpeningBeam(["secrete", "transcendance"], pack)).toBe("secrete");
+  });
+  it("keeps the dedicated visual token separate from catalogue rarity", () => {
+    expect(packSealToken("duo_secrete")).toBe("var(--opening-duo_secrete)");
+    expect(packSealToken("duo")).toBe("var(--opening-duo)");
+    expect(packSealToken("secrete")).toBe("var(--opening-secrete)");
+    expect(bestOpeningRarity(["secrete", "duo"])).toBe("secrete");
+  });
   it("defines a glow for each Supabase card rarity", () => {
     expect(Object.keys(RARITY_GLOW_CONFIG).sort()).toEqual([
       "commune",

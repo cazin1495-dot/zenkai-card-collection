@@ -48,14 +48,15 @@ export function BoosterPack({
   const startX = useRef<number | null>(null);
   const swiped = useRef(false);
   const beamColor = packSealToken(beam);
-  const rarity = normalizeOpeningRarity(beam);
+  const duoSecretBeam = beam === "duo_secrete";
+  const rarity = normalizeOpeningRarity(duoSecretBeam ? "secrete" : beam);
   const style = {
     "--accent": accent,
     "--beam": beam ? beamColor : accent,
     "--tear-position": `${TEAR}%`,
   } as CSSProperties;
   const tearing = state === "tearing";
-  const effects = openingEffects(beam);
+  const effects = openingEffects(rarity);
   const packArt = () => (
     <div
       aria-hidden
@@ -73,6 +74,7 @@ export function BoosterPack({
   return (
     <div
       data-rarity={rarity}
+      data-opening-beam={duoSecretBeam ? "duo_secrete" : undefined}
       data-state={state}
       data-clean-pack={cleanPack ? "true" : undefined}
       data-celestial={showEffects && ultimate && state !== "idle" ? "true" : undefined}

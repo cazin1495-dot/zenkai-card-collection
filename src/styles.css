@@ -4704,3 +4704,18 @@ section.profile-progression-banner.profile-banner-jesaisplus_kirua::after { cont
 .secret-aura-particle:nth-of-type(14) { left:103%; top:99%; animation-delay:-2.21s; }
 .secret-aura-particle:nth-of-type(15) { left:38%; top:-3%; animation-delay:-2.38s; }
 .secret-aura-particle:nth-of-type(16) { left:55%; top:103%; animation-delay:-2.55s; }
+
+/* ZENKAI - Duo Secrete: visual rarity cue only, shared by every future Duo Secret. */
+:root { --opening-duo_secrete: #c4a0ff; }
+.pack-opening-scene[data-clean-pack="true"][data-opening-beam="duo_secrete"] .pack-rarity-beam {
+  background: linear-gradient(90deg, transparent 0%, #00c8ff66 12%, #31c9ffff 25%, #f8dfaaff 36%, #171325 45%, #050407 50%, #211327 55%, #f8dfaaff 64%, #ef51dfff 75%, #ff409b66 88%, transparent 100%);
+  filter: blur(17px) saturate(1.25);
+}
+.pack-opening-scene[data-clean-pack="true"][data-opening-beam="duo_secrete"] .pack-rarity-mouth {
+  background: linear-gradient(90deg, transparent, #22d3ee, #a5b4fc, #ffe4a0, #e879f9, #f472b6, transparent);
+  mask-image: radial-gradient(ellipse, #000 15%, transparent 75%);
+  filter: blur(9px);
+}
+.pack-opening-scene[data-clean-pack="true"][data-opening-beam="duo_secrete"][data-state="tearing"] .pack-first-card {
+  box-shadow: -8px 0 20px #22d3eebb, 8px 0 20px #ec4899bb, 0 0 14px 3px #ffe4a0aa, 0 0 48px 8px #8b5cf655;
+}
