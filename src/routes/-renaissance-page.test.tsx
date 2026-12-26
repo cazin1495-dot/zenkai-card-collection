@@ -9,9 +9,15 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ session: state.session }) }));
-vi.mock("@/lib/game", () => ({
-  gameQuery: (id: string) => ({ queryKey: ["game", id], queryFn: state.read }),
+vi.mock("@/lib/renaissance-state.beta2", () => ({
+  RENAISSANCE_RARITIES: ["commune", "non_commune", "rare", "epique", "legendaire", "mythique"],
+  renaissanceStateQuery: (id: string) => ({ queryKey: ["renaissance", id], queryFn: state.read }),
 }));
+
+const real = (niveau = 210) => ({
+  niveau, boosters_historiques: 17209, ventes_actives: 0, encheres_engagees: 0, echanges_en_cours: 0,
+  collection: ["commune", "non_commune", "rare", "epique", "legendaire", "mythique"].map(rarete => ({ rarete, total: 100, possedees: 20 })),
+});
 
 const clients: QueryClient[] = [];
 function mount() {
@@ -23,7 +29,7 @@ function mount() {
 beforeEach(() => {
   state.session = { user: { id: "renaissance-test" } };
   state.read.mockReset();
-  state.read.mockResolvedValue({ level: 210 });
+  state.read.mockResolvedValue(real());
 });
 
 afterEach(() => {
@@ -41,7 +47,7 @@ describe("Renaissance : aperçu sans transaction", () => {
   });
 
   it("ne permet aucune Renaissance même au niveau 350", async () => {
-    state.read.mockResolvedValue({ level: 350 });
+    state.read.mockResolvedValue(real(350));
     mount();
     expect(await screen.findByText("Condition de niveau atteinte")).toBeVisible();
     for (const roman of ["I", "II", "III", "IV", "V"]) {
@@ -71,11 +77,11 @@ describe("Renaissance : aperçu sans transaction", () => {
   });
 
   it.each([
-    ["I", [60,55,50,40,20,10], 2000, 50000, 10, "0,10", "0,20"],
-    ["II", [70,65,60,50,30,20], 3000, 100000, 20, "0,20", "0,40"],
-    ["III", [80,75,70,60,40,30], 4000, 150000, 30, "0,30", "0,60"],
-    ["IV", [90,85,80,75,50,40], 5000, 250000, 40, "0,40", "0,80"],
-    ["V", [100,95,90,90,75,60], 7500, 500000, 50, "0,50", "1,00"],
+    ["I", [25,20,15,10,5,2], 2000, 50000, 10, "0,10", "0,20"],
+    ["II", [30,25,20,15,8,4], 3000, 100000, 20, "0,20", "0,40"],
+    ["III", [40,35,25,20,12,6], 4000, 150000, 30, "0,30", "0,60"],
+    ["IV", [50,45,35,30,18,10], 5000, 250000, 40, "0,40", "0,80"],
+    ["V", [60,55,45,40,25,15], 7500, 500000, 50, "0,50", "1,00"],
   ] as const)("affiche les paramètres prévus du rang %s", async (roman, thresholds, boosters, zen, bonus, free, paid) => {
     mount();
     await screen.findByText("210 / 350");
@@ -86,14 +92,16 @@ describe("Renaissance : aperçu sans transaction", () => {
     const rewards = screen.getByRole("region", { name: "Récompenses prévues · " + roman });
     const rarities = ["Communes", "Peu communes", "Rares", "Épiques", "Légendaires", "Mythiques"];
     rarities.forEach((rarity, index) => {
-      const row = within(conditions).getByText(rarity).parentElement!;
+      const row = within(conditions).getByText(rarity, { selector: "dt" }).parentElement!;
       expect(within(row).getByText(thresholds[index] + " %")).toBeVisible();
-      expect(within(row).getByText("Non évalué")).toBeVisible();
+      expect(within(row).getByText(thresholds[index]! <= 20 ? "Seuil atteint" : `${thresholds[index]! - 20} manquantes`)).toBeVisible();
+      expect(within(row).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "20");
     });
     const boosterRow = within(conditions).getByText("Boosters du cycle").parentElement!;
     expect(within(boosterRow).getByText(boosters.toLocaleString("fr-FR"), { normalizer: (value) => value })).toBeVisible();
     expect(within(boosterRow).getByText("Non évalué")).toBeVisible();
-    expect(within(conditions).getAllByText("Non évalué")).toHaveLength(8);
+    expect(within(conditions).getAllByText("Non évalué")).toHaveLength(1);
+    expect(within(conditions).getByText((17209).toLocaleString("fr-FR"), { normalizer: value => value })).toBeVisible();
     expect(within(rewards).getByText(zen.toLocaleString("fr-FR"), { normalizer: (value) => value })).toBeVisible();
     expect(within(rewards).getByText(String(bonus))).toBeVisible();
     expect(screen.getByText(free + " %")).toBeVisible();
@@ -101,5 +109,39 @@ describe("Renaissance : aperçu sans transaction", () => {
     expect(screen.getByText(/Aucune carte Manga garantie/)).toBeVisible();
     expect(screen.getByText(/Aucun tirage Manga au rang 0/)).toBeVisible();
     expect(screen.getByRole("button", { name: "Accomplir ma Renaissance" })).toBeDisabled();
+  });
+
+  it("affiche les transactions et ne valide jamais le cycle historique", async () => {
+    state.read.mockResolvedValue({ ...real(350), ventes_actives: 1, encheres_engagees: 2, echanges_en_cours: 3 });
+    mount();
+    expect(await screen.findByText("Transactions en cours")).toBeVisible();
+    expect(screen.getByText("Ventes : 1 · Enchères : 2 · Échanges : 3")).toBeVisible();
+    expect(screen.getByText("Non évalué")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Accomplir ma Renaissance" })).toBeDisabled();
+  });
+  it("ne calcule pas de pourcentage sur un catalogue vide", async () => {
+    const sample = real();
+    sample.collection[0] = { rarete: "commune", total: 0, possedees: 0 };
+    state.read.mockResolvedValue(sample);
+    mount();
+    await screen.findByText("210 / 350");
+    expect(screen.queryByRole("progressbar", { name: "Collection Communes" })).toBeNull();
+  });
+  it("recharge la progression sur demande", async () => {
+    mount();
+    await screen.findByText("210 / 350");
+    state.read.mockResolvedValue(real(350));
+    fireEvent.click(await screen.findByRole("button", { name: "Actualiser ma progression" }));
+    expect(await screen.findByText("350 / 350")).toBeVisible();
+    expect(state.read).toHaveBeenCalledTimes(2);
+  });
+  it("ne montre pas les données précédentes après un changement de compte", async () => {
+    const view = mount();
+    await screen.findByText("210 / 350");
+    state.session = { user: { id: "autre" } };
+    state.read.mockImplementation(() => new Promise(() => {}));
+    view.rerender(<QueryClientProvider client={clients[0]!}><RenaissancePage /></QueryClientProvider>);
+    expect(screen.queryByText("210 / 350")).toBeNull();
+    expect(screen.queryByRole("progressbar", { name: "Collection Communes" })).toBeNull();
   });
 });

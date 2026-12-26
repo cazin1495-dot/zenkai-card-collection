@@ -372,6 +372,7 @@ get_friend_wishlist: { Args: { _friend_id: string }; Returns: Json };
 "recycle_copies":
 { Args: { "_copy_ids": (string)[],"_expected_total": number,"_rarities"?: (Database["public"]['Enums']["card_rarity"])[] }; Returns: Json
                            },
+"renaissance_state": { Args: Record<PropertyKey, never>; Returns: Json };
 "recycle_quote":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },

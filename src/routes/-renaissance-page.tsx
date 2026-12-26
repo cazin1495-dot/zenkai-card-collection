@@ -2,24 +2,26 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2, Coins, Crown, Flame, Layers, Lock, Package, ShieldCheck, Sparkles } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
-import { gameQuery } from "@/lib/game";
+import { renaissanceStateQuery, RENAISSANCE_RARITIES } from "@/lib/renaissance-state.beta2";
 
 const RANKS = [
-  { roman: "I", title: "L’Héritier", zen: 50000, bonus: 10, collection: [60,55,50,40,20,10], boosters: 2000, free: "0,10", zenkai: "0,20", reward: "Emblème et titre exclusifs" },
-  { roman: "II", title: "L’Immortel", zen: 100000, bonus: 20, collection: [70,65,60,50,30,20], boosters: 3000, free: "0,20", zenkai: "0,40", reward: "Emblème, titre et aura de profil" },
-  { roman: "III", title: "Le Souverain", zen: 150000, bonus: 30, collection: [80,75,70,60,40,30], boosters: 4000, free: "0,30", zenkai: "0,60", reward: "Emblème, titre, aura et bannière animée" },
-  { roman: "IV", title: "L’Apothéose", zen: 250000, bonus: 40, collection: [90,85,80,75,50,40], boosters: 5000, free: "0,40", zenkai: "0,80", reward: "Emblème, titre, aura, bannière et dos de carte animé" },
-  { roman: "V", title: "La Légende Éternelle", zen: 500000, bonus: 50, collection: [100,95,90,90,75,60], boosters: 7500, free: "0,50", zenkai: "1,00", reward: "Emblème, titre, aura, bannière, dos animé et profil ultime" },
+  { roman: "I", title: "L’Héritier", zen: 50000, bonus: 10, collection: [25,20,15,10,5,2], boosters: 2000, free: "0,10", zenkai: "0,20", reward: "Emblème et titre exclusifs" },
+  { roman: "II", title: "L’Immortel", zen: 100000, bonus: 20, collection: [30,25,20,15,8,4], boosters: 3000, free: "0,20", zenkai: "0,40", reward: "Emblème, titre et aura de profil" },
+  { roman: "III", title: "Le Souverain", zen: 150000, bonus: 30, collection: [40,35,25,20,12,6], boosters: 4000, free: "0,30", zenkai: "0,60", reward: "Emblème, titre, aura et bannière animée" },
+  { roman: "IV", title: "L’Apothéose", zen: 250000, bonus: 40, collection: [50,45,35,30,18,10], boosters: 5000, free: "0,40", zenkai: "0,80", reward: "Emblème, titre, aura, bannière et dos de carte animé" },
+  { roman: "V", title: "La Légende Éternelle", zen: 500000, bonus: 50, collection: [60,55,45,40,25,15], boosters: 7500, free: "0,50", zenkai: "1,00", reward: "Emblème, titre, aura, bannière, dos animé et profil ultime" },
 ] as const;
 const RARITIES = ["Communes", "Peu communes", "Rares", "Épiques", "Légendaires", "Mythiques"] as const;
 const fmt = (n: number) => n.toLocaleString("fr-FR");
 
 export function RenaissancePage() {
   const { session } = useAuth();
-  const game = useQuery({ ...gameQuery(session?.user.id ?? ""), enabled: !!session });
+  const state = useQuery({ ...renaissanceStateQuery(session?.user.id ?? ""), enabled: !!session });
   const [selected, setSelected] = useState(0);
   const rank = RANKS[selected]!;
-  const level = session && !game.isError ? game.data?.level ?? null : null;
+  const data = session && !state.isError ? state.data ?? null : null;
+  const level = data?.niveau ?? null;
+  const transactionsClear = data !== null && data.ventes_actives === 0 && data.encheres_engagees === 0 && data.echanges_en_cours === 0;
   const levelReady = level !== null && level >= 350;
   const progress = level === null ? 0 : Math.min(100, Math.max(0, level / 350 * 100));
 
@@ -53,16 +55,38 @@ export function RenaissancePage() {
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <section aria-labelledby="renaissance-conditions" className="rounded-2xl border border-violet-400/20 bg-card/60 p-4 sm:p-5">
           <h2 id="renaissance-conditions" className="font-bold text-violet-100">Conditions de Renaissance · {rank.roman}</h2>
-          <p className="mt-1 text-xs text-muted-foreground">Niveau réel du compte. Autres seuils proposés, non évalués à ce stade.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Données réelles du compte. Comparaison avec les seuils prévus du rang sélectionné, sans validation de cycle.</p>
           <div className="mt-5 rounded-xl border border-violet-400/20 bg-violet-950/25 p-3">
-            <div className="flex items-center justify-between gap-2 text-sm"><span className="font-semibold">Niveau maximum</span><span className={levelReady ? "font-bold text-emerald-300" : "font-bold text-violet-200"}>{level === null ? (game.isError ? "Indisponible" : "Non chargé") : `${level} / 350`}</span></div>
+            <div className="flex items-center justify-between gap-2 text-sm"><span className="font-semibold">Niveau maximum</span><span className={levelReady ? "font-bold text-emerald-300" : "font-bold text-violet-200"}>{level === null ? (state.isError ? "Indisponible" : "Non chargé") : `${level} / 350`}</span></div>
             {level !== null && <div role="progressbar" aria-label="Niveau vers la Renaissance" aria-valuemin={0} aria-valuemax={350} aria-valuenow={Math.min(350, level)} className="mt-3 h-2 overflow-hidden rounded-full bg-white/10"><div className={`h-full rounded-full ${levelReady ? "bg-emerald-400" : "bg-gradient-to-r from-violet-600 to-fuchsia-400"}`} style={{ width: `${progress}%` }} /></div>}
             {levelReady && <p className="mt-2 flex items-center gap-1.5 text-xs text-emerald-300"><CheckCircle2 className="size-4" /> Condition de niveau atteinte</p>}
           </div>
+          {state.isError && <p role="alert" className="mt-3 text-xs text-amber-200">Progression indisponible. Aucune condition ne peut être confirmée.</p>}
+          {session && <button type="button" disabled={state.isFetching} onClick={() => void state.refetch()} className="mt-3 rounded-lg border border-violet-400/20 px-3 py-1.5 text-xs text-violet-200 disabled:opacity-50">{state.isFetching ? "Chargement…" : "Actualiser ma progression"}</button>}
           <dl className="mt-4 divide-y divide-white/5">
-            {RARITIES.map((rarity, index) => <div key={rarity} className="flex items-center justify-between gap-2 py-2.5 text-sm"><dt>{rarity}</dt><dd className="text-right"><span className="font-semibold text-violet-200">{rank.collection[index]} %</span><span className="ml-2 text-[10px] text-muted-foreground">Non évalué</span></dd></div>)}
-            <div className="flex items-center justify-between gap-2 py-2.5 text-sm"><dt>Boosters du cycle</dt><dd className="text-right"><span className="font-semibold text-violet-200">{fmt(rank.boosters)}</span><span className="ml-2 text-[10px] text-muted-foreground">Non évalué</span></dd></div>
-            <div className="flex items-center justify-between gap-2 py-2.5 text-sm"><dt>Ventes et échanges en cours</dt><dd className="text-right"><span className="font-semibold text-violet-200">Aucun</span><span className="ml-2 text-[10px] text-muted-foreground">Non évalué</span></dd></div>
+            {RARITIES.map((rarity, index) => {
+              const counts = data?.collection.find(item => item.rarete === RENAISSANCE_RARITIES[index]);
+              const target = rank.collection[index]!;
+              const required = counts ? Math.ceil(counts.total * target / 100) : null;
+              const ready = counts !== undefined && counts.total > 0 && required !== null && counts.possedees >= required;
+              const percent = counts && counts.total > 0 ? 100 * counts.possedees / counts.total : null;
+              return <div key={rarity} className="py-2.5 text-sm">
+                <dt className="font-medium">{rarity}</dt>
+                <dd className="mt-1 space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs text-muted-foreground">Objectif : <span className="font-semibold text-violet-200">{target} %</span></span>
+                    {counts && percent !== null && required !== null ? <span className={ready ? "text-xs font-semibold text-emerald-300" : "text-xs font-semibold text-violet-200"}>{ready ? "Seuil atteint" : `${fmt(required - counts.possedees)} manquantes`}</span> : <span className="text-xs text-muted-foreground">Non évalué</span>}
+                  </div>
+                  {counts && percent !== null && <>
+                    <div className="flex justify-between gap-2 text-xs"><span>{fmt(counts.possedees)} / {fmt(counts.total)}</span><span>{percent.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} % possédées</span></div>
+                    <div role="progressbar" aria-label={`Collection ${rarity}`} aria-valuemin={0} aria-valuemax={counts.total} aria-valuenow={counts.possedees} className="relative h-2 rounded-full bg-white/10"><div className={`h-full rounded-full ${ready ? "bg-emerald-400" : "bg-gradient-to-r from-violet-600 to-fuchsia-400"}`} style={{ width: `${percent}%` }} /><span aria-hidden className="absolute inset-y-[-2px] w-0.5 -translate-x-1/2 rounded bg-amber-300" style={{ left: `${target}%` }} /></div>
+                  </>}
+                </dd>
+              </div>;
+            })}
+            <div className="py-2.5 text-sm"><dt>Boosters du cycle</dt><dd className="mt-1 text-right"><span className="font-semibold text-violet-200">{fmt(rank.boosters)}</span><span className="ml-2 text-[10px] text-muted-foreground">Non évalué</span></dd></div>
+            <div className="py-2.5 text-sm"><dt>Boosters historiques</dt><dd className="mt-1 text-right font-semibold text-violet-200">{data ? fmt(data.boosters_historiques) : "Non évalué"}</dd><p className="mt-1 text-xs text-muted-foreground">Historique uniquement · compteur de cycle non activé.</p></div>
+            <div className="py-2.5 text-sm"><dt>Ventes, enchères et échanges en cours</dt><dd className="mt-1 text-right"><span className={transactionsClear ? "font-semibold text-emerald-300" : "font-semibold text-violet-200"}>{data ? (transactionsClear ? "Aucun" : "Transactions en cours") : "Non évalué"}</span>{data && <div className="mt-1 text-xs text-muted-foreground">Ventes : {fmt(data.ventes_actives)} · Enchères : {fmt(data.encheres_engagees)} · Échanges : {fmt(data.echanges_en_cours)}</div>}</dd></div>
           </dl>
         </section>
         <section aria-labelledby="renaissance-recompenses" className="rounded-2xl border border-violet-400/20 bg-card/60 p-4 sm:p-5">
