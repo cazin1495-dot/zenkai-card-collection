@@ -8,7 +8,7 @@ import { RARITY_ORDER } from "@/lib/cards";
 
 import { isTranscendenceCatalogCard } from "@/lib/cards";
 import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { Eye, Heart, X } from "lucide-react";
+import { Eye, Heart, Lock, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { notificationScope } from "@/lib/notifications";
@@ -318,7 +318,16 @@ export function BoosterPreviewDialog({
       ];
     }));
   }, [pack, customForPack, entries, hasTranscendance, officialCatalogue]);
-  const secretCount = officialCatalogue && catalogueKnown ? (pack === "shonen" || pack === "zenkai" ? 8 : pack === "protagoniste" ? 6 : pack === "antagoniste" ? 2 : pack === "duo" && cards.some(card => card.id === "izuku-katsuki-duo-secret" && card.rarity === "secrete") ? 1 : 0) : 0;
+  const duoSecretCard = officialCatalogue && catalogueKnown && pack === "duo"
+    ? cards.find(card => card.id === "izuku-katsuki-duo-secret" && card.rarity === "secrete")
+    : undefined;
+  const duoSecretOwned = !!duoSecretCard && ownershipKnown && ownedCardIds?.has(duoSecretCard.id) === true;
+  const showDuoSecretPreview = !!duoSecretCard &&
+    (filter === "all" || filter === "secrete") &&
+    (activeOwnershipFilter === "all" || (activeOwnershipFilter === "owned" ? duoSecretOwned : !duoSecretOwned)) &&
+    (!favoritesOnly || (duoSecretOwned && favoriteIds.has(duoSecretCard.id))) &&
+    (!searchTerm || (duoSecretOwned && matchesSearch(duoSecretCard.series ?? "", duoSecretCard.name, duoSecretCard.title)));
+  const secretCount = officialCatalogue && catalogueKnown ? (pack === "shonen" || pack === "zenkai" ? 8 : pack === "protagoniste" ? 6 : pack === "antagoniste" ? 2 : duoSecretCard ? 1 : 0) : 0;
   const showSecret = secretCount > 0;
   useEffect(() => { if (!showSecret && filter === "secrete") setFilter("all"); }, [showSecret, filter]);
   const filters: RarityFilter[] = ["all", ...RARITY_ORDER.filter(r => r !== "secrete" || showSecret).filter((r) =>
@@ -485,8 +494,40 @@ export function BoosterPreviewDialog({
           ))}
         </div>
 
-        {showSecret && (filter === "all" || filter === "secrete") && !searchTerm && !favoritesOnly && activeOwnershipFilter !== "owned" && (<div className="booster-preview-cards grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5">{Array.from({ length: secretCount }, (_, index) => (<div key={index} className="mx-auto w-full max-w-44"><div aria-label="Carte secrète" className="w-full max-w-44 space-y-2"><img src={pack === "duo" ? "/secrets/izuku-katsuki-duo/frame-preview.png" : "/secrets/sukuna/frame-preview.png"} alt={pack === "duo" ? "Carte Duo Secrète" : "Carte secrète"} className="w-full rounded-xl" draggable={false} /></div></div>))}</div>)}
-        {!catalogueKnown ? null : filter === "secrete" && showSecret ? null : visibleEntries.length === 0 ? (
+        {showDuoSecretPreview && duoSecretCard && (
+          <div className="booster-preview-cards grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5">
+            <div className="mx-auto w-full max-w-44" data-duo-secret-preview={duoSecretOwned ? "owned" : "hidden"}>
+              {duoSecretOwned ? (
+                <PreviewAnimeCard card={duoSecretCard} compact preloadImages staticEffects={false} />
+              ) : (
+                <div className="relative w-full overflow-hidden rounded-xl" style={{ containerType: "inline-size" }}>
+                  <img src="/secrets/izuku-katsuki-duo/frame-preview.png" alt="Carte Duo Secrète" className="block w-full rounded-xl" draggable={false} />
+                  <div className="pointer-events-none absolute inset-x-[18%] top-[15%] flex items-center justify-center">
+                    <span className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-md border border-amber-200/60 bg-black/90 px-1.5 py-0.5 font-serif font-semibold italic leading-tight text-amber-50 shadow-sm" style={{ fontSize: "clamp(7px, 5.8cqw, 12px)" }}>
+                      <Lock aria-hidden className="shrink-0" style={{ width: "0.85em", height: "0.85em" }} />
+                      Duo Secrète
+                    </span>
+                  </div>
+                  <div className="pointer-events-none absolute inset-x-[18%] bottom-[17%] flex justify-center">
+                    <span className="w-full rounded-md border border-amber-200/60 bg-black/90 py-0.5 text-center font-serif font-bold italic leading-tight text-amber-50" style={{ fontSize: "clamp(10px, 8cqw, 16px)" }}>???</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+        {pack !== "duo" && showSecret && (filter === "all" || filter === "secrete") && !searchTerm && !favoritesOnly && activeOwnershipFilter !== "owned" && (
+          <div className="booster-preview-cards grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5">
+            {Array.from({ length: secretCount }, (_, index) => (
+              <div key={index} className="mx-auto w-full max-w-44">
+                <div aria-label="Carte secrète" className="w-full max-w-44 space-y-2">
+                  <img src="/secrets/sukuna/frame-preview.png" alt="Carte secrète" className="w-full rounded-xl" draggable={false} />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {!catalogueKnown ? null : filter === "secrete" && showSecret && (pack !== "duo" || showDuoSecretPreview) ? null : visibleEntries.length === 0 && showDuoSecretPreview ? null : visibleEntries.length === 0 ? (
           <p className="py-10 text-center text-sm text-muted-foreground">{searchTerm ? "Aucune carte ne correspond à cette recherche et à ces filtres." : favoritesOnly ? "Aucune carte favorite ne correspond à ces filtres dans ce pack." : activeOwnershipFilter === "owned"
               ? "Aucune carte possédée ne correspond à ces filtres."
               : activeOwnershipFilter === "missing"

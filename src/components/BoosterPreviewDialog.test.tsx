@@ -1263,11 +1263,13 @@ describe("Catalogue officiel Beta2", () => {
     owned = new Set<string>(),
     pack = "shonen",
     unavailable = false,
+    ownershipError = false,
   }: {
     catalog: Card[];
-    owned?: ReadonlySet<string>;
+    owned?: ReadonlySet<string> | null;
     pack?: PackId;
     unavailable?: boolean;
+    ownershipError?: boolean;
   }) {
     const [open, setOpen] = useState(false);
 
@@ -1281,6 +1283,7 @@ describe("Catalogue officiel Beta2", () => {
         officialCatalogue
         catalogueUnavailable={unavailable}
         ownedCardIds={owned}
+        ownershipError={ownershipError}
       />
     );
   }
@@ -1327,6 +1330,81 @@ describe("Catalogue officiel Beta2", () => {
     rerender(<OfficialHarness pack="shonen" catalog={[classic, duo]} />);
     expect(screen.queryByRole("img", { name: "Carte Duo Secrète" })).toBeNull();
     expect(screen.getAllByRole("img", { name: "Carte secrète" })).toHaveLength(8);
+  });
+
+  it("unlocks the original animated Duo Secrete only after confirmed ownership", () => {
+    const duo = officialCard("izuku-katsuki-duo-secret", "Izuku & Katsuki", [], "secrete");
+    const classic = officialCard("classic", "Classique", ["duo"]);
+    const catalog = [classic, duo];
+    const originalMatchMedia = window.matchMedia;
+    vi.spyOn(window, "matchMedia").mockImplementation(query => ({
+      ...originalMatchMedia(query), matches: false,
+    }));
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+    const { rerender, unmount } = render(<OfficialHarness pack="duo" catalog={catalog} owned={new Set()} />);
+    try {
+      openPreview();
+      fireEvent.click(screen.getByRole("button", { name: /^Duo Secrète/ }));
+      const preview = () => screen.getByRole("dialog").querySelector("[data-duo-secret-preview]")!;
+      const expectHidden = () => {
+        expect(preview()).toHaveAttribute("data-duo-secret-preview", "hidden");
+        expect(preview()).toHaveTextContent("Duo Secrète");
+        expect(preview()).toHaveTextContent("???");
+        expect(screen.getByRole("img", { name: "Carte Duo Secrète" })).toHaveAttribute("src", "/secrets/izuku-katsuki-duo/frame-preview.png");
+        expect(preview().querySelector("video")).toBeNull();
+        expect(preview().querySelector("[data-duo-secret-card]")).toBeNull();
+        expect(screen.queryByRole("button", { name: "Agrandir Izuku & Katsuki" })).toBeNull();
+        expect(screen.queryByText("Izuku & Katsuki")).toBeNull();
+      };
+      expectHidden();
+      const owned = new Set([duo.id]);
+      rerender(<OfficialHarness pack="duo" catalog={catalog} owned={owned} />);
+      expect(preview()).toHaveAttribute("data-duo-secret-preview", "owned");
+      expect(screen.queryByRole("img", { name: "Carte Duo Secrète" })).toBeNull();
+      expect(screen.getByRole("button", { name: "Agrandir Izuku & Katsuki" })).toBeTruthy();
+      expect(preview().querySelector("[data-duo-secret-card] img")).toHaveAttribute("src", "/secrets/izuku-katsuki-duo/card-static.png?v=17");
+      const video = preview().querySelector<HTMLVideoElement>("[data-duo-secret-card] video");
+      expect(video).toHaveAttribute("src", "/secrets/izuku-katsuki-duo/card.mp4?v=17");
+      expect(video?.loop).toBe(true);
+      expect(video?.muted).toBe(true);
+      fireEvent.click(screen.getByRole("button", { name: "Possédées" }));
+      expect(preview()).toHaveAttribute("data-duo-secret-preview", "owned");
+      fireEvent.click(screen.getByRole("button", { name: "Manquantes" }));
+      expect(screen.getByRole("dialog").querySelector("[data-duo-secret-preview]")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Toutes les cartes" }));
+      rerender(<OfficialHarness pack="duo" catalog={catalog} owned={null} />);
+      expectHidden();
+      rerender(<OfficialHarness pack="duo" catalog={catalog} owned={owned} ownershipError />);
+      expectHidden();
+      rerender(<OfficialHarness pack="duo" catalog={catalog} owned={new Set()} />);
+      expectHidden();
+    } finally {
+      unmount();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("never reveals the hidden Duo through search and restores it for a confirmed owner on reopening", () => {
+    const duo = officialCard("izuku-katsuki-duo-secret", "Izuku & Katsuki", [], "secrete");
+    const catalog = [officialCard("classic", "Classique", ["duo"]), duo];
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+    const { rerender, unmount } = render(<OfficialHarness pack="duo" catalog={catalog} owned={new Set()} />);
+    try {
+      openPreview();
+      fireEvent.change(screen.getByLabelText("Rechercher un personnage ou un anime"), { target: { value: "Izuku" } });
+      expect(screen.queryByRole("button", { name: "Agrandir Izuku & Katsuki" })).toBeNull();
+      expect(screen.getByRole("dialog").querySelector("[data-duo-secret-preview]")).toBeNull();
+      rerender(<OfficialHarness pack="duo" catalog={catalog} owned={new Set([duo.id])} />);
+      expect(screen.getByRole("button", { name: "Agrandir Izuku & Katsuki" })).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Fermer l'aperçu" }));
+      openPreview();
+      expect(screen.getByRole("button", { name: "Agrandir Izuku & Katsuki" })).toBeTruthy();
+    } finally {
+      unmount();
+      vi.restoreAllMocks();
+    }
   });
 
   function progress() {
