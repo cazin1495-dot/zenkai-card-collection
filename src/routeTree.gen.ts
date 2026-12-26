@@ -17,6 +17,7 @@ import { Route as EchangesRouteImport } from './routes/echanges'
 import { Route as EveilRouteImport } from './routes/eveil'
 import { Route as FriendsRouteImport } from './routes/friends'
 import { Route as MarketRouteImport } from './routes/market'
+import { Route as RenaissanceRouteImport } from './routes/renaissance'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -58,6 +59,11 @@ const MarketRoute = MarketRouteImport.update({
   path: '/market',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RenaissanceRoute = RenaissanceRouteImport.update({
+  id: '/renaissance',
+  path: '/renaissance',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -68,6 +74,7 @@ export interface FileRoutesByFullPath {
   '/eveil': typeof EveilRoute
   '/friends': typeof FriendsRoute
   '/market': typeof MarketRoute
+  '/renaissance': typeof RenaissanceRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -78,6 +85,7 @@ export interface FileRoutesByTo {
   '/eveil': typeof EveilRoute
   '/friends': typeof FriendsRoute
   '/market': typeof MarketRoute
+  '/renaissance': typeof RenaissanceRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -89,6 +97,7 @@ export interface FileRoutesById {
   '/eveil': typeof EveilRoute
   '/friends': typeof FriendsRoute
   '/market': typeof MarketRoute
+  '/renaissance': typeof RenaissanceRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -101,6 +110,7 @@ export interface FileRouteTypes {
     | '/eveil'
     | '/friends'
     | '/market'
+    | '/renaissance'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -111,6 +121,7 @@ export interface FileRouteTypes {
     | '/eveil'
     | '/friends'
     | '/market'
+    | '/renaissance'
   id:
     | '__root__'
     | '/'
@@ -121,6 +132,7 @@ export interface FileRouteTypes {
     | '/eveil'
     | '/friends'
     | '/market'
+    | '/renaissance'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -132,6 +144,7 @@ export interface RootRouteChildren {
   EveilRoute: typeof EveilRoute
   FriendsRoute: typeof FriendsRoute
   MarketRoute: typeof MarketRoute
+  RenaissanceRoute: typeof RenaissanceRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -192,6 +205,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MarketRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/renaissance': {
+      id: '/renaissance'
+      path: '/renaissance'
+      fullPath: '/renaissance'
+      preLoaderRoute: typeof RenaissanceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -204,6 +224,7 @@ const rootRouteChildren: RootRouteChildren = {
   EveilRoute: EveilRoute,
   FriendsRoute: FriendsRoute,
   MarketRoute: MarketRoute,
+  RenaissanceRoute: RenaissanceRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

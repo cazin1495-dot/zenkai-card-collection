@@ -1,3 +1,5 @@
+import { renaissancePreviewEnabled } from "@/lib/renaissance-preview";
+import { Flame } from "lucide-react";
 import { SoundSettings } from "@/components/SoundSettings";
 import { unlockZenkaiAudio, playZenkaiSound } from "@/lib/sfx";
 import { CompactProfileAvatar } from "@/components/CompactProfileAvatar";
@@ -270,6 +272,7 @@ export function SiteHeader() {
             {tab.to === "/collection" ? "Collection" : tab.label}
           </Link>
         ))}
+        {renaissancePreviewEnabled && <Link to="/renaissance" activeOptions={{ exact: true }} className="hidden items-center gap-1.5 whitespace-nowrap border-b-2 border-transparent py-4 text-sm font-semibold text-violet-300 hover:text-violet-100 aria-[current=page]:border-violet-400 aria-[current=page]:text-violet-100 2xl:inline-flex"><Flame aria-hidden className="size-4" /> Renaissance</Link>}
         <details ref={desktopPlusMenu} className="group relative">
           <summary className="flex cursor-pointer list-none items-center gap-1 whitespace-nowrap py-4 text-sm font-semibold text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
             Plus <ChevronDown className="size-4 transition-transform group-open:rotate-180" />
@@ -284,6 +287,7 @@ export function SiteHeader() {
             ))}
             <div className="my-1 border-t border-border" />
             </div>
+            {renaissancePreviewEnabled && <div className="2xl:hidden"><Link to="/renaissance" onClick={closeDesktopPlusMenu} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold text-violet-300 hover:bg-violet-500/10"><Flame className="size-4" /> Renaissance</Link><div className="my-1 border-t border-border" /></div>}
             <p className="px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Avantages</p>
             <Link to="/boutique" onClick={closeDesktopPlusMenu} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm hover:bg-white/5">
               <ShoppingBag className="size-4" /> Boutique
@@ -320,6 +324,7 @@ export function SiteHeader() {
             {tabs.filter((tab) => tab.to === "/echanges" || tab.to === "/boutique" || tab.to === "/friends").map((tab) => (
               <Link key={tab.to} to={tab.to} onClick={closeMobileMenu} className="flex min-h-11 items-center gap-2 rounded-md px-2 text-sm"><tab.icon className="size-4" />{tab.label}</Link>
             ))}
+            {renaissancePreviewEnabled && <Link to="/renaissance" onClick={closeMobileMenu} className="flex min-h-11 items-center gap-2 rounded-md px-2 text-sm font-semibold text-violet-300 hover:bg-violet-500/10"><Flame className="size-4" /> Renaissance</Link>}
             <ZenkaiPlus cards={cards.data ?? []} />
             <SoundSettings />
             {session ? <Button variant="ghost" onClick={signOut}>Se déconnecter</Button> : guest ? <>

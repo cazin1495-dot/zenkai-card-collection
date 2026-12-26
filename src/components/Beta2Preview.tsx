@@ -1,3 +1,4 @@
+import { renaissancePreviewEnabled } from "@/lib/renaissance-preview";
 import { SecretQuestEffects } from "@/components/SecretQuestEffects";
 import { SiteHeader } from "@/components/SiteHeader";
 import type { ReactNode } from "react";
@@ -22,6 +23,7 @@ export const beta2PreviewPaths = new Set([
   "/friends",
   "/market",
   "/boutique",
+  ...(renaissancePreviewEnabled ? ["/renaissance"] : []),
 ]);
 
 export function Beta2Preview({

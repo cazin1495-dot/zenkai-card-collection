@@ -8,6 +8,11 @@ import type { Card } from "@/lib/cards";
 import { claimDailyLogin, recordQuestActivity, unlockSecret } from "@/lib/quests";
 import { toast } from "sonner";
 
+const renaissanceGate = vi.hoisted(() => ({ enabled: false }));
+vi.mock("@/lib/renaissance-preview", () => ({
+  get renaissancePreviewEnabled() { return renaissanceGate.enabled; },
+}));
+
 const identity = vi.hoisted(() => ({
   session: null as { user: { id: string; user_metadata: { full_name: string; name: string }; email: string } } | null,
   username: vi.fn(),
@@ -37,6 +42,7 @@ describe("Zenkai+ in the header", () => {
     localStorage.clear();
     identity.session = null;
     identity.guest = true;
+    renaissanceGate.enabled = false;
     identity.username.mockResolvedValue({ data: null, error: null });
   });
 
@@ -252,5 +258,30 @@ describe("Zenkai+ in the header", () => {
     fireEvent.click(within(nav).getByRole("button", { name: "Profil" }));
     expect(menu).not.toHaveAttribute("open");
     expect(await screen.findByRole("dialog")).toHaveTextContent("Profil du joueur");
+  });
+
+  it("masque Renaissance lorsque la prévisualisation est désactivée", () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { container } = render(<QueryClientProvider client={client}><SiteHeader /></QueryClientProvider>);
+    expect(container.querySelectorAll('a[href="/renaissance"]')).toHaveLength(0);
+  });
+
+  it("place Renaissance dans les menus prévus sans changer la barre mobile", () => {
+    renaissanceGate.enabled = true;
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { container } = render(<QueryClientProvider client={client}><SiteHeader /></QueryClientProvider>);
+    const nav = screen.getByRole("navigation", { name: "Navigation principale" });
+    const links = nav.querySelectorAll<HTMLAnchorElement>('a[href="/renaissance"]');
+    expect(links).toHaveLength(2);
+    expect(links[0]).toHaveClass("2xl:inline-flex");
+    const plus = within(nav).getByText("Plus", { selector: "summary" }).closest("details")!;
+    expect(links[0]!.nextElementSibling).toBe(plus);
+    expect(plus).toContainElement(links[1]!);
+    const exchanges = nav.querySelector('a[href="/echanges"]')!;
+    expect(exchanges.compareDocumentPosition(links[0]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const mobileMenu = screen.getByLabelText("Plus de navigation").closest("details")!;
+    expect(mobileMenu.querySelector('a[href="/renaissance"]')).not.toBeNull();
+    expect(screen.getByRole("navigation", { name: "Navigation mobile" }).querySelector('a[href="/renaissance"]')).toBeNull();
+    expect(container.querySelectorAll('a[href="/renaissance"]')).toHaveLength(3);
   });
 });
