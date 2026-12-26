@@ -1,3 +1,4 @@
+import { DuoSecretCard } from "@/components/secrets/DuoSecretCard";
 import { LightCard } from "@/components/secrets/LightCard";
 import { GohanCard } from "@/components/secrets/GohanCard";
 import { LeviCard } from "@/components/secrets/LeviCard";
@@ -502,7 +503,7 @@ export function AnimeCard({ preloadImages = false, card, backTheme, flipped = tr
   const rarity = displayRarity(card, transcended, customTranscendance);
   const r = RARITY[rarity];
   const christmas = card.id.startsWith("noel-");
-   const art = resolveCardIllustration(
+   const art = card.id === "izuku-katsuki-duo-secret" && (!flipped || locked) ? "" : resolveCardIllustration(
     card, transcended, customTranscendance,
   );
   const identity = cardIdentity(card, transcended);
@@ -625,6 +626,12 @@ export function AnimeCard({ preloadImages = false, card, backTheme, flipped = tr
               {count && count > 1 ? <span className="absolute right-2 top-2 rounded-full bg-black/80 px-2 py-1 text-xs font-bold text-white">{"x"}{count}</span> : null}
             </div>
           )}
+          {card.id === "izuku-katsuki-duo-secret" && rarity === "secrete" && !locked && flipped && (
+            <div className="absolute inset-0 z-[60] bg-black">
+              <DuoSecretCard staticEffects={!!staticEffects} />
+              {count && count > 1 ? <span className="absolute right-2 top-2 rounded-full bg-black/80 px-2 py-1 text-xs font-bold text-white">{"x"}{count}</span> : null}
+            </div>
+          )}
           {christmas && !locked && flipped && (
             <ChristmasFrame staticEffects={staticEffects} />
           )}
@@ -687,7 +694,7 @@ export function AnimeCard({ preloadImages = false, card, backTheme, flipped = tr
               )}
             >
               {rarity === "transcendance" && !locked && <Star aria-hidden className={cn("shrink-0", compact ? "size-2" : "size-3")} />}
-              {r.label}
+              {card.id === "izuku-katsuki-duo-secret" && rarity === "secrete" ? "Duo Secrète" : r.label}
             </span>
             {count && count > 1 ? (
               <span className="shrink-0 rounded-full bg-gradient-primary px-1.5 py-0.5 text-[9px] font-bold text-primary-foreground">×{count}</span>

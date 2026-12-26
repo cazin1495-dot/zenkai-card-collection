@@ -121,6 +121,7 @@ export function parseBeta2Opening(
   let expectedXp = 0;
   const ghostIds = new Set<string>();
   const normalSecretIds = new Set<string>();
+  let duoSecretSeen = false;
 
   const pulled: PulledCard[] = result["cards"].map((value, index) => {
     const row = record(value);
@@ -139,6 +140,16 @@ export function parseBeta2Opening(
 
     if (!card) {
       throw new Error("Catalogue a actualiser avant de reveler le tirage.");
+    }
+
+    if (card.id === "izuku-katsuki-duo-secret") {
+      const validSource = request.reward === "sceau_secret" ||
+        (request.pack === "duo" && request.reward === null && !request.useBonus && !ghostPack);
+      if (!validSource || duoSecretSeen || card.rarity !== "secrete" ||
+          row["custom_transcendance"] || !row["new_to_collection"]) {
+        throw new Error("Duo Secrete hors obtention autorisee.");
+      }
+      duoSecretSeen = true;
     }
 
     if (ghostPack) {

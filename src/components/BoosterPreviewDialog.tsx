@@ -87,7 +87,7 @@ export function BoosterPreviewDialog({
   const [filter, setFilter] = useState<RarityFilter>("all");
   useEffect(() => {
     if (
-      (filter === "secrete" && !["shonen", "protagoniste", "antagoniste", "zenkai"].includes(pack)) ||
+      (filter === "secrete" && !["shonen", "protagoniste", "antagoniste", "zenkai", "duo"].includes(pack)) ||
       (pack === "duo" && filter === "transcendance") ||
       (pack !== "duo" && filter === "duo")
     ) {
@@ -318,8 +318,9 @@ export function BoosterPreviewDialog({
       ];
     }));
   }, [pack, customForPack, entries, hasTranscendance, officialCatalogue]);
-  const secretCount = officialCatalogue && catalogueKnown ? (pack === "shonen" || pack === "zenkai" ? 8 : pack === "protagoniste" ? 6 : pack === "antagoniste" ? 2 : 0) : 0;
+  const secretCount = officialCatalogue && catalogueKnown ? (pack === "shonen" || pack === "zenkai" ? 8 : pack === "protagoniste" ? 6 : pack === "antagoniste" ? 2 : pack === "duo" && cards.some(card => card.id === "izuku-katsuki-duo-secret" && card.rarity === "secrete") ? 1 : 0) : 0;
   const showSecret = secretCount > 0;
+  useEffect(() => { if (!showSecret && filter === "secrete") setFilter("all"); }, [showSecret, filter]);
   const filters: RarityFilter[] = ["all", ...RARITY_ORDER.filter(r => r !== "secrete" || showSecret).filter((r) =>
     pack === "duo"
       ? r !== "transcendance"
@@ -476,7 +477,7 @@ export function BoosterPreviewDialog({
             >
               {rarity === "all" ? "Toutes" : (
                 <>
-                  {RARITY[rarity].label}
+                  {pack === "duo" && rarity === "secrete" ? "Duo Secrète" : RARITY[rarity].label}
                   <span className="text-[10px] opacity-75">{rarity === "secrete" ? "???" : rateLabels.get(rarity)}</span>
                 </>
               )}
@@ -484,7 +485,7 @@ export function BoosterPreviewDialog({
           ))}
         </div>
 
-        {showSecret && (filter === "all" || filter === "secrete") && !searchTerm && !favoritesOnly && activeOwnershipFilter !== "owned" && (<div className="booster-preview-cards grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5">{Array.from({ length: secretCount }, (_, index) => (<div key={index} className="mx-auto w-full max-w-44"><div aria-label="Carte secrète" className="w-full max-w-44 space-y-2"><img src="/secrets/sukuna/frame-preview.png" alt="Carte secrète" className="w-full rounded-xl" draggable={false} /></div></div>))}</div>)}
+        {showSecret && (filter === "all" || filter === "secrete") && !searchTerm && !favoritesOnly && activeOwnershipFilter !== "owned" && (<div className="booster-preview-cards grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5">{Array.from({ length: secretCount }, (_, index) => (<div key={index} className="mx-auto w-full max-w-44"><div aria-label="Carte secrète" className="w-full max-w-44 space-y-2"><img src={pack === "duo" ? "/secrets/izuku-katsuki-duo/frame-preview.png" : "/secrets/sukuna/frame-preview.png"} alt={pack === "duo" ? "Carte Duo Secrète" : "Carte secrète"} className="w-full rounded-xl" draggable={false} /></div></div>))}</div>)}
         {!catalogueKnown ? null : filter === "secrete" && showSecret ? null : visibleEntries.length === 0 ? (
           <p className="py-10 text-center text-sm text-muted-foreground">{searchTerm ? "Aucune carte ne correspond à cette recherche et à ces filtres." : favoritesOnly ? "Aucune carte favorite ne correspond à ces filtres dans ce pack." : activeOwnershipFilter === "owned"
               ? "Aucune carte possédée ne correspond à ces filtres."
@@ -535,7 +536,7 @@ export function BoosterPreviewDialog({
                     </button>
                   </div>
                   <p className="w-full text-center text-[10px] font-semibold text-muted-foreground">
-                    {RARITY[rarity].label} · {rateLabels.get(rarity)}
+                    {pack === "duo" && rarity === "secrete" ? "Duo Secrète" : RARITY[rarity].label} · {rateLabels.get(rarity)}
                   </p>
 
                   {owned !== null && (

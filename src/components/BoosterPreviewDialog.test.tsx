@@ -1314,6 +1314,21 @@ describe("Catalogue officiel Beta2", () => {
     }
   });
 
+  it("shows one anonymous Duo Secrete only in the active official Duo pack", () => {
+    const duo = officialCard("izuku-katsuki-duo-secret", "Izuku & Katsuki", [], "secrete");
+    const classic = officialCard("classic", "Classique", ["duo", "shonen"]);
+    const { rerender } = render(<OfficialHarness pack="duo" catalog={[classic]} />);
+    openPreview();
+    expect(screen.queryByRole("img", { name: "Carte Duo Secrète" })).toBeNull();
+    rerender(<OfficialHarness pack="duo" catalog={[classic, duo]} />);
+    expect(screen.getAllByRole("img", { name: "Carte Duo Secrète" })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: /^Duo Secrète/ })).toBeTruthy();
+    expect(screen.queryByText("Izuku & Katsuki")).toBeNull();
+    rerender(<OfficialHarness pack="shonen" catalog={[classic, duo]} />);
+    expect(screen.queryByRole("img", { name: "Carte Duo Secrète" })).toBeNull();
+    expect(screen.getAllByRole("img", { name: "Carte secrète" })).toHaveLength(8);
+  });
+
   function progress() {
     return screen.getByRole("progressbar");
   }

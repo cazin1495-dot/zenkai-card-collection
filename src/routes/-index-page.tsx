@@ -1459,7 +1459,7 @@ localDraw = sortBoosterCardsByRarity(
                 <div className="mt-4 [&>button]:w-full">
                   <BoosterPreviewDialog cards={cards} pack={pack} packLabel={packInfo.label} open={isPackPreviewOpen} onOpenChange={setIsPackPreviewOpen} ownedCardIds={ownedCardIds} officialCatalogue={beta2} catalogueUnavailable={catalogueError || cataloguePlaceholder} onRetryCatalogue={() => { void refetchCatalogue(); }} ownershipError={guestCollection.isError} onRetryOwnership={() => { void guestCollection.refetch(); }} />
                 </div>
-                <BoosterDropRates pack={pack} official={beta2} />
+                <BoosterDropRates pack={pack} official={beta2} duoSecretAvailable={!catalogueError && !cataloguePlaceholder && cards.some(card => card.id === "izuku-katsuki-duo-secret" && card.rarity === "secrete")} />
                 <div role="radiogroup" aria-label="Quantité de boosters" className="mt-4 flex gap-2">
                   {OPEN_COUNTS.map((n) => (
                     <Button key={n} role="radio" aria-checked={quantity === n} variant={quantity === n ? "hero" : "glass"} className="min-w-0 flex-1 px-1" onClick={() => setQuantity(n)}>{n}x</Button>
@@ -1675,9 +1675,11 @@ function SummaryCard({ item, delay, state, onAwaken }: { item: PulledCard; delay
 export function BoosterDropRates({
   pack = "shonen",
   official = false,
+  duoSecretAvailable = false,
 }: {
   pack?: PackId;
   official?: boolean;
+  duoSecretAvailable?: boolean;
 }) {
   const showSecret = official && ["shonen", "protagoniste", "antagoniste", "zenkai"].includes(pack);
   return (
@@ -1695,6 +1697,12 @@ export function BoosterDropRates({
             <span className="tabular-nums">{String(rate).replace(".", ",")} %</span>
           </li>;
         })}
+        {official && pack === "duo" && duoSecretAvailable && (
+          <li className="flex items-center justify-between gap-2 text-[10px]">
+            <span className="font-semibold text-violet-300">Duo Secrète</span>
+            <span className="tabular-nums">0,0005 % par tentative</span>
+          </li>
+        )}
       </ul>
     </div>
   );

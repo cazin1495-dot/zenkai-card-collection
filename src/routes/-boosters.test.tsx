@@ -1418,6 +1418,15 @@ vi.mock("@/lib/subscription-policy", () => ({
 
 
 describe("Secret drop rates", () => {
+  it("announces the Duo Secrete only when active in the official Duo pack", () => {
+    const { rerender } = render(<BoosterDropRates pack="duo" official />);
+    expect(screen.queryByText("Duo Secrète")).toBeNull();
+    rerender(<BoosterDropRates pack="duo" official duoSecretAvailable />);
+    expect(screen.getByText("Duo Secrète")).toBeTruthy();
+    expect(screen.getByText("0,0005 % par tentative")).toBeTruthy();
+    rerender(<BoosterDropRates pack="zenkai" official duoSecretAvailable />);
+    expect(screen.queryByText("Duo Secrète")).toBeNull();
+  });
   it.each(["shonen", "protagoniste", "antagoniste", "zenkai"] as const)("displays the correct secret rate for %s", (pack) => {
     render(<BoosterDropRates pack={pack} official />);
     expect(screen.getByText(pack === "zenkai" ? "0,006 %" : pack === "shonen" ? "0,003 %" : pack === "protagoniste" ? "0,002 %" : "0,001 %")).toBeTruthy();

@@ -23,6 +23,22 @@ describe("Sceau Secret : contrat serveur et reprise", () => {
     expect(result.ghostCards).toEqual([]);
     expect(result.sealSummary).toEqual({ reward: "sceau_secret", cardCount: 5, discoveryXp: 10400, discoveries: receipt().discoveries });
   });
+  it("accepte la Duo Secrete dans le Sceau Secret", () => {
+    const duo: Card = { ...cards[4]!, id: "izuku-katsuki-duo-secret" };
+    const r = receipt(); r.cards[4]!.card_id = duo.id;
+    expect(parseBeta2Opening(r, request, [...cards.slice(0, 4), duo]).sealSummary?.discoveryXp).toBe(10400);
+  });
+  it("accepte la Duo Secrete uniquement dans le Pack Duo hors sceau", () => {
+    const duo: Card = { ...cards[4]!, id: "izuku-katsuki-duo-secret" };
+    const r = receipt(); r.cards[4]!.card_id = duo.id;
+    const catalog = [...cards.slice(0, 4), duo];
+    const normal = { ...r, pack: "duo", consumed_reward: null, zen_cost: 250, booster_xp: 50 };
+    const pending = { ...request, pack: "duo", reward: null };
+    expect(parseBeta2Opening(normal, pending, catalog).pulled[4]?.card.id).toBe(duo.id);
+    expect(() => parseBeta2Opening({ ...normal, pack: "zenkai" }, { ...pending, pack: "zenkai" }, catalog)).toThrow("Duo Secrete hors obtention autorisee");
+    r.cards[3]!.card_id = duo.id;
+    expect(() => parseBeta2Opening({ ...normal, cards: r.cards }, pending, catalog)).toThrow();
+  });
   it("accepte une decouverte historique sans regagner les XP", () => {
     const r = receipt(); r.cards[4]!.new_discovery = false;
     r.discovery_xp = 400; const { secrete: _, ...discoveries } = r.discoveries;
