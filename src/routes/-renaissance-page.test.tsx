@@ -6,6 +6,7 @@ import { RenaissancePage } from "./-renaissance-page";
 const state = vi.hoisted(() => ({
   session: { user: { id: "renaissance-test" } } as { user: { id: string } } | null,
   read: vi.fn(),
+  quote: vi.fn(),
 }));
 
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ session: state.session }) }));
@@ -13,6 +14,8 @@ vi.mock("@/lib/renaissance-state.beta2", () => ({
   RENAISSANCE_RARITIES: ["commune", "non_commune", "rare", "epique", "legendaire", "mythique"],
   renaissanceStateQuery: (id: string) => ({ queryKey: ["renaissance", id], queryFn: state.read }),
 }));
+
+vi.mock("@/lib/renaissance-quote.beta2", () => ({ renaissanceQuoteQuery: (id: string) => ({ queryKey: ["quote", id], queryFn: state.quote }) }));
 
 const real = (niveau = 210, rang = 0, cycle = 17209, conditions = false) => ({
   rang_actuel: rang, rang_suivant: rang === 5 ? null : rang + 1, boosters_cycle: cycle, boosters_requis: rang === 5 ? null : [2000,3000,4000,5000,7500][rang]!, conditions_remplies: conditions,
@@ -31,6 +34,7 @@ beforeEach(() => {
   state.session = { user: { id: "renaissance-test" } };
   state.read.mockReset();
   state.read.mockResolvedValue(real());
+  state.quote.mockReset().mockResolvedValue({rang_suivant:1,conditions_remplies:false,copies_total:2,copies_sacrifiables:1,copies_protegees:1,copies_verrouillees:0,zen_total:4,zen_creditable:4,zen_differe:0,groupes:[]});
 });
 
 afterEach(() => {
@@ -161,6 +165,13 @@ describe("Renaissance : aperçu sans transaction", () => {
     mount();
     await screen.findByText("210 / 350");
     expect(screen.queryByRole("progressbar", { name: "Collection Communes" })).toBeNull();
+  });
+  it("affiche le devis uniquement pour le prochain rang", async () => {
+    mount();
+    expect(await screen.findByText("Compensation estimée : 4 Zen")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", {name: /^Ascension II —/}));
+    expect(screen.queryByText("Compensation estimée : 4 Zen")).toBeNull();
+    expect(screen.getByRole("button", {name: "Accomplir ma Renaissance"})).toBeDisabled();
   });
   it("recharge la progression sur demande", async () => {
     mount();

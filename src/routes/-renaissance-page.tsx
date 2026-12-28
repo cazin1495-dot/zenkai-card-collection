@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { renaissanceQuoteQuery } from "@/lib/renaissance-quote.beta2";
 import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2, Coins, Crown, Flame, Layers, Lock, Package, ShieldCheck, Sparkles } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
@@ -23,6 +24,8 @@ export function RenaissancePage() {
   const selected = selection?.userId === userId ? selection.index : (data ? Math.min(data.rang_actuel, 4) : 0);
   const rank = RANKS[selected]!;
   const isNext = data !== null && data.rang_suivant === selected + 1;
+  const quote = useQuery({ ...renaissanceQuoteQuery(userId), enabled: !!session && isNext && !state.isFetching });
+  const q = isNext && !state.isFetching && !quote.isFetching && !quote.isError && quote.data?.rang_suivant === data?.rang_suivant && quote.data?.conditions_remplies === (data?.conditions_remplies === true && quote.data?.copies_verrouillees === 0) ? quote.data : undefined;
   const cycle = data?.boosters_cycle ?? null;
   const cycleReady = isNext && cycle !== null && cycle >= rank.boosters;
   const level = data?.niveau ?? null;
@@ -126,6 +129,16 @@ export function RenaissancePage() {
       <section className="rounded-2xl border border-amber-400/20 bg-amber-950/10 p-4 sm:p-5">
         <h2 className="flex items-center gap-2 font-bold text-amber-200"><ShieldCheck className="size-5" /> Le sacrifice de la Renaissance</h2>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Lors d’une future Renaissance, les cartes non protégées seront recyclées contre des Zen et le joueur repartira au niveau 1. Les Secrètes, les Ascensions Manga et les cartes événementielles protégées seront conservées. Les montants et protections exacts seront validés côté serveur.</p>
+        {isNext && <div className="mt-4 space-y-3" aria-label="Devis du sacrifice">
+          {q ? <>
+            <p className="text-lg font-bold text-amber-200">Compensation estimée : {fmt(q.zen_total)} Zen</p>
+            <p className="text-sm">{fmt(q.copies_sacrifiables)} copies sacrifiables · {fmt(q.copies_protegees)} copies conservées</p>
+            <p className="text-xs">Zen créditables : {fmt(q.zen_creditable)} · Zen différés : {fmt(q.zen_differe)}</p>
+            <p className="text-xs">Copies verrouillées : {fmt(q.copies_verrouillees)}. {q.copies_verrouillees > 0 ? "Transactions bloquantes : montant théorique uniquement." : "Montant théorique, sans bonus VIP ni XP."}</p>
+            <dl className="divide-y divide-white/10">{q.groupes.map(g => <div key={g.category+g.rarity} className="flex justify-between gap-2 py-2 text-xs"><dt>{({classic:"Classique",duo:"Duo",exclusive:"Transcendance",awakened:"Éveillée",event:"Événement",secret:"Secrète",inactive:"Inactive",outside_packs:"Hors booster"} as Record<string,string>)[g.category]} · {g.rarity} · {fmt(g.copies)} copies</dt><dd>{fmt(g.zen)} Zen</dd></div>)}</dl>
+          </> : <p role="status" className="text-xs text-amber-200">{quote.isFetching || state.isFetching ? "Chargement du devis…" : "Devis indisponible ou incohérent."}</p>}
+          <button type="button" disabled={quote.isFetching || state.isFetching} onClick={() => void quote.refetch()} className="rounded-lg border border-amber-400/20 px-3 py-1.5 text-xs">Actualiser mon devis</button>
+        </div>}
         <button type="button" disabled className="mt-5 flex min-h-12 w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-violet-400/20 bg-violet-950/40 px-4 py-3 text-sm font-bold text-violet-200/60"><Lock className="size-4" /> Accomplir ma Renaissance</button>
         <p className="mt-2 text-center text-xs text-muted-foreground">Indisponible — aucune carte ni progression ne peut être modifiée depuis cet aperçu.</p>
       </section>
