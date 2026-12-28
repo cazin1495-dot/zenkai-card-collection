@@ -57,7 +57,7 @@ export function MangaPackPreview({
   return (
     <section
       aria-label="Cartes Manga du booster"
-      className="space-y-4 rounded-2xl border border-violet-400/40 bg-violet-950/20 p-3 sm:p-4"
+      className="space-y-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-display text-lg font-black text-violet-200">
