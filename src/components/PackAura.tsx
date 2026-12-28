@@ -15,9 +15,11 @@ function randomGenerator() {
 export function PackAura({
   tearing,
   ultimate = false,
+  manga = false,
 }: {
   tearing: boolean;
   ultimate?: boolean;
+  manga?: boolean;
 }) {
   const backRef = useRef<HTMLCanvasElement>(null);
   const frontRef = useRef<HTMLCanvasElement>(null);
@@ -34,9 +36,9 @@ export function PackAura({
     if (!back || !front) return;
 
     const random = randomGenerator();
-    const rgb = ultimate ? "255,191,85" : "75,166,255";
-    const core = ultimate ? "255,239,190" : "210,242,255";
-    const smokeRGB: [number, number, number] = ultimate ? [175, 95, 220] : [45, 115, 255];
+    const rgb = manga ? "168,85,247" : ultimate ? "255,191,85" : "75,166,255";
+    const core = manga ? "255,255,255" : ultimate ? "255,239,190" : "210,242,255";
+    const smokeRGB: [number, number, number] = manga ? [125, 45, 205] : ultimate ? [175, 95, 220] : [45, 115, 255];
 
     const smoke = document.createElement("canvas");
     smoke.width = smoke.height = 96;
@@ -264,7 +266,7 @@ export function PackAura({
       cancelAnimationFrame(frame);
       reduced?.removeEventListener?.("change", restart);
     };
-  }, [ultimate]);
+  }, [ultimate, manga]);
 
   return (
     <>

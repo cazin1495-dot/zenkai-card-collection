@@ -1,0 +1,23 @@
+import { render, screen } from "@testing-library/react";
+import { describe, it, expect } from "vitest";
+import { MangaPackPreview } from "./MangaPackPreview";
+import { MANGA_METADATA } from "@/lib/manga-metadata";
+import type { MangaCatalogue } from "@/lib/manga.beta2";
+const card = MANGA_METADATA[6]!;
+const other = MANGA_METADATA[0]!;
+const catalogue: MangaCatalogue = { enabled: true, rank: 1, cards: [{ card, serial: null, issued: 0, packs: ["shonen"] }, { card: other, serial: 1, issued: 1, packs: ["sport"] }] };
+const props = { data: catalogue, pack: "shonen", search: "", ownership: "all" as const };
+describe("Previsualisation Manga des boosters", () => {
+it("masque le catalogue au rang zero", () => { render(<MangaPackPreview {...props} data={{...catalogue, rank: 0}}/>); expect(screen.queryByRole("region")).toBeNull(); });
+it("masque le catalogue si le moteur est desactive", () => { render(<MangaPackPreview {...props} data={{...catalogue, enabled: false}}/>); expect(screen.queryByRole("region")).toBeNull(); });
+it.each([1,2,3,4,5])("calcule la probabilite Shonen au rang %i", rank => { render(<MangaPackPreview {...props} data={{...catalogue, rank}}/>); expect(screen.getByText(new RegExp((rank/10).toFixed(2).replace(".",",") + " %"))).toBeVisible(); });
+it.each([1,2,3,4,5])("calcule la probabilite Zenkai au rang %i", rank => { render(<MangaPackPreview {...props} pack="zenkai" data={{...catalogue, rank}}/>); expect(screen.getByText(new RegExp((rank/5).toFixed(2).replace(".",",") + " %"))).toBeVisible(); });
+it("respecte les packs officiels", () => { render(<MangaPackPreview {...props}/>); expect(screen.getByText(card.name)).toBeVisible(); expect(screen.queryByText(other.name)).toBeNull(); });
+it("affiche toutes les references dans Zenkai", () => { render(<MangaPackPreview {...props} pack="zenkai"/>); expect(screen.getByText(card.name)).toBeVisible(); expect(screen.getByText(other.name)).toBeVisible(); });
+it("exclut Duo", () => { render(<MangaPackPreview {...props} pack="duo"/>); expect(screen.queryByRole("region")).toBeNull(); });
+it("filtre les cartes possedees", () => { render(<MangaPackPreview {...props} pack="zenkai" ownership="owned"/>); expect(screen.queryByText(card.name)).toBeNull(); expect(screen.getByText(other.name)).toBeVisible(); });
+it("filtre les cartes manquantes", () => { render(<MangaPackPreview {...props} pack="zenkai" ownership="missing"/>); expect(screen.getByText(card.name)).toBeVisible(); expect(screen.queryByText(other.name)).toBeNull(); });
+it("filtre la recherche sans distinction de casse", () => { render(<MangaPackPreview {...props} pack="zenkai" search="ZORO"/>); expect(screen.getByText(card.name)).toBeVisible(); expect(screen.queryByText(other.name)).toBeNull(); });
+it("affiche un taux nul si le stock est epuise", () => { render(<MangaPackPreview {...props} data={{...catalogue, cards:[{card, serial:null, issued:card.supplyLimit, packs:["shonen"]}]}}/>); expect(screen.getByText(/0,00 %/)).toBeVisible(); expect(screen.getByText(card.name)).toBeVisible(); });
+it("affiche un taux nul si toutes les cartes sont possedees", () => { render(<MangaPackPreview {...props} pack="sport"/>); expect(screen.getByText(/0,00 %/)).toBeVisible(); });
+});

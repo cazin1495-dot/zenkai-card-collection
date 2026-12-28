@@ -191,3 +191,19 @@ describe("BoosterPack tearing animation", () => {
     }
   });
 });
+
+describe("Manga opening effects", () => {
+  it.each([true,false])("uses Manga beam with effects=%s", (showEffects) => {
+    const {container} = render(<BoosterPack state="tearing" beam="manga" showEffects={showEffects}/>);
+    expect(container.querySelector("[data-opening-beam=manga]")).not.toBeNull();
+    expect(container.querySelector(showEffects ? ".pack-seal-light" : ".pack-rarity-beam")).not.toBeNull();
+  });
+  it("uses exclusive Manga particles", () => {
+    const {container} = render(<BoosterPack state="tearing" beam="manga"/>);
+    expect(container.querySelectorAll(".pack-seam-spark")).toHaveLength(32);
+  });
+  it("does not apply Manga effects to classic rewards", () => {
+    const {container} = render(<BoosterPack state="tearing" beam="legendaire"/>);
+    expect(container.querySelector("[data-opening-beam=manga]")).toBeNull();
+  });
+});

@@ -48,6 +48,7 @@ export function BoosterPack({
   const startX = useRef<number | null>(null);
   const swiped = useRef(false);
   const beamColor = packSealToken(beam);
+  const mangaBeam = beam === "manga";
   const duoSecretBeam = beam === "duo_secrete";
   const rarity = normalizeOpeningRarity(duoSecretBeam ? "secrete" : beam);
   const style = {
@@ -74,10 +75,10 @@ export function BoosterPack({
   return (
     <div
       data-rarity={rarity}
-      data-opening-beam={duoSecretBeam ? "duo_secrete" : undefined}
+      data-opening-beam={mangaBeam ? "manga" : duoSecretBeam ? "duo_secrete" : undefined}
       data-state={state}
-      data-clean-pack={cleanPack ? "true" : undefined}
-      data-celestial={showEffects && ultimate && state !== "idle" ? "true" : undefined}
+      data-clean-pack={cleanPack || mangaBeam ? "true" : undefined}
+      data-celestial={showEffects && !mangaBeam && ultimate && state !== "idle" ? "true" : undefined}
       role={state === "opening" && onTear ? "button" : undefined}
       tabIndex={state === "opening" && onTear ? 0 : undefined}
       aria-label={state === "opening" && onTear ? "Déchirer le booster" : undefined}
@@ -113,7 +114,7 @@ export function BoosterPack({
       className={cn("pack-opening-scene rarity-opening relative touch-pan-y overflow-visible", className)}
       style={style}
     >
-      {showEffects && <div aria-hidden className="pack-dynamic-aura pointer-events-none absolute" />}
+      {showEffects && !mangaBeam && <div aria-hidden className="pack-dynamic-aura pointer-events-none absolute" />}
       <span className="pack-category-badge mt-6">{category}</span>
       {showEffects && tearing && (
         <>
@@ -123,13 +124,13 @@ export function BoosterPack({
       <div
         className={cn(
           "pack-body relative mx-auto h-80 w-48 overflow-visible",
-          showEffects && beam && state === "opening" && "pack-rarity-vibration",
+          showEffects && !mangaBeam && beam && state === "opening" && "pack-rarity-vibration",
         )}
       >
-        {showEffects && state !== "idle" && (
+        {showEffects && !mangaBeam && state !== "idle" && (
           <PackAura tearing={tearing} ultimate={ultimate} />
         )}
-        {showEffects && ultimate && state !== "idle" && (
+        {showEffects && !mangaBeam && ultimate && state !== "idle" && (
           <div aria-hidden className="celestial-energy pointer-events-none">
             <div className="celestial-halo" />
             <div className="celestial-ring" />
@@ -150,7 +151,7 @@ export function BoosterPack({
         )}
         {tearing ? (
           <>
-            {!showEffects && (
+            {(!showEffects || mangaBeam) && (
               <>
                 <div aria-hidden className="pack-rarity-beam pointer-events-none" />
                 <div aria-hidden className="pack-rarity-mouth pointer-events-none" />
@@ -205,7 +206,7 @@ export function BoosterPack({
             {showEffects && (
               <>
             <div aria-hidden className="pack-seam-effects pointer-events-none absolute">
-              {Array.from({ length: effects.sparks }, (_, i) => (
+              {Array.from({ length: mangaBeam ? 32 : effects.sparks }, (_, i) => (
                 <span
                   key={i}
                   className="pack-seam-spark absolute"

@@ -43,8 +43,9 @@ import { BoosterPreviewDialog } from "@/components/BoosterPreviewDialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CardReveal, NewCardBadge } from "@/components/CardReveal";
 import { GhostPackOpening } from "@/components/GhostPackOpening";
-import { MangaRewardCards } from "@/components/MangaCards";
-import { mangaCatalogueKey, type MangaIssue } from "@/lib/manga.beta2";
+import { MangaRewardCards, MangaCardView } from "@/components/MangaCards";
+import { mangaCatalogueKey, readMangaCatalogue, MANGA_XP, type MangaIssue } from "@/lib/manga.beta2";
+import { mangaPreviewEnabled } from "@/lib/manga-preview";
 import { SecretSealOpening, SECRET_SEAL_THEME } from "@/components/SecretSealOpening";
 import { InspectableCard } from "@/components/Transcendance";
 import { gameQuery } from "@/lib/game";
@@ -183,6 +184,7 @@ export function BoostersPage() {
   const [heroRestart, setHeroRestart] = useState(0);
   const [packFilter, setPackFilter] = useState<PackFilter>("free");
   const [isPackPreviewOpen, setIsPackPreviewOpen] = useState(false);
+  const mangaPreview = useQuery({ queryKey: mangaCatalogueKey(userId ?? ""), queryFn: () => readMangaCatalogue(userId ?? ""), enabled: beta2 && mangaPreviewEnabled && !!userId && isPackPreviewOpen, staleTime: 0, retry: false });
   const [isPackChoiceOpen, setIsPackChoiceOpen] = useState(false);
   const [showAllPacks, setShowAllPacks] = useState(false);
   const [pulled, setPulled] = useState<PulledCard[]>([]);
@@ -1292,7 +1294,7 @@ localDraw = sortBoosterCardsByRarity(
   function renderOpeningSummary() {
     return (
           <Summary
-            items={displayedPulled}
+            items={displayedPulled} mangaItems={mangaOpening?.userId === userId ? mangaOpening?.cards ?? [] : []}
             opened={opened}
             awake={awake}
             onAwaken={onAwaken}
@@ -1503,7 +1505,7 @@ localDraw = sortBoosterCardsByRarity(
 )}
 </div>
                 <div className="mt-4 [&>button]:w-full">
-                  <BoosterPreviewDialog cards={cards} pack={pack} packLabel={packInfo.label} open={isPackPreviewOpen} onOpenChange={setIsPackPreviewOpen} ownedCardIds={ownedCardIds} officialCatalogue={beta2} catalogueUnavailable={catalogueError || cataloguePlaceholder} onRetryCatalogue={() => { void refetchCatalogue(); }} ownershipError={guestCollection.isError} onRetryOwnership={() => { void guestCollection.refetch(); }} />
+                  <BoosterPreviewDialog mangaData={mangaPreview.isError || mangaPreview.isPlaceholderData ? undefined : mangaPreview.data} cards={cards} pack={pack} packLabel={packInfo.label} open={isPackPreviewOpen} onOpenChange={setIsPackPreviewOpen} ownedCardIds={ownedCardIds} officialCatalogue={beta2} catalogueUnavailable={catalogueError || cataloguePlaceholder} onRetryCatalogue={() => { void refetchCatalogue(); }} ownershipError={guestCollection.isError} onRetryOwnership={() => { void guestCollection.refetch(); }} />
                 </div>
                 <BoosterDropRates pack={pack} official={beta2} duoSecretAvailable={!catalogueError && !cataloguePlaceholder && cards.some(card => card.id === "izuku-katsuki-duo-secret" && card.rarity === "secrete")} />
                 <div role="radiogroup" aria-label="Quantité de boosters" className="mt-4 flex gap-2">
@@ -1584,7 +1586,7 @@ localDraw = sortBoosterCardsByRarity(
         <SealXpSummary result={sealSummary} />
       )}
 
-      {phase === "summary" && mangaOpening && mangaOpening.userId === userId && <MangaRewardCards cards={mangaOpening.cards} />}
+
 
       {phase === "summary" && xpResult && (
         <OpeningXpSummary result={xpResult} />
@@ -1625,7 +1627,7 @@ localDraw = sortBoosterCardsByRarity(
                 category={openingPackInfo.label}
                 artwork={PACK_ARTWORK_BY_PACK[openingPack]}
                 backImage={openingCardBack}
-                beam={tearBeam}
+                beam={mangaOpening && mangaOpening.userId === userId && mangaOpening.cards.length > 0 ? "manga" : tearBeam}
                 onTear={requestTear}
               />
               {phase === "opening" && <p className="text-center text-xs text-muted-foreground">Appuie ou glisse horizontalement pour déchirer le booster, ou laisse l'animation continuer.</p>}
@@ -1667,9 +1669,10 @@ function boosterZenPrice(pack: string): number {
 }
 
 function Summary({
-  items, opened, awake, onAwaken, best, signedIn, onReturnToBoosters, reopenButton,
+  items, mangaItems = [], opened, awake, onAwaken, best, signedIn, onReturnToBoosters, reopenButton,
 }: {
   items: PulledCard[];
+  mangaItems?: readonly MangaIssue[];
   opened: number;
   awake: Awake;
   onAwaken: (id: string, r: "transcended" | "failed") => void;
@@ -1680,8 +1683,8 @@ function Summary({
 }) {
   return (
     <div className="relative flex w-full flex-col items-center">
-      <h2 className="text-xl font-black sm:text-2xl">{opened === 1 ? "Récapitulatif" : `Récapitulatif — ${items.length} cartes`}</h2>
-      {best && (
+      <h2 className="text-xl font-black sm:text-2xl">{opened === 1 ? "Récapitulatif" : `Récapitulatif — ${items.length + mangaItems.length} cartes`}</h2>
+      {mangaItems.length > 0 ? <p className="mt-1 text-sm font-bold text-foreground">Meilleure rarete : Manga - +{(mangaItems.length * MANGA_XP).toLocaleString("fr-FR")} XP Manga</p> : best && (
         <p className="mt-1 text-sm text-muted-foreground">
           Meilleure rareté : <span className={cn("font-semibold", RARITY[best].text)}>{RARITY[best].label}</span>
         </p>
@@ -1700,6 +1703,7 @@ function Summary({
             onAwaken={onAwaken}
           />
         ))}
+        {mangaItems.map(({card,serial,issueId}) => <div key={issueId} className="relative flex animate-card-in flex-col items-center gap-2"><MangaCardView card={card} serial={serial} /><span className="text-xs font-black text-foreground">MANGA</span></div>)}
       </div>
       <div className="mt-6 w-full">{reopenButton}</div>
       <Button variant="hero" size="lg" className="mt-6 rounded-full" onClick={onReturnToBoosters}>

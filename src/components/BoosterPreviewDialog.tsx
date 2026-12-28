@@ -1,4 +1,8 @@
 import { searchKey, createCatalogueSearch } from "@/lib/catalogue-search";
+import { MangaPackPreview } from "@/components/MangaPackPreview";
+import type { MangaCatalogue } from "@/lib/manga.beta2";
+
+import { mangaPreviewEnabled } from "@/lib/manga-preview";
 import { isDrawableCard } from "@/lib/drawable-cards";
 import { getDrawableTranscendances, getPackDropRate } from "@/lib/pack-drop-rates";
 import { previewPopularity } from "@/lib/featured-popularity";
@@ -51,9 +55,10 @@ type Props = {
   onRetryCatalogue?: () => void;
   onRetryOwnership?: () => void;
   customCards?: readonly CustomTranscendanceCard[];
+  mangaData?: MangaCatalogue | undefined;
 };
 
-type RarityFilter = Rarity | "all";
+type RarityFilter = Rarity | "all" | "manga";
 type OwnershipFilter = "all" | "owned" | "missing";
 
 const PREVIEW_PAGE_SIZE = 24;
@@ -81,10 +86,14 @@ export function BoosterPreviewDialog({
   onRetryCatalogue,
   onRetryOwnership,
   customCards = CUSTOM_TRANSCENDANCE_CARDS,
+  mangaData,
 }: Props) {
   const { session, guest } = useAuth();
+  const mangaUserId = session?.user.id ?? "";
+  const hasManga = mangaPreviewEnabled && officialCatalogue && !!mangaUserId && !!mangaData?.enabled && mangaData.rank > 0 && mangaData.cards.some(c => pack === "zenkai" || c.packs.includes(pack));
   const notificationsScope = notificationScope(session?.user.id ?? null, guest);
   const [filter, setFilter] = useState<RarityFilter>("all");
+  useEffect(() => { if (!hasManga && filter === "manga") setFilter("all"); }, [hasManga, filter]);
   useEffect(() => {
     if (
       (filter === "secrete" && !["shonen", "protagoniste", "antagoniste", "zenkai", "duo"].includes(pack)) ||
@@ -468,12 +477,13 @@ export function BoosterPreviewDialog({
         </section>
 
         <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" variant={favoritesOnly ? "hero" : "glass"} aria-pressed={favoritesOnly} onClick={() => setFavoritesOnly(!favoritesOnly)}>
+          <Button type="button" size="sm" variant={favoritesOnly ? "hero" : "glass"} aria-pressed={favoritesOnly} onClick={() => { if (filter === "manga") setFilter("all"); setFavoritesOnly(!favoritesOnly); }}>
             ★ Mes favoris ({favoritesError ? "…" : favoriteCount})
           </Button>
 
         </div>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrer par rareté">
+          {hasManga && <Button type="button" size="sm" variant={filter === "manga" ? "hero" : "glass"} aria-pressed={filter === "manga"} onClick={() => { setFavoritesOnly(false); setFilter("manga"); }} className="gap-1.5 border-violet-400/60 text-violet-300">Manga</Button>}
           {filters.map((rarity) => (
             <Button
               key={rarity}
@@ -484,7 +494,7 @@ export function BoosterPreviewDialog({
               onClick={() => setFilter(rarity)}
               className="gap-1.5"
             >
-              {rarity === "all" ? "Toutes" : (
+              {rarity === "all" ? "Toutes" : rarity === "manga" ? "Manga" : (
                 <>
                   {pack === "duo" && rarity === "secrete" ? "Duo Secrète" : RARITY[rarity].label}
                   <span className="text-[10px] opacity-75">{rarity === "secrete" ? "???" : rateLabels.get(rarity)}</span>
@@ -494,6 +504,7 @@ export function BoosterPreviewDialog({
           ))}
         </div>
 
+        {hasManga && mangaData && open && session?.user.id && (filter === "all" || filter === "manga") && !favoritesOnly && ["shonen","seinen","shojo","sport","protagoniste","antagoniste","zenkai"].includes(pack) && <MangaPackPreview key={session.user.id} data={mangaData} pack={pack} search={deferredSearch} ownership={activeOwnershipFilter} />}
         {showDuoSecretPreview && duoSecretCard && (
           <div className="booster-preview-cards grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5">
             <div className="mx-auto w-full max-w-44" data-duo-secret-preview={duoSecretOwned ? "owned" : "hidden"}>
@@ -527,7 +538,7 @@ export function BoosterPreviewDialog({
             ))}
           </div>
         )}
-        {!catalogueKnown ? null : filter === "secrete" && showSecret && (pack !== "duo" || showDuoSecretPreview) ? null : visibleEntries.length === 0 && showDuoSecretPreview ? null : visibleEntries.length === 0 ? (
+        {filter === "manga" ? null : !catalogueKnown ? null : filter === "secrete" && showSecret && (pack !== "duo" || showDuoSecretPreview) ? null : visibleEntries.length === 0 && showDuoSecretPreview ? null : visibleEntries.length === 0 ? (
           <p className="py-10 text-center text-sm text-muted-foreground">{searchTerm ? "Aucune carte ne correspond à cette recherche et à ces filtres." : favoritesOnly ? "Aucune carte favorite ne correspond à ces filtres dans ce pack." : activeOwnershipFilter === "owned"
               ? "Aucune carte possédée ne correspond à ces filtres."
               : activeOwnershipFilter === "missing"

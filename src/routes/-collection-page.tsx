@@ -34,6 +34,9 @@ import { getGuestCollection, getGuestPlus, guestDuplicates, guestRecycleGroups, 
 import { MarketSaleDialog } from "@/components/MarketSaleDialog";
 import { CUSTOM_TRANSCENDANCE_CARDS, customTranscendanceAsCard } from "@/lib/transcendance-cards";
 import { useFavoriteCards } from "@/lib/favorites";
+import { MangaCardView } from "@/components/MangaCards";
+import { mangaCatalogueKey, readMangaCatalogue } from "@/lib/manga.beta2";
+import { mangaPreviewEnabled } from "@/lib/manga-preview";
 import { AnimeAlbum } from "@/components/AnimeAlbum";
 import { isTranscendanceCatalogCard } from "@/lib/cards";
 
@@ -61,6 +64,8 @@ export function CollectionPage() {
   const beta2 = import.meta.env.MODE === "beta2";
   const localCollection = !beta2;
   const userId = session?.user.id;
+  const mangaAvailable = beta2 && mangaPreviewEnabled && !!userId;
+  const mangaQuery = useQuery({ queryKey: mangaCatalogueKey(userId ?? ""), queryFn: () => readMangaCatalogue(userId ?? ""), enabled: mangaAvailable, staleTime: 0, retry: false });
   const cards = useQuery(cardsQuery);
   const [displayCatalogue, setDisplayCatalogue] =
     useState<Card[] | undefined>(undefined);
@@ -172,7 +177,7 @@ export function CollectionPage() {
     }
   }
   const [filter, setFilter] = useState<Filter>("all");
-  const [rarityFilter, setRarityFilter] = useState<Rarity | "all">("all");
+  const [rarityFilter, setRarityFilter] = useState<Rarity | "all" | "manga">("all");
   const [animeSearch, setAnimeSearch] = useState("");
   const [visibleCount, setVisibleCount] = useState(60);
   const [sort, setSort] = useState<CollectionSort>("owned-rarest");
@@ -261,6 +266,12 @@ export function CollectionPage() {
       ...packEntries.map(entry => entry.card.series ?? ""),
     ]
   ), [termeRecherche, cards.data, displayCatalogue, packEntries]);
+  const mangaEntries = mangaAvailable && !mangaQuery.isError && !mangaQuery.isPlaceholderData ? (mangaQuery.data?.cards ?? []).filter(entry => filter === "all" || entry.packs.includes(filter)) : [];
+  const mangaOwned = mangaEntries.filter(entry => entry.serial !== null).length;
+  const mangaFiltered = mangaEntries.filter(entry => (rarityFilter === "all" || rarityFilter === "manga") && !duplicatesOnly && (!favoritesOnly || favoriteIds.has(entry.card.id)) && matchesSearch(entry.card.series, entry.card.name));
+  const mangaList = mangaFiltered.filter(entry => showUnowned || entry.serial !== null);
+  const mangaOwnedInView = mangaFiltered.filter(entry => entry.serial !== null).length;
+  const mangaTotalOwned = mangaQuery.isError || mangaQuery.isPlaceholderData || !mangaAvailable ? 0 : (mangaQuery.data?.cards ?? []).filter(entry => entry.serial !== null).length;
   const filtered = useMemo(() => packEntries.filter((entry) => {
     const correspondRarete = rarityFilter === "all" || entry.rarity === rarityFilter;
     const correspondFavori = !favoritesOnly || favoriteIds.has(entry.card.id);
@@ -274,6 +285,17 @@ export function CollectionPage() {
     ),
     sort
   ), [filtered, christmasView, showUnowned, sort]);
+  const combinedList = [...mangaList.map(entry => ({ kind: "manga" as const, entry })), ...list.map(entry => ({ kind: "classic" as const, entry }))].sort((a,b) => {
+    if (a.kind === b.kind) return 0;
+    const manga = a.kind === "manga" ? a.entry : b.kind === "manga" ? b.entry : null;
+    const classic = a.kind === "classic" ? a.entry : b.kind === "classic" ? b.entry : null;
+    if (!manga || !classic) return 0;
+    const direction = a.kind === "manga" ? 1 : -1;
+    const owned = manga.serial !== null ? 1 : 0;
+    if (sort === "owned-rarest" && Boolean(owned) !== Boolean(classic.count)) return direction * (owned ? -1 : 1);
+    if (sort === "duplicates") return direction * (classic.count - owned || 1);
+    return direction * (sort === "rarest" || sort === "owned-rarest" ? -1 : 1);
+  });
   const recycleGroups = useMemo(() => guestRecycleGroups(
     guestOwned.data ?? [], cards.data ?? [], localBonus,
   ), [guestOwned.data, cards.data, localBonus]);
@@ -348,13 +370,13 @@ export function CollectionPage() {
                 : "Chargement de la collection Noël…"
               : !cards.data
                 ? `${ownedRows?.length ?? 0} cartes locales · Catalogue en cours de chargement`
-                : `${ownedInView} / ${filtered.length} formes · ${ownedRows?.length ?? 0} cartes au total`}
+                : `${ownedInView + mangaOwnedInView} / ${filtered.length + mangaFiltered.length} formes · ${(ownedRows?.length ?? 0) + mangaTotalOwned} cartes au total`}
           </p>
         </div>
         {(christmasView || cards.data) && (
           <Progress
-            value={christmasView ? christmasOwned : ownedInView}
-            total={christmasView ? christmasTotal : filtered.length}
+            value={christmasView ? christmasOwned : ownedInView + mangaOwnedInView}
+            total={christmasView ? christmasTotal : filtered.length + mangaFiltered.length}
             className="max-w-20 sm:max-w-xs"
           />
         )}
@@ -423,12 +445,12 @@ export function CollectionPage() {
           <span className="text-xs font-bold text-muted-foreground">Rareté</span>
           <select
             value={rarityFilter}
-            onChange={(event) => setRarityFilter(event.target.value as Rarity | "all")}
+            onChange={(event) => setRarityFilter(event.target.value as Rarity | "all" | "manga")}
             className="min-h-11 w-full min-w-0 rounded-lg border border-border bg-surface px-2 text-base"
           >
-            {(["all", ...visibleRarities] as const).map(rarity => (
+            {(["all", ...visibleRarities, ...(mangaAvailable ? ["manga" as const] : [])] as const).map(rarity => (
               <option key={rarity} value={rarity}>
-                {rarity === "all" ? "Toutes" : RARITY[rarity].label} ({rarity === "all" ? packEntries.filter(entry => entry.count > 0).length : rarityCounts.get(rarity) ?? 0})
+                {rarity === "all" ? "Toutes" : rarity === "manga" ? "Manga" : RARITY[rarity].label} ({rarity === "all" ? packEntries.filter(entry => entry.count > 0).length + mangaOwned : rarity === "manga" ? mangaOwned : rarityCounts.get(rarity) ?? 0})
               </option>
             ))}
           </select>
@@ -475,9 +497,9 @@ export function CollectionPage() {
         </Button>
       </div>
       <div role="group" aria-label="Filtrer par rareté" className="mt-4 hidden max-w-full gap-2 overflow-x-auto pb-2 sm:flex sm:flex-wrap sm:overflow-visible">
-        {(["all", ...visibleRarities] as const).map((rarity) => (
+        {(["all", ...visibleRarities, ...(mangaAvailable ? ["manga" as const] : [])] as const).map((rarity) => (
           <Button key={rarity} variant={rarityFilter === rarity ? "hero" : "glass"} size="sm" className="min-h-11 shrink-0 sm:min-h-0" aria-pressed={rarityFilter === rarity} onClick={() => setRarityFilter(rarity)}>
-            {rarity === "all" ? "Toutes" : RARITY[rarity].label} {rarity === "all" ? packEntries.filter((entry) => entry.count > 0).length : rarityCounts.get(rarity) ?? 0}
+            {rarity === "all" ? "Toutes" : rarity === "manga" ? "Manga" : RARITY[rarity].label} {rarity === "all" ? packEntries.filter((entry) => entry.count > 0).length + mangaOwned : rarity === "manga" ? mangaOwned : rarityCounts.get(rarity) ?? 0}
           </Button>
         ))}
       </div>
@@ -559,20 +581,20 @@ export function CollectionPage() {
         </section>
       )}
 
-      {christmasView && cards.data && list.length === 0 && (
+      {christmasView && cards.data && list.length === 0 && mangaList.length === 0 && (
         <p className="mt-5 text-center text-sm text-muted-foreground">
           Aucune carte Noël ne correspond aux filtres sélectionnés.
         </p>
       )}
 
       {!christmasView && cards.data && ownedRows &&
-        ownedRows.length > 0 && list.length === 0 && (
+        ownedRows.length > 0 && list.length === 0 && mangaList.length === 0 && (
         <p className="mt-8 text-center text-sm text-muted-foreground">
           Aucune carte ne correspond aux filtres sélectionnés.
         </p>
       )}
 
-      {!christmasView && ownedRows && ownedRows.length === 0 && (
+      {!christmasView && ownedRows && ownedRows.length === 0 && mangaTotalOwned === 0 && (
         <div className="mt-10 rounded-2xl border border-border bg-surface/60 p-8 text-center">
           <p className="font-display text-lg font-bold">Ta collection est vide</p>
           <p className="mt-1 text-sm text-muted-foreground">Ouvre ton premier booster pour obtenir 5 cartes.</p>
@@ -583,7 +605,12 @@ export function CollectionPage() {
       )}
 
       <div className="isolate mt-8 grid grid-cols-2 gap-2.5 max-sm:mt-4 sm:grid-cols-4 sm:gap-4 lg:grid-cols-6">
-        {list.slice(0, visibleCount).map((entry, index) => {
+        {combinedList.slice(0, visibleCount).map((item, index) => {
+          if (item.kind === "manga") {
+            const {card,serial,issued} = item.entry;
+            return <div key={card.id} className="flex min-w-0 flex-col items-center gap-2"><MangaCardView card={card} serial={serial} issued={issued} /><span className="text-center text-xs font-bold">Manga</span></div>;
+          }
+          const entry = item.entry;
           const { card, count, rarity } = entry;
           const evolved = rarity === "transcendance";
           return <div key={`${card.id}-${rarity}`} className="flex flex-col items-center gap-2">
@@ -617,6 +644,7 @@ export function CollectionPage() {
           </div>;
         })}
       </div>
+      {combinedList.length > visibleCount && <div className="mt-6 flex justify-center"><Button variant="glass" onClick={() => setVisibleCount(n => n + 60)}>Afficher plus ({combinedList.length - visibleCount})</Button></div>}
       </>}
       {detail && <Dialog open onOpenChange={(open) => { if (!open) setDetail(null); }}>
         <DialogContent className="max-h-[90dvh] max-w-sm overflow-y-auto border-primary/40 bg-surface p-3 sm:p-6">

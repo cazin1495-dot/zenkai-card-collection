@@ -3,7 +3,7 @@ import type { PackId, Rarity } from "./cards";
 /** Opening presentation is independent from database drop rules. */
 export type OpeningRarity = Rarity;
 /** Visual cue only; never a catalogue rarity or a server drop rule. */
-export type OpeningBeam = OpeningRarity | "duo_secrete";
+export type OpeningBeam = OpeningRarity | "duo_secrete" | "manga";
 const ORDER: OpeningRarity[] = ["commune", "non_commune", "rare", "epique", "legendaire", "mythique", "duo", "transcendance", "secrete"];
 
 export type RarityGlowEffect = "none" | "neutral" | "soft" | "pulse" | "double" | "holographic";
@@ -104,6 +104,7 @@ export function bestOpeningBeam(rarities: string[], pack: PackId): OpeningBeam |
   return pack === "duo" && best === "secrete" ? "duo_secrete" : best;
 }
 export function packSealToken(rarity?: string | null) {
+  if (rarity === "manga") return "#e9d5ff";
   if (rarity === "duo_secrete") return "var(--opening-duo_secrete)";
   return `var(--opening-${normalizeOpeningRarity(rarity)})`;
 }

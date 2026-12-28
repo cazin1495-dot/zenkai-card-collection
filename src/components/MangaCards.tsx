@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { mangaImage, type MangaMetadata } from "@/lib/manga-metadata";
@@ -8,7 +8,7 @@ const serialLabel = (serial: number, limit: number) => `${String(serial).padStar
 export function MangaCardView({ card, serial, issued }: { card: MangaMetadata; serial: number | null; issued?: number }) {
   const [unavailable, setUnavailable] = useState(false);
   return (
-    <article className="min-w-0 overflow-hidden rounded-xl border border-violet-400/60 bg-violet-950/30 p-2 text-center shadow-lg shadow-violet-950/30">
+    <article className="w-full min-w-0 text-center">
       <div className="relative aspect-[2/3] overflow-hidden rounded-lg bg-black">
         {!unavailable ? <img src={mangaImage(card.id)} alt={card.name} loading="lazy" decoding="async" className="h-full w-full object-contain" onError={() => setUnavailable(true)} /> :
           <p role="status" className="flex h-full items-center justify-center p-2 text-xs text-violet-200">Illustration indisponible</p>}
@@ -16,19 +16,41 @@ export function MangaCardView({ card, serial, issued }: { card: MangaMetadata; s
       <h3 className="mt-2 text-sm font-bold text-violet-100">{card.name}</h3>
       <p className="text-xs text-muted-foreground">{card.series} · {card.subtitle}</p>
       <p className="mt-1 text-sm font-black tabular-nums text-violet-300">{serial === null ? "Non possédée" : serialLabel(serial, card.supplyLimit)}</p>
-      {issued !== undefined && <p className="text-xs text-muted-foreground">{issued} / {card.supplyLimit} exemplaires émis</p>}
+      {issued !== undefined && <p className="text-xs text-muted-foreground"><span className="mt-2 block w-full space-y-1"><span className="flex items-center justify-between gap-1 text-[10px]"><span>Distribués</span><strong className="text-violet-200 tabular-nums">{issued} / {card.supplyLimit}</strong></span><span role="progressbar" aria-label="Exemplaires distribués" aria-valuemin={0} aria-valuemax={card.supplyLimit} aria-valuenow={issued} className="block h-2.5 w-full overflow-hidden rounded-full bg-violet-950 border border-violet-400/20"><span className={"block h-full rounded-full transition-all duration-700 " + (issued >= card.supplyLimit ? "bg-gradient-to-r from-amber-500 to-yellow-300" : "bg-gradient-to-r from-violet-600 to-fuchsia-400")} style={{width: Math.min(100, Math.max(0, issued / card.supplyLimit * 100)) + "%"}} /></span><span className="block text-center text-[10px]">{issued >= card.supplyLimit ? "Stock mondial épuisé" : (card.supplyLimit - issued) + " restants"}</span></span></p>}
     </article>
   );
 }
 
 export function MangaRewardCards({ cards, onDone }: { cards: readonly MangaIssue[]; onDone?: () => void }) {
+  const [revealedCount, setRevealedCount] = useState(0);
+  const current = cards[revealedCount];
+  useEffect(() => {
+    if (!onDone || !cards.length || revealedCount < cards.length) return;
+    const timer = window.setTimeout(onDone, 750);
+    return () => window.clearTimeout(timer);
+  }, [onDone, cards.length, revealedCount]);
   if (!cards.length) return null;
+  if (onDone && !current) return <div className="mx-auto w-full max-w-[260px] manga-reveal-arrival"><MangaCardView card={cards[cards.length - 1]!.card} serial={cards[cards.length - 1]!.serial} /></div>;
+  if (onDone && current) return (
+    <section className="mx-auto flex w-full flex-col items-center gap-6 py-6 text-center">
+      <div className="manga-reveal-scene relative isolate">
+        <div aria-hidden className="manga-reveal-halo" />
+        <button type="button" aria-label="Retourner la carte Manga" className="manga-reveal-back relative z-10 flex aspect-[2/3] w-[min(260px,75vw)] flex-col items-center justify-center rounded-xl border-2 border-violet-200 bg-black text-white" onClick={() => setRevealedCount(n => Math.min(n + 1, cards.length))}>
+          <span aria-hidden className="text-7xl font-black italic">Z</span>
+          <span className="mt-4 text-xs font-black tracking-[0.3em]">MANGA</span>
+        </button>
+      </div>
+      <p className="font-display font-black tracking-widest text-violet-200">ASCENSION MANGA</p>
+      <p className="text-sm text-muted-foreground">Clique pour retourner la carte {revealedCount + 1} / {cards.length}</p>
+      {revealedCount > 0 && <div className="grid w-full max-w-3xl grid-cols-2 gap-3 sm:grid-cols-3">{cards.slice(0, revealedCount).map(({card,serial,issueId}) => <div key={issueId} className="manga-reveal-arrival"><MangaCardView card={card} serial={serial} /></div>)}</div>}
+    </section>
+  );
   return (
     <section aria-label="Ascensions Manga obtenues" className="mx-auto my-6 w-full max-w-4xl rounded-2xl border border-violet-400/50 bg-violet-950/25 p-4 text-center sm:p-6">
       <h2 className="font-display text-2xl font-black text-violet-200">Ascension Manga</h2>
       <p className="mt-2 text-sm text-violet-100">{cards.length} carte(s) exceptionnelle(s) · +{(cards.length * MANGA_XP).toLocaleString("fr-FR")} XP</p>
       <div className="mx-auto mt-5 grid max-w-3xl grid-cols-2 gap-3 sm:grid-cols-3">
-        {cards.map(({ card, serial, issueId, boosterIndex }) => <div key={issueId}>
+        {cards.map(({ card, serial, issueId, boosterIndex }, index) => <div key={issueId} className={onDone && index === cards.length - 1 ? "manga-reveal-arrival" : undefined}>
           <MangaCardView card={card} serial={serial} />
           <p className="mt-1 text-xs text-muted-foreground">Booster {boosterIndex} · carte bonus</p>
         </div>)}

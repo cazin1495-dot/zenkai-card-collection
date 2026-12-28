@@ -1,4 +1,6 @@
+import { MangaCollectionPanel } from "@/components/MangaCards";
 import { useState, useRef } from "react";
+import { RenaissanceCinematic, type RenaissanceReceipt } from "@/components/RenaissanceCinematic";
 import { renaissanceQuoteV5Query, executeRenaissanceV5 } from "@/lib/renaissance-quote-v5.beta2";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Coins, Crown, Flame, Layers, Lock, Package, ShieldCheck, Sparkles } from "lucide-react";
@@ -32,11 +34,12 @@ export function RenaissancePage() {
   const queryClient = useQueryClient();
   const busy = useRef(false);
   const [executing, setExecuting] = useState(false);
+  const [cinematic, setCinematic] = useState<RenaissanceReceipt | null>(null);
   const [executionMessage, setExecutionMessage] = useState("");
   const pendingKey = "zenkai-renaissance-pending:" + userId;
   const [pendingVersion, refreshPending] = useState(0);
   const saved = userId && typeof window !== "undefined" ? (() => { try { return localStorage.getItem(pendingKey); } catch { return null; } })() : null;
-  const canExecute = !!userId && !executing && (!!saved || (!!q?.execution_enabled && !!q.conditions_remplies && !!q.quote_token && q.rang_suivant !== null && q.copies_sacrifiables > 0));
+  const canExecute = !!userId && !cinematic && !executing && (!!saved || (!!q?.execution_enabled && !!q.conditions_remplies && !!q.quote_token && q.rang_suivant !== null && q.copies_sacrifiables > 0));
   async function accomplishRenaissance() {
     if (!canExecute || busy.current) return;
     busy.current = true;
@@ -63,6 +66,7 @@ export function RenaissancePage() {
       if (typeof pending.copies === "number" && result["copies_sacrifiees"] !== pending.copies) throw new Error("Nombre de copies incohérent");
       localStorage.removeItem(pendingKey);
       setExecutionMessage("Renaissance accomplie !");
+      setCinematic({ userId, rank: pending.rank, title: RANKS[pending.rank - 1]!.title, copies: Number(result["copies_sacrifiees"]), zen: Number(result["zen_credites"]), deferred: Number(result["zen_differes"]), boosters: Number(result["bonus_boosters"]) });
       setSelection(null);
     } catch (error) {
       if (error && typeof error === "object" && "code" in error && error.code === "ZK001") {
@@ -87,6 +91,7 @@ export function RenaissancePage() {
 
   return (
     <div className="relative mx-auto max-w-6xl space-y-5 px-3 py-6 sm:px-6 sm:py-10">
+      {cinematic && cinematic.userId === userId && <RenaissanceCinematic receipt={cinematic} onClose={() => setCinematic(null)} />}
       <section className="relative isolate overflow-hidden rounded-3xl border border-violet-500/35 bg-[#100c19] px-4 py-8 text-center shadow-[0_0_45px_#7c3aed18] sm:py-12">
         <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,#6d28d94d,transparent_65%)]" />
         <p className="inline-flex items-center gap-2 rounded-full border border-violet-400/30 bg-violet-950/60 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-violet-200"><Sparkles className="size-3" /> Renaissance Zenkai</p>
@@ -175,7 +180,7 @@ export function RenaissancePage() {
         <p className="mt-4 text-sm leading-relaxed text-muted-foreground">Éditions limitées mondialement, numéros de série uniques et aucun doublon personnel. Obtention naturelle dans les boosters compatibles après la première Renaissance.</p>
         <div className="mt-4 grid grid-cols-2 gap-3"><div className="rounded-xl border border-violet-400/20 bg-black/20 p-3"><p className="text-xs text-muted-foreground">Packs gratuits · rang {rank.roman}</p><p className="mt-1 text-2xl font-black text-violet-200">{rank.free} %</p></div><div className="rounded-xl border border-violet-400/20 bg-black/20 p-3"><p className="text-xs text-muted-foreground">Pack Zenkai · rang {rank.roman}</p><p className="mt-1 text-2xl font-black text-violet-200">{rank.zenkai} %</p></div></div>
         <p className="mt-3 text-xs text-muted-foreground">Taux globaux prévus par booster éligible. Aucun tirage Manga au rang 0. Pas de garantie ni de pity Manga.</p>
-        <div className="mt-4 flex items-center gap-2 rounded-lg border border-violet-400/20 bg-background/40 p-3 text-sm text-violet-200"><Lock className="size-4 shrink-0" /> 20 cartes Manga en éditions limitées</div>
+        {userId && <MangaCollectionPanel userId={userId} />}
       </section>
 
       <section className="rounded-2xl border border-amber-400/20 bg-amber-950/10 p-4 sm:p-5">
@@ -198,7 +203,7 @@ export function RenaissancePage() {
           </> : <p role="status" className="text-xs text-amber-200">{quote.isFetching || state.isFetching ? "Chargement du devis…" : "Devis indisponible ou incohérent."}</p>}
           <button type="button" disabled={quote.isFetching || state.isFetching} onClick={() => void quote.refetch()} className="rounded-lg border border-amber-400/20 px-3 py-1.5 text-xs">Actualiser mon devis</button>
         </div>}
-        <button type="button" disabled={!canExecute} onClick={() => void accomplishRenaissance()} className="mt-5 flex min-h-12 w-full disabled:cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-violet-400/20 bg-violet-950/40 px-4 py-3 text-sm font-bold text-violet-200/60"><Lock className="size-4" /> {saved ? "Reprendre ma Renaissance" : "Accomplir ma Renaissance"}</button>
+        <button type="button" disabled={!canExecute} onClick={() => void accomplishRenaissance()} className={"mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-bold transition-all " + (canExecute ? "cursor-pointer border-violet-400 bg-gradient-to-r from-violet-700 to-fuchsia-600 text-white shadow-[0_0_25px_#a855f750] hover:brightness-125 active:scale-[0.99]" : "cursor-not-allowed border-violet-400/20 bg-violet-950/40 text-violet-200/40")}>{canExecute ? <Flame className="size-5" /> : <Lock className="size-4" />} {saved ? "Reprendre ma Renaissance" : "Accomplir ma Renaissance"}</button>
         <p className="mt-2 text-center text-xs text-muted-foreground">{executionMessage || (canExecute ? "Attention : le sacrifice est irréversible." : "Renaissance indisponible : vérifie les conditions et le devis.")}</p>
       </section>
     </div>
