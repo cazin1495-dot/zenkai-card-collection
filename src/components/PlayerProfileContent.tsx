@@ -9,6 +9,7 @@ import { gameQuery } from "@/lib/game";
 import { PROFILE_COSMETICS, getShowcaseCapacity } from "@/lib/profile-cosmetics";
 import { DEFAULT_PLAYER_PROFILE } from "@/lib/player-profile";
 import { profileSettingsQuery, saveBeta2Profile } from "@/lib/profile-settings.beta2";
+import { renaissanceProfileLevelQuery, resolveRenaissanceAppearanceLevel } from "@/lib/renaissance-profile-level.beta2";
 import type { CSSProperties } from "react";
 import { ProfileBannerEditor } from "@/components/ProfileBannerEditor";
 import {
@@ -120,14 +121,10 @@ const useProfilePlus = beta2
   ? () => ({ state: null, error: false })
   : useZenkaiPlus;
 
-function useOnlineProfileRewards() {
-  const level = useLevel();
-
-  if (level.level === null || level.error) {
-    return { rewards: null, error: level.error };
+function useOnlineProfileRewards(current: number | null, error: boolean) {
+  if (current === null || error) {
+    return { rewards: null, error };
   }
-
-  const current = level.level;
 
   const extraShowcaseSlots =
     Number(current >= 45) +
@@ -149,7 +146,7 @@ function useOnlineProfileRewards() {
 
 const useProfileRewardsSource = beta2
   ? useOnlineProfileRewards
-  : useProfileRewards;
+  : (_appearanceLevel: number | null, _error: boolean) => useProfileRewards();
 
 export default function PlayerProfileContent({
   onSaved,
@@ -192,7 +189,14 @@ function ProfileContent({ onSaved }: { onSaved: () => void }) {
   const quests = useProfileQuests(userId);
   const secrets = useProfileSecrets();
   const level = useLevel();
-  const baseProfileRewards = useProfileRewardsSource();
+  const appearance = useQuery({
+    ...renaissanceProfileLevelQuery(userId ?? ""),
+    enabled: beta2 && ready && !!userId && level.level !== null && !level.error,
+  });
+  const appearanceLevel = beta2
+    ? appearance.isError ? null : resolveRenaissanceAppearanceLevel(level.level, appearance.data)
+    : level.level;
+  const baseProfileRewards = useProfileRewardsSource(appearanceLevel, level.error || (beta2 && appearance.isError));
   const advent = useQuery({
     ...adventStateQuery(userId ?? ""),
     enabled: beta2 && ready && !!userId,
@@ -352,14 +356,14 @@ function ProfileContent({ onSaved }: { onSaved: () => void }) {
     [unlockedAvatarCards, byId],
   );
   const avatarIds = useMemo(() => new Set(unlockedAvatarCards.map((card) => card.id)), [unlockedAvatarCards]);
-  const frameOptions = unlockedProfileFrames(level.level ?? 1, owned, copies ?? []);
+  const frameOptions = unlockedProfileFrames(appearanceLevel ?? 1, owned, copies ?? []);
   const series = [
     ...new Set(albumCards.flatMap((card) => (card.series?.trim() ? [card.series.trim()] : []))),
   ];
   const titles = beta2
     ? [
         ...profileTitles(
-          level.level ?? 1,
+          appearanceLevel ?? 1,
           quests.state?.albums ?? [],
           secrets.state ?? { unlocked: [], claimed: [], recycled: 0 },
           series,

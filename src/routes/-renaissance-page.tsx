@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { renaissanceQuoteQuery } from "@/lib/renaissance-quote.beta2";
+import { renaissanceQuoteV5Query } from "@/lib/renaissance-quote-v5.beta2";
 import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2, Coins, Crown, Flame, Layers, Lock, Package, ShieldCheck, Sparkles } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
@@ -24,8 +24,11 @@ export function RenaissancePage() {
   const selected = selection?.userId === userId ? selection.index : (data ? Math.min(data.rang_actuel, 4) : 0);
   const rank = RANKS[selected]!;
   const isNext = data !== null && data.rang_suivant === selected + 1;
-  const quote = useQuery({ ...renaissanceQuoteQuery(userId), enabled: !!session && isNext && !state.isFetching });
-  const q = isNext && !state.isFetching && !quote.isFetching && !quote.isError && quote.data?.rang_suivant === data?.rang_suivant && quote.data?.conditions_remplies === (data?.conditions_remplies === true && quote.data?.copies_verrouillees === 0) ? quote.data : undefined;
+  const quote = useQuery({ ...renaissanceQuoteV5Query(userId), enabled: !!session && isNext && !state.isFetching });
+  const q = isNext && data && !state.isFetching && !quote.isFetching && !quote.isError && quote.data
+    && quote.data.rang_actuel === data.rang_actuel && quote.data.rang_suivant === data.rang_suivant
+    && (!quote.data.conditions_remplies || (data.conditions_remplies && quote.data.copies_verrouillees === 0))
+    ? quote.data : undefined;
   const cycle = data?.boosters_cycle ?? null;
   const cycleReady = isNext && cycle !== null && cycle >= rank.boosters;
   const level = data?.niveau ?? null;
@@ -107,7 +110,7 @@ export function RenaissancePage() {
         </section>
         <section aria-labelledby="renaissance-recompenses" className="rounded-2xl border border-violet-400/20 bg-card/60 p-4 sm:p-5">
           <h2 id="renaissance-recompenses" className="font-bold text-violet-100">Récompenses prévues · {rank.roman}</h2>
-          <p className="mt-1 text-xs text-muted-foreground">Montants provisoires, aucune distribution dans cet aperçu.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Récompenses prévues, aucune distribution dans cet aperçu.</p>
           <div className="mt-4 grid grid-cols-2 gap-3">
             <div className="rounded-xl border border-amber-400/20 bg-amber-950/15 p-3 text-center"><Coins className="mx-auto size-7 text-amber-300" /><p className="mt-2 text-lg font-black text-amber-200">{fmt(rank.zen)}</p><p className="text-xs text-muted-foreground">Zen</p></div>
             <div className="rounded-xl border border-violet-400/20 bg-violet-950/20 p-3 text-center"><Package className="mx-auto size-7 text-violet-300" /><p className="mt-2 text-lg font-black text-violet-100">{rank.bonus}</p><p className="text-xs text-muted-foreground">Boosters bonus</p></div>
@@ -133,7 +136,14 @@ export function RenaissancePage() {
           {q ? <>
             <p className="text-lg font-bold text-amber-200">Compensation estimée : {fmt(q.zen_total)} Zen</p>
             <p className="text-sm">{fmt(q.copies_sacrifiables)} copies sacrifiables · {fmt(q.copies_protegees)} copies conservées</p>
-            <p className="text-xs">Zen créditables : {fmt(q.zen_creditable)} · Zen différés : {fmt(q.zen_differe)}</p>
+            <dl className="grid gap-2 rounded-lg border border-amber-400/20 bg-background/30 p-3 text-sm">
+              <div className="flex justify-between gap-2"><dt>Zen de prestige</dt><dd className="font-semibold">{fmt(q.zen_prestige)} Zen</dd></div>
+              <div className="flex justify-between gap-2"><dt>Boosters bonus de prestige</dt><dd className="font-semibold">{fmt(q.bonus_boosters)}</dd></div>
+              <div className="flex justify-between gap-2 border-t border-white/10 pt-2 font-bold text-amber-200"><dt>Total estimé</dt><dd>{fmt(q.zen_total_v5)} Zen</dd></div>
+              <div className="flex justify-between gap-2 text-xs"><dt>Zen créditables (total)</dt><dd>{fmt(q.zen_creditable_v5)}</dd></div>
+              <div className="flex justify-between gap-2 text-xs"><dt>Zen différés (total)</dt><dd>{fmt(q.zen_differe_v5)}</dd></div>
+            </dl>
+            {data?.conditions_remplies && !q.conditions_remplies && <p role="status" className="text-xs text-amber-200">Le devis serveur indique une condition supplémentaire non remplie.</p>}
             <p className="text-xs">Copies verrouillées : {fmt(q.copies_verrouillees)}. {q.copies_verrouillees > 0 ? "Transactions bloquantes : montant théorique uniquement." : "Montant théorique, sans bonus VIP ni XP."}</p>
             <dl className="divide-y divide-white/10">{q.groupes.map(g => <div key={g.category+g.rarity} className="flex justify-between gap-2 py-2 text-xs"><dt>{({classic:"Classique",duo:"Duo",exclusive:"Transcendance",awakened:"Éveillée",event:"Événement",secret:"Secrète",inactive:"Inactive",outside_packs:"Hors booster"} as Record<string,string>)[g.category]} · {g.rarity} · {fmt(g.copies)} copies</dt><dd>{fmt(g.zen)} Zen</dd></div>)}</dl>
           </> : <p role="status" className="text-xs text-amber-200">{quote.isFetching || state.isFetching ? "Chargement du devis…" : "Devis indisponible ou incohérent."}</p>}

@@ -8,6 +8,8 @@ const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
   getSession: vi.fn(),
   saveProfile: vi.fn(),
+  appearanceLevel: 1,
+  appearanceError: false,
   cards: [
     {
       id: "test-naruto",
@@ -156,6 +158,8 @@ beforeEach(() => {
   localStorage.clear();
 
   mocks.userId = USER;
+  mocks.appearanceLevel = 1;
+  mocks.appearanceError = false;
   stored = new Set();
 
   mocks.getSession.mockImplementation(async () => ({
@@ -171,6 +175,11 @@ beforeEach(() => {
     name: string,
     args?: { _card_id: string; _wanted: boolean },
   ) => {
+    if (name === "renaissance_profile_level_v5") {
+      return mocks.appearanceError
+        ? { data: null, error: new Error("Niveau indisponible") }
+        : { data: { level: 1, effective_level: mocks.appearanceLevel }, error: null };
+    }
     if (name === "list_card_wishlist") {
       return { data: [...stored], error: null };
     }
@@ -321,6 +330,27 @@ describe("Wishlist dans le profil personnel Beta 2", () => {
     expect(mocks.rpc.mock.calls.filter(
       ([name]) => name === "list_card_wishlist"
     ).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("conserve les récompenses permanentes avec un niveau réel de 1", async () => {
+    mocks.appearanceLevel = 350;
+    mount();
+    await openProfile();
+    expect(screen.getByText("12 / 12 emplacements disponibles")).toBeVisible();
+    const frame = screen.getByRole("combobox", { name: "Cadre d'avatar" });
+    expect(within(frame).getByRole("option", { name: /Cadre Ultime/ })).toBeEnabled();
+    expect(within(frame).getByRole("option", { name: /Arc-en-Ciel Transcendance/i })).toBeDisabled();
+    expect(mocks.rpc).toHaveBeenCalledWith("renaissance_profile_level_v5");
+    expect(mocks.saveProfile).not.toHaveBeenCalled();
+  });
+
+  it("ne propose pas d'enregistrement lorsque le niveau d'apparence est indisponible", async () => {
+    mocks.appearanceError = true;
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Profil" }));
+    expect(await screen.findByText("Collection ou progression serveur indisponible. Vérifie ta connexion.")).toBeVisible();
+    expect(screen.queryByText("12 / 12 emplacements disponibles")).toBeNull();
+    expect(mocks.saveProfile).not.toHaveBeenCalled();
   });
 
   it("ne charge aucune Wishlist sans compte connecté", async () => {

@@ -15,12 +15,20 @@ vi.mock("@/lib/renaissance-state.beta2", () => ({
   renaissanceStateQuery: (id: string) => ({ queryKey: ["renaissance", id], queryFn: state.read }),
 }));
 
-vi.mock("@/lib/renaissance-quote.beta2", () => ({ renaissanceQuoteQuery: (id: string) => ({ queryKey: ["quote", id], queryFn: state.quote }) }));
+vi.mock("@/lib/renaissance-quote-v5.beta2", () => ({ renaissanceQuoteV5Query: (id: string) => ({ queryKey: ["quote", id], queryFn: state.quote }) }));
 
 const real = (niveau = 210, rang = 0, cycle = 17209, conditions = false) => ({
   rang_actuel: rang, rang_suivant: rang === 5 ? null : rang + 1, boosters_cycle: cycle, boosters_requis: rang === 5 ? null : [2000,3000,4000,5000,7500][rang]!, conditions_remplies: conditions,
   niveau, boosters_historiques: 17209, ventes_actives: 0, encheres_engagees: 0, echanges_en_cours: 0,
   collection: ["commune", "non_commune", "rare", "epique", "legendaire", "mythique"].map(rarete => ({ rarete, total: 100, possedees: 20 })),
+});
+
+const quoteSample = () => ({
+  rang_actuel: 0, rang_suivant: 1, conditions_remplies: false,
+  copies_total: 2, copies_sacrifiables: 1, copies_protegees: 1, copies_verrouillees: 0,
+  zen_total: 4, zen_creditable: 4, zen_differe: 0, groupes: [],
+  zen_prestige: 50000, bonus_boosters: 10, zen_total_v5: 50004,
+  zen_creditable_v5: 30004, zen_differe_v5: 20000,
 });
 
 const clients: QueryClient[] = [];
@@ -34,7 +42,7 @@ beforeEach(() => {
   state.session = { user: { id: "renaissance-test" } };
   state.read.mockReset();
   state.read.mockResolvedValue(real());
-  state.quote.mockReset().mockResolvedValue({rang_suivant:1,conditions_remplies:false,copies_total:2,copies_sacrifiables:1,copies_protegees:1,copies_verrouillees:0,zen_total:4,zen_creditable:4,zen_differe:0,groupes:[]});
+  state.quote.mockReset().mockResolvedValue(quoteSample());
 });
 
 afterEach(() => {
@@ -172,6 +180,37 @@ describe("Renaissance : aperçu sans transaction", () => {
     fireEvent.click(screen.getByRole("button", {name: /^Ascension II —/}));
     expect(screen.queryByText("Compensation estimée : 4 Zen")).toBeNull();
     expect(screen.getByRole("button", {name: "Accomplir ma Renaissance"})).toBeDisabled();
+  });
+  it("affiche les montants V5 du serveur sans autoriser la transaction", async () => {
+    mount();
+    const total = (50004).toLocaleString("fr-FR") + " Zen";
+    await screen.findByText("Compensation estimée : 4 Zen");
+    expect(screen.getByText("Zen de prestige")).toBeVisible();
+    expect(screen.getByText("Boosters bonus de prestige").parentElement).toHaveTextContent("10");
+    expect(within(screen.getByText("Total estimé").parentElement!).getByText(total, { normalizer: value => value })).toBeVisible();
+    expect(within(screen.getByText("Zen différés (total)").parentElement!).getByText((20000).toLocaleString("fr-FR"), { normalizer: value => value })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Accomplir ma Renaissance" })).toBeDisabled();
+  });
+  it("ne montre pas un devis provenant d'un autre rang", async () => {
+    state.quote.mockResolvedValue({ ...quoteSample(), rang_actuel: 1, rang_suivant: 2 });
+    mount();
+    expect(await screen.findByText("Devis indisponible ou incohérent.")).toBeVisible();
+    expect(screen.queryByText("Total estimé")).toBeNull();
+  });
+  it("affiche la condition supplémentaire du devis même si V3 est éligible", async () => {
+    state.read.mockResolvedValue(real(350,0,17209,true));
+    mount();
+    expect(await screen.findByText("Le devis serveur indique une condition supplémentaire non remplie.")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Accomplir ma Renaissance" })).toBeDisabled();
+  });
+  it("masque le devis après un changement de compte", async () => {
+    const view = mount();
+    await screen.findByText("Compensation estimée : 4 Zen");
+    state.session = { user: { id: "autre" } };
+    state.read.mockImplementation(() => new Promise(() => {}));
+    view.rerender(<QueryClientProvider client={clients[0]!}><RenaissancePage /></QueryClientProvider>);
+    expect(screen.queryByText("Total estimé")).toBeNull();
+    expect(screen.getByRole("button", { name: "Accomplir ma Renaissance" })).toBeDisabled();
   });
   it("recharge la progression sur demande", async () => {
     mount();

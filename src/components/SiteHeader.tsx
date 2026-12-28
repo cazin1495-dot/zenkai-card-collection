@@ -4,6 +4,8 @@ import { SoundSettings } from "@/components/SoundSettings";
 import { unlockZenkaiAudio, playZenkaiSound } from "@/lib/sfx";
 import { CompactProfileAvatar } from "@/components/CompactProfileAvatar";
 import { profileSettingsQuery } from "@/lib/profile-settings.beta2";
+import { renaissanceProfileLevelQuery, resolveRenaissanceAppearanceLevel } from "@/lib/renaissance-profile-level.beta2";
+import { PROFILE_COSMETICS } from "@/lib/profile-cosmetics";
 import { useBeta2Missions } from "@/hooks/use-beta2-missions";
 import { useProfileAvatar } from "@/hooks/use-profile-avatar";
 import { useSubscriptionUsernameColor } from "@/hooks/use-subscription-username-color";
@@ -209,6 +211,17 @@ export function SiteHeader() {
     enabled: beta2 && !!session,
   });
   const savedAvatarSettings = beta2 && session && !avatarSettings.isError ? avatarSettings.data : undefined;
+  const actualAvatarLevel = game.isError ? null : game.data?.level ?? null;
+  // No new periodic query: only verify a saved level-gated frame whose
+  // requirement is above the currently displayed level.
+  const needsAppearanceLevel = actualAvatarLevel !== null && PROFILE_COSMETICS.some(item =>
+    item.category === "frame" && item.id === savedAvatarSettings?.equippedCosmetics.frame && item.level > actualAvatarLevel);
+  const avatarAppearance = useQuery({
+    ...renaissanceProfileLevelQuery(session?.user.id ?? ""),
+    enabled: beta2 && !!session && needsAppearanceLevel,
+  });
+  const avatarAppearanceLevel = (avatarAppearance.isError
+    ? null : resolveRenaissanceAppearanceLevel(actualAvatarLevel, avatarAppearance.data)) ?? actualAvatarLevel ?? 0;
   const avatar = profileAvatar ?? cards.data?.find(card => card.id === "al-246")?.image_url;
   const plusActive = !beta2 && plus.state?.active === true && !plus.error;
   const plusAvatar = plusAvatarImage(canUseSubscriptionAvatar(plus.state?.avatar, getSubscriptionTier(plus.state)) ? plus.state?.avatar : null, cards.data ?? []);
@@ -354,7 +367,7 @@ export function SiteHeader() {
         />
         <details ref={desktopProfileMenu} className="relative hidden shrink-0 md:block">
           <summary aria-label="Espace joueur" title="Espace joueur" className={`flex size-11 cursor-pointer list-none items-center justify-center rounded-full border ${savedAvatarSettings ? "border-transparent" : "border-amber-400/60"} bg-white/5 [&::-webkit-details-marker]:hidden`}>
-            {savedAvatarSettings ? <CompactProfileAvatar image={avatar} username={playerName} frame={savedAvatarSettings.avatarFrame} equippedFrame={savedAvatarSettings.equippedCosmetics.frame} level={game.data?.level ?? 0} /> : plusActive ? <PlusAvatar image={plusAvatar ?? avatar} name="Ton avatar" active /> : (session || (guest && profileAvatar)) && avatar ? <img loading="lazy" decoding="async" src={avatar} alt={profileAvatar ? "Ton avatar" : "Avatar Son Goku"} className="size-10 rounded-full object-cover" /> : <UserRound className="size-5 text-amber-300" />}
+            {savedAvatarSettings ? <CompactProfileAvatar image={avatar} username={playerName} frame={savedAvatarSettings.avatarFrame} equippedFrame={savedAvatarSettings.equippedCosmetics.frame} level={avatarAppearanceLevel} /> : plusActive ? <PlusAvatar image={plusAvatar ?? avatar} name="Ton avatar" active /> : (session || (guest && profileAvatar)) && avatar ? <img loading="lazy" decoding="async" src={avatar} alt={profileAvatar ? "Ton avatar" : "Avatar Son Goku"} className="size-10 rounded-full object-cover" /> : <UserRound className="size-5 text-amber-300" />}
           </summary>
           <div className="absolute right-0 top-full z-50 mt-2 flex w-72 flex-col gap-3 rounded-xl border border-border bg-background p-3 shadow-2xl">
             <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Espace joueur</p>
@@ -424,6 +437,6 @@ export function SiteHeader() {
         {tab.to === "/eveil" && readyMissions > 0 && <span aria-label={`${readyMissions} récompense${readyMissions > 1 ? "s" : ""} disponible${readyMissions > 1 ? "s" : ""}`} className="absolute right-1 top-1 rounded-full bg-amber-400 px-1.5 text-[10px] font-black text-black">{readyMissions}</span>}
       </Link>
     ))}
-    <PlayerProfileDialog trigger={<button type="button" className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 text-[10px] text-muted-foreground">{savedAvatarSettings ? <CompactProfileAvatar size="mobile" image={avatar} username={playerName} frame={savedAvatarSettings.avatarFrame} equippedFrame={savedAvatarSettings.equippedCosmetics.frame} level={game.data?.level ?? 0} /> : <UserRound className="size-5" />}Profil</button>} />
+    <PlayerProfileDialog trigger={<button type="button" className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 text-[10px] text-muted-foreground">{savedAvatarSettings ? <CompactProfileAvatar size="mobile" image={avatar} username={playerName} frame={savedAvatarSettings.avatarFrame} equippedFrame={savedAvatarSettings.equippedCosmetics.frame} level={avatarAppearanceLevel} /> : <UserRound className="size-5" />}Profil</button>} />
   </nav></>;
 }

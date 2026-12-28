@@ -1,5 +1,6 @@
 import { Beta2ProfileEditor } from "@/components/Beta2ProfileEditor";
 import { profileSettingsQuery } from "@/lib/profile-settings.beta2";
+import { renaissanceProfileLevelQuery, resolveRenaissanceAppearanceLevel } from "@/lib/renaissance-profile-level.beta2";
 import { Wishlist } from "@/components/Wishlist";
 import { Beta2AccountSettings } from "@/components/Beta2AccountSettings";
 import { useMemo, useRef, useState } from "react";
@@ -35,6 +36,12 @@ export default function Beta2PlayerProfileContent({
     ...gameQuery(userId),
     enabled: !!userId,
   });
+
+  const appearance = useQuery({
+    ...renaissanceProfileLevelQuery(userId),
+    enabled: !!userId && !!game.data && !game.isError,
+  });
+  const appearanceLevel = appearance.isError ? null : resolveRenaissanceAppearanceLevel(game.data?.level ?? null, appearance.data);
 
   const pseudo = useQuery({
     ...playerUsernameQuery(userId),
@@ -114,7 +121,7 @@ export default function Beta2PlayerProfileContent({
     game.isError ||
     collection.isError ||
     cards.isError ||
-    pseudo.isError || settings.isError;
+    pseudo.isError || settings.isError || appearance.isError;
 
   const loading =
     game.isPending ||
@@ -133,11 +140,12 @@ export default function Beta2PlayerProfileContent({
         void cards.refetch();
         void pseudo.refetch();
         void settings.refetch();
+        void appearance.refetch();
       }}>Réessayer</Button>
     </div>;
   }
 
-  if (loading || !game.data || !collection.data) {
+  if (loading || !game.data || !collection.data || appearanceLevel === null) {
     return <p>Synchronisation du profil…</p>;
   }
 
@@ -272,7 +280,7 @@ export default function Beta2PlayerProfileContent({
           initial={settings.data}
           cards={cards.data}
           copies={collection.data}
-          level={game.data.level}
+          level={appearanceLevel}
         />
       )}
 

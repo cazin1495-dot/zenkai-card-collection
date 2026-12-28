@@ -375,6 +375,8 @@ get_friend_wishlist: { Args: { _friend_id: string }; Returns: Json };
 "renaissance_state": { Args: Record<PropertyKey, never>; Returns: Json };
 "renaissance_state_v3": { Args: Record<PropertyKey, never>; Returns: Json };
 "renaissance_quote_v4": { Args: Record<PropertyKey, never>; Returns: Json };
+"renaissance_quote_v5": { Args: Record<PropertyKey, never>; Returns: Json };
+"renaissance_profile_level_v5": { Args: Record<PropertyKey, never>; Returns: Json };
 "recycle_quote":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },

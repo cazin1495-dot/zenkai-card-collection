@@ -62,7 +62,7 @@ function FriendProfileHeader({
   profile: FriendProfile;
 }) {
   function activeCosmetic(category: CosmeticCategory) {
-    return savedProfileCosmetic(category, profile.equipped_cosmetics[category], profile.level);
+    return savedProfileCosmetic(category, profile.equipped_cosmetics[category], profile.effective_level);
   }
 
   const progressionFrame = activeCosmetic("frame");
@@ -213,10 +213,10 @@ function FriendProfileContent({
   );
 
   const capacity = 8 +
-    Number(profile.level >= 45) +
-    Number(profile.level >= 90) +
-    Number(profile.level >= 210) +
-    Number(profile.level >= 315);
+    Number(profile.effective_level >= 45) +
+    Number(profile.effective_level >= 90) +
+    Number(profile.effective_level >= 210) +
+    Number(profile.effective_level >= 315);
 
   const slots = Array.from(
     { length: capacity },

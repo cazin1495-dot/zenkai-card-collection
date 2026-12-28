@@ -14,6 +14,10 @@ type FriendProfileDatabase = Database & {
         Args: { _friend_id: string };
         Returns: Json;
       };
+      get_friend_profile_v5: {
+        Args: { _friend_id: string };
+        Returns: Json;
+      };
     };
   };
 };
@@ -21,7 +25,8 @@ type FriendProfileDatabase = Database & {
 export const friendProfileSchema = z.object({
   user_id: z.string().uuid(),
   username: z.string(),
-  level: z.number().int().nonnegative(),
+  level: z.number().int().min(1).max(350),
+  effective_level: z.number().int().min(1).max(350),
   bio: z.string().max(160),
   avatar_url: z.string().nullable(),
   avatar_card_id: z.string().nullable(),
@@ -45,7 +50,9 @@ export const friendProfileSchema = z.object({
     }).strict().nullable()
   ).max(12),
   collection_count: z.number().int().nonnegative(),
-}).strict();
+}).strict().refine(profile => profile.effective_level === profile.level || profile.effective_level === 350, {
+  message: "Niveau d'apparence incorrect.",
+});
 
 export type FriendProfile =
   z.infer<typeof friendProfileSchema>;
@@ -76,11 +83,16 @@ export const friendProfileQuery = (
     }
 
     const { data, error } = await client.rpc(
-      "get_friend_profile",
+      "get_friend_profile_v5",
       { _friend_id: z.string().uuid().parse(friendId) }
     );
 
     if (error) throw error;
+
+    const after = await client.auth.getSession();
+    if (after.error || after.data.session?.user.id !== viewerId) {
+      throw new Error("Session indisponible.");
+    }
 
     const profile = friendProfileSchema.parse(data);
 

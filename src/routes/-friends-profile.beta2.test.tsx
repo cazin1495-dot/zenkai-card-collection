@@ -135,6 +135,7 @@ const profile = {
   user_id: mocks.friend,
   username: "Bob",
   level: 12,
+  effective_level: 12,
   bio: "Bienvenue sur mon profil.",
   avatar_url: avatar,
   avatar_card_id: "al-246",
@@ -173,7 +174,7 @@ beforeEach(() => {
   });
 
   mocks.rpc.mockImplementation(async (name: string) => {
-    if (name === "get_friend_profile") {
+    if (name === "get_friend_profile_v5") {
       return {
         data: profile,
         error: null,
@@ -299,7 +300,7 @@ describe("Consultation des profils amis Beta 2", () => {
 
     await waitFor(() => {
       expect(mocks.rpc).toHaveBeenCalledWith(
-        'get_friend_profile',
+        'get_friend_profile_v5',
         { _friend_id: mocks.friend }
       );
     });
@@ -307,7 +308,7 @@ describe("Consultation des profils amis Beta 2", () => {
     expect(mocks.rpc).toHaveBeenCalledTimes(1);
 
     expect(mocks.rpc).not.toHaveBeenCalledWith(
-      'get_friend_profile',
+      'get_friend_profile_v5',
       { _friend_id: mocks.pending }
     );
 
@@ -328,7 +329,7 @@ describe("Consultation des profils amis Beta 2", () => {
       .toBeVisible();
 
     expect(mocks.rpc).toHaveBeenCalledWith(
-      "get_friend_profile",
+      "get_friend_profile_v5",
       { _friend_id: mocks.friend },
     );
   });
@@ -393,6 +394,29 @@ describe("Consultation des profils amis Beta 2", () => {
     expect(dialog.queryByRole("button", {
       name: /modifier|enregistrer|changer|retirer/i,
     })).toBeNull();
+  });
+
+  it("conserve la vitrine et les cosmétiques d'un ami après Renaissance", async () => {
+    mocks.rpc.mockImplementation(async (name: string) => {
+      if (name === "get_friend_profile_v5") return { data: {
+        ...profile, level: 1, effective_level: 350,
+        equipped_cosmetics: { frame: "cadre_ultime", banner: "banniere_zenkai_ultime" },
+      }, error: null };
+      if (name === "get_friend_wishlist") return { data: [], error: null };
+      throw new Error(`RPC inattendue : ${name}`);
+    });
+    showPage();
+    const button = await screen.findByRole("button", { name: "Voir le profil de Bob" });
+    await waitFor(() => {
+      expect(button.querySelector(".profile-frame-cadre_ultime")).not.toBeNull();
+      expect(button.closest("article")).toHaveClass("profile-banner-banniere_zenkai_ultime");
+    });
+    const panel = await openProfile();
+    const dialog = within(panel);
+    expect(dialog.getByText("1", { exact: true })).toBeVisible();
+    expect(dialog.getAllByText("Emplacement libre")).toHaveLength(11);
+    expect(panel.querySelector(".profile-frame-cadre_ultime")).not.toBeNull();
+    expect(panel.querySelector(".profile-banner-banniere_zenkai_ultime")).not.toBeNull();
   });
 
   it("reserve les profils aux amis acceptes", async () => {
@@ -460,6 +484,20 @@ describe("Consultation des profils amis Beta 2", () => {
     ).rejects.toThrow("Session indisponible");
 
     expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("rejette un niveau d'apparence intermédiaire ou supérieur au maximum", async () => {
+    const cache = newClient();
+    for (const effective_level of [0, 100, 351]) {
+      mocks.rpc.mockResolvedValue({ data: { ...profile, effective_level }, error: null });
+      await expect(cache.fetchQuery(friendProfileQuery(mocks.viewer, mocks.friend))).rejects.toThrow();
+    }
+  });
+
+  it("rejette un changement de session après la lecture", async () => {
+    mocks.getSession.mockResolvedValueOnce({ data: { session: { user: { id: mocks.viewer } } }, error: null });
+    mocks.getSession.mockResolvedValueOnce({ data: { session: { user: { id: mocks.pending } } }, error: null });
+    await expect(newClient().fetchQuery(friendProfileQuery(mocks.viewer, mocks.friend))).rejects.toThrow("Session indisponible");
   });
 
   it("rejette un profil contenant des donnees privees", async () => {

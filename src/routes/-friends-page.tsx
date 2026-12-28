@@ -149,7 +149,7 @@ function AcceptedFriendCard({ username, avatarUrl, viewerId, friendId, pending, 
   online?: boolean;
   appearance?: FriendProfile | undefined;
 }) {
-  const banner = appearance ? savedProfileBanner(appearance.banner, appearance.equipped_cosmetics.banner, appearance.level, appearance.custom_banner) : undefined;
+  const banner = appearance ? savedProfileBanner(appearance.banner, appearance.equipped_cosmetics.banner, appearance.effective_level, appearance.custom_banner) : undefined;
   const image = appearance?.avatar_card_id
     ? cardArt({ id: appearance.avatar_card_id, image_url: appearance.avatar_url ?? "" }, appearance.avatar_transcended) || null
     : appearance ? appearance.avatar_url : avatarUrl;
@@ -219,7 +219,7 @@ function PlayerName({
   const content = (
     <>
       {appearance ? <CompactProfileAvatar size="friend" image={avatarUrl} username={username}
-        frame={appearance.avatar_frame} equippedFrame={appearance.equipped_cosmetics.frame} level={appearance.level} /> : <FriendAvatar
+        frame={appearance.avatar_frame} equippedFrame={appearance.equipped_cosmetics.frame} level={appearance.effective_level} /> : <FriendAvatar
         key={avatarUrl ?? ""}
         username={username}
         avatarUrl={avatarUrl}
