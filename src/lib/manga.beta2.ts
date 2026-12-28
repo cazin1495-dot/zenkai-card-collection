@@ -1,0 +1,102 @@
+import { getBeta2Client } from "@/integrations/supabase/client.beta2";
+import { mangaImage, mangaMetadata, type MangaMetadata } from "./manga-metadata";
+
+export const MANGA_XP = 15_000;
+const ordinaryPacks = ["shonen", "seinen", "shojo", "sport", "protagoniste", "antagoniste"];
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+export type MangaIssue = {
+  issueId: string;
+  card: MangaMetadata;
+  serial: number;
+  boosterIndex: number;
+};
+export type MangaCatalogueCard = { card: MangaMetadata; issued: number; serial: number | null; packs: string[] };
+export type MangaCatalogue = { enabled: boolean; rank: number; cards: MangaCatalogueCard[] };
+type MangaRequest = { pack: string; count: number; reward: string | null; useBonus?: boolean; mangaReady?: boolean };
+
+function invalid(): never { throw new Error("Recu ou catalogue Ascension Manga invalide."); }
+function object(v: unknown): Record<string, unknown> {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return invalid();
+  return v as Record<string, unknown>;
+}
+function integer(v: unknown, min: number, max: number): number {
+  if (typeof v !== "number" || !Number.isSafeInteger(v) || v < min || v > max) return invalid();
+  return v;
+}
+function metadata(v: unknown, supplyLimit: unknown): MangaMetadata {
+  if (typeof v !== "string") return invalid();
+  const card = mangaMetadata(v);
+  if (!card || card.supplyLimit !== supplyLimit) return invalid();
+  return card;
+}
+export function eligibleMangaRequest(r: MangaRequest): boolean {
+  return (ordinaryPacks.includes(r.pack) || r.pack === "zenkai") &&
+    (!r.useBonus || (r.pack !== "zenkai" && r.reward === null)) &&
+    (r.reward === null || (r.reward === "classique" && r.pack === "shonen" && !r.useBonus));
+}
+export function parseMangaReceipt(value: unknown, request: MangaRequest, classicIds: ReadonlySet<string> = new Set()) {
+  const result = object(value);
+  const rows = result["manga_cards"];
+  const xp = result["manga_discovery_xp"];
+  if (!request.mangaReady) {
+    if (rows !== undefined || xp !== undefined) return invalid();
+    return { mangaCards: [] as MangaIssue[], mangaDiscoveryXp: 0 };
+  }
+  if (!Array.isArray(rows) || rows.length > request.count || xp !== rows.length * MANGA_XP ||
+      (rows.length > 0 && !eligibleMangaRequest(request))) return invalid();
+  const seenCards = new Set<string>();
+  const seenIssues = new Set<string>();
+  let lastBooster = 0;
+  const mangaCards: MangaIssue[] = rows.map(value => {
+    const row = object(value);
+    const card = metadata(row["card_id"], row["supply_limit"]);
+    const issueId = row["issue_id"];
+    const serial = integer(row["serial"], 1, card.supplyLimit);
+    const boosterIndex = integer(row["booster_index"], 1, request.count);
+    if (typeof issueId !== "string" || !uuid.test(issueId) || seenIssues.has(issueId) ||
+      classicIds.has(issueId) || seenCards.has(card.id) || boosterIndex <= lastBooster) return invalid();
+    seenCards.add(card.id);
+    seenIssues.add(issueId);
+    lastBooster = boosterIndex;
+    return { issueId, card, serial, boosterIndex };
+  });
+  return { mangaCards, mangaDiscoveryXp: rows.length * MANGA_XP };
+}
+
+export function parseMangaCatalogue(value: unknown): MangaCatalogue {
+  const result = object(value);
+  const enabled = result["enabled"];
+  const rank = integer(result["rank"], 0, 5);
+  const rows = result["cards"];
+  if (typeof enabled !== "boolean" || !Array.isArray(rows) || rows.length > 20) return invalid();
+  let lastPosition = 0;
+  const cards = rows.map(value => {
+    const row = object(value);
+    const card = metadata(row["card_id"], row["supply_limit"]);
+    const issued = integer(row["issued"], 0, card.supplyLimit);
+    const serial = row["serial"] === null ? null : integer(row["serial"], 1, issued);
+    const packs = row["packs"];
+    if (row["position"] !== card.position || card.position <= lastPosition ||
+      row["name"] !== card.name || row["series"] !== card.series || row["subtitle"] !== card.subtitle ||
+      row["image_path"] !== mangaImage(card.id) || (serial !== null && rank === 0) ||
+      !Array.isArray(packs) || packs.length === 0 || packs.length > ordinaryPacks.length ||
+      packs.some(p => typeof p !== "string" || !ordinaryPacks.includes(p)) || new Set(packs).size !== packs.length) return invalid();
+    lastPosition = card.position;
+    return { card, issued, serial, packs: packs as string[] };
+  });
+  return { enabled, rank, cards };
+}
+export const mangaCatalogueKey = (userId: string) => ["beta2-manga", userId] as const;
+export async function readMangaCatalogue(userId: string) {
+  const client = getBeta2Client();
+  async function checkSession() {
+    const { data, error } = await client.auth.getSession();
+    if (error || data.session?.user.id !== userId) throw new Error("Session Manga indisponible.");
+  }
+  await checkSession();
+  const { data, error } = await client.rpc("manga_catalogue_v6");
+  if (error) throw error;
+  await checkSession();
+  return parseMangaCatalogue(data);
+}

@@ -360,6 +360,8 @@ get_friend_wishlist: { Args: { _friend_id: string }; Returns: Json };
 { Args: { "_notification_id": string }; Returns: boolean
                            },
 "open_boosters_ghost_ready": Database["public"]["Functions"]["open_boosters"];
+"open_boosters_manga_ready": Database["public"]["Functions"]["open_boosters"];
+"manga_catalogue_v6": { Args: Record<PropertyKey, never>; Returns: Json };
 "open_boosters":
 { Args: { "_count": number,"_pack": string,"_request_id": string,"_reward"?: string,"_use_bonus"?: boolean }; Returns: Json
                            },

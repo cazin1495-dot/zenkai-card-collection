@@ -1,4 +1,6 @@
 import { useBeta2Missions } from "@/hooks/use-beta2-missions";
+import { mangaPreviewEnabled } from "@/lib/manga-preview";
+import { MangaCollectionPanel } from "@/components/MangaCards";
 import { useSecretQuests } from "@/hooks/use-secret-quests";
 import { SECRET_QUESTS } from "@/lib/quests";
 import { getBeta2Client } from "@/integrations/supabase/client.beta2";
@@ -171,6 +173,7 @@ export function MissionsPage() {
       } : undefined}
     />
     {beta2 && <OnlineSecretsPanel />}
+    {mangaPreviewEnabled && userId && <MangaCollectionPanel key={userId} userId={userId} />}
     <section aria-label={beta2 ? "Paliers majeurs" : "Paliers majeurs locaux"} className="mt-8 border-t border-border py-8"><h2 className="text-xl font-bold">Les {MILESTONES.length} paliers majeurs de Zenkai</h2><p className="mt-2 text-xs text-muted-foreground">Niveau classique · +100 Zen et +1 Booster classique</p><div className="mt-5 grid gap-x-8 sm:grid-cols-2">{MILESTONES.map(([level, title, reward]) => <div key={level} className="flex items-start gap-4 border-b border-border py-5"><span className={`grid size-11 shrink-0 place-items-center rounded-md border border-border text-sm font-bold ${localLevel.level !== null && localLevel.level >= level ? "bg-accent text-accent-foreground" : "bg-foreground/5 text-muted-foreground"}`}>{level}</span><div className="min-w-0"><h3 className="text-sm font-semibold">{title}</h3><p className="mt-1 text-xs leading-relaxed text-muted-foreground">{reward}</p></div>{localLevel.level !== null && localLevel.level >= level && <Check className="ml-auto size-4 shrink-0 text-accent" />}</div>)}</div></section>
     {!beta2 && <details className="mt-10 border-t border-border pt-5">
     <summary className="cursor-pointer text-lg font-bold">Progression et missions du compte en ligne</summary>

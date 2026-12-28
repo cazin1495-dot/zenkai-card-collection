@@ -43,6 +43,8 @@ import { BoosterPreviewDialog } from "@/components/BoosterPreviewDialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CardReveal, NewCardBadge } from "@/components/CardReveal";
 import { GhostPackOpening } from "@/components/GhostPackOpening";
+import { MangaRewardCards } from "@/components/MangaCards";
+import { mangaCatalogueKey, type MangaIssue } from "@/lib/manga.beta2";
 import { SecretSealOpening, SECRET_SEAL_THEME } from "@/components/SecretSealOpening";
 import { InspectableCard } from "@/components/Transcendance";
 import { gameQuery } from "@/lib/game";
@@ -80,7 +82,7 @@ import { bestOpeningBeam } from "@/lib/pack-opening";
 
 
 
-type Phase = "idle" | "opening" | "tearing" | "reveal" | "ghost" | "summary";
+type Phase = "idle" | "opening" | "tearing" | "reveal" | "ghost" | "manga" | "summary";
 type Awake = Record<string, "transcended" | "failed">;
 type PackFilter = "free" | "zen" | "all";
 
@@ -189,6 +191,19 @@ export function BoostersPage() {
     requestId: string;
     cards: PulledCard[];
   } | null>(null);
+  const [mangaOpening, setMangaOpening] = useState<{
+    userId: string;
+    requestId: string;
+    cards: MangaIssue[];
+  } | null>(null);
+  useEffect(() => {
+    if (mangaOpening && mangaOpening.userId !== userId) {
+      setMangaOpening(null);
+      setPulled([]);
+      setGhostOpening(null);
+      setPhase("idle");
+    }
+  }, [mangaOpening, userId]);
   const [xpResult, setXpResult] = useState<OpeningXpResult | null>(null);
   useEffect(() => {
     if (ghostOpening && ghostOpening.userId !== userId) {
@@ -327,6 +342,7 @@ export function BoostersPage() {
     phase === "tearing" ||
     phase === "reveal" ||
     phase === "ghost" ||
+    phase === "manga" ||
     returningToBoosters;
   const featuredCardsForPack = useMemo(() => {
     const normalized = cards.map(
@@ -490,7 +506,7 @@ export function BoostersPage() {
     finishOpeningWait.current?.();
   }
 
-  async function revealAfterOpening() {
+  async function revealAfterOpening(expectedUserId?: string) {
     if (!tearRequested.current) {
       await new Promise<void>((resolve) => {
         const finish = () => {
@@ -502,12 +518,14 @@ export function BoostersPage() {
         finishOpeningWait.current = finish;
       });
     }
+    if (expectedUserId && currentUserId.current !== expectedUserId) { setPulled([]); setPhase("idle"); return; }
     tearRequested.current = false;
     playZenkaiSound("pack");
     setPhase("tearing");
     await new Promise<void>((resolve) =>
       window.setTimeout(resolve, PACK_TEAR_DURATION_MS),
     );
+    if (expectedUserId && currentUserId.current !== expectedUserId) { setPulled([]); setPhase("idle"); return; }
     setPhase((curr) => curr === "tearing" ? "reveal" : curr);
   }
 
@@ -587,7 +605,7 @@ export function BoostersPage() {
   useEffect(() => {
     if (
       window.innerWidth < 768 &&
-      (phase === "reveal" || phase === "ghost" || phase === "summary")
+      (phase === "reveal" || phase === "ghost" || phase === "manga" || phase === "summary")
     ) {
       window.scrollTo(0, 0);
     }
@@ -747,7 +765,10 @@ export function BoostersPage() {
           useBonus
         );
 
-        if (reward === "sceau_secret" && currentUserId.current !== userId) return;
+        if (currentUserId.current !== userId) return;
+        const mangaCards = result.mangaCards ?? [];
+        setMangaOpening(mangaCards.length ? { userId, requestId: result.requestId, cards: mangaCards } : null);
+        if (mangaCards.length) void queryClient.invalidateQueries({ queryKey: mangaCatalogueKey(userId) });
         setSecretSealReceipt(reward === "sceau_secret" ? { userId, requestId: result.requestId } : null);
 
         // The server validates the eleven booster indices before exposing ghostCards.
@@ -799,6 +820,7 @@ export function BoostersPage() {
         setPhase(seal ? "reveal" : "opening");
 
         if (!seal) await new Promise(resolve => setTimeout(resolve, 600));
+        if (currentUserId.current !== userId) { setPulled([]); setPhase("idle"); return; }
 
         setPulled(drawn);
 
@@ -827,10 +849,10 @@ export function BoostersPage() {
 
         window.scrollTo({ top: 0, behavior: "smooth" });
 
-        if (!seal) await revealAfterOpening();
+        if (!seal) await revealAfterOpening(userId);
 
         // Keep the paid receipt recoverable until the Ghost Pack is finished.
-        if (!result.ghostCards.length && reward !== "sceau_secret") {
+        if (currentUserId.current === userId && !result.ghostCards.length && !mangaCards.length && reward !== "sceau_secret") {
           acknowledgeBeta2Opening(userId, result.requestId);
         }
       } catch (reason) {
@@ -1152,6 +1174,7 @@ localDraw = sortBoosterCardsByRarity(
   }
 
   async function returnToBoosterSelection() {
+    setMangaOpening(null);
     setSecretSealReceipt(null);
     setGhostOpening(null);
     setLastOpening(null);
@@ -1199,12 +1222,20 @@ localDraw = sortBoosterCardsByRarity(
       setPhase("ghost");
       return;
     }
+    if (mangaOpening && mangaOpening.userId === userId) {
+      setPhase("manga");
+      return;
+    }
     setPhase("summary");
     if (beta2 && userId) void queryClient.invalidateQueries({ queryKey: ["beta2-secrets", userId] });
   }
 
   function finishGhostReveal() {
     if (!ghostOpening || ghostOpening.userId !== userId) return;
+    if (mangaOpening && mangaOpening.userId === userId) {
+      setPhase("manga");
+      return;
+    }
     try {
       acknowledgeBeta2Opening(ghostOpening.userId, ghostOpening.requestId);
       setPendingOpening(readPendingBeta2Opening(ghostOpening.userId));
@@ -1214,6 +1245,20 @@ localDraw = sortBoosterCardsByRarity(
     }
     setPhase("summary");
     void queryClient.invalidateQueries({ queryKey: ["beta2-secrets", ghostOpening.userId] });
+  }
+
+  function finishMangaReveal() {
+    if (!mangaOpening || mangaOpening.userId !== userId) return;
+    try {
+      acknowledgeBeta2Opening(mangaOpening.userId, mangaOpening.requestId);
+      setPendingOpening(readPendingBeta2Opening(mangaOpening.userId));
+    } catch (reason) {
+      console.error("[Zenkai] Confirmation Manga impossible", reason);
+      toast.error("Tirage sauvegardé. Reprends le reçu en attente si nécessaire.");
+    }
+    setPhase("summary");
+    void queryClient.invalidateQueries({ queryKey: mangaCatalogueKey(mangaOpening.userId) });
+    void queryClient.invalidateQueries({ queryKey: ["beta2-secrets", mangaOpening.userId] });
   }
 
   const onAwaken = (id: string, r: "transcended" | "failed") => setAwake((a) => ({ ...a, [id]: r }));
@@ -1259,10 +1304,11 @@ localDraw = sortBoosterCardsByRarity(
     );
   }
 
+  if (mangaOpening && mangaOpening.userId !== userId) return null;
   return (
     <div data-opening-phase={phase} className="booster-hub mx-auto flex w-full max-w-7xl flex-col items-center px-4 pb-12 pt-6">
       {preloadSecretTheme && <audio key={userId} ref={secretThemeRef} src={SECRET_SEAL_THEME} preload="auto" aria-hidden="true" hidden />}
-      {(phase === "reveal" || phase === "ghost" || phase === "summary") && <h1 className="sr-only">Ouverture du booster</h1>}
+      {(phase === "reveal" || phase === "ghost" || phase === "manga" || phase === "summary") && <h1 className="sr-only">Ouverture du booster</h1>}
       {(phase === "idle" || phase === "opening" || phase === "tearing") && (
         <>
           <p className="game-eyebrow"><Sparkles className="size-3.5" /> LE HUB DES COLLECTIONNEURS</p>
@@ -1538,6 +1584,8 @@ localDraw = sortBoosterCardsByRarity(
         <SealXpSummary result={sealSummary} />
       )}
 
+      {phase === "summary" && mangaOpening && mangaOpening.userId === userId && <MangaRewardCards cards={mangaOpening.cards} />}
+
       {phase === "summary" && xpResult && (
         <OpeningXpSummary result={xpResult} />
       )}
@@ -1559,6 +1607,10 @@ localDraw = sortBoosterCardsByRarity(
               cards={ghostOpening.cards}
               onDone={finishGhostReveal}
             />
+          ) : null
+        ) : phase === "manga" ? (
+          mangaOpening && mangaOpening.userId === userId ? (
+            <MangaRewardCards key={mangaOpening.requestId} cards={mangaOpening.cards} onDone={finishMangaReveal} />
           ) : null
         ) : phase === "summary" ? (
           renderOpeningSummary()

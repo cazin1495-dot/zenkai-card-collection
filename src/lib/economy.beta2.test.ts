@@ -47,6 +47,22 @@ describe("Ghost Pack RPC client", () => {
     expect(rpc).toHaveBeenCalledWith("open_boosters_ghost_ready", args);
   });
 
+  it("utilise le nouveau RPC uniquement sur demande Manga", async () => {
+    const receipt = { manga_cards: [], manga_discovery_xp: 0 };
+    rpc.mockResolvedValue({ data: receipt, error: null });
+    await expect(openBeta2Boosters(args, true)).resolves.toBe(receipt);
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith("open_boosters_manga_ready", args);
+  });
+
+  it("ne replie jamais une demande Manga vers le RPC historique", async () => {
+    const error = { code: "PGRST202", message: "RPC indisponible" };
+    rpc.mockResolvedValue({ data: null, error });
+    await expect(openBeta2Boosters(args, true)).rejects.toBe(error);
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith("open_boosters_manga_ready", args);
+  });
+
   it("rejette une reponse vide sans relancer le tirage", async () => {
     rpc.mockResolvedValue({ data: null, error: null });
     await expect(openBeta2Boosters(args)).rejects.toThrow("Resultat du tirage indisponible.");

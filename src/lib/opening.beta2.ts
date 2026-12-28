@@ -1,5 +1,7 @@
 import { getBeta2Client } from "@/integrations/supabase/client.beta2";
 import { openBeta2Boosters } from "./economy.beta2";
+import { parseMangaReceipt } from "./manga.beta2";
+import { mangaPreviewEnabled } from "./manga-preview";
 import {
   isTranscendanceCatalogCard,
   type Card,
@@ -31,6 +33,7 @@ type PendingOpening = {
   count: number;
   reward: string | null;
   useBonus?: boolean;
+  mangaReady?: boolean;
 };
 
 const running = new Set<string>();
@@ -253,7 +256,8 @@ export function parseBeta2Opening(
   // Keep the entire receipt for the summary, and expose the bonus separately.
   // The reveal page must not sort the bonus together with normal cards.
   const ghostCards = ghostPack ? pulled.slice(50) : [];
-  return { pulled, ghostCards, requestId: request.requestId, sealSummary };
+  const manga = parseMangaReceipt(result, request, copies);
+  return { pulled, ghostCards, requestId: request.requestId, sealSummary, ...manga };
 }
 
 export async function executeBeta2Opening(
@@ -292,9 +296,12 @@ export async function executeBeta2Opening(
           count,
           reward,
           useBonus,
+          ...(mangaPreviewEnabled && !isRewardSeal(reward) ? { mangaReady: true } : {}),
         };
 
     if (
+      (request.mangaReady !== undefined && typeof request.mangaReady !== "boolean") ||
+      (request.mangaReady && isRewardSeal(reward)) ||
       request.pack !== pack ||
       request.count !== count ||
       request.reward !== reward || !!request.useBonus !== useBonus
@@ -325,13 +332,17 @@ export async function executeBeta2Opening(
         );
         if (response.error) throw response.error;
         result = response.data;
-      } else result = await openBeta2Boosters({
-        _pack: pack,
-        _count: count,
-        _request_id: request.requestId,
-        _use_bonus: useBonus,
-        ...(reward ? { _reward: reward } : {}),
-      });
+      } else {
+        const args = {
+          _pack: pack,
+          _count: count,
+          _request_id: request.requestId,
+          _use_bonus: useBonus,
+          ...(reward ? { _reward: reward } : {}),
+        };
+        // Same endpoint and request id throughout retries, including after a gate change.
+        result = request.mangaReady ? await openBeta2Boosters(args, true) : await openBeta2Boosters(args);
+      }
     } catch (reason) {
       const code =
         reason && typeof reason === "object" && "code" in reason
@@ -373,6 +384,6 @@ export function readPendingBeta2Opening(userId:string):PendingOpening|null {
  const raw=localStorage.getItem(storageKey(userId));
  if(!raw)return null;
  const r=JSON.parse(raw) as PendingOpening;
- if(typeof r.requestId!=="string"||typeof r.pack!=="string"||![1,5,10].includes(r.count)||(r.reward!==null&&typeof r.reward!=="string")||(r.useBonus!==undefined&&typeof r.useBonus!=="boolean"))throw new Error("Demande en attente invalide.");
+ if(typeof r.requestId!=="string"||typeof r.pack!=="string"||![1,5,10].includes(r.count)||(r.reward!==null&&typeof r.reward!=="string")||(r.useBonus!==undefined&&typeof r.useBonus!=="boolean")||(r.mangaReady!==undefined&&typeof r.mangaReady!=="boolean")||(r.mangaReady&&isRewardSeal(r.reward)))throw new Error("Demande en attente invalide.");
  return r;
 }
