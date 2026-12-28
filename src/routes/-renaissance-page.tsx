@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { renaissanceQuoteV5Query } from "@/lib/renaissance-quote-v5.beta2";
-import { useQuery } from "@tanstack/react-query";
+import { useState, useRef } from "react";
+import { renaissanceQuoteV5Query, executeRenaissanceV5 } from "@/lib/renaissance-quote-v5.beta2";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Coins, Crown, Flame, Layers, Lock, Package, ShieldCheck, Sparkles } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { renaissanceStateQuery, RENAISSANCE_RARITIES } from "@/lib/renaissance-state.beta2";
@@ -29,6 +29,55 @@ export function RenaissancePage() {
     && quote.data.rang_actuel === data.rang_actuel && quote.data.rang_suivant === data.rang_suivant
     && (!quote.data.conditions_remplies || (data.conditions_remplies && quote.data.copies_verrouillees === 0))
     ? quote.data : undefined;
+  const queryClient = useQueryClient();
+  const busy = useRef(false);
+  const [executing, setExecuting] = useState(false);
+  const [executionMessage, setExecutionMessage] = useState("");
+  const pendingKey = "zenkai-renaissance-pending:" + userId;
+  const [pendingVersion, refreshPending] = useState(0);
+  const saved = userId && typeof window !== "undefined" ? (() => { try { return localStorage.getItem(pendingKey); } catch { return null; } })() : null;
+  const canExecute = !!userId && !executing && (!!saved || (!!q?.execution_enabled && !!q.conditions_remplies && !!q.quote_token && q.rang_suivant !== null && q.copies_sacrifiables > 0));
+  async function accomplishRenaissance() {
+    if (!canExecute || busy.current) return;
+    busy.current = true;
+    setExecuting(true);
+    try {
+      const existing = localStorage.getItem(pendingKey);
+      let pending;
+      if (existing) {
+        pending = JSON.parse(existing);
+        if (!window.confirm("Reprendre la requête Renaissance précédente, sans créer de nouveau sacrifice ?")) return;
+      } else {
+        if (!q?.execution_enabled || !q.conditions_remplies || !q.quote_token || q.rang_suivant === null) return;
+        if (!window.confirm("Sacrifier définitivement " + q.copies_sacrifiables + " cartes et revenir au niveau 1 ?")) return;
+        pending = { requestId: crypto.randomUUID(), rank: q.rang_suivant, token: q.quote_token, copies: q.copies_sacrifiables };
+        localStorage.setItem(pendingKey, JSON.stringify(pending));
+      }
+      if (typeof pending.requestId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(pending.requestId)) throw new Error("Requête invalide");
+      const result = await executeRenaissanceV5(userId, pending.requestId, pending.rank, pending.token);
+      if (!result || typeof result !== "object" || Array.isArray(result) || result["rang"] !== pending.rank) throw new Error("Reçu invalide");
+      for (const field of ["copies_sacrifiees","zen_credites","zen_differes","bonus_boosters"]) {
+        const n = result[field];
+        if (typeof n !== "number" || !Number.isSafeInteger(n) || n < 0) throw new Error("Reçu incohérent");
+      }
+      if (typeof pending.copies === "number" && result["copies_sacrifiees"] !== pending.copies) throw new Error("Nombre de copies incohérent");
+      localStorage.removeItem(pendingKey);
+      setExecutionMessage("Renaissance accomplie !");
+      setSelection(null);
+    } catch (error) {
+      if (error && typeof error === "object" && "code" in error && error.code === "ZK001") {
+        localStorage.removeItem(pendingKey);
+        setExecutionMessage("Devis obsolète. Vérifie ton nouveau devis avant de confirmer.");
+      } else {
+        setExecutionMessage("Exécution non confirmée. Reprends la requête précédente.");
+      }
+    } finally {
+      refreshPending(pendingVersion + 1);
+      busy.current = false;
+      setExecuting(false);
+      await queryClient.invalidateQueries();
+    }
+  }
   const cycle = data?.boosters_cycle ?? null;
   const cycleReady = isNext && cycle !== null && cycle >= rank.boosters;
   const level = data?.niveau ?? null;
@@ -40,7 +89,7 @@ export function RenaissancePage() {
     <div className="relative mx-auto max-w-6xl space-y-5 px-3 py-6 sm:px-6 sm:py-10">
       <section className="relative isolate overflow-hidden rounded-3xl border border-violet-500/35 bg-[#100c19] px-4 py-8 text-center shadow-[0_0_45px_#7c3aed18] sm:py-12">
         <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,#6d28d94d,transparent_65%)]" />
-        <p className="inline-flex items-center gap-2 rounded-full border border-violet-400/30 bg-violet-950/60 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-violet-200"><Sparkles className="size-3" /> Aperçu local · non activé</p>
+        <p className="inline-flex items-center gap-2 rounded-full border border-violet-400/30 bg-violet-950/60 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-violet-200"><Sparkles className="size-3" /> Renaissance Zenkai</p>
         <div aria-hidden className="relative mx-auto mt-5 grid size-24 place-items-center rounded-full border border-violet-400/50 bg-violet-950/70 shadow-[0_0_45px_#a855f74d]"><div className="absolute inset-2 rotate-45 rounded-2xl border border-violet-400/40" /><Flame className="size-12 text-violet-200 drop-shadow-[0_0_12px_#a855f7]" /></div>
         <h1 className="mt-5 font-display text-2xl font-black uppercase tracking-wide text-violet-100 sm:text-4xl">Renaissance Zenkai</h1>
         <p className="mt-3 text-sm text-violet-200/80 sm:text-base">La fin d’une collection. Le début d’une légende.</p>
@@ -110,7 +159,7 @@ export function RenaissancePage() {
         </section>
         <section aria-labelledby="renaissance-recompenses" className="rounded-2xl border border-violet-400/20 bg-card/60 p-4 sm:p-5">
           <h2 id="renaissance-recompenses" className="font-bold text-violet-100">Récompenses prévues · {rank.roman}</h2>
-          <p className="mt-1 text-xs text-muted-foreground">Récompenses prévues, aucune distribution dans cet aperçu.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Récompenses obtenues après validation du sacrifice.</p>
           <div className="mt-4 grid grid-cols-2 gap-3">
             <div className="rounded-xl border border-amber-400/20 bg-amber-950/15 p-3 text-center"><Coins className="mx-auto size-7 text-amber-300" /><p className="mt-2 text-lg font-black text-amber-200">{fmt(rank.zen)}</p><p className="text-xs text-muted-foreground">Zen</p></div>
             <div className="rounded-xl border border-violet-400/20 bg-violet-950/20 p-3 text-center"><Package className="mx-auto size-7 text-violet-300" /><p className="mt-2 text-lg font-black text-violet-100">{rank.bonus}</p><p className="text-xs text-muted-foreground">Boosters bonus</p></div>
@@ -126,7 +175,7 @@ export function RenaissancePage() {
         <p className="mt-4 text-sm leading-relaxed text-muted-foreground">Éditions limitées mondialement, numéros de série uniques et aucun doublon personnel. Obtention naturelle dans les boosters compatibles après la première Renaissance.</p>
         <div className="mt-4 grid grid-cols-2 gap-3"><div className="rounded-xl border border-violet-400/20 bg-black/20 p-3"><p className="text-xs text-muted-foreground">Packs gratuits · rang {rank.roman}</p><p className="mt-1 text-2xl font-black text-violet-200">{rank.free} %</p></div><div className="rounded-xl border border-violet-400/20 bg-black/20 p-3"><p className="text-xs text-muted-foreground">Pack Zenkai · rang {rank.roman}</p><p className="mt-1 text-2xl font-black text-violet-200">{rank.zenkai} %</p></div></div>
         <p className="mt-3 text-xs text-muted-foreground">Taux globaux prévus par booster éligible. Aucun tirage Manga au rang 0. Pas de garantie ni de pity Manga.</p>
-        <div className="mt-4 flex items-center gap-2 rounded-lg border border-violet-400/20 bg-background/40 p-3 text-sm text-violet-200"><Lock className="size-4 shrink-0" /> Catalogue Manga en préparation</div>
+        <div className="mt-4 flex items-center gap-2 rounded-lg border border-violet-400/20 bg-background/40 p-3 text-sm text-violet-200"><Lock className="size-4 shrink-0" /> 20 cartes Manga en éditions limitées</div>
       </section>
 
       <section className="rounded-2xl border border-amber-400/20 bg-amber-950/10 p-4 sm:p-5">
@@ -149,8 +198,8 @@ export function RenaissancePage() {
           </> : <p role="status" className="text-xs text-amber-200">{quote.isFetching || state.isFetching ? "Chargement du devis…" : "Devis indisponible ou incohérent."}</p>}
           <button type="button" disabled={quote.isFetching || state.isFetching} onClick={() => void quote.refetch()} className="rounded-lg border border-amber-400/20 px-3 py-1.5 text-xs">Actualiser mon devis</button>
         </div>}
-        <button type="button" disabled className="mt-5 flex min-h-12 w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-violet-400/20 bg-violet-950/40 px-4 py-3 text-sm font-bold text-violet-200/60"><Lock className="size-4" /> Accomplir ma Renaissance</button>
-        <p className="mt-2 text-center text-xs text-muted-foreground">Indisponible — aucune carte ni progression ne peut être modifiée depuis cet aperçu.</p>
+        <button type="button" disabled={!canExecute} onClick={() => void accomplishRenaissance()} className="mt-5 flex min-h-12 w-full disabled:cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-violet-400/20 bg-violet-950/40 px-4 py-3 text-sm font-bold text-violet-200/60"><Lock className="size-4" /> {saved ? "Reprendre ma Renaissance" : "Accomplir ma Renaissance"}</button>
+        <p className="mt-2 text-center text-xs text-muted-foreground">{executionMessage || (canExecute ? "Attention : le sacrifice est irréversible." : "Renaissance indisponible : vérifie les conditions et le devis.")}</p>
       </section>
     </div>
   );

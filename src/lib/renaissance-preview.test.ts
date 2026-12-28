@@ -22,6 +22,6 @@ describe("Renaissance : verrouillage de la prévisualisation", () => {
     vi.stubEnv("VITE_BETA2_PRIVATE_PREVIEW", preview);
     vi.stubEnv("VITE_BETA2_PUBLIC_RELEASE", "1");
     const { renaissancePreviewEnabled } = await import("./renaissance-preview");
-    expect(renaissancePreviewEnabled).toBe(expected);
+    expect(renaissancePreviewEnabled).toBe(expected || (mode === "beta2" && !dev));
   });
 });

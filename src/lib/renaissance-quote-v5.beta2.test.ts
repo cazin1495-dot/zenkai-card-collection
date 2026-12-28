@@ -36,7 +36,7 @@ describe("Devis Renaissance V5 verrouillé", () => {
       expect(q.zen_prestige).toBe(zen);
       expect(q.bonus_boosters).toBe(bonus);
       expect(q.zen_total_v5).toBe(zen+4);
-      expect(q).not.toHaveProperty("quote_token");
+      expect(q.quote_token).toBe("a".repeat(64));
     }
   );
   it("valide le rang maximum sans bonus ni jeton", () => {
@@ -61,7 +61,7 @@ describe("Devis Renaissance V5 verrouillé", () => {
     expect(q.zen_creditable_v5).toBe(40000);
   });
   it.each([
-    { execution_enabled: true }, { preview_only: false }, { rang_actuel: 1 }, { rang_actuel: -1 },
+    { execution_enabled: "true" }, { preview_only: false }, { rang_actuel: 1 }, { rang_actuel: -1 },
     { zen_prestige: 1 }, { bonus_boosters: 11 }, { zen_total_v5: 50005 },
     { zen_creditable_v5: 50005 }, { zen_differe_v5: 1 }, { quote_token: null },
     { quote_token: "A".repeat(64) }, { quote_token: "a".repeat(63) },

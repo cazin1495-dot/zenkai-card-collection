@@ -11,10 +11,11 @@ function safeCount(value: unknown): number {
 }
 
 export function parseRenaissanceQuoteV5(value: unknown) {
-  // La V4 valide toutes les copies, catégories, montants et protections.
-  // Elle rejette aussi toute réponse autorisant l'exécution.
-  const base = parseRenaissanceQuote(value);
+  if (!value || typeof value !== "object" || Array.isArray(value)) return invalid();
   const raw = value as Record<string, unknown>;
+  const execution_enabled = raw["execution_enabled"];
+  if (typeof execution_enabled !== "boolean") return invalid();
+  const base = parseRenaissanceQuote({ ...raw, execution_enabled: false });
   const rang_actuel = safeCount(raw["rang_actuel"]);
   if (rang_actuel > 5 || base.rang_suivant !== (rang_actuel === 5 ? null : rang_actuel + 1)) return invalid();
 
@@ -38,8 +39,7 @@ export function parseRenaissanceQuoteV5(value: unknown) {
       ? typeof token !== "string" || !/^[0-9a-f]{64}$/.test(token)
       : token !== null) return invalid();
 
-  // Le jeton est uniquement vérifié, jamais conservé ni transmis.
-  return { ...base, rang_actuel, zen_prestige, bonus_boosters, zen_total_v5, zen_creditable_v5, zen_differe_v5 };
+  return { ...base, execution_enabled, quote_token: typeof token === "string" ? token : null, rang_actuel, zen_prestige, bonus_boosters, zen_total_v5, zen_creditable_v5, zen_differe_v5 };
 }
 
 export async function readRenaissanceQuoteV5(userId: string) {
@@ -65,3 +65,17 @@ export const renaissanceQuoteV5Query = (userId: string) => queryOptions({
   refetchOnReconnect: false,
   refetchInterval: false,
 });
+
+export async function executeRenaissanceV5(userId: string, requestId: string, rank: number, token: string) {
+  const client = getBeta2Client();
+  const before = await client.auth.getSession();
+  if (before.error) throw before.error;
+  if (!userId || before.data.session?.user.id !== userId) return invalid();
+  if (!Number.isInteger(rank) || rank < 1 || rank > 5 || !/^[0-9a-f]{64}$/.test(token)) return invalid();
+  const { data, error } = await client.rpc("renaissance_execute_v5", { _request_id: requestId, _rang: rank, _quote_token: token });
+  if (error) throw error;
+  const after = await client.auth.getSession();
+  if (after.error) throw after.error;
+  if (after.data.session?.user.id !== userId) return invalid();
+  return data;
+}
