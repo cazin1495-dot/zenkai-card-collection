@@ -1,3 +1,4 @@
+import { CARD_BACK_BY_PACK } from "@/lib/cards";
 import { waitFor, render, screen, fireEvent } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 import { MangaRewardCards } from "./MangaCards";
@@ -42,5 +43,21 @@ describe("Manga reveal effects", () => {
     fireEvent.click(screen.getByRole("button",{name:"Retourner la carte Manga"}));
     expect(screen.getByText("009 / 010")).toBeVisible();
     expect(onDone).not.toHaveBeenCalled();
+  });
+});
+
+
+describe("official Manga card backs", () => {
+  it.each(Object.entries(CARD_BACK_BY_PACK))("uses the official back for %s", (_pack, image) => {
+    const card = {card:MANGA_METADATA[6]!,serial:10,boosterIndex:1,issueId:"back-test"};
+    const {container} = render(<MangaRewardCards cards={[card]} backImage={image} onDone={vi.fn()} />);
+    const button = screen.getByRole("button", {name:"Retourner la carte Manga"});
+    expect(button.querySelector("img")).toHaveAttribute("src", image);
+    expect(button.querySelector(".card-opening-rarity-outline[data-card-rarity=manga]")).toBeInTheDocument();
+    expect(screen.queryByText("Roronoa Zoro")).not.toBeInTheDocument();
+    fireEvent.click(button);
+    expect(container.querySelector(".manga-reveal-back")).toBeNull();
+    expect(container.querySelector(".card-opening-rarity-outline[data-card-rarity=manga]")).toBeNull();
+    expect(screen.getByText("Roronoa Zoro")).toBeVisible();
   });
 });

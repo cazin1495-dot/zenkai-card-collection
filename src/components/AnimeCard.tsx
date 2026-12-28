@@ -1,3 +1,4 @@
+import { CardBackArtwork } from "@/components/CardBackArtwork";
 import { DuoSecretCard } from "@/components/secrets/DuoSecretCard";
 import { LightCard } from "@/components/secrets/LightCard";
 import { GohanCard } from "@/components/secrets/GohanCard";
@@ -16,7 +17,7 @@ import { CUSTOM_TRANSCENDANCE_CARDS } from "@/lib/transcendance-cards";
 import { useRef, useState, type PointerEvent } from "react";
 import { Star } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { cardArt, cardIdentity, CARD_BACK_BY_PACK, isTranscendanceCatalogCard, RARITY, type Card, type Rarity } from "@/lib/cards";
+import { cardArt, cardIdentity, isTranscendanceCatalogCard, RARITY, type Card, type Rarity } from "@/lib/cards";
 
 type Props = {
   card: Card;
@@ -549,22 +550,7 @@ export function AnimeCard({ preloadImages = false, card, backTheme, flipped = tr
           )}
         >
           {backTheme ? (
-            <div className="absolute inset-0 size-full overflow-hidden rounded-xl bg-transparent">
-              <img
-                src={backTheme.image}
-                alt=""
-                aria-hidden
-                loading="eager"
-                className={cn(
-                  "h-full w-full object-cover object-center",
-                  backTheme.image === CARD_BACK_BY_PACK.protagoniste
-                    ? "rounded-[inherit]"
-                    : backTheme.image === CARD_BACK_BY_PACK.shojo || backTheme.image === CARD_BACK_BY_PACK.antagoniste
-                    ? "scale-[1.22] rounded-[inherit]"
-                    : cn("scale-[1.12]", backTheme.image === CARD_BACK_BY_PACK.sport ? "rounded-[inherit]" : "rounded-xl"),
-                )}
-              />
-            </div>
+            <CardBackArtwork image={backTheme.image} />
           ) : (
             <span className={cn("font-display font-bold tracking-[0.3em] text-foreground/70", compact ? "text-[10px]" : "text-xl")}>ZENKAI</span>
           )}

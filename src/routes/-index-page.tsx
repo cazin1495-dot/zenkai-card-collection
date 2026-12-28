@@ -1612,7 +1612,7 @@ localDraw = sortBoosterCardsByRarity(
           ) : null
         ) : phase === "manga" ? (
           mangaOpening && mangaOpening.userId === userId ? (
-            <MangaRewardCards key={mangaOpening.requestId} cards={mangaOpening.cards} onDone={finishMangaReveal} />
+            <MangaRewardCards key={mangaOpening.requestId} cards={mangaOpening.cards} backImage={openingCardBack} onDone={finishMangaReveal} />
           ) : null
         ) : phase === "summary" ? (
           renderOpeningSummary()

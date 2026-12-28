@@ -1,3 +1,5 @@
+import { CardBackArtwork } from "@/components/CardBackArtwork";
+import { CARD_BACK_BY_PACK } from "@/lib/cards";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -21,7 +23,7 @@ export function MangaCardView({ card, serial, issued }: { card: MangaMetadata; s
   );
 }
 
-export function MangaRewardCards({ cards, onDone }: { cards: readonly MangaIssue[]; onDone?: () => void }) {
+export function MangaRewardCards({ cards, onDone, backImage = CARD_BACK_BY_PACK.shonen }: { cards: readonly MangaIssue[]; onDone?: () => void; backImage?: string }) {
   const [revealedCount, setRevealedCount] = useState(0);
   const current = cards[revealedCount];
   useEffect(() => {
@@ -35,9 +37,9 @@ export function MangaRewardCards({ cards, onDone }: { cards: readonly MangaIssue
     <section className="mx-auto flex w-full flex-col items-center gap-6 py-6 text-center">
       <div className="manga-reveal-scene relative isolate">
         <div aria-hidden className="manga-reveal-halo" />
-        <button type="button" aria-label="Retourner la carte Manga" className="manga-reveal-back relative z-10 flex aspect-[2/3] w-[min(260px,75vw)] flex-col items-center justify-center rounded-xl border-2 border-violet-200 bg-black text-white" onClick={() => setRevealedCount(n => Math.min(n + 1, cards.length))}>
-          <span aria-hidden className="text-7xl font-black italic">Z</span>
-          <span className="mt-4 text-xs font-black tracking-[0.3em]">MANGA</span>
+        <button type="button" aria-label="Retourner la carte Manga" className="manga-reveal-back relative z-10 block aspect-[2.5/3.5] w-[min(260px,75vw)] overflow-visible rounded-xl bg-transparent p-0" onClick={() => setRevealedCount(n => Math.min(n + 1, cards.length))}>
+          <CardBackArtwork image={backImage} />
+          <div aria-hidden className="card-opening-rarity-outline pointer-events-none" data-card-rarity="manga" />
         </button>
       </div>
       <p className="font-display font-black tracking-widest text-violet-200">ASCENSION MANGA</p>

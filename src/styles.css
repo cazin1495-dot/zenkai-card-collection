@@ -4740,3 +4740,8 @@ section.profile-progression-banner.profile-banner-jesaisplus_kirua::after { cont
 .manga-reveal-halo { background: radial-gradient(circle, #111 0 0.8px, transparent 1.2px) 0 0 / 5px 5px, radial-gradient(ellipse, #fff5, #aaa3 45%, transparent 72%); filter: none; mask-image: radial-gradient(ellipse, #000 30%, transparent 75%); }
 .manga-reveal-back { border-color: #ddd; box-shadow: 0 0 12px #fff5, 0 0 28px #fff2; }
 @media (prefers-reduced-motion: reduce) { .pack-opening-scene[data-opening-beam=manga] .pack-body::before { animation: none; opacity: .45; } }
+
+
+/* ZENKAI_MANGA_BACK_OUTLINE */
+.card-opening-rarity-outline[data-card-rarity="manga"] { --outline-color: #f5f5f5; --outline-intensity: 100%; }
+.manga-reveal-back { box-shadow: none; }
