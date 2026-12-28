@@ -17,9 +17,14 @@ const fmt = (n: number) => n.toLocaleString("fr-FR");
 export function RenaissancePage() {
   const { session } = useAuth();
   const state = useQuery({ ...renaissanceStateQuery(session?.user.id ?? ""), enabled: !!session });
-  const [selected, setSelected] = useState(0);
-  const rank = RANKS[selected]!;
+  const [selection, setSelection] = useState<{ userId: string; index: number } | null>(null);
   const data = session && !state.isError ? state.data ?? null : null;
+  const userId = session?.user.id ?? "";
+  const selected = selection?.userId === userId ? selection.index : (data ? Math.min(data.rang_actuel, 4) : 0);
+  const rank = RANKS[selected]!;
+  const isNext = data !== null && data.rang_suivant === selected + 1;
+  const cycle = data?.boosters_cycle ?? null;
+  const cycleReady = isNext && cycle !== null && cycle >= rank.boosters;
   const level = data?.niveau ?? null;
   const transactionsClear = data !== null && data.ventes_actives === 0 && data.encheres_engagees === 0 && data.echanges_en_cours === 0;
   const levelReady = level !== null && level >= 350;
@@ -34,7 +39,7 @@ export function RenaissancePage() {
         <h1 className="mt-5 font-display text-2xl font-black uppercase tracking-wide text-violet-100 sm:text-4xl">Renaissance Zenkai</h1>
         <p className="mt-3 text-sm text-violet-200/80 sm:text-base">La fin d’une collection. Le début d’une légende.</p>
         <p className="mx-auto mt-3 max-w-xl text-xs leading-relaxed text-muted-foreground sm:text-sm">Atteins le niveau 350, reconstruis ta collection à chaque cycle et débloque cinq rangs de prestige.</p>
-        <p className="mt-5 text-xs font-semibold text-violet-300">Rang personnel : système non activé</p>
+        <p className="mt-5 text-xs font-semibold text-violet-300">Rang personnel : {data ? (data.rang_actuel === 0 ? "0" : RANKS[data.rang_actuel - 1]!.roman) : "Non chargé"}</p>
       </section>
 
       <section aria-labelledby="renaissance-rangs" className="rounded-2xl border border-violet-400/20 bg-card/60 p-4 sm:p-5">
@@ -42,7 +47,7 @@ export function RenaissancePage() {
         <p className="mt-1 text-xs text-muted-foreground">Sélectionne un rang pour consulter ses futures conditions et récompenses.</p>
         <div className="mt-4 grid grid-cols-5 gap-1.5 sm:gap-3">
           {RANKS.map((item, index) => (
-            <button key={item.roman} type="button" aria-pressed={selected === index} aria-label={`Ascension ${item.roman} — ${item.title}`} onClick={() => setSelected(index)} className={`min-w-0 rounded-xl border px-1 py-3 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300 sm:px-3 sm:py-5 ${selected === index ? "border-violet-400 bg-violet-950/70 text-violet-100 shadow-[0_0_18px_#a855f726]" : "border-border bg-background/50 text-muted-foreground hover:border-violet-500/50"}`}>
+            <button key={item.roman} type="button" aria-pressed={selected === index} aria-label={`Ascension ${item.roman} — ${item.title}`} onClick={() => setSelection({ userId, index })} className={`min-w-0 rounded-xl border px-1 py-3 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300 sm:px-3 sm:py-5 ${selected === index ? "border-violet-400 bg-violet-950/70 text-violet-100 shadow-[0_0_18px_#a855f726]" : "border-border bg-background/50 text-muted-foreground hover:border-violet-500/50"}`}>
               <Crown aria-hidden className="mx-auto size-5 sm:size-7" />
               <span className="mt-2 block font-display text-lg font-black sm:text-2xl">{item.roman}</span>
               <span className="mt-1 hidden text-[11px] leading-tight sm:block">{item.title}</span>
@@ -55,7 +60,9 @@ export function RenaissancePage() {
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <section aria-labelledby="renaissance-conditions" className="rounded-2xl border border-violet-400/20 bg-card/60 p-4 sm:p-5">
           <h2 id="renaissance-conditions" className="font-bold text-violet-100">Conditions de Renaissance · {rank.roman}</h2>
-          <p className="mt-1 text-xs text-muted-foreground">Données réelles du compte. Comparaison avec les seuils prévus du rang sélectionné, sans validation de cycle.</p>
+          <p className="mt-1 text-xs text-muted-foreground">{isNext ? "Données réelles du compte. Conditions du prochain rang vérifiées par le serveur." : "Simulation du rang sélectionné à partir de la collection actuelle. Aucun autre cycle ne peut être validé."}</p>
+          {data && data.rang_suivant === null && <p className="mt-3 text-sm font-bold text-violet-200">Rang V atteint · aucune Renaissance supplémentaire.</p>}
+          {data && isNext && <p className={`mt-3 text-sm font-semibold ${data.conditions_remplies ? "text-emerald-300" : "text-violet-200"}`}>{data.conditions_remplies ? "Conditions du prochain rang remplies" : "Conditions du prochain rang non remplies"}</p>}
           <div className="mt-5 rounded-xl border border-violet-400/20 bg-violet-950/25 p-3">
             <div className="flex items-center justify-between gap-2 text-sm"><span className="font-semibold">Niveau maximum</span><span className={levelReady ? "font-bold text-emerald-300" : "font-bold text-violet-200"}>{level === null ? (state.isError ? "Indisponible" : "Non chargé") : `${level} / 350`}</span></div>
             {level !== null && <div role="progressbar" aria-label="Niveau vers la Renaissance" aria-valuemin={0} aria-valuemax={350} aria-valuenow={Math.min(350, level)} className="mt-3 h-2 overflow-hidden rounded-full bg-white/10"><div className={`h-full rounded-full ${levelReady ? "bg-emerald-400" : "bg-gradient-to-r from-violet-600 to-fuchsia-400"}`} style={{ width: `${progress}%` }} /></div>}
@@ -84,8 +91,14 @@ export function RenaissancePage() {
                 </dd>
               </div>;
             })}
-            <div className="py-2.5 text-sm"><dt>Boosters du cycle</dt><dd className="mt-1 text-right"><span className="font-semibold text-violet-200">{fmt(rank.boosters)}</span><span className="ml-2 text-[10px] text-muted-foreground">Non évalué</span></dd></div>
-            <div className="py-2.5 text-sm"><dt>Boosters historiques</dt><dd className="mt-1 text-right font-semibold text-violet-200">{data ? fmt(data.boosters_historiques) : "Non évalué"}</dd><p className="mt-1 text-xs text-muted-foreground">Historique uniquement · compteur de cycle non activé.</p></div>
+            <div className="py-2.5 text-sm"><dt>Boosters du cycle</dt><dd className="mt-1 text-right">
+              {isNext && cycle !== null ? <>
+                <span className={cycleReady ? "font-semibold text-emerald-300" : "font-semibold text-violet-200"}>{fmt(cycle)} / {fmt(rank.boosters)}</span>
+                <div role="progressbar" aria-label="Boosters vers la Renaissance" aria-valuemin={0} aria-valuemax={rank.boosters} aria-valuenow={Math.min(cycle, rank.boosters)} className="mt-2 h-2 overflow-hidden rounded-full bg-white/10"><div className={`h-full rounded-full ${cycleReady ? "bg-emerald-400" : "bg-gradient-to-r from-violet-600 to-fuchsia-400"}`} style={{ width: `${Math.min(100, cycle / rank.boosters * 100)}%` }} /></div>
+                <p className="mt-1 text-xs text-muted-foreground">{cycleReady ? "Objectif boosters atteint" : `${fmt(rank.boosters - cycle)} boosters manquants`}</p>
+              </> : <><span className="font-semibold text-violet-200">{fmt(rank.boosters)}</span><span className="ml-2 text-[10px] text-muted-foreground">Non évalué</span></>}
+            </dd></div>
+            <div className="py-2.5 text-sm"><dt>Boosters historiques</dt><dd className="mt-1 text-right font-semibold text-violet-200">{data ? fmt(data.boosters_historiques) : "Non évalué"}</dd><p className="mt-1 text-xs text-muted-foreground">{data?.rang_actuel === 0 ? "Les boosters historiques comptent pour la première Renaissance." : "Historique conservé indépendamment du compteur de cycle."}</p></div>
             <div className="py-2.5 text-sm"><dt>Ventes, enchères et échanges en cours</dt><dd className="mt-1 text-right"><span className={transactionsClear ? "font-semibold text-emerald-300" : "font-semibold text-violet-200"}>{data ? (transactionsClear ? "Aucun" : "Transactions en cours") : "Non évalué"}</span>{data && <div className="mt-1 text-xs text-muted-foreground">Ventes : {fmt(data.ventes_actives)} · Enchères : {fmt(data.encheres_engagees)} · Échanges : {fmt(data.echanges_en_cours)}</div>}</dd></div>
           </dl>
         </section>

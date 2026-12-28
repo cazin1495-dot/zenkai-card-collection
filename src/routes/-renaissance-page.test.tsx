@@ -14,7 +14,8 @@ vi.mock("@/lib/renaissance-state.beta2", () => ({
   renaissanceStateQuery: (id: string) => ({ queryKey: ["renaissance", id], queryFn: state.read }),
 }));
 
-const real = (niveau = 210) => ({
+const real = (niveau = 210, rang = 0, cycle = 17209, conditions = false) => ({
+  rang_actuel: rang, rang_suivant: rang === 5 ? null : rang + 1, boosters_cycle: cycle, boosters_requis: rang === 5 ? null : [2000,3000,4000,5000,7500][rang]!, conditions_remplies: conditions,
   niveau, boosters_historiques: 17209, ventes_actives: 0, encheres_engagees: 0, echanges_en_cours: 0,
   collection: ["commune", "non_commune", "rare", "epique", "legendaire", "mythique"].map(rarete => ({ rarete, total: 100, possedees: 20 })),
 });
@@ -43,7 +44,7 @@ describe("Renaissance : aperçu sans transaction", () => {
     expect(await screen.findByText("210 / 350")).toBeVisible();
     expect(screen.getByRole("progressbar", { name: "Niveau vers la Renaissance" })).toHaveAttribute("aria-valuenow", "210");
     expect(screen.queryByText("Condition de niveau atteinte")).toBeNull();
-    expect(screen.getByText("Rang personnel : système non activé")).toBeVisible();
+    expect(screen.getByText("Rang personnel : 0")).toBeVisible();
   });
 
   it("ne permet aucune Renaissance même au niveau 350", async () => {
@@ -55,7 +56,7 @@ describe("Renaissance : aperçu sans transaction", () => {
       const button = screen.getByRole("button", { name: "Accomplir ma Renaissance" });
       expect(button).toBeDisabled();
       fireEvent.click(button);
-      expect(screen.getByText("Rang personnel : système non activé")).toBeVisible();
+      expect(screen.getByText("Rang personnel : 0")).toBeVisible();
     }
   });
 
@@ -98,9 +99,16 @@ describe("Renaissance : aperçu sans transaction", () => {
       expect(within(row).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "20");
     });
     const boosterRow = within(conditions).getByText("Boosters du cycle").parentElement!;
-    expect(within(boosterRow).getByText(boosters.toLocaleString("fr-FR"), { normalizer: (value) => value })).toBeVisible();
-    expect(within(boosterRow).getByText("Non évalué")).toBeVisible();
-    expect(within(conditions).getAllByText("Non évalué")).toHaveLength(1);
+    if (roman === "I") {
+      expect(within(boosterRow).getByText(`${(17209).toLocaleString("fr-FR")} / ${boosters.toLocaleString("fr-FR")}`, { normalizer: value => value })).toBeVisible();
+      expect(within(boosterRow).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "2000");
+      expect(within(conditions).queryByText("Non évalué")).toBeNull();
+    } else {
+      expect(within(boosterRow).getByText(boosters.toLocaleString("fr-FR"), { normalizer: value => value })).toBeVisible();
+      expect(within(boosterRow).getByText("Non évalué")).toBeVisible();
+      expect(within(conditions).getAllByText("Non évalué")).toHaveLength(1);
+      expect(within(boosterRow).queryByRole("progressbar")).toBeNull();
+    }
     expect(within(conditions).getByText((17209).toLocaleString("fr-FR"), { normalizer: value => value })).toBeVisible();
     expect(within(rewards).getByText(zen.toLocaleString("fr-FR"), { normalizer: (value) => value })).toBeVisible();
     expect(within(rewards).getByText(String(bonus))).toBeVisible();
@@ -111,12 +119,39 @@ describe("Renaissance : aperçu sans transaction", () => {
     expect(screen.getByRole("button", { name: "Accomplir ma Renaissance" })).toBeDisabled();
   });
 
-  it("affiche les transactions et ne valide jamais le cycle historique", async () => {
+  it("affiche les transactions bloquantes malgré les boosters atteints", async () => {
     state.read.mockResolvedValue({ ...real(350), ventes_actives: 1, encheres_engagees: 2, echanges_en_cours: 3 });
     mount();
     expect(await screen.findByText("Transactions en cours")).toBeVisible();
     expect(screen.getByText("Ventes : 1 · Enchères : 2 · Échanges : 3")).toBeVisible();
-    expect(screen.getByText("Non évalué")).toBeVisible();
+    expect(screen.getByText("Conditions du prochain rang non remplies")).toBeVisible();
+    expect(screen.getByText("Objectif boosters atteint")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Accomplir ma Renaissance" })).toBeDisabled();
+  });
+  it("ouvre par défaut le prochain rang et affiche le cycle réel", async () => {
+    state.read.mockResolvedValue(real(210, 1, 1200));
+    mount();
+    expect(await screen.findByText("Rang personnel : I")).toBeVisible();
+    expect(screen.getByRole("button", { name: /^Ascension II —/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("progressbar", { name: "Boosters vers la Renaissance" })).toHaveAttribute("aria-valuenow", "1200");
+    expect(screen.getByRole("progressbar", { name: "Boosters vers la Renaissance" })).toHaveAttribute("aria-valuemax", "3000");
+    fireEvent.click(screen.getByRole("button", { name: /^Ascension III —/ }));
+    expect(screen.queryByRole("progressbar", { name: "Boosters vers la Renaissance" })).toBeNull();
+    expect(screen.queryByText("Conditions du prochain rang non remplies")).toBeNull();
+  });
+  it("affiche les conditions remplies sans autoriser le sacrifice", async () => {
+    state.read.mockResolvedValue({ ...real(350,0,17209,true), collection: real().collection.map(row => ({ ...row, possedees: 100 })) });
+    mount();
+    expect(await screen.findByText("Conditions du prochain rang remplies")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Accomplir ma Renaissance" })).toBeDisabled();
+  });
+  it("ne propose aucune validation au rang V", async () => {
+    state.read.mockResolvedValue(real(350,5,0));
+    mount();
+    expect(await screen.findByText("Rang personnel : V")).toBeVisible();
+    expect(screen.getByText("Rang V atteint · aucune Renaissance supplémentaire.")).toBeVisible();
+    expect(screen.queryByRole("progressbar", { name: "Boosters vers la Renaissance" })).toBeNull();
+    expect(screen.queryByText("Conditions du prochain rang remplies")).toBeNull();
     expect(screen.getByRole("button", { name: "Accomplir ma Renaissance" })).toBeDisabled();
   });
   it("ne calcule pas de pourcentage sur un catalogue vide", async () => {
@@ -142,6 +177,8 @@ describe("Renaissance : aperçu sans transaction", () => {
     state.read.mockImplementation(() => new Promise(() => {}));
     view.rerender(<QueryClientProvider client={clients[0]!}><RenaissancePage /></QueryClientProvider>);
     expect(screen.queryByText("210 / 350")).toBeNull();
+    expect(screen.queryByText("Rang personnel : 0")).toBeNull();
+    expect(screen.queryByRole("progressbar", { name: "Boosters vers la Renaissance" })).toBeNull();
     expect(screen.queryByRole("progressbar", { name: "Collection Communes" })).toBeNull();
   });
 });
