@@ -43,7 +43,7 @@ import { BoosterPreviewDialog } from "@/components/BoosterPreviewDialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CardReveal, NewCardBadge } from "@/components/CardReveal";
 import { GhostPackOpening } from "@/components/GhostPackOpening";
-import { MangaRewardCards, MangaCardView } from "@/components/MangaCards";
+import { MangaCardView } from "@/components/MangaCards";
 import { mangaCatalogueKey, readMangaCatalogue, MANGA_XP, type MangaIssue } from "@/lib/manga.beta2";
 import { mangaPreviewEnabled } from "@/lib/manga-preview";
 import { SecretSealOpening, SECRET_SEAL_THEME } from "@/components/SecretSealOpening";
@@ -83,7 +83,7 @@ import { bestOpeningBeam } from "@/lib/pack-opening";
 
 
 
-type Phase = "idle" | "opening" | "tearing" | "reveal" | "ghost" | "manga" | "summary";
+type Phase = "idle" | "opening" | "tearing" | "reveal" | "ghost" | "summary";
 type Awake = Record<string, "transcended" | "failed">;
 type PackFilter = "free" | "zen" | "all";
 
@@ -344,7 +344,6 @@ export function BoostersPage() {
     phase === "tearing" ||
     phase === "reveal" ||
     phase === "ghost" ||
-    phase === "manga" ||
     returningToBoosters;
   const featuredCardsForPack = useMemo(() => {
     const normalized = cards.map(
@@ -607,7 +606,7 @@ export function BoostersPage() {
   useEffect(() => {
     if (
       window.innerWidth < 768 &&
-      (phase === "reveal" || phase === "ghost" || phase === "manga" || phase === "summary")
+      (phase === "reveal" || phase === "ghost" || phase === "summary")
     ) {
       window.scrollTo(0, 0);
     }
@@ -853,7 +852,7 @@ export function BoostersPage() {
 
         if (!seal) await revealAfterOpening(userId);
 
-        // Keep the paid receipt recoverable until the Ghost Pack is finished.
+        // Keep special receipts recoverable until the complete reveal is finished.
         if (currentUserId.current === userId && !result.ghostCards.length && !mangaCards.length && reward !== "sceau_secret") {
           acknowledgeBeta2Opening(userId, result.requestId);
         }
@@ -1225,7 +1224,7 @@ localDraw = sortBoosterCardsByRarity(
       return;
     }
     if (mangaOpening && mangaOpening.userId === userId) {
-      setPhase("manga");
+      finishMangaOpening();
       return;
     }
     setPhase("summary");
@@ -1235,7 +1234,7 @@ localDraw = sortBoosterCardsByRarity(
   function finishGhostReveal() {
     if (!ghostOpening || ghostOpening.userId !== userId) return;
     if (mangaOpening && mangaOpening.userId === userId) {
-      setPhase("manga");
+      finishMangaOpening();
       return;
     }
     try {
@@ -1249,7 +1248,7 @@ localDraw = sortBoosterCardsByRarity(
     void queryClient.invalidateQueries({ queryKey: ["beta2-secrets", ghostOpening.userId] });
   }
 
-  function finishMangaReveal() {
+  function finishMangaOpening() {
     if (!mangaOpening || mangaOpening.userId !== userId) return;
     try {
       acknowledgeBeta2Opening(mangaOpening.userId, mangaOpening.requestId);
@@ -1281,6 +1280,7 @@ localDraw = sortBoosterCardsByRarity(
                   sealSummary?.reward === "sceau_transcendance"
                 }
                 cards={normalPulled}
+                mangaCards={mangaOpening?.userId === userId ? mangaOpening?.cards : undefined}
                 awakened={awake}
                 onAwaken={onAwaken}
                 secretSealAudio={!!secretChange}
@@ -1310,7 +1310,7 @@ localDraw = sortBoosterCardsByRarity(
   return (
     <div data-opening-phase={phase} className="booster-hub mx-auto flex w-full max-w-7xl flex-col items-center px-4 pb-12 pt-6">
       {preloadSecretTheme && <audio key={userId} ref={secretThemeRef} src={SECRET_SEAL_THEME} preload="auto" aria-hidden="true" hidden />}
-      {(phase === "reveal" || phase === "ghost" || phase === "manga" || phase === "summary") && <h1 className="sr-only">Ouverture du booster</h1>}
+      {(phase === "reveal" || phase === "ghost" || phase === "summary") && <h1 className="sr-only">Ouverture du booster</h1>}
       {(phase === "idle" || phase === "opening" || phase === "tearing") && (
         <>
           <p className="game-eyebrow"><Sparkles className="size-3.5" /> LE HUB DES COLLECTIONNEURS</p>
@@ -1610,10 +1610,6 @@ localDraw = sortBoosterCardsByRarity(
               onDone={finishGhostReveal}
             />
           ) : null
-        ) : phase === "manga" ? (
-          mangaOpening && mangaOpening.userId === userId ? (
-            <MangaRewardCards key={mangaOpening.requestId} cards={mangaOpening.cards} backImage={openingCardBack} onDone={finishMangaReveal} />
-          ) : null
         ) : phase === "summary" ? (
           renderOpeningSummary()
         ) : (
@@ -1703,7 +1699,7 @@ function Summary({
             onAwaken={onAwaken}
           />
         ))}
-        {mangaItems.map(({card,serial,issueId}) => <div key={issueId} className="relative flex animate-card-in flex-col items-center gap-2"><MangaCardView card={card} serial={serial} /><span className="text-xs font-black text-foreground">MANGA</span></div>)}
+        {mangaItems.map(({card,serial,issueId}) => <div key={issueId} className="relative flex animate-card-in flex-col items-center gap-2"><MangaCardView card={card} serial={serial} zoomable /><span className="text-xs font-black text-foreground">MANGA</span></div>)}
       </div>
       <div className="mt-6 w-full">{reopenButton}</div>
       <Button variant="hero" size="lg" className="mt-6 rounded-full" onClick={onReturnToBoosters}>

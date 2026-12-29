@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { CardReveal } from "./CardReveal";
 import * as sfx from "@/lib/sfx";
-import type { PulledCard } from "@/lib/cards";
+import { CARD_BACK_BY_PACK, type PulledCard } from "@/lib/cards";
+import { MANGA_METADATA, mangaImage } from "@/lib/manga-metadata";
+import type { MangaIssue } from "@/lib/manga.beta2";
 import { sortBoosterCardsByRarity } from "@/lib/booster-order";
 import { CUSTOM_TRANSCENDANCE_CARDS, customTranscendanceAsCard } from "@/lib/transcendance-cards";
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: vi.fn() } }));
@@ -1234,5 +1236,102 @@ describe("DuoSecret audio handoff", () => {
     fireEvent.click(screen.getByText("Terminer DuoSecret"));
     expect(order).toEqual(["pause", "unlock", "resume"]);
     expect(screen.getByRole("button", { name: /Izuku & Katsuki,/ })).toBeTruthy();
+  });
+});
+
+describe("Manga in the normal booster reveal", () => {
+  const rudo: MangaIssue = {card: MANGA_METADATA[5]!, serial: 1, boosterIndex: 1, issueId: "rudo-issue"};
+  const zoro: MangaIssue = {card: MANGA_METADATA[6]!, serial: 10, boosterIndex: 2, issueId: "zoro-issue"};
+  const ordinary = (count: number) => Array.from({length: count * 5}, (_, i) => ({
+    ...cards[0]!, userCardId: `normal-${i}`,
+  }));
+  const flip = () => fireEvent.click(screen.getByRole("button", {name: "Retourner la carte"}));
+  const next = () => fireEvent.click(screen.getByRole("button", {name: /Carte suivante/}));
+  const fullSkip = () => fireEvent.click(screen.getByRole("button", {name: "Full Skip"}));
+
+  it("counts the Manga as the sixth card and flips it in the same scene", () => {
+    const done = vi.fn();
+    const {container} = render(<CardReveal cards={ordinary(1)} mangaCards={[rudo]} onDone={done}
+      backTheme={{image: CARD_BACK_BY_PACK.shonen}} />);
+    const scene = container.querySelector(".zenkai-reveal-scene");
+    expect(screen.getByLabelText("Carte 1 sur 6")).toBeVisible();
+    for (let i = 0; i < 5; i++) {
+      flip();
+      expect(screen.queryByRole("button", {name: /Voir le récapitulatif/})).toBeNull();
+      next();
+    }
+    expect(container.querySelector(".zenkai-reveal-scene")).toBe(scene);
+    expect(screen.getByLabelText("Carte 6 sur 6")).toBeVisible();
+    expect(screen.queryByRole("img", {name: rudo.card.name})).toBeNull();
+    expect(container.querySelector(".card-opening-rarity-outline[data-card-rarity=manga]")).toBeInTheDocument();
+    flip();
+    expect(container.querySelector(".flip-inner")).toHaveClass("flipped");
+    expect(screen.getByRole("img", {name: rudo.card.name})).toHaveAttribute("src", mangaImage(rudo.card.id));
+    expect(screen.getByText(/001 \/ 050/)).toBeVisible();
+    expect(screen.getByText("NOUVEAU")).toBeVisible();
+    expect(done).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", {name: /Voir le récapitulatif/}));
+    expect(done).toHaveBeenCalledOnce();
+  });
+
+  it.each([5, 10])("includes all x%s bonus cards and never skips an unrevealed Manga", count => {
+    const done = vi.fn();
+    render(<CardReveal cards={ordinary(count)} mangaCards={[rudo,zoro]} onDone={done}/>);
+    expect(screen.getByLabelText(`Carte 1 sur ${count * 5 + 2}`)).toBeVisible();
+    fullSkip();
+    expect(screen.getByLabelText(`Carte ${count * 5 + 1} sur ${count * 5 + 2}`)).toBeVisible();
+    expect(done).not.toHaveBeenCalled();
+    fullSkip(); // reveal Rudo, do not acknowledge
+    expect(screen.getByRole("img", {name: rudo.card.name})).toBeVisible();
+    fullSkip(); // next Manga remains face down
+    expect(screen.getByLabelText(`Carte ${count * 5 + 2} sur ${count * 5 + 2}`)).toBeVisible();
+    expect(screen.queryByRole("img", {name: zoro.card.name})).toBeNull();
+    flip();
+    expect(screen.getByRole("img", {name: zoro.card.name})).toBeVisible();
+    expect(done).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", {name:/Voir le récapitulatif/}));
+    expect(done).toHaveBeenCalledOnce();
+  });
+
+  it.each(Object.entries(CARD_BACK_BY_PACK))("reuses the official %s card back", (_pack, image) => {
+    render(<CardReveal cards={[]} mangaCards={[rudo]} backTheme={{image}} onDone={vi.fn()} />);
+    const button = screen.getByRole("button", {name: "Retourner la carte"});
+    expect(button.querySelector("img")).toHaveAttribute("src", image);
+    expect(button.querySelector(".card-opening-rarity-outline[data-card-rarity=manga]")).toBeInTheDocument();
+    expect(screen.queryByRole("img", {name: rudo.card.name})).toBeNull();
+    flip();
+    expect(screen.getByRole("img", {name: rudo.card.name})).toBeVisible();
+  });
+
+  it("reveals a Manga on swipe without immediately advancing", () => {
+    const done = vi.fn();
+    render(<CardReveal cards={[]} mangaCards={[rudo]} onDone={done} />);
+    const button = screen.getByRole("button", {name: "Retourner la carte"});
+    button.setPointerCapture = vi.fn();
+    fireEvent(button, new MouseEvent("pointerdown", {bubbles:true, clientX: 0}));
+    fireEvent(button, new MouseEvent("pointermove", {bubbles:true, clientX: 80}));
+    fireEvent(button, new MouseEvent("pointerup", {bubbles:true, clientX: 80}));
+    fireEvent.click(button);
+    expect(screen.getByRole("img", {name: rudo.card.name})).toBeVisible();
+    expect(done).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", {name: "Voir le récapitulatif"}));
+    expect(done).toHaveBeenCalledOnce();
+  });
+
+  it("keeps a Secret cinematic before the Manga during a full skip", () => {
+    const done = vi.fn();
+    const secret: PulledCard = {...cards[0]!, card: {...cards[0]!.card, id: "gohan-secret", name: "Gohan SSJ2", rarity: "secrete"}};
+    render(<CardReveal cards={[cards[0]!,secret]} mangaCards={[rudo]} onDone={done}/>);
+    fullSkip();
+    expect(screen.getByLabelText("Carte 2 sur 3")).toBeVisible();
+    fullSkip();
+    fireEvent.click(screen.getByText("Terminer Gohan"));
+    fullSkip();
+    expect(screen.getByLabelText("Carte 3 sur 3")).toBeVisible();
+    expect(screen.queryByRole("img", {name: rudo.card.name})).toBeNull();
+    expect(done).not.toHaveBeenCalled();
+    flip();
+    fireEvent.click(screen.getByRole("button", { name: /Voir le récapitulatif/ }));
+    expect(done).toHaveBeenCalledOnce();
   });
 });

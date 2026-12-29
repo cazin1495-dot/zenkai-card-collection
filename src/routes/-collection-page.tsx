@@ -608,7 +608,7 @@ export function CollectionPage() {
         {combinedList.slice(0, visibleCount).map((item, index) => {
           if (item.kind === "manga") {
             const {card,serial,issued} = item.entry;
-            return <div key={card.id} className="flex min-w-0 flex-col items-center gap-2"><MangaCardView card={card} serial={serial} issued={issued} /><span className="text-center text-xs font-bold">Manga</span></div>;
+            return <div key={card.id} className="flex min-w-0 flex-col items-center gap-2"><MangaCardView card={card} serial={serial} issued={issued} zoomable /><span className="text-center text-xs font-bold">Manga</span></div>;
           }
           const entry = item.entry;
           const { card, count, rarity } = entry;

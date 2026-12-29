@@ -4721,27 +4721,12 @@ section.profile-progression-banner.profile-banner-jesaisplus_kirua::after { cont
 }
 
 
-/* ZENKAI_MANGA_REVEAL_V1 */
-.manga-reveal-halo { position: absolute; inset: -35px; z-index: -1; pointer-events: none; border-radius: 25px; background: radial-gradient(ellipse, #ffffffaa 0%, #c084fcaa 35%, #9333ea66 55%, transparent 75%); filter: blur(18px); animation: manga-reveal-pulse 1.8s ease-in-out infinite alternate; }
-.manga-reveal-back { box-shadow: 0 0 12px #fff, 0 0 28px #c084fc, 0 0 55px #9333ea, inset 0 0 30px #581c87; transition: transform 200ms ease; }
-.manga-reveal-back:hover { transform: scale(1.025); }
-.manga-reveal-back:active { transform: scale(.98); }
-.manga-reveal-arrival { animation: manga-reveal-flash 750ms ease-out both; }
-@keyframes manga-reveal-pulse { from { opacity: .6; transform: scale(.95); } to { opacity: 1; transform: scale(1.08); } }
-@keyframes manga-reveal-flash { from { filter: brightness(1.8); } to { filter: brightness(1); } }
-@media (prefers-reduced-motion: reduce) { .manga-reveal-halo, .manga-reveal-arrival { animation: none; } .manga-reveal-back { transition: none; } }
-
-
-
 /* ZENKAI_MANGA_INK_V2 */
 .pack-opening-scene[data-opening-beam=manga] { --beam: #e5e5e5 !important; }
 .pack-opening-scene[data-opening-beam=manga][data-state=tearing] .pack-body::before { content: ""; position: absolute; left: 50%; bottom: calc(100% - var(--tear-position) - 6px); width: 91.2%; height: 110dvh; z-index: 1; pointer-events: none; transform: translateX(-50%); background-image: radial-gradient(circle, #080808 0 0.8px, transparent 1.2px), repeating-conic-gradient(from 0deg at 50% 100%, transparent 0deg 4deg, #1119 4.1deg 4.5deg, transparent 4.6deg 9deg); background-size: 5px 5px, 100% 100%; mask-image: radial-gradient(ellipse at 50% 100%, #000b 0%, #0006 30%, transparent 75%); animation: zenkai-cinema-b 2000ms ease-in-out both; }
 .pack-opening-scene[data-opening-beam=manga] .pack-seal-light, .pack-opening-scene[data-opening-beam=manga] .pack-seam-effects, .pack-opening-scene[data-opening-beam=manga] .pack-tear-flash, .pack-opening-scene[data-opening-beam=manga] .pack-reflection, .pack-opening-scene[data-opening-beam=manga] .pack-foil-debris { display: none; }
-.manga-reveal-halo { background: radial-gradient(circle, #111 0 0.8px, transparent 1.2px) 0 0 / 5px 5px, radial-gradient(ellipse, #fff5, #aaa3 45%, transparent 72%); filter: none; mask-image: radial-gradient(ellipse, #000 30%, transparent 75%); }
-.manga-reveal-back { border-color: #ddd; box-shadow: 0 0 12px #fff5, 0 0 28px #fff2; }
 @media (prefers-reduced-motion: reduce) { .pack-opening-scene[data-opening-beam=manga] .pack-body::before { animation: none; opacity: .45; } }
 
 
 /* ZENKAI_MANGA_BACK_OUTLINE */
 .card-opening-rarity-outline[data-card-rarity="manga"] { --outline-color: #f5f5f5; --outline-intensity: 100%; }
-.manga-reveal-back { box-shadow: none; }

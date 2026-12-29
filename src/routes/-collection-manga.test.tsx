@@ -142,7 +142,13 @@ describe("Collection Manga Beta2", () => {
     expect(rudo()).toBeVisible();
     const card = rudo()!.closest("article")!;
     expect(within(card).getByText("001 / 050")).toBeVisible();
-    expect(within(card).queryByRole("button")).toBeNull();
+    const zoom = within(card).getByRole("button", {name: "Agrandir Rudo Surebrec"});
+    expect(within(card).queryByRole("button", {name: /vendre|recycler|échanger/i})).toBeNull();
+    fireEvent.click(zoom);
+    const dialog = screen.getByRole("dialog", {name: "Rudo Surebrec"});
+    expect(within(dialog).getByRole("img", {name: "Rudo Surebrec"})).toBeVisible();
+    expect(within(dialog).getByText("001 / 050")).toBeVisible();
+    fireEvent.click(within(dialog).getByRole("button", {name: "Close"}));
     expect(screen.getByRole("button", { name: "Toutes 3" })).toBeVisible();
     expect(screen.queryByRole("img", { name: "Roronoa Zoro" })).toBeNull();
   });
