@@ -149,21 +149,21 @@ it('recovers after temporary server failure', async () => {
 it('preserves polling frequencies without duplicate RPCs', async () => {
   vi.useFakeTimers();
   try {
-    const { result } = renderHook(() => ({ game: useQuery({ ...gameQuery('player-a'), refetchInterval: 30000 }), header: useBeta2Missions('player-a', true, true), home: useBeta2Missions('player-a', true), missions: useBeta2Missions('player-a', true) }), { wrapper: Wrapper });
+    const { result } = renderHook(() => ({ game: useQuery({ ...gameQuery('player-a'), refetchInterval: 120000 }), header: useBeta2Missions('player-a', true, true), home: useBeta2Missions('player-a', true), missions: useBeta2Missions('player-a', true) }), { wrapper: Wrapper });
     await act(async () => { await vi.advanceTimersByTimeAsync(100); });
     expect(result.current.header.data?.ready).toBe(2);
     expect(mocks.rpc).toHaveBeenCalledTimes(2);
     const count = (name: string) => mocks.rpc.mock.calls.filter(call => call[0] === name).length;
-    await act(async () => { await vi.advanceTimersByTimeAsync(30000); });
-    expect(count('game_state')).toBe(2);
-    expect(count('achievement_state')).toBe(1);
-    await act(async () => { await vi.advanceTimersByTimeAsync(30000); });
-    expect(count('game_state')).toBe(3);
-    expect(count('achievement_state')).toBe(2);
     await act(async () => { await vi.advanceTimersByTimeAsync(60000); });
-    expect(count('game_state')).toBe(5);
+    expect(count('game_state')).toBe(1);
+    expect(count('achievement_state')).toBe(1);
+    await act(async () => { await vi.advanceTimersByTimeAsync(60000); });
+    expect(count('game_state')).toBe(2);
+    expect(count('achievement_state')).toBe(2);
+    await act(async () => { await vi.advanceTimersByTimeAsync(120000); });
+    expect(count('game_state')).toBe(3);
     expect(count('achievement_state')).toBe(3);
-    expect(mocks.rpc).toHaveBeenCalledTimes(8);
+    expect(mocks.rpc).toHaveBeenCalledTimes(6);
   } finally {
     cleanup();
     client.clear();

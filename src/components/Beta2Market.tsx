@@ -54,7 +54,7 @@ export function Beta2Market() {
     queryKey: ["beta2-market", userId, history, page],
     queryFn: () => readBeta2Market(page, history),
     enabled: !!userId,
-    refetchInterval: 10000,
+    refetchInterval: 30000,
   });
 
   const catalogue = useMemo(() =>

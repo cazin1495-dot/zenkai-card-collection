@@ -366,6 +366,6 @@ describe("Beta2 card wishlist", () => {
     expect(query.gcTime).toBe(0);
     expect(query.retry).toBe(false);
     expect(query.refetchOnWindowFocus).toBe(true);
-    expect(query.refetchInterval).toBe(15000);
+    expect(query.refetchInterval).toBe(60000);
   });
 });

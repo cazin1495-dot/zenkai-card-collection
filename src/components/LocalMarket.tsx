@@ -121,7 +121,7 @@ export function LocalMarket() {
   const market = useQuery({ queryKey: ["beta2-market", userId, history, page],
     queryFn: () => readBeta2Market(page, history), enabled: beta2 && !!userId,
     staleTime: beta2 ? 5000 : 0,
-    refetchInterval: beta2 ? 10000 : false });
+    refetchInterval: beta2 ? 30000 : false });
   const game = useQuery({ ...gameQuery(userId), enabled: beta2 && !!userId });
   const serverListings = useMemo(() => market.data?.map(row => viewListing(row, userId)), [market.data, userId]);
   const serverById = useMemo(() => new Map((market.data ?? []).map(row => [row.id, row])), [market.data]);

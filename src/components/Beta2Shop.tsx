@@ -33,7 +33,7 @@ function Shop({userId}:{userId:string}){
   return ()=>window.clearTimeout(timer);
  },[advent.data,qc,userId]);
  const catalog=useQuery(cardsQuery);
- const event=useQuery({queryKey:["beta2-event-shop",userId],queryFn:()=>readEventShop(userId),refetchInterval:15000});
+ const event=useQuery({queryKey:["beta2-event-shop",userId],queryFn:()=>readEventShop(userId),refetchInterval:120000});
  const [pending,setPending]=useState<ShopOrder|null>(null);
  const [storageError,setStorageError]=useState(false);
  const [busy,setBusy]=useState(false);

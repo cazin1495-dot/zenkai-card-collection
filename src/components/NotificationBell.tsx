@@ -44,7 +44,7 @@ function useOnlineBell(scope: string | null) {
     queryFn: () => readBeta2Notifications(id),
     enabled: !!id,
     staleTime: 60_000,
-    refetchInterval: 60_000,
+    refetchInterval: 120_000,
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: false,
     retry: false,

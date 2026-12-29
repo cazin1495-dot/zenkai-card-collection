@@ -78,7 +78,7 @@ export function SiteHeader() {
   const game = useQuery({
     ...gameQuery(session?.user.id ?? ""),
     enabled: !!session,
-    refetchInterval: beta2 ? 30000 : false,
+    refetchInterval: beta2 ? 120000 : false,
   });
   const audioLevel = useRef<{ userId: string; level: number } | null>(null);
   useEffect(() => {

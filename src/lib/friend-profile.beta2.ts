@@ -107,5 +107,5 @@ export const friendProfileQuery = (
   gcTime: 0,
   retry: false,
   refetchOnWindowFocus: true,
-  refetchInterval: 15_000,
+  refetchInterval: 60_000,
 });

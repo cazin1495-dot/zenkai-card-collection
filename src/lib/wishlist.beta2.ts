@@ -123,6 +123,6 @@ export function friendWishlistQuery(
     gcTime: 0,
     retry: false,
     refetchOnWindowFocus: true,
-    refetchInterval: 15000,
+    refetchInterval: 60000,
   });
 }

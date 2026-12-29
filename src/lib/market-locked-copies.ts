@@ -62,6 +62,6 @@ export function useMarketLockedCopies(
     staleTime: 0,
     refetchOnMount: "always",
     refetchOnWindowFocus: true,
-    refetchInterval: poll ? 10000 : false,
+    refetchInterval: poll ? 30000 : false,
   });
 }

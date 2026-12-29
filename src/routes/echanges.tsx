@@ -65,7 +65,7 @@ function EchangesContent({ requestedFriendId }: { requestedFriendId: string | un
   const { data: friendCopies = [], refetch: refetchFriend, isError: friendError } = useQuery({ queryKey: ["friend-trade-copies", userId, activeFriendId], enabled: !!userId && !!activeFriendId, queryFn: async () => beta2
     ? readBeta2FriendCopies(activeFriendId)
     : (await (supabase as any).rpc("list_friend_user_cards", { _friend_id: activeFriendId })).data ?? [] });
-  const { data: offers = [], refetch: refetchOffers, isError: offersError } = useQuery({ queryKey: ["trade-offers", userId], enabled: !!userId, refetchInterval: 8000, queryFn: async () => beta2
+  const { data: offers = [], refetch: refetchOffers, isError: offersError } = useQuery({ queryKey: ["trade-offers", userId], enabled: !!userId, refetchInterval: 30000, queryFn: async () => beta2
     ? readBeta2TradeOffers()
     : (await (supabase as any).rpc("list_trade_offers")).data ?? [] });
   const activeOffers = useMemo(() => offers.filter((offer: { status: string }) => offer.status === "pending"), [offers]);

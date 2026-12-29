@@ -10,7 +10,7 @@ export function useBeta2Missions(userId: string, enabled: boolean, poll = false)
     queryFn: () => readBeta2Achievements(userId),
     enabled: enabled && !!userId,
     staleTime: 60_000,
-    refetchInterval: poll ? 60_000 : false,
+    refetchInterval: poll ? 120_000 : false,
   });
   const combined = useMemo(() => {
     if (!game.data || !achievements.data) return { data: undefined, invalid: false };

@@ -35,7 +35,7 @@ export function FriendsPage() {
   const profileAvatar = useProfileAvatar(cards.data);
   const plus = useZenkaiPlus();
   const usernameColor = useSubscriptionUsernameColor();
-  const friendships = useQuery({ ...friendshipsQuery(userId), enabled: !!session, refetchInterval: 15_000 });
+  const friendships = useQuery({ ...friendshipsQuery(userId), enabled: !!session, refetchInterval: 60_000 });
   const [username, setUsername] = useState("");
   const [pending, setPending] = useState<string | null>(null);
   const lists = splitFriendships(friendships.data ?? [], userId);
@@ -140,7 +140,7 @@ function OnlineAcceptedFriendCard(props: AcceptedFriendProps) {
   const query = useQuery({
     ...friendProfileQuery(props.viewerId, props.friendId),
     staleTime: 30_000,
-    refetchInterval: 60_000,
+    refetchInterval: 300_000,
   });
   return <AcceptedFriendCard {...props} online appearance={query.isError ? undefined : query.data} />;
 }
