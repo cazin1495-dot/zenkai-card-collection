@@ -1686,6 +1686,7 @@ function Summary({
         </p>
       )}
       <div className="mx-auto mt-4 grid w-full max-w-5xl grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5">
+        {mangaItems.map(({card,serial,issueId}) => <div key={issueId} className="relative flex animate-card-in flex-col items-center gap-2"><MangaCardView card={card} serial={serial} zoomable /><span className="text-xs font-black text-foreground">MANGA</span></div>)}
         {[...items].sort((a, b) => {
           const aRarity = a.transcended || a.customTranscendance || awake[a.userCardId] === "transcended" ? "transcendance" : a.card.rarity;
           const bRarity = b.transcended || b.customTranscendance || awake[b.userCardId] === "transcended" ? "transcendance" : b.card.rarity;
@@ -1699,7 +1700,6 @@ function Summary({
             onAwaken={onAwaken}
           />
         ))}
-        {mangaItems.map(({card,serial,issueId}) => <div key={issueId} className="relative flex animate-card-in flex-col items-center gap-2"><MangaCardView card={card} serial={serial} zoomable /><span className="text-xs font-black text-foreground">MANGA</span></div>)}
       </div>
       <div className="mt-6 w-full">{reopenButton}</div>
       <Button variant="hero" size="lg" className="mt-6 rounded-full" onClick={onReturnToBoosters}>

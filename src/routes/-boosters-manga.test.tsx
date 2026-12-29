@@ -115,6 +115,11 @@ describe("Beta2 Manga opening receipt and summary", () => {
       expect(container.querySelector('[data-opening-phase="summary"]')).toBeInTheDocument();
       expect(screen.getAllByRole("heading", {name:/Récapitulatif/})).toHaveLength(1);
       expect(screen.getByText("001 / 050")).toBeVisible();
+      // Manga must occupy the first grid cell, before the ordinary sorted cards.
+      const mangaButton = screen.getByRole("button", {name:"Agrandir Rudo Surebrec"});
+      const mangaCell = mangaButton.closest(".animate-card-in");
+      expect(mangaCell).not.toBeNull();
+      expect(mangaCell?.parentElement?.firstElementChild).toBe(mangaCell);
       fireEvent.click(screen.getByRole("button", {name:"Agrandir Rudo Surebrec"}));
       expect(within(screen.getByRole("dialog", {name: "Rudo Surebrec"})).getByText("001 / 050")).toBeVisible();
     } finally { unmount(); }
