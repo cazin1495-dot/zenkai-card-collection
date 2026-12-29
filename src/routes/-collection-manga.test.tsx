@@ -143,10 +143,16 @@ describe("Collection Manga Beta2", () => {
     const card = rudo()!.closest("article")!;
     expect(within(card).getByText("001 / 050")).toBeVisible();
     const zoom = within(card).getByRole("button", {name: "Agrandir Rudo Surebrec"});
+    expect(zoom.firstElementChild).toHaveClass("aspect-[2.5/3.5]", "w-full");
+    expect(rudo()).toHaveClass("object-contain");
+    expect(within(card).getByRole("progressbar", {name: "Exemplaires distribués"})).toHaveAttribute("aria-valuenow", "1");
     expect(within(card).queryByRole("button", {name: /vendre|recycler|échanger/i})).toBeNull();
     fireEvent.click(zoom);
     const dialog = screen.getByRole("dialog", {name: "Rudo Surebrec"});
-    expect(within(dialog).getByRole("img", {name: "Rudo Surebrec"})).toBeVisible();
+    const enlarged = within(dialog).getByRole("img", {name: "Rudo Surebrec"});
+    expect(enlarged).toBeVisible();
+    expect(enlarged).toHaveClass("object-contain");
+    expect(enlarged.parentElement).toHaveClass("aspect-[2/3]");
     expect(within(dialog).getByText("001 / 050")).toBeVisible();
     fireEvent.click(within(dialog).getByRole("button", {name: "Close"}));
     expect(screen.getByRole("button", { name: "Toutes 3" })).toBeVisible();
@@ -171,7 +177,12 @@ describe("Collection Manga Beta2", () => {
   it("respecte le catalogue et les doublons", () => {
     render(<CollectionPage />);
     fireEvent.click(screen.getByRole("checkbox", { name: "Afficher aussi les cartes non obtenues" }));
-    expect(screen.getByRole("img", { name: "Roronoa Zoro" })).toBeVisible();
+    const unowned = screen.getByRole("img", { name: "Roronoa Zoro" });
+    expect(unowned).toBeVisible();
+    expect(unowned).toHaveClass("object-contain");
+    expect(unowned.parentElement?.parentElement).toHaveClass("aspect-[2.5/3.5]", "w-full");
+    expect(within(unowned.closest("article")!).queryByRole("button", {name: /Agrandir/})).toBeNull();
+    expect(within(unowned.closest("article")!).getByText("Non possédée")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Doublons uniquement" }));
     expect(rudo()).toBeNull();
   });

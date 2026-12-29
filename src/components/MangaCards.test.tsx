@@ -19,8 +19,8 @@ describe("Manga card view and zoom", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("uses the classic ratio only in the opening summary", () => {
-    const { rerender } = render(<MangaCardView card={card} serial={10} zoomable summary />);
+  it.each(["summary", "collectionGrid"] as const)("uses the classic ratio in %s without changing the original zoom", (mode) => {
+    const { rerender } = render(<MangaCardView card={card} serial={10} zoomable summary={mode === "summary"} collectionGrid={mode === "collectionGrid"} />);
     const trigger = screen.getByRole("button", {name: "Agrandir Roronoa Zoro"});
     expect(trigger.firstElementChild).toHaveClass("aspect-[2.5/3.5]", "w-full");
     expect(within(trigger).getByRole("img", {name: card.name})).toHaveClass("object-contain");
