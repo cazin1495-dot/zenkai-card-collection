@@ -5,8 +5,14 @@ import { Button } from "@/components/ui/button";
 import type { MangaMetadata } from "@/lib/manga-metadata";
 import { mangaCatalogueKey, readMangaCatalogue } from "@/lib/manga.beta2";
 
-export function MangaCardView({ card, serial, issued, zoomable = false }: { card: MangaMetadata; serial: number | null; issued?: number; zoomable?: boolean }) {
-  const artwork = <MangaArtwork key={card.id} card={card} />;
+export function MangaCardView({ card, serial, issued, zoomable = false, summary = false }: { card: MangaMetadata; serial: number | null; issued?: number; zoomable?: boolean; summary?: boolean }) {
+  // Only the opening summary uses the same geometry as AnimeCard.
+  // Keep the entire Manga illustration, without stretching or cutting its frame.
+  const artwork = summary ? (
+    <div className="aspect-[2.5/3.5] w-full">
+      <MangaArtwork key={card.id} card={card} fill />
+    </div>
+  ) : <MangaArtwork key={card.id} card={card} />;
   return (
     <article className="w-full min-w-0 text-center">
       {zoomable && serial !== null ? (

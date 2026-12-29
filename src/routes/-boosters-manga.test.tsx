@@ -120,8 +120,28 @@ describe("Beta2 Manga opening receipt and summary", () => {
       const mangaCell = mangaButton.closest(".animate-card-in");
       expect(mangaCell).not.toBeNull();
       expect(mangaCell?.parentElement?.firstElementChild).toBe(mangaCell);
-      fireEvent.click(screen.getByRole("button", {name:"Agrandir Rudo Surebrec"}));
-      expect(within(screen.getByRole("dialog", {name: "Rudo Surebrec"})).getByText("001 / 050")).toBeVisible();
+      expect(mangaButton.firstElementChild).toHaveClass("aspect-[2.5/3.5]", "w-full");
+      expect(within(mangaButton).getByRole("img", {name: manga.card.name})).toHaveClass("object-contain");
+      expect(within(mangaCell as HTMLElement).getByText("NOUVEAU")).toBeVisible();
+      expect(screen.getAllByText("NOUVEAU")).toHaveLength(1);
+      const classicButtons = screen.getAllByRole("button", {name:"Agrandir Carte classique"});
+      expect(classicButtons).toHaveLength(normal.length + ghostCards.length);
+      expect(classicButtons[0]?.querySelector(".flip-scene")).toHaveClass("aspect-[2.5/3.5]", "w-full");
+
+      fireEvent.click(mangaButton);
+      const mangaDialog = screen.getByRole("dialog", {name: "Rudo Surebrec"});
+      expect(within(mangaDialog).getByText("001 / 050")).toBeVisible();
+      expect(within(mangaDialog).getByRole("img", {name: manga.card.name})).toHaveClass("object-contain");
+      fireEvent.click(within(mangaDialog).getByRole("button", {name: "Close"}));
+      expect(screen.queryByRole("dialog")).toBeNull();
+
+      fireEvent.click(classicButtons[0]!);
+      const classicDialog = screen.getByRole("dialog", {name: "Carte classique"});
+      expect(within(classicDialog).getByText("Carte classique", {selector: "p"})).toBeVisible();
+      fireEvent.click(within(classicDialog).getByRole("button", {name: "Close"}));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(mocks.execute).toHaveBeenCalledOnce();
+      expect(mocks.acknowledge).toHaveBeenCalledExactlyOnceWith("player", requestId);
     } finally { unmount(); }
   });
 });

@@ -19,6 +19,19 @@ describe("Manga card view and zoom", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("uses the classic ratio only in the opening summary", () => {
+    const { rerender } = render(<MangaCardView card={card} serial={10} zoomable summary />);
+    const trigger = screen.getByRole("button", {name: "Agrandir Roronoa Zoro"});
+    expect(trigger.firstElementChild).toHaveClass("aspect-[2.5/3.5]", "w-full");
+    expect(within(trigger).getByRole("img", {name: card.name})).toHaveClass("object-contain");
+    fireEvent.click(trigger);
+    const dialog = screen.getByRole("dialog", {name: card.name});
+    expect(within(dialog).getByRole("img", {name: card.name}).parentElement).toHaveClass("aspect-[2/3]");
+    fireEvent.click(within(dialog).getByRole("button", {name: "Close"}));
+    rerender(<MangaCardView card={card} serial={10} zoomable />);
+    expect(screen.getByRole("button", {name: "Agrandir Roronoa Zoro"}).firstElementChild).toHaveClass("aspect-[2/3]");
+  });
+
   it("does not offer collection zoom for an unowned card", () => {
     render(<MangaCardView card={card} serial={null} issued={0} zoomable />);
     expect(screen.getByText("Non possédée")).toBeVisible();

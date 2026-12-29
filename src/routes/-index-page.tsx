@@ -47,7 +47,7 @@ import { MangaCardView } from "@/components/MangaCards";
 import { mangaCatalogueKey, readMangaCatalogue, MANGA_XP, type MangaIssue } from "@/lib/manga.beta2";
 import { mangaPreviewEnabled } from "@/lib/manga-preview";
 import { SecretSealOpening, SECRET_SEAL_THEME } from "@/components/SecretSealOpening";
-import { InspectableCard } from "@/components/Transcendance";
+import { ZoomableCollectionCard } from "@/components/CardZoom";
 import { gameQuery } from "@/lib/game";
 import { useAuth } from "@/hooks/use-auth";
 import { useRarityOverrides } from "@/hooks/use-rarity-overrides";
@@ -1686,7 +1686,13 @@ function Summary({
         </p>
       )}
       <div className="mx-auto mt-4 grid w-full max-w-5xl grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5">
-        {mangaItems.map(({card,serial,issueId}) => <div key={issueId} className="relative flex animate-card-in flex-col items-center gap-2"><MangaCardView card={card} serial={serial} zoomable /><span className="text-xs font-black text-foreground">MANGA</span></div>)}
+        {mangaItems.map(({card,serial,issueId}) => (
+          <div key={issueId} className="relative flex min-w-0 animate-card-in flex-col items-center gap-2">
+            <MangaCardView card={card} serial={serial} zoomable summary />
+            <span className="pointer-events-none absolute right-0 top-0 z-30"><NewCardBadge inRow /></span>
+            <span className="text-xs font-black text-foreground">MANGA</span>
+          </div>
+        ))}
         {[...items].sort((a, b) => {
           const aRarity = a.transcended || a.customTranscendance || awake[a.userCardId] === "transcended" ? "transcendance" : a.card.rarity;
           const bRarity = b.transcended || b.customTranscendance || awake[b.userCardId] === "transcended" ? "transcendance" : b.card.rarity;
@@ -1715,9 +1721,9 @@ function Summary({
 function SummaryCard({ item, delay, state, onAwaken }: { item: PulledCard; delay: number; state?: "transcended" | "failed" | undefined; onAwaken: (id: string, r: "transcended" | "failed") => void }) {
   const card: Card = item.card;
   return (
-    <div className="relative flex animate-card-in flex-col items-center gap-2" style={{ animationDelay: `${delay}ms` }}>
-      <InspectableCard card={card} transcended={state === "transcended" || item.transcended === true} customTranscendance={item.customTranscendance === true} />
-      {item.isNew && <NewCardBadge />}
+    <div className="relative flex min-w-0 animate-card-in flex-col items-center gap-2" style={{ animationDelay: `${delay}ms` }}>
+      <ZoomableCollectionCard card={card} transcended={state === "transcended" || item.transcended === true} customTranscendance={item.customTranscendance === true} allowSecretReplay={false} />
+      {item.isNew && <span className="pointer-events-none absolute right-0 top-0 z-30"><NewCardBadge inRow /></span>}
     </div>
   );
 }
