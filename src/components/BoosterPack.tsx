@@ -1,9 +1,10 @@
-import { useRef, type CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 import { normalizeOpeningRarity, openingEffects, packSealToken } from "@/lib/pack-opening";
 import { CARD_BACK_BY_PACK, PACK_ARTWORK } from "@/lib/cards";
 import { BoosterArtwork } from "@/components/BoosterArtwork";
 import { PackAura } from "@/components/PackAura";
+import { mountMangaOpening } from "./manga-opening-engine";
 
 export type PackState = "idle" | "opening" | "tearing";
 
@@ -19,7 +20,25 @@ const TEAR_EDGE = [
   "84% 16%", "91% 14.5%", "100% 15%",
 ].join(", ");
 
-/** CSS-only pack opening with a horizontal tear and a card revealed behind it. */
+/** Decorative Manga page; the normal pack and receipt remain mounted underneath. */
+function MangaOpeningPage({ category }: { category: string }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = ref.current;
+    const source = canvas?.closest(".pack-opening-scene")?.querySelector<HTMLImageElement>(".pack-sleeve .pack-art-image");
+    if (!canvas || !source || typeof CanvasRenderingContext2D === "undefined") return undefined;
+    try {
+      return mountMangaOpening(canvas, source, category, PACK_TEAR_DURATION_MS);
+    } catch {
+      // The original tear remains usable even if the decorative canvas fails.
+      canvas.style.opacity = "0";
+    }
+    return undefined;
+  }, [category]);
+  return <canvas ref={ref} aria-hidden="true" className="manga-opening-page" />;
+}
+
+/** Pack opening with a horizontal tear and a card revealed behind it. */
 export function BoosterPack({
   state = "idle",
   accent = "var(--primary)",
@@ -116,7 +135,7 @@ export function BoosterPack({
     >
       {showEffects && !mangaBeam && <div aria-hidden className="pack-dynamic-aura pointer-events-none absolute" />}
       <span className="pack-category-badge mt-6">{category}</span>
-      {showEffects && tearing && (
+      {showEffects && !mangaBeam && tearing && (
         <>
           <div aria-hidden className="pack-reflection pointer-events-none absolute" />
         </>
@@ -151,7 +170,7 @@ export function BoosterPack({
         )}
         {tearing ? (
           <>
-            {(!showEffects || mangaBeam) && (
+            {!mangaBeam && !showEffects && (
               <>
                 <div aria-hidden className="pack-rarity-beam pointer-events-none" />
                 <div aria-hidden className="pack-rarity-mouth pointer-events-none" />
@@ -187,8 +206,8 @@ export function BoosterPack({
                 {packArt()}
               </div>
             </div>
-            {showEffects && <div aria-hidden className="pack-seal-light pointer-events-none absolute" />}
-            <div aria-hidden className="pack-foil-debris" hidden={!showEffects}>
+            {showEffects && !mangaBeam && <div aria-hidden className="pack-seal-light pointer-events-none absolute" />}
+            {!mangaBeam && <div aria-hidden className="pack-foil-debris" hidden={!showEffects}>
               {Array.from({ length: 22 }, (_, i) => (
                 <span
                   key={i}
@@ -202,11 +221,11 @@ export function BoosterPack({
                   } as CSSProperties}
                 />
               ))}
-            </div>
-            {showEffects && (
+            </div>}
+            {showEffects && !mangaBeam && (
               <>
             <div aria-hidden className="pack-seam-effects pointer-events-none absolute">
-              {Array.from({ length: mangaBeam ? 32 : effects.sparks }, (_, i) => (
+              {Array.from({ length: effects.sparks }, (_, i) => (
                 <span
                   key={i}
                   className="pack-seam-spark absolute"
@@ -223,7 +242,7 @@ export function BoosterPack({
             </div>
               </>
             )}
-            {showEffects && (<div
+            {showEffects && !mangaBeam && (<div
               aria-hidden
               className={cn(
                 "pack-tear-flash pointer-events-none absolute inset-0",
@@ -235,6 +254,7 @@ export function BoosterPack({
           packArt()
         )}
       </div>
+      {mangaBeam && tearing && <MangaOpeningPage category={category} />}
     </div>
   );
 }

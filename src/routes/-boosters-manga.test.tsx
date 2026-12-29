@@ -180,7 +180,11 @@ describe("Beta2 Manga opening receipt and summary", () => {
       fireEvent.click(screen.getByRole("button", {name: `Ouvrir x${count}`}));
       await act(async () => { await vi.advanceTimersByTimeAsync(700); });
       expect(container.querySelector('[data-opening-beam="manga"]')).toBeInTheDocument();
+      await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+      expect(container.querySelector('[data-opening-beam="manga"] .manga-opening-page')).toBeInTheDocument();
+      expect(container.querySelector(".pack-rarity-beam")).toBeNull();
       await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+      expect(container.querySelector(".manga-opening-page")).toBeNull();
       expect(screen.getByLabelText(`Carte 1 sur ${count * 5 + 1}`)).toBeVisible();
       expect(mocks.execute).toHaveBeenCalledOnce();
       expect(mocks.acknowledge).not.toHaveBeenCalled();

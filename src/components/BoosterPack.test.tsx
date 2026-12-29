@@ -193,17 +193,27 @@ describe("BoosterPack tearing animation", () => {
 });
 
 describe("Manga opening effects", () => {
-  it.each([true,false])("uses Manga beam with effects=%s", (showEffects) => {
-    const {container} = render(<BoosterPack state="tearing" beam="manga" showEffects={showEffects}/>);
+  it.each([true,false])("replaces the old beam with the Manga page (effects=%s)", (showEffects) => {
+    const {container, rerender} = render(<BoosterPack state="opening" beam="manga" showEffects={showEffects} ultimate />);
+    expect(container.querySelector(".manga-opening-page")).toBeNull();
+    rerender(<BoosterPack state="tearing" beam="manga" showEffects={showEffects} ultimate />);
     expect(container.querySelector("[data-opening-beam=manga]")).not.toBeNull();
-    expect(container.querySelector(showEffects ? ".pack-seal-light" : ".pack-rarity-beam")).not.toBeNull();
+    expect(container.querySelector("canvas.manga-opening-page")).toHaveAttribute("aria-hidden", "true");
+    expect(container.querySelector(".pack-rarity-beam, .pack-rarity-mouth, .pack-seal-light, .pack-seam-effects, .pack-foil-debris, .pack-tear-flash, .pack-reflection, .pack-dynamic-aura, .celestial-energy")).toBeNull();
+    expect(container.querySelector(".pack-first-card img")).not.toBeNull();
+    rerender(<BoosterPack state="idle" beam="manga" showEffects={showEffects} />);
+    expect(container.querySelector(".manga-opening-page")).toBeNull();
   });
-  it("uses exclusive Manga particles", () => {
-    const {container} = render(<BoosterPack state="tearing" beam="manga"/>);
-    expect(container.querySelectorAll(".pack-seam-spark")).toHaveLength(32);
+  it.each(Object.entries(PACK_ARTWORK_BY_PACK))("keeps the original art for %s", (_pack, artwork) => {
+    const {container} = render(<BoosterPack state="tearing" beam="manga" artwork={artwork} />);
+    expect(container.querySelectorAll(".pack-art-image")).toHaveLength(2);
+    expect(container.querySelector(".pack-sleeve .pack-art-image")).toHaveAttribute("src", artwork);
+    expect(container.querySelector(".pack-cap .pack-art-image")).toHaveAttribute("src", artwork);
   });
-  it("does not apply Manga effects to classic rewards", () => {
-    const {container} = render(<BoosterPack state="tearing" beam="legendaire"/>);
+  it.each(["commune","non_commune","rare","epique","legendaire","mythique","transcendance","secrete","duo","duo_secrete"])("preserves the classic %s beam", beam => {
+    const {container} = render(<BoosterPack state="tearing" beam={beam} showEffects={false}/>);
+    expect(container.querySelector(".manga-opening-page")).toBeNull();
     expect(container.querySelector("[data-opening-beam=manga]")).toBeNull();
+    expect(container.querySelector(".pack-rarity-beam")).not.toBeNull();
   });
 });
