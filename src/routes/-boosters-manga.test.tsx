@@ -87,7 +87,7 @@ describe("Manga drop rates", () => {
     for (const pack of [...allPacks, "zenkai"] as const) {
       rerender(<BoosterDropRates pack={pack} official mangaData={data} />);
       const row = screen.getByText("Manga").closest("li")!;
-      const rate = rank / (pack === "zenkai" ? 5 : 10);
+      const rate = rank / (pack === "zenkai" ? 50 : 100);
       expect(row).toHaveTextContent(`${String(rate).replace(".", ",")} %`);
       expect(row).toHaveClass("grid", "text-[10px]");
       expect(row.querySelector(".bg-violet-400")).toHaveStyle({width: `${rate}%`});
@@ -98,7 +98,7 @@ describe("Manga drop rates", () => {
 
   it("shows zero for owned, exhausted or disabled stock and hides unavailable or incompatible data", () => {
     const {rerender} = render(<BoosterDropRates pack="shonen" official mangaData={availableManga} />);
-    expect(screen.getByText("Manga").closest("li")).toHaveTextContent("0,1 %");
+    expect(screen.getByText("Manga").closest("li")).toHaveTextContent("0,01 %");
     for (const data of [
       {...availableManga, enabled: false},
       {...availableManga, cards: [{...availableManga.cards[0]!, serial: 1, issued: 1}]},
@@ -141,11 +141,11 @@ describe("Beta2 Manga opening receipt and summary", () => {
     try {
       const inspector = screen.getByRole("complementary", {name: "Détails du booster"});
       const mangaRow = () => within(inspector).getByText("Manga").closest("li")!;
-      await waitFor(() => expect(mangaRow()).toHaveTextContent("0,1 %"));
+      await waitFor(() => expect(mangaRow()).toHaveTextContent("0,01 %"));
       expect(mocks.readManga).toHaveBeenCalledWith("player");
       expect(screen.queryByRole("dialog")).toBeNull();
       fireEvent.click(screen.getByRole("button", {name: "Boosters Zen"}));
-      expect(mangaRow()).toHaveTextContent("0,2 %");
+      expect(mangaRow()).toHaveTextContent("0,02 %");
       fireEvent.click(screen.getByRole("button", {name: "Tous"}));
       fireEvent.click(screen.getByAltText("Booster Seinen"));
       fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", {name: "Close"}));

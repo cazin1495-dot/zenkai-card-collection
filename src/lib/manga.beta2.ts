@@ -43,7 +43,7 @@ export function mangaPackRate(data: MangaCatalogue | undefined, pack: string): n
   if (!data.enabled || data.rank === 0 || !compatible.some(
     ({ card, serial, issued }) => serial === null && issued < card.supplyLimit,
   )) return 0;
-  return data.rank / (pack === "zenkai" ? 5 : 10);
+  return data.rank / (pack === "zenkai" ? 50 : 100);
 }
 
 export function parseMangaReceipt(value: unknown, request: MangaRequest, classicIds: ReadonlySet<string> = new Set()) {

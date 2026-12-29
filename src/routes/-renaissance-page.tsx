@@ -8,11 +8,11 @@ import { useAuth } from "@/hooks/use-auth";
 import { renaissanceStateQuery, RENAISSANCE_RARITIES } from "@/lib/renaissance-state.beta2";
 
 const RANKS = [
-  { roman: "I", title: "L’Héritier", zen: 50000, bonus: 10, collection: [25,20,15,10,5,2], boosters: 2000, free: "0,10", zenkai: "0,20", reward: "Emblème et titre exclusifs" },
-  { roman: "II", title: "L’Immortel", zen: 100000, bonus: 20, collection: [30,25,20,15,8,4], boosters: 3000, free: "0,20", zenkai: "0,40", reward: "Emblème, titre et aura de profil" },
-  { roman: "III", title: "Le Souverain", zen: 150000, bonus: 30, collection: [40,35,25,20,12,6], boosters: 4000, free: "0,30", zenkai: "0,60", reward: "Emblème, titre, aura et bannière animée" },
-  { roman: "IV", title: "L’Apothéose", zen: 250000, bonus: 40, collection: [50,45,35,30,18,10], boosters: 5000, free: "0,40", zenkai: "0,80", reward: "Emblème, titre, aura, bannière et dos de carte animé" },
-  { roman: "V", title: "La Légende Éternelle", zen: 500000, bonus: 50, collection: [60,55,45,40,25,15], boosters: 7500, free: "0,50", zenkai: "1,00", reward: "Emblème, titre, aura, bannière, dos animé et profil ultime" },
+  { roman: "I", title: "L’Héritier", zen: 50000, bonus: 10, collection: [25,20,15,10,5,2], boosters: 2000, free: "0,01", zenkai: "0,02", reward: "Emblème et titre exclusifs" },
+  { roman: "II", title: "L’Immortel", zen: 100000, bonus: 20, collection: [30,25,20,15,8,4], boosters: 3000, free: "0,02", zenkai: "0,04", reward: "Emblème, titre et aura de profil" },
+  { roman: "III", title: "Le Souverain", zen: 150000, bonus: 30, collection: [40,35,25,20,12,6], boosters: 4000, free: "0,03", zenkai: "0,06", reward: "Emblème, titre, aura et bannière animée" },
+  { roman: "IV", title: "L’Apothéose", zen: 250000, bonus: 40, collection: [50,45,35,30,18,10], boosters: 5000, free: "0,04", zenkai: "0,08", reward: "Emblème, titre, aura, bannière et dos de carte animé" },
+  { roman: "V", title: "La Légende Éternelle", zen: 500000, bonus: 50, collection: [60,55,45,40,25,15], boosters: 7500, free: "0,05", zenkai: "0,10", reward: "Emblème, titre, aura, bannière, dos animé et profil ultime" },
 ] as const;
 const RARITIES = ["Communes", "Peu communes", "Rares", "Épiques", "Légendaires", "Mythiques"] as const;
 const fmt = (n: number) => n.toLocaleString("fr-FR");

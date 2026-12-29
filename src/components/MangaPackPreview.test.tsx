@@ -10,8 +10,8 @@ const props = { data: catalogue, pack: "shonen", search: "", ownership: "all" as
 describe("Previsualisation Manga des boosters", () => {
 it("masque le catalogue au rang zero", () => { render(<MangaPackPreview {...props} data={{...catalogue, rank: 0}}/>); expect(screen.queryByRole("region")).toBeNull(); });
 it("masque le catalogue si le moteur est desactive", () => { render(<MangaPackPreview {...props} data={{...catalogue, enabled: false}}/>); expect(screen.queryByRole("region")).toBeNull(); });
-it.each([1,2,3,4,5])("calcule la probabilite Shonen au rang %i", rank => { render(<MangaPackPreview {...props} data={{...catalogue, rank}}/>); expect(screen.getByText(new RegExp((rank/10).toFixed(2).replace(".",",") + " %"))).toBeVisible(); });
-it.each([1,2,3,4,5])("calcule la probabilite Zenkai au rang %i", rank => { render(<MangaPackPreview {...props} pack="zenkai" data={{...catalogue, rank}}/>); expect(screen.getByText(new RegExp((rank/5).toFixed(2).replace(".",",") + " %"))).toBeVisible(); });
+it.each([1,2,3,4,5])("calcule la probabilite Shonen au rang %i", rank => { render(<MangaPackPreview {...props} data={{...catalogue, rank}}/>); expect(screen.getByText(new RegExp((rank/100).toFixed(2).replace(".",",") + " %"))).toBeVisible(); });
+it.each([1,2,3,4,5])("calcule la probabilite Zenkai au rang %i", rank => { render(<MangaPackPreview {...props} pack="zenkai" data={{...catalogue, rank}}/>); expect(screen.getByText(new RegExp((rank/50).toFixed(2).replace(".",",") + " %"))).toBeVisible(); });
 it("respecte les packs officiels", () => { render(<MangaPackPreview {...props}/>); expect(screen.getByText(card.name)).toBeVisible(); expect(screen.queryByText(other.name)).toBeNull(); });
 it("affiche toutes les references dans Zenkai", () => { render(<MangaPackPreview {...props} pack="zenkai"/>); expect(screen.getByText(card.name)).toBeVisible(); expect(screen.getByText(other.name)).toBeVisible(); });
 it("exclut Duo", () => { render(<MangaPackPreview {...props} pack="duo"/>); expect(screen.queryByRole("region")).toBeNull(); });
