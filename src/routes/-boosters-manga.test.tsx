@@ -1,10 +1,10 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BoostersPage } from "./-index-page";
+import { BoostersPage, BoosterDropRates } from "./-index-page";
 import type { Card } from "@/lib/cards";
 import type { GameState } from "@/lib/game";
-import type { MangaIssue } from "@/lib/manga.beta2";
+import type { MangaCatalogue, MangaIssue } from "@/lib/manga.beta2";
 import { MANGA_METADATA } from "@/lib/manga-metadata";
 
 const mocks = vi.hoisted(() => ({
@@ -14,8 +14,14 @@ const mocks = vi.hoisted(() => ({
   error: vi.fn(),
   rpc: vi.fn(),
   from: vi.fn(),
+  readManga: vi.fn(),
 }));
 
+vi.mock("@/lib/manga-preview", () => ({ mangaPreviewEnabled: true }));
+vi.mock("@/lib/manga.beta2", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/manga.beta2")>(),
+  readMangaCatalogue: mocks.readManga,
+}));
 vi.mock("@/hooks/use-auth", () => ({
   useAuth: () => ({ session: { user: { id: "player" } }, ready: true, guest: false }),
 }));
@@ -58,6 +64,10 @@ const game: GameState = {
 };
 const manga: MangaIssue = { card: MANGA_METADATA[5]!, serial: 1, boosterIndex: 1, issueId: "manga-issue" };
 const requestId = "opening-receipt";
+const availableManga: MangaCatalogue = {
+  enabled: true, rank: 1,
+  cards: [{ card: manga.card, serial: null, issued: 0, packs: ["shonen", "protagoniste"] }],
+};
 
 function showPage() {
   const client = new QueryClient({defaultOptions:{ queries:{ retry:false } }});
@@ -65,8 +75,50 @@ function showPage() {
   client.setQueryData(["game"], game);
   client.setQueryData(["profile"], game);
   client.setQueryData(["pity"], 0);
-  return render(<QueryClientProvider client={client}><BoostersPage /></QueryClientProvider>);
+  return {...render(<QueryClientProvider client={client}><BoostersPage /></QueryClientProvider>), client};
 }
+
+describe("Manga drop rates", () => {
+  const allPacks = ["shonen", "seinen", "shojo", "sport", "protagoniste", "antagoniste"] as const;
+  const fullPool: MangaCatalogue = {...availableManga, cards: [{...availableManga.cards[0]!, packs: [...allPacks]}]};
+  it.each([0, 1, 2, 3, 4, 5])("shows the rate per booster for rank %s in every eligible pack", rank => {
+    const data = {...fullPool, rank};
+    const {rerender} = render(<BoosterDropRates pack="shonen" official mangaData={data} />);
+    for (const pack of [...allPacks, "zenkai"] as const) {
+      rerender(<BoosterDropRates pack={pack} official mangaData={data} />);
+      const row = screen.getByText("Manga").closest("li")!;
+      const rate = rank / (pack === "zenkai" ? 5 : 10);
+      expect(row).toHaveTextContent(`${String(rate).replace(".", ",")} %`);
+      expect(row).toHaveClass("grid", "text-[10px]");
+      expect(row.querySelector(".bg-violet-400")).toHaveStyle({width: `${rate}%`});
+      expect(row.parentElement?.lastElementChild).toBe(row);
+      expect(screen.getByRole("heading")).toHaveTextContent("Manga par booster");
+    }
+  });
+
+  it("shows zero for owned, exhausted or disabled stock and hides unavailable or incompatible data", () => {
+    const {rerender} = render(<BoosterDropRates pack="shonen" official mangaData={availableManga} />);
+    expect(screen.getByText("Manga").closest("li")).toHaveTextContent("0,1 %");
+    for (const data of [
+      {...availableManga, enabled: false},
+      {...availableManga, cards: [{...availableManga.cards[0]!, serial: 1, issued: 1}]},
+      {...availableManga, cards: [{...availableManga.cards[0]!, issued: manga.card.supplyLimit}]},
+    ]) {
+      rerender(<BoosterDropRates pack="shonen" official mangaData={data} />);
+      const row = screen.getByText("Manga").closest("li")!;
+      expect(row).toHaveTextContent("0 %");
+      expect(row.querySelector(".bg-violet-400")).not.toHaveClass("min-w-px");
+    }
+    rerender(<BoosterDropRates pack="duo" official mangaData={fullPool} />);
+    expect(screen.queryByText("Manga")).toBeNull();
+    rerender(<BoosterDropRates pack="seinen" official mangaData={availableManga} />);
+    expect(screen.queryByText("Manga")).toBeNull();
+    rerender(<BoosterDropRates pack="shonen" mangaData={availableManga} />);
+    expect(screen.queryByText("Manga")).toBeNull();
+    rerender(<BoosterDropRates pack="shonen" official />);
+    expect(screen.queryByText("Manga")).toBeNull();
+  });
+});
 
 describe("Beta2 Manga opening receipt and summary", () => {
   beforeEach(() => {
@@ -74,12 +126,44 @@ describe("Beta2 Manga opening receipt and summary", () => {
     vi.useFakeTimers();
     vi.clearAllMocks();
     localStorage.clear();
+    mocks.readManga.mockResolvedValue(availableManga);
     mocks.pending.mockReturnValue(null);
     mocks.acknowledge.mockImplementation(() => mocks.pending.mockReturnValue(null));
   });
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllEnvs();
+  });
+
+  it("loads the real Manga catalogue before opening a preview and updates the rate with the selected pack", async () => {
+    vi.useRealTimers();
+    const page = showPage();
+    try {
+      const inspector = screen.getByRole("complementary", {name: "Détails du booster"});
+      const mangaRow = () => within(inspector).getByText("Manga").closest("li")!;
+      await waitFor(() => expect(mangaRow()).toHaveTextContent("0,1 %"));
+      expect(mocks.readManga).toHaveBeenCalledWith("player");
+      expect(screen.queryByRole("dialog")).toBeNull();
+      fireEvent.click(screen.getByRole("button", {name: "Boosters Zen"}));
+      expect(mangaRow()).toHaveTextContent("0,2 %");
+      fireEvent.click(screen.getByRole("button", {name: "Tous"}));
+      fireEvent.click(screen.getByAltText("Booster Seinen"));
+      fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", {name: "Close"}));
+      expect(within(inspector).queryByText("Manga")).toBeNull();
+      expect(mocks.execute).not.toHaveBeenCalled();
+    } finally { page.unmount(); }
+  });
+
+  it("does not invent a rate when the Manga catalogue request fails", async () => {
+    vi.useRealTimers();
+    mocks.readManga.mockRejectedValue(new Error("Catalogue unavailable"));
+    const page = showPage();
+    try {
+      await waitFor(() => expect(page.client.getQueryState(["beta2-manga", "player"])?.status).toBe("error"));
+      expect(mocks.readManga).toHaveBeenCalledWith("player");
+      expect(within(screen.getByRole("complementary", {name: "Détails du booster"})).queryByText("Manga")).toBeNull();
+      expect(mocks.execute).not.toHaveBeenCalled();
+    } finally { page.unmount(); }
   });
 
   it.each([false, true])("confirms only after all cards (Ghost Pack=%s)", async ghost => {

@@ -44,7 +44,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { CardReveal, NewCardBadge } from "@/components/CardReveal";
 import { GhostPackOpening } from "@/components/GhostPackOpening";
 import { MangaCardView } from "@/components/MangaCards";
-import { mangaCatalogueKey, readMangaCatalogue, MANGA_XP, type MangaIssue } from "@/lib/manga.beta2";
+import { mangaCatalogueKey, readMangaCatalogue, mangaPackRate, MANGA_XP, type MangaCatalogue, type MangaIssue } from "@/lib/manga.beta2";
 import { mangaPreviewEnabled } from "@/lib/manga-preview";
 import { SecretSealOpening, SECRET_SEAL_THEME } from "@/components/SecretSealOpening";
 import { ZoomableCollectionCard } from "@/components/CardZoom";
@@ -184,7 +184,13 @@ export function BoostersPage() {
   const [heroRestart, setHeroRestart] = useState(0);
   const [packFilter, setPackFilter] = useState<PackFilter>("free");
   const [isPackPreviewOpen, setIsPackPreviewOpen] = useState(false);
-  const mangaPreview = useQuery({ queryKey: mangaCatalogueKey(userId ?? ""), queryFn: () => readMangaCatalogue(userId ?? ""), enabled: beta2 && mangaPreviewEnabled && !!userId && isPackPreviewOpen, staleTime: 0, retry: false });
+  const canReadManga = beta2 && mangaPreviewEnabled && ready && !!userId;
+  const mangaPreview = useQuery({ queryKey: mangaCatalogueKey(userId ?? ""), queryFn: () => readMangaCatalogue(userId ?? ""), enabled: canReadManga && (phase === "idle" || isPackPreviewOpen), staleTime: 0, retry: false });
+  const mangaData = canReadManga && !mangaPreview.isError && !mangaPreview.isPlaceholderData ? mangaPreview.data : undefined;
+  const { refetch: refetchMangaPreview } = mangaPreview;
+  useEffect(() => {
+    if (canReadManga && isPackPreviewOpen) void refetchMangaPreview({ cancelRefetch: false });
+  }, [canReadManga, isPackPreviewOpen, refetchMangaPreview]);
   const [isPackChoiceOpen, setIsPackChoiceOpen] = useState(false);
   const [showAllPacks, setShowAllPacks] = useState(false);
   const [pulled, setPulled] = useState<PulledCard[]>([]);
@@ -1505,9 +1511,9 @@ localDraw = sortBoosterCardsByRarity(
 )}
 </div>
                 <div className="mt-4 [&>button]:w-full">
-                  <BoosterPreviewDialog mangaData={mangaPreview.isError || mangaPreview.isPlaceholderData ? undefined : mangaPreview.data} cards={cards} pack={pack} packLabel={packInfo.label} open={isPackPreviewOpen} onOpenChange={setIsPackPreviewOpen} ownedCardIds={ownedCardIds} officialCatalogue={beta2} catalogueUnavailable={catalogueError || cataloguePlaceholder} onRetryCatalogue={() => { void refetchCatalogue(); }} ownershipError={guestCollection.isError} onRetryOwnership={() => { void guestCollection.refetch(); }} />
+                  <BoosterPreviewDialog mangaData={mangaData} cards={cards} pack={pack} packLabel={packInfo.label} open={isPackPreviewOpen} onOpenChange={setIsPackPreviewOpen} ownedCardIds={ownedCardIds} officialCatalogue={beta2} catalogueUnavailable={catalogueError || cataloguePlaceholder} onRetryCatalogue={() => { void refetchCatalogue(); }} ownershipError={guestCollection.isError} onRetryOwnership={() => { void guestCollection.refetch(); }} />
                 </div>
-                <BoosterDropRates pack={pack} official={beta2} duoSecretAvailable={!catalogueError && !cataloguePlaceholder && cards.some(card => card.id === "izuku-katsuki-duo-secret" && card.rarity === "secrete")} />
+                <BoosterDropRates pack={pack} official={beta2} mangaData={mangaData} duoSecretAvailable={!catalogueError && !cataloguePlaceholder && cards.some(card => card.id === "izuku-katsuki-duo-secret" && card.rarity === "secrete")} />
                 <div role="radiogroup" aria-label="Quantité de boosters" className="mt-4 flex gap-2">
                   {OPEN_COUNTS.map((n) => (
                     <Button key={n} role="radio" aria-checked={quantity === n} variant={quantity === n ? "hero" : "glass"} className="min-w-0 flex-1 px-1" onClick={() => setQuantity(n)}>{n}x</Button>
@@ -1729,20 +1735,23 @@ function SummaryCard({ item, delay, state, onAwaken }: { item: PulledCard; delay
 }
 
 
-/** Affichage commun des probabilites par carte. */
+/** Affichage des probabilites par carte, et du bonus Manga par booster. */
 export function BoosterDropRates({
   pack = "shonen",
   official = false,
   duoSecretAvailable = false,
+  mangaData,
 }: {
   pack?: PackId;
   official?: boolean;
   duoSecretAvailable?: boolean;
+  mangaData?: MangaCatalogue | undefined;
 }) {
   const showSecret = official && ["shonen", "protagoniste", "antagoniste", "zenkai"].includes(pack);
+  const mangaRate = official ? mangaPackRate(mangaData, pack) : null;
   return (
     <div className="mt-5 text-left">
-      <h3 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Chance par booster <span className="font-normal normal-case tracking-normal">· par carte</span></h3>
+      <h3 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Chance par booster <span className="font-normal normal-case tracking-normal">· par carte{mangaRate !== null && " · Manga par booster"}</span></h3>
       <ul className="mt-3 space-y-2">
         {(["commune", "non_commune", "rare", "epique", "legendaire", "mythique", pack === "duo" ? "duo" : "transcendance", ...(showSecret ? ["secrete"] as const : [])] as const).filter(rarity =>
           rarity !== "transcendance" ||
@@ -1755,6 +1764,13 @@ export function BoosterDropRates({
             <span className="tabular-nums">{String(rate).replace(".", ",")} %</span>
           </li>;
         })}
+        {mangaRate !== null && (
+          <li className="grid grid-cols-[minmax(0,1fr)_minmax(40px,1fr)_auto] items-center gap-2 text-[10px]">
+            <span className="truncate text-muted-foreground">Manga</span>
+            <span aria-hidden className="h-1 overflow-hidden rounded-full bg-white/10"><span className={cn("block h-full rounded-full bg-violet-400", mangaRate > 0 && "min-w-px")} style={{ width: `${mangaRate}%` }} /></span>
+            <span className="tabular-nums">{String(mangaRate).replace(".", ",")} %</span>
+          </li>
+        )}
         {official && pack === "duo" && duoSecretAvailable && (
           <li className="flex items-center justify-between gap-2 text-[10px]">
             <span className="font-semibold text-violet-300">Duo Secrète</span>

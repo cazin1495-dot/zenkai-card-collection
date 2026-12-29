@@ -35,6 +35,17 @@ export function eligibleMangaRequest(r: MangaRequest): boolean {
     (!r.useBonus || (r.pack !== "zenkai" && r.reward === null)) &&
     (r.reward === null || (r.reward === "classique" && r.pack === "shonen" && !r.useBonus));
 }
+// Display-only probability, expressed in percent per eligible booster.
+export function mangaPackRate(data: MangaCatalogue | undefined, pack: string): number | null {
+  if (!data || !eligibleMangaRequest({ pack, count: 1, reward: null })) return null;
+  const compatible = data.cards.filter(({ packs }) => pack === "zenkai" || packs.includes(pack));
+  if (!compatible.length) return null;
+  if (!data.enabled || data.rank === 0 || !compatible.some(
+    ({ card, serial, issued }) => serial === null && issued < card.supplyLimit,
+  )) return 0;
+  return data.rank / (pack === "zenkai" ? 5 : 10);
+}
+
 export function parseMangaReceipt(value: unknown, request: MangaRequest, classicIds: ReadonlySet<string> = new Set()) {
   const result = object(value);
   const rows = result["manga_cards"];

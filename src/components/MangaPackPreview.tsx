@@ -1,5 +1,5 @@
 import { MangaCardView } from "@/components/MangaCards";
-import type { MangaCatalogue } from "@/lib/manga.beta2";
+import { mangaPackRate, type MangaCatalogue } from "@/lib/manga.beta2";
 import { searchKey } from "@/lib/catalogue-search";
 
 type Props = {
@@ -45,14 +45,8 @@ export function MangaPackPreview({
     );
   });
 
-  const available = compatible.some(
-    ({ card, serial, issued }) =>
-      serial === null && issued < card.supplyLimit,
-  );
-
-  const rate = available
-    ? data.rank / (pack === "zenkai" ? 5 : 10)
-    : 0;
+  const rate = mangaPackRate(data, pack);
+  if (rate === null) return null;
 
   return (
     <section
