@@ -2,7 +2,7 @@ import { playZenkaiSound, setOpeningAudio, resetOpeningAudio } from "@/lib/sfx";
 import { openingAvailability, openingDisabled, matchesPendingOpening, openingFailureMessage } from "@/lib/booster-opening-availability";
 import { onlineBoosterSeconds } from "@/lib/booster-stock.beta2";
 import { useBeta2Missions } from "@/hooks/use-beta2-missions";
-import { readBeta2Collection } from "@/lib/player-data.beta2";
+import { readBeta2Collection, refreshBeta2CollectionAfterOpening } from "@/lib/player-data.beta2";
 import {
   executeBeta2Opening,
   acknowledgeBeta2Opening,
@@ -835,9 +835,10 @@ export function BoostersPage() {
           void queryClient.invalidateQueries({ queryKey: cardsQuery.queryKey });
         }
 
-        void queryClient.invalidateQueries({
-          queryKey: ["collection", userId],
-        });
+        void refreshBeta2CollectionAfterOpening(
+          queryClient, userId, result.pulled.map(entry => entry.userCardId),
+          () => currentUserId.current === userId,
+        ).catch(() => { /* Collection refresh must not interrupt a committed opening. */ });
         for (const key of ["beta2-missions", "beta2-albums", "beta2-recycle-quote", "beta2-notifications"]) {
           void queryClient.invalidateQueries({queryKey: [key, userId]});
         }
