@@ -360,14 +360,14 @@ describe("Wakfu Arcane release", () => {
 
 
 describe('Naruto Boruto catalogue refresh', () => {
-  it.each(['principal', 'guest'])('refreshes the %s catalogue until all 59 cards arrive', async (mode) => {
+  it.each([['principal', 15_000], ['guest', 15_000], ['principal', 900_000], ['guest', 900_000]] as const)('refreshes the %s catalogue at %i ms until all cards arrive', async (mode, interval) => {
     const { QueryObserver } = await import('@tanstack/react-query');
     const { default: previousCards } = await import('./static-catalogue/part-15');
     const { default: newCards } = await import('./static-catalogue/part-16');
     const options = mode === 'guest' ? (await import('./guest.queries')).cardsQuery : cardsQuery;
     vi.stubEnv('MODE', 'beta2');
     vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-12-17T13:00:00Z'));
+    vi.setSystemTime(new Date(interval === 15_000 ? '2026-12-16T23:10:00Z' : '2026-12-17T13:00:00Z'));
     const client = new QueryClient();
     const incomplete = [...previousCards, ...newCards.slice(0, -1)];
     const complete = [...previousCards, ...newCards];
@@ -376,12 +376,14 @@ describe('Naruto Boruto catalogue refresh', () => {
     const observer = new QueryObserver(client, { ...options, queryFn, gcTime: Infinity, refetchOnMount: false });
     const unsubscribe = observer.subscribe(() => {});
     try {
-      await vi.advanceTimersByTimeAsync(15000);
+      await vi.advanceTimersByTimeAsync(interval - 1);
+      expect(queryFn).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
       expect(queryFn).toHaveBeenCalledTimes(1);
-      await vi.advanceTimersByTimeAsync(15000);
+      await vi.advanceTimersByTimeAsync(interval);
       expect(queryFn).toHaveBeenCalledTimes(2);
       expect(observer.getCurrentResult().data).toEqual(complete);
-      await vi.advanceTimersByTimeAsync(60000);
+      await vi.advanceTimersByTimeAsync(interval * 2);
       expect(queryFn).toHaveBeenCalledTimes(2);
     } finally {
       unsubscribe();

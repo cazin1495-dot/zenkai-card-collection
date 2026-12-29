@@ -255,7 +255,7 @@ export function BoostersPage() {
 
     void queryClient.fetchQuery({
       ...cardsQuery,
-      staleTime: complete ? 60000 : 0,
+      staleTime: complete ? 900_000 : 0,
     }).catch(() => {
       // L'erreur reste disponible dans la requete du catalogue.
     });
@@ -276,7 +276,7 @@ export function BoostersPage() {
     enabled: beta2 && !!userId && ready && isPackPreviewOpen,
     staleTime: 0,
     refetchOnWindowFocus: true,
-    refetchInterval: isPackPreviewOpen ? 15000 : false,
+    refetchInterval: false,
   });
 
   const guestCollection = beta2

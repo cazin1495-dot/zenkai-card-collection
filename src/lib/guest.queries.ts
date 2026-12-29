@@ -1,4 +1,4 @@
-import { narutoBorutoPending } from "./catalogue-release.beta2";
+import { catalogueReleaseRefreshMs, narutoBorutoPending, narutoBorutoReleaseAt } from "./catalogue-release.beta2";
 import { readBeta2Cards } from "./catalogue.beta2";
 import {
   readBeta2Profile,
@@ -92,9 +92,9 @@ export const cardsQuery = queryOptions({
     const existingIds = new Set(cleaned.map((c) => c.id));
     return [...cleaned, ...jjk.filter((c) => !existingIds.has(c.id))].map((card) => normalizeCatalogCard(card));
   },
-  staleTime: query => narutoBorutoPending(query.state.data) ? 0 : Infinity,
-  refetchInterval: query => narutoBorutoPending(query.state.data) ? 15000 : false,
-  refetchOnWindowFocus: query => narutoBorutoPending(query.state.data),
+  staleTime: query => narutoBorutoPending(query.state.data) ? catalogueReleaseRefreshMs(narutoBorutoReleaseAt) : Infinity,
+  refetchInterval: query => narutoBorutoPending(query.state.data) ? catalogueReleaseRefreshMs(narutoBorutoReleaseAt) : false,
+  refetchOnWindowFocus: false,
 });
 
 export const profileQuery = (userId: string) =>

@@ -61,6 +61,10 @@ export const narutoBorutoReleaseIds = [
   "al-27517"
 ] as const;
 
+export function catalogueReleaseRefreshMs(releaseAt: number): number {
+  return Date.now() < releaseAt + 3_600_000 ? 15_000 : 900_000;
+}
+
 export function narutoBorutoPending(data: unknown): boolean {
   if (import.meta.env.MODE !== "beta2") return false;
   if (Date.now() < narutoBorutoReleaseAt) return false;
