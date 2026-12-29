@@ -1249,6 +1249,23 @@ describe("Manga in the normal booster reveal", () => {
   const next = () => fireEvent.click(screen.getByRole("button", {name: /Carte suivante/}));
   const fullSkip = () => fireEvent.click(screen.getByRole("button", {name: "Full Skip"}));
 
+  it("mounts the decorative aura only for a face-down Manga, and restarts for the next Manga", () => {
+    const {container} = render(<CardReveal cards={ordinary(1)} mangaCards={[rudo,zoro]} onDone={vi.fn()} />);
+    const aura = () => container.querySelector("canvas.manga-reveal-aura-v3");
+    expect(aura()).toBeNull();
+    fullSkip();
+    const first = aura();
+    expect(first).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByRole("button", {name: "Retourner la carte"}).contains(first)).toBe(false);
+    flip();
+    expect(aura()).toBeNull();
+    next();
+    expect(aura()).not.toBeNull();
+    expect(aura()).not.toBe(first);
+    fullSkip();
+    expect(aura()).toBeNull();
+  });
+
   it("counts the Manga as the sixth card and flips it in the same scene", () => {
     const done = vi.fn();
     const {container} = render(<CardReveal cards={ordinary(1)} mangaCards={[rudo]} onDone={done}
@@ -1298,8 +1315,10 @@ describe("Manga in the normal booster reveal", () => {
     const button = screen.getByRole("button", {name: "Retourner la carte"});
     expect(button.querySelector("img")).toHaveAttribute("src", image);
     expect(button.querySelector(".card-opening-rarity-outline[data-card-rarity=manga]")).toBeInTheDocument();
+    expect(document.querySelector(".manga-reveal-aura-v3")).toBeInTheDocument();
     expect(screen.queryByRole("img", {name: rudo.card.name})).toBeNull();
     flip();
+    expect(document.querySelector(".manga-reveal-aura-v3")).toBeNull();
     expect(screen.getByRole("img", {name: rudo.card.name})).toBeVisible();
   });
 

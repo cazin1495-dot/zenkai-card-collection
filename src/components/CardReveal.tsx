@@ -11,6 +11,7 @@ import { SukunaReveal } from "@/components/secrets/SukunaReveal";
 import { getSoundPreferences, playCardRevealSound, stopZenkaiSounds, unlockZenkaiAudio } from "@/lib/sfx";
 import { preloadImages } from "@/lib/preload-images";
 import { MangaRevealArtwork, mangaSerialLabel } from "@/components/MangaCardArtwork";
+import { MangaRevealAura } from "@/components/MangaRevealAura";
 import { mangaImage } from "@/lib/manga-metadata";
 import type { MangaIssue } from "@/lib/manga.beta2";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
@@ -162,7 +163,7 @@ export function CardReveal({
   const rarityText = rarity ? RARITY[rarity].text : "text-white";
   const rarityLabel = cardId === "izuku-katsuki-duo-secret" && rarity === "secrete" ? "Duo Secrète" : rarity ? RARITY[rarity].label : "Manga";
   const visualRarity = rarity === "secrete" && !flipped ? "commune" : rarity ?? "manga";
-  // Manga uses the approved monochrome outline, without a separate aura.
+  // Manga has its own printed-ink aura before the flip; keep its neutral glow config.
   const glow = RARITY_GLOW_CONFIG[visualRarity === "manga" ? "commune" : visualRarity];
   const isLast = index === total - 1;
   const glowStyle: CSSProperties & { "--rarity-glow-color": string } = {
@@ -507,6 +508,7 @@ export function CardReveal({
                 : !flipped && "animate-card-in",
           )}
         >
+          {manga && !flipped && <MangaRevealAura />}
           {ghostPack && Array.from({ length: Math.max(0, cards.length - index - 1) }, (_, layer) => (
             <div key={layer} aria-hidden="true" className="ghost-deck-layer" style={{
               "--ghost-depth": cards.length - index - 1 - layer,
