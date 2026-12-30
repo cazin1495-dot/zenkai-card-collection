@@ -9,12 +9,21 @@ type Props = {
   ownership: "all" | "owned" | "missing";
 };
 
-export function MangaPackPreview({
+export function MangaPackPreview(props: Props) {
+  const eveil = props.data?.eveil;
+  return <>
+    <ChapterPreview {...props} />
+    {eveil && eveil.rank >= 2 && <ChapterPreview {...props} data={{...eveil, rank: eveil.rank - 1}} eveilRank={eveil.rank} />}
+  </>;
+}
+
+function ChapterPreview({
   data,
   pack,
   search,
   ownership,
-}: Props) {
+  eveilRank,
+}: Props & { eveilRank?: number }) {
   if (!data || !data.enabled || data.rank < 1 || data.rank > 5 || !["shonen","seinen","shojo","sport","protagoniste","antagoniste","zenkai"].includes(pack)) {
     return null;
   }
@@ -50,12 +59,12 @@ export function MangaPackPreview({
 
   return (
     <section
-      aria-label="Cartes Manga du booster"
+      aria-label={eveilRank ? "Cartes Éveil du booster" : "Cartes Manga du booster"}
       className="space-y-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-display text-lg font-black text-violet-200">
-          Ascension Manga
+          {eveilRank ? "Éveil Manga" : "Ascension Manga"}
         </h3>
 
         <span className="rounded-full border border-violet-400/40 bg-violet-950 px-3 py-1 text-xs font-bold text-violet-200">
@@ -64,7 +73,7 @@ export function MangaPackPreview({
       </div>
 
       <p className="text-xs text-muted-foreground">
-        Renaissance {data.rank} ·{" "}
+        Renaissance {eveilRank ?? data.rank} ·{" "}
         {compatible.filter(c => c.serial !== null).length}
         {" / "}
         {compatible.length} cartes possédées

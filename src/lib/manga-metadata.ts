@@ -169,5 +169,169 @@ export const MANGA_METADATA: readonly MangaMetadata[] = [
     "supplyLimit": 50
   }
 ];
-export const mangaMetadata = (id: string) => MANGA_METADATA.find(card => card.id === id);
-export const mangaImage = (id: string) => `/manga/ascension/${id}.webp`;
+// Chapitre II : contrat exact du SQL V3, sans changer le registre Ascension.
+export const MANGA_EVEIL_METADATA: readonly MangaMetadata[] = [
+  {
+    "id": "manga-eveil-01-jiji",
+    "position": 1,
+    "name": "Jiji — Evil Eye",
+    "series": "Dandadan",
+    "subtitle": "L’Éveil de l’œil maléfique",
+    "supplyLimit": 50
+  },
+  {
+    "id": "manga-eveil-02-okarun",
+    "position": 2,
+    "name": "Okarun",
+    "series": "Dandadan",
+    "subtitle": "La Malédiction de Turbo Granny",
+    "supplyLimit": 50
+  },
+  {
+    "id": "manga-eveil-03-guts",
+    "position": 3,
+    "name": "Guts",
+    "series": "Berserk",
+    "subtitle": "L’Armure du Berserker",
+    "supplyLimit": 30
+  },
+  {
+    "id": "manga-eveil-04-thorfinn",
+    "position": 4,
+    "name": "Thorfinn",
+    "series": "Vinland Saga",
+    "subtitle": "La Véritable Force",
+    "supplyLimit": 30
+  },
+  {
+    "id": "manga-eveil-05-kurapika",
+    "position": 5,
+    "name": "Kurapika",
+    "series": "Hunter x Hunter",
+    "subtitle": "L’Empereur du Temps",
+    "supplyLimit": 50
+  },
+  {
+    "id": "manga-eveil-06-kirua",
+    "position": 6,
+    "name": "Kirua Zoldyck",
+    "series": "Hunter x Hunter",
+    "subtitle": "La Vitesse Divine",
+    "supplyLimit": 30
+  },
+  {
+    "id": "manga-eveil-07-sakamoto-equipe",
+    "position": 7,
+    "name": "Sakamoto et son équipe",
+    "series": "Sakamoto Days",
+    "subtitle": "La Chute des Assassins",
+    "supplyLimit": 100
+  },
+  {
+    "id": "manga-eveil-08-juvia",
+    "position": 8,
+    "name": "Juvia Lockser",
+    "series": "Fairy Tail",
+    "subtitle": "La Fureur de la Pluie",
+    "supplyLimit": 100
+  },
+  {
+    "id": "manga-eveil-09-erza",
+    "position": 9,
+    "name": "Erza Scarlet",
+    "series": "Fairy Tail",
+    "subtitle": "La Victoire de Titania",
+    "supplyLimit": 50
+  },
+  {
+    "id": "manga-eveil-10-natsu",
+    "position": 10,
+    "name": "Natsu Dragneel",
+    "series": "Fairy Tail",
+    "subtitle": "Le Rugissement du Dragon",
+    "supplyLimit": 50
+  },
+  {
+    "id": "manga-eveil-11-hikaru-yoshiki",
+    "position": 11,
+    "name": "Hikaru & Yoshiki",
+    "series": "The Summer Hikaru Died",
+    "subtitle": "Entre la Vie et la Mort",
+    "supplyLimit": 100
+  },
+  {
+    "id": "manga-eveil-12-nishinoya",
+    "position": 12,
+    "name": "Yū Nishinoya",
+    "series": "Haikyuu!!",
+    "subtitle": "Le Gardien de Karasuno",
+    "supplyLimit": 50
+  },
+  {
+    "id": "manga-eveil-13-mafuyu",
+    "position": 13,
+    "name": "Mafuyu Satō",
+    "series": "Given",
+    "subtitle": "Les Échos de l’Hiver",
+    "supplyLimit": 100
+  },
+  {
+    "id": "manga-eveil-14-eren",
+    "position": 14,
+    "name": "Eren Jäger",
+    "series": "L'Attaque des Titans",
+    "subtitle": "La Liberté Absolue",
+    "supplyLimit": 10
+  },
+  {
+    "id": "manga-eveil-15-kokushibo",
+    "position": 15,
+    "name": "Kokushibo",
+    "series": "Demon Slayer",
+    "subtitle": "Le Souffle de la Lune",
+    "supplyLimit": 30
+  },
+  {
+    "id": "manga-eveil-16-arthur",
+    "position": 16,
+    "name": "Arthur Boyle",
+    "series": "Fire Force",
+    "subtitle": "L’Épée Sacrée du Tueur de Dragons",
+    "supplyLimit": 50
+  },
+  {
+    "id": "manga-eveil-17-shinra",
+    "position": 17,
+    "name": "Shinra Banshōman",
+    "series": "Fire Force",
+    "subtitle": "Le Triomphe de l’Espoir",
+    "supplyLimit": 50
+  },
+  {
+    "id": "manga-eveil-18-dio",
+    "position": 18,
+    "name": "Dio Brando",
+    "series": "JoJo's Bizarre Adventure",
+    "subtitle": "Le Temps Suspendu",
+    "supplyLimit": 30
+  },
+  {
+    "id": "manga-eveil-19-jolyne",
+    "position": 19,
+    "name": "Jolyne Cujoh",
+    "series": "JoJo's Bizarre Adventure",
+    "subtitle": "Défier le Destin",
+    "supplyLimit": 50
+  },
+  {
+    "id": "manga-eveil-20-kaneki",
+    "position": 20,
+    "name": "Ken Kaneki",
+    "series": "Tokyo Ghoul",
+    "subtitle": "Le Mille-pattes",
+    "supplyLimit": 30
+  }
+];
+export const isEveilManga = (id: string) => id.startsWith("manga-eveil-");
+export const mangaMetadata = (id: string) => (isEveilManga(id) ? MANGA_EVEIL_METADATA : MANGA_METADATA).find(card => card.id === id);
+export const mangaImage = (id: string) => `/manga/${isEveilManga(id) ? "eveil" : "ascension"}/${id}.webp`;

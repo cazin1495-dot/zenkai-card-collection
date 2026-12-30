@@ -90,7 +90,7 @@ export function BoosterPreviewDialog({
 }: Props) {
   const { session, guest } = useAuth();
   const mangaUserId = session?.user.id ?? "";
-  const hasManga = mangaPreviewEnabled && officialCatalogue && !!mangaUserId && !!mangaData?.enabled && mangaData.rank > 0 && mangaData.cards.some(c => pack === "zenkai" || c.packs.includes(pack));
+  const hasManga = mangaPreviewEnabled && officialCatalogue && !!mangaUserId && !!mangaData && ((mangaData.enabled && mangaData.rank > 0 && mangaData.cards.some(c => pack === "zenkai" || c.packs.includes(pack))) || (!!mangaData.eveil?.enabled && mangaData.eveil.rank >= 2 && mangaData.eveil.cards.some(c => pack === "zenkai" || c.packs.includes(pack))));
   const notificationsScope = notificationScope(session?.user.id ?? null, guest);
   const [filter, setFilter] = useState<RarityFilter>("all");
   useEffect(() => { if (!hasManga && filter === "manga") setFilter("all"); }, [hasManga, filter]);

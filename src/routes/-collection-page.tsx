@@ -35,7 +35,7 @@ import { MarketSaleDialog } from "@/components/MarketSaleDialog";
 import { CUSTOM_TRANSCENDANCE_CARDS, customTranscendanceAsCard } from "@/lib/transcendance-cards";
 import { useFavoriteCards } from "@/lib/favorites";
 import { MangaCardView } from "@/components/MangaCards";
-import { mangaCatalogueKey, readMangaCatalogue } from "@/lib/manga.beta2";
+import { allMangaCards, mangaCatalogueKey, readMangaCatalogue } from "@/lib/manga.beta2";
 import { mangaPreviewEnabled } from "@/lib/manga-preview";
 import { AnimeAlbum } from "@/components/AnimeAlbum";
 import { isTranscendanceCatalogCard } from "@/lib/cards";
@@ -266,12 +266,12 @@ export function CollectionPage() {
       ...packEntries.map(entry => entry.card.series ?? ""),
     ]
   ), [termeRecherche, cards.data, displayCatalogue, packEntries]);
-  const mangaEntries = mangaAvailable && !mangaQuery.isError && !mangaQuery.isPlaceholderData ? (mangaQuery.data?.cards ?? []).filter(entry => filter === "all" || entry.packs.includes(filter)) : [];
+  const mangaEntries = mangaAvailable && !mangaQuery.isError && !mangaQuery.isPlaceholderData ? allMangaCards(mangaQuery.data).filter(entry => filter === "all" || entry.packs.includes(filter)) : [];
   const mangaOwned = mangaEntries.filter(entry => entry.serial !== null).length;
   const mangaFiltered = mangaEntries.filter(entry => (rarityFilter === "all" || rarityFilter === "manga") && !duplicatesOnly && (!favoritesOnly || favoriteIds.has(entry.card.id)) && matchesSearch(entry.card.series, entry.card.name));
   const mangaList = mangaFiltered.filter(entry => showUnowned || entry.serial !== null);
   const mangaOwnedInView = mangaFiltered.filter(entry => entry.serial !== null).length;
-  const mangaTotalOwned = mangaQuery.isError || mangaQuery.isPlaceholderData || !mangaAvailable ? 0 : (mangaQuery.data?.cards ?? []).filter(entry => entry.serial !== null).length;
+  const mangaTotalOwned = mangaQuery.isError || mangaQuery.isPlaceholderData || !mangaAvailable ? 0 : allMangaCards(mangaQuery.data).filter(entry => entry.serial !== null).length;
   const filtered = useMemo(() => packEntries.filter((entry) => {
     const correspondRarete = rarityFilter === "all" || entry.rarity === rarityFilter;
     const correspondFavori = !favoritesOnly || favoriteIds.has(entry.card.id);

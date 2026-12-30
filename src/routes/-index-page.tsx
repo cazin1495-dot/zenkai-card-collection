@@ -44,7 +44,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { CardReveal, NewCardBadge } from "@/components/CardReveal";
 import { GhostPackOpening } from "@/components/GhostPackOpening";
 import { MangaCardView } from "@/components/MangaCards";
-import { mangaCatalogueKey, readMangaCatalogue, mangaPackRate, MANGA_XP, type MangaCatalogue, type MangaIssue } from "@/lib/manga.beta2";
+import { mangaCatalogueKey, readMangaCatalogue, mangaPackRate, mangaEveilPackRate, MANGA_XP, type MangaCatalogue, type MangaIssue } from "@/lib/manga.beta2";
 import { mangaPreviewEnabled } from "@/lib/manga-preview";
 import { SecretSealOpening, SECRET_SEAL_THEME } from "@/components/SecretSealOpening";
 import { ZoomableCollectionCard } from "@/components/CardZoom";
@@ -1750,6 +1750,7 @@ export function BoosterDropRates({
 }) {
   const showSecret = official && ["shonen", "protagoniste", "antagoniste", "zenkai"].includes(pack);
   const mangaRate = official ? mangaPackRate(mangaData, pack) : null;
+  const eveilRate = official ? mangaEveilPackRate(mangaData, pack) : null;
   return (
     <div className="mt-5 text-left">
       <h3 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Chance par booster <span className="font-normal normal-case tracking-normal">· par carte{mangaRate !== null && " · Manga par booster"}</span></h3>
@@ -1770,6 +1771,13 @@ export function BoosterDropRates({
             <span className="truncate text-muted-foreground">Manga</span>
             <span aria-hidden className="h-1 overflow-hidden rounded-full bg-white/10"><span className={cn("block h-full rounded-full bg-violet-400", mangaRate > 0 && "min-w-px")} style={{ width: `${mangaRate}%` }} /></span>
             <span className="tabular-nums">{String(mangaRate).replace(".", ",")} %</span>
+          </li>
+        )}
+        {eveilRate !== null && (
+          <li className="grid grid-cols-[minmax(0,1fr)_minmax(40px,1fr)_auto] items-center gap-2 text-[10px]">
+            <span className="truncate text-amber-300">Manga Éveil</span>
+            <span aria-hidden className="h-1 overflow-hidden rounded-full bg-white/10"><span className={cn("block h-full rounded-full bg-amber-400", eveilRate > 0 && "min-w-px")} style={{ width: `${eveilRate}%` }} /></span>
+            <span className="tabular-nums">{String(eveilRate).replace(".", ",")} %</span>
           </li>
         )}
         {official && pack === "duo" && duoSecretAvailable && (

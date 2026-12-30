@@ -1,6 +1,7 @@
 import { getBeta2Client } from "@/integrations/supabase/client.beta2";
 import { openBeta2Boosters } from "./economy.beta2";
 import { parseMangaReceipt } from "./manga.beta2";
+import { mangaChaptersEnabled } from "./manga-chapters-gate";
 import { mangaPreviewEnabled } from "./manga-preview";
 import {
   isTranscendanceCatalogCard,
@@ -34,6 +35,7 @@ type PendingOpening = {
   reward: string | null;
   useBonus?: boolean;
   mangaReady?: boolean;
+  mangaChapters?: boolean;
 };
 
 const running = new Set<string>();
@@ -296,12 +298,14 @@ export async function executeBeta2Opening(
           count,
           reward,
           useBonus,
-          ...(mangaPreviewEnabled && !isRewardSeal(reward) ? { mangaReady: true } : {}),
+          ...(mangaPreviewEnabled && !isRewardSeal(reward) ? { mangaReady: true, ...(mangaChaptersEnabled ? { mangaChapters: true } : {}) } : {}),
         };
 
     if (
       (request.mangaReady !== undefined && typeof request.mangaReady !== "boolean") ||
       (request.mangaReady && isRewardSeal(reward)) ||
+      (request.mangaChapters !== undefined && typeof request.mangaChapters !== "boolean") ||
+      (request.mangaChapters && !request.mangaReady) ||
       request.pack !== pack ||
       request.count !== count ||
       request.reward !== reward || !!request.useBonus !== useBonus
@@ -341,7 +345,7 @@ export async function executeBeta2Opening(
           ...(reward ? { _reward: reward } : {}),
         };
         // Same endpoint and request id throughout retries, including after a gate change.
-        result = request.mangaReady ? await openBeta2Boosters(args, true) : await openBeta2Boosters(args);
+        result = request.mangaChapters ? await openBeta2Boosters(args, true, true) : request.mangaReady ? await openBeta2Boosters(args, true) : await openBeta2Boosters(args);
       }
     } catch (reason) {
       const code =
@@ -384,6 +388,6 @@ export function readPendingBeta2Opening(userId:string):PendingOpening|null {
  const raw=localStorage.getItem(storageKey(userId));
  if(!raw)return null;
  const r=JSON.parse(raw) as PendingOpening;
- if(typeof r.requestId!=="string"||typeof r.pack!=="string"||![1,5,10].includes(r.count)||(r.reward!==null&&typeof r.reward!=="string")||(r.useBonus!==undefined&&typeof r.useBonus!=="boolean")||(r.mangaReady!==undefined&&typeof r.mangaReady!=="boolean")||(r.mangaReady&&isRewardSeal(r.reward)))throw new Error("Demande en attente invalide.");
+ if(typeof r.requestId!=="string"||typeof r.pack!=="string"||![1,5,10].includes(r.count)||(r.reward!==null&&typeof r.reward!=="string")||(r.useBonus!==undefined&&typeof r.useBonus!=="boolean")||(r.mangaReady!==undefined&&typeof r.mangaReady!=="boolean")||(r.mangaReady&&isRewardSeal(r.reward))||(r.mangaChapters!==undefined&&typeof r.mangaChapters!=="boolean")||(r.mangaChapters&&!r.mangaReady))throw new Error("Demande en attente invalide.");
  return r;
 }
