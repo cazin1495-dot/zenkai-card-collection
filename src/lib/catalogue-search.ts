@@ -20,6 +20,7 @@ for (const group of [
   ["Kingdom Hearts", "KH"],
   ["Black Butler", "Kuroshitsuji"],
   ["Touken Ranbu", "Tōken Ranbu", "Touken Ranbu Online", "刀剣乱舞"],
+  ["Professeur Layton", "Professor Layton", "Layton"],
 ]) {
   const keys = group.map(searchKey);
   for (const key of keys) SERIES_ALIASES.set(key, keys);

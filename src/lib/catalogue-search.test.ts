@@ -186,3 +186,11 @@ describe("Touken Ranbu", () => {
     expect(matches("Naruto", "Touken Ranbu")).toBe(false);
   });
 });
+
+describe("Professeur Layton", () => {
+  it.each(["Professeur Layton", "Professor Layton", "Layton"])("finds only Layton with %s", query => {
+    const matches = createCatalogueSearch(query, ["Professeur Layton", "Naruto"]);
+    expect(matches("Professeur Layton", "Luke Triton")).toBe(true);
+    expect(matches("Naruto", "Layton")).toBe(false);
+  });
+});

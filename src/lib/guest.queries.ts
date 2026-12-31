@@ -79,7 +79,7 @@ export const cardsQuery = queryOptions({
   gcTime: 1000 * 60 * 60,
   queryKey: [
     import.meta.env.MODE === "beta2"
-      ? "beta2-catalogue-v5"
+      ? "beta2-catalogue-v6"
       : "cards-v4"
   ],
   queryFn: async () => {
