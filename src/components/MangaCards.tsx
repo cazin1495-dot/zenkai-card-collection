@@ -42,20 +42,24 @@ export function MangaCardView({ card, serial, issued, zoomable = false, summary 
   );
 }
 
-export function MangaCollectionPanel({ userId }: { userId: string }) {
+export function MangaCollectionPanel({ userId, chapter = "both" }: { userId: string; chapter?: "ascension" | "eveil" | "both" }) {
   const state = useQuery({ queryKey: mangaCatalogueKey(userId), queryFn: () => readMangaCatalogue(userId), enabled: !!userId, staleTime: 30_000, retry: false });
   // Aucun ancien compte, catalogue de secours ni fausse possession.
   const data = state.isError || state.isPlaceholderData ? undefined : state.data;
-  return <section aria-label="Collection Ascension Manga" className="mt-8 rounded-2xl border border-violet-400/40 bg-violet-950/20 p-4 sm:p-6">
+  const onlyEveil = chapter === "eveil";
+  return <section aria-label={onlyEveil ? "Collection Éveil Manga" : "Collection Ascension Manga"} className="mt-8 rounded-2xl border border-violet-400/40 bg-violet-950/20 p-4 sm:p-6">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h2 className="font-display text-xl font-black text-violet-100">Ascension Manga</h2>
+      <h2 className="font-display text-xl font-black text-violet-100">{onlyEveil ? "Éveil Manga · Chapitre II" : "Ascension Manga"}</h2>
       <Button variant="glass" size="sm" disabled={state.isFetching} onClick={() => void state.refetch()}>Actualiser</Button>
     </div>
     {state.isError && <p role="alert" className="mt-3 text-sm text-destructive">Collection Manga indisponible. Réessaie.</p>}
     {!data && !state.isError && <p role="status" className="mt-3 text-sm text-muted-foreground">Chargement…</p>}
     {data && <>
-      <MangaChapterGrid data={data} minRank={1} />
-      {data.eveil && <section className="mt-8 border-t border-amber-400/30 pt-6" aria-label="Collection Éveil Manga">
+      {chapter !== "eveil" && <MangaChapterGrid data={data} minRank={1} />}
+      {onlyEveil && (data.eveil
+        ? <MangaChapterGrid data={data.eveil} minRank={2} />
+        : <p className="mt-3 text-sm text-muted-foreground">Catalogue Éveil Manga indisponible.</p>)}
+      {chapter === "both" && data.eveil && <section className="mt-8 border-t border-amber-400/30 pt-6" aria-label="Collection Éveil Manga">
         <h3 className="font-display text-xl font-black text-amber-200">Éveil Manga · Chapitre II</h3>
         <MangaChapterGrid data={data.eveil} minRank={2} />
       </section>}

@@ -2,14 +2,21 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RenaissancePage } from "./-renaissance-page";
+import { MANGA_METADATA, MANGA_EVEIL_METADATA } from "@/lib/manga-metadata";
+import type { MangaCatalogue } from "@/lib/manga.beta2";
 
 const state = vi.hoisted(() => ({
   session: { user: { id: "renaissance-test" } } as { user: { id: string } } | null,
   read: vi.fn(),
   quote: vi.fn(),
+  manga: vi.fn(),
 }));
 
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ session: state.session }) }));
+vi.mock("@/lib/manga.beta2", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/manga.beta2")>(),
+  readMangaCatalogue: state.manga,
+}));
 vi.mock("@/lib/renaissance-state.beta2", () => ({
   RENAISSANCE_RARITIES: ["commune", "non_commune", "rare", "epique", "legendaire", "mythique"],
   renaissanceStateQuery: (id: string) => ({ queryKey: ["renaissance", id], queryFn: state.read }),
@@ -31,6 +38,15 @@ const quoteSample = () => ({
   zen_creditable_v5: 30004, zen_differe_v5: 20000,
 });
 
+const mangaSample = (rank = 1): MangaCatalogue => ({
+  enabled: true, rank,
+  cards: MANGA_METADATA.map(card => ({ card, serial: null, issued: 0, packs: ["shonen" as const] })),
+  eveil: {
+    enabled: true, rank,
+    cards: MANGA_EVEIL_METADATA.map(card => ({ card, serial: null, issued: 0, packs: ["shonen" as const] })),
+  },
+});
+
 const clients: QueryClient[] = [];
 function mount() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -43,6 +59,7 @@ beforeEach(() => {
   state.read.mockReset();
   state.read.mockResolvedValue(real());
   state.quote.mockReset().mockResolvedValue(quoteSample());
+  state.manga.mockReset().mockResolvedValue({ enabled: true, rank: 0, cards: [] });
 });
 
 afterEach(() => {
@@ -91,7 +108,7 @@ describe("Renaissance : aperçu sans transaction", () => {
 
   it.each([
     ["I", [25,20,15,10,5,2], 2000, 50000, 10, "0,01", "0,02"],
-    ["II", [30,25,20,15,8,4], 3000, 100000, 20, "0,02", "0,04"],
+    ["II", [30,25,20,15,8,4], 3000, 100000, 20, "0,01", "0,02"],
     ["III", [40,35,25,20,12,6], 4000, 150000, 30, "0,03", "0,06"],
     ["IV", [50,45,35,30,18,10], 5000, 250000, 40, "0,04", "0,08"],
     ["V", [60,55,45,40,25,15], 7500, 500000, 50, "0,05", "0,10"],
@@ -129,6 +146,69 @@ describe("Renaissance : aperçu sans transaction", () => {
     expect(screen.getByText(/Aucune carte Manga garantie/)).toBeVisible();
     expect(screen.getByText(/Aucun tirage Manga au rang 0/)).toBeVisible();
     expect(screen.getByRole("button", { name: "Accomplir ma Renaissance" })).toBeDisabled();
+  });
+
+  it("separe les 20 cartes par rang consulte sans changer le rang reel", async () => {
+    state.read.mockResolvedValue(real(210, 1, 1200));
+    state.manga.mockResolvedValue(mangaSample(1));
+    mount();
+    await screen.findByText("Rang personnel : I");
+    const a = MANGA_METADATA[0]!;
+    const e = MANGA_EVEIL_METADATA[0]!;
+    await screen.findByText(e.name);
+    const select = (roman: string) => fireEvent.click(screen.getByRole("button", { name: new RegExp("^Ascension " + roman + " —") }));
+    const assertChapter = (label: string, cards: typeof MANGA_METADATA) => {
+      const panel = screen.getByRole("region", { name: label });
+      expect(within(panel).getAllByRole("article")).toHaveLength(20);
+      for (const card of cards) expect(within(panel).getByRole("img", { name: card.name })).toBeVisible();
+    };
+    assertChapter("Collection Éveil Manga", MANGA_EVEIL_METADATA);
+    expect(screen.queryByText(a.name)).toBeNull();
+    expect(screen.getByText(/Atteins Renaissance II pour pouvoir obtenir/)).toBeVisible();
+    expect(screen.getByText("Volume II · 20 illustrations sélectionnées")).toBeVisible();
+    expect(screen.getByText("0,01 %")).toBeVisible();
+    expect(screen.getByText("0,02 %")).toBeVisible();
+
+    select("I");
+    assertChapter("Collection Ascension Manga", MANGA_METADATA);
+    expect(screen.queryByText(e.name)).toBeNull();
+    expect(screen.getByText("Volume I · 20 illustrations sélectionnées")).toBeVisible();
+
+    for (const roman of ["III", "IV", "V"]) {
+      select(roman);
+      expect(screen.getByText(a.name)).toBeVisible();
+      expect(screen.getByText(e.name)).toBeVisible();
+      expect(screen.getAllByRole("article")).toHaveLength(40);
+    }
+
+    select("II");
+    assertChapter("Collection Éveil Manga", MANGA_EVEIL_METADATA);
+    expect(screen.queryByText(a.name)).toBeNull();
+    expect(screen.getByText("Rang personnel : I")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Accomplir ma Renaissance" })).toBeDisabled();
+  });
+
+  it("affiche la chance reelle Eveil au rang II atteint", async () => {
+    state.read.mockResolvedValue(real(210, 2, 1200));
+    state.manga.mockResolvedValue(mangaSample(2));
+    mount();
+    await screen.findByText("Rang personnel : II");
+    fireEvent.click(screen.getByRole("button", { name: /^Ascension II —/ }));
+    const panel = screen.getByRole("region", { name: "Collection Éveil Manga" });
+    expect(await within(panel).findByText(MANGA_EVEIL_METADATA[0]!.name)).toBeVisible();
+    expect(within(panel).getByText("Rang 2 · 0,01 % par booster classique éligible · 0,02 % par booster Zenkai.")).toBeVisible();
+    expect(screen.queryByText(MANGA_METADATA[0]!.name)).toBeNull();
+  });
+
+  it("ne substitue pas Ascension si le catalogue Eveil est absent", async () => {
+    state.read.mockResolvedValue(real(210, 1, 1200));
+    const legacy = mangaSample(1);
+    delete legacy.eveil;
+    state.manga.mockResolvedValue(legacy);
+    mount();
+    expect(await screen.findByText("Catalogue Éveil Manga indisponible.")).toBeVisible();
+    expect(screen.queryByText(MANGA_METADATA[0]!.name)).toBeNull();
+    expect(screen.queryByRole("article")).toBeNull();
   });
 
   it("affiche les transactions bloquantes malgré les boosters atteints", async () => {
