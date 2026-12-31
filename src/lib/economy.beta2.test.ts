@@ -63,6 +63,27 @@ describe("Ghost Pack RPC client", () => {
     expect(rpc).toHaveBeenCalledWith("open_boosters_manga_ready", args);
   });
 
+  it("route les nouveaux recus vers Manga Slots sans modifier le contenu", async () => {
+    const receipt = { manga_in_slots_v1: true, cards: [], manga_cards: [], manga_eveil_cards: [] };
+    rpc.mockResolvedValue({ data: receipt, error: null });
+    await expect(openBeta2Boosters(args, true, true, true)).resolves.toBe(receipt);
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith("open_boosters_manga_slots_v1", args);
+  });
+
+  it.each(["42501", "PGRST202", "55000", "57014"])("ne change jamais de RPC Slots sur %s", async (code) => {
+    const error = { code, message: "Erreur serveur" };
+    rpc.mockResolvedValue({ data: null, error });
+    await expect(openBeta2Boosters(args, true, true, true)).rejects.toBe(error);
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith("open_boosters_manga_slots_v1", args);
+  });
+
+  it("rejette le mode Slots sans les deux chapitres", async () => {
+    await expect(openBeta2Boosters(args, true, false, true)).rejects.toThrow("Version Manga invalide.");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
   it("rejette une reponse vide sans relancer le tirage", async () => {
     rpc.mockResolvedValue({ data: null, error: null });
     await expect(openBeta2Boosters(args)).rejects.toThrow("Resultat du tirage indisponible.");
