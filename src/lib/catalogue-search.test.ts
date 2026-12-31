@@ -170,3 +170,11 @@ describe("Kingdom Hearts", () => {
     expect(matches("The Fragrant Flower Blooms with Dignity", "KH-Sora")).toBe(false);
   });
 });
+
+describe("Black Butler", () => {
+  it.each(["Black Butler", "Kuroshitsuji"])("finds only Black Butler with %s", query => {
+    const matches = createCatalogueSearch(query, ["Black Butler", "Naruto"]);
+    expect(matches("Black Butler", "Haku")).toBe(true);
+    expect(matches("Naruto", "Haku")).toBe(false);
+  });
+});

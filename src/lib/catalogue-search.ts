@@ -18,6 +18,7 @@ for (const group of [
   ["L'Attaque des Titans", "Attaque des Titans", "SNK", "AOT", "Attack on Titan", "Shingeki no Kyojin"],
   ["Hell's Paradise", "Jigokuraku"],
   ["Kingdom Hearts", "KH"],
+  ["Black Butler", "Kuroshitsuji"],
 ]) {
   const keys = group.map(searchKey);
   for (const key of keys) SERIES_ALIASES.set(key, keys);
