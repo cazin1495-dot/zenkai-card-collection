@@ -43,6 +43,8 @@ import { BoosterPreviewDialog } from "@/components/BoosterPreviewDialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CardReveal, NewCardBadge } from "@/components/CardReveal";
 import { GhostPackOpening } from "@/components/GhostPackOpening";
+import { MangaAwakeningCinema, MangaAwakeningTheme } from "@/components/MangaAwakeningMedia";
+import { planMangaAwakening, type MangaAwakeningPresentation } from "@/lib/manga-awakening-presentation";
 import { MangaCardView } from "@/components/MangaCards";
 import { mangaCatalogueKey, readMangaCatalogue, mangaPackRate, mangaEveilPackRate, MANGA_XP, type MangaCatalogue, type MangaIssue } from "@/lib/manga.beta2";
 import { mangaPreviewEnabled } from "@/lib/manga-preview";
@@ -83,7 +85,7 @@ import { bestOpeningBeam } from "@/lib/pack-opening";
 
 
 
-type Phase = "idle" | "opening" | "tearing" | "reveal" | "ghost" | "summary";
+type Phase = "idle" | "opening" | "tearing" | "reveal" | "ghost" | "summary" | "awakening-cinema" | "awakening-final";
 type Awake = Record<string, "transcended" | "failed">;
 type PackFilter = "free" | "zen" | "all";
 
@@ -164,7 +166,7 @@ export function BoostersPage() {
 
   const [phase, setPhase] = useState<Phase>("idle");
   useEffect(() => {
-    setOpeningAudio(phase === "opening" || phase === "tearing" || phase === "reveal" || phase === "ghost");
+    setOpeningAudio(phase === "opening" || phase === "tearing" || phase === "reveal" || phase === "ghost" || phase === "awakening-cinema" || phase === "awakening-final");
   }, [phase]);
   useEffect(() => () => resetOpeningAudio(), [userId]);
   const currentUserId = useRef(userId);
@@ -203,7 +205,9 @@ export function BoostersPage() {
     userId: string;
     requestId: string;
     cards: MangaIssue[];
+    awakening?: MangaAwakeningPresentation | null;
   } | null>(null);
+  const awakening = mangaOpening?.userId === userId ? mangaOpening?.awakening : null;
   useEffect(() => {
     if (mangaOpening && mangaOpening.userId !== userId) {
       setMangaOpening(null);
@@ -350,6 +354,7 @@ export function BoostersPage() {
     phase === "tearing" ||
     phase === "reveal" ||
     phase === "ghost" ||
+    phase === "awakening-cinema" || phase === "awakening-final" ||
     returningToBoosters;
   const featuredCardsForPack = useMemo(() => {
     const normalized = cards.map(
@@ -612,7 +617,7 @@ export function BoostersPage() {
   useEffect(() => {
     if (
       window.innerWidth < 768 &&
-      (phase === "reveal" || phase === "ghost" || phase === "summary")
+      (phase === "reveal" || phase === "ghost" || phase === "summary" || phase === "awakening-final")
     ) {
       window.scrollTo(0, 0);
     }
@@ -774,7 +779,6 @@ export function BoostersPage() {
 
         if (currentUserId.current !== userId) return;
         const mangaCards = result.mangaCards ?? [];
-        setMangaOpening(mangaCards.length ? { userId, requestId: result.requestId, cards: mangaCards } : null);
         if (mangaCards.length) void queryClient.invalidateQueries({ queryKey: mangaCatalogueKey(userId) });
         setSecretSealReceipt(reward === "sceau_secret" ? { userId, requestId: result.requestId } : null);
 
@@ -788,6 +792,8 @@ export function BoostersPage() {
               )),
               ...result.ghostCards,
             ];
+        const awakeningPlan = planMangaAwakening(drawn.slice(0, drawn.length - result.ghostCards.length), mangaCards, result.mangaAwakeningEvents ?? []);
+        setMangaOpening(mangaCards.length ? { userId, requestId: result.requestId, cards: mangaCards, awakening: awakeningPlan } : null);
         setGhostOpening(result.ghostCards.length ? {
           userId,
           requestId: result.requestId,
@@ -818,15 +824,15 @@ export function BoostersPage() {
               : "TIRAGE SERVEUR"
         );
 
-        setPulled([]);
+        setPulled(awakeningPlan ? drawn : []);
         setAwake({});
         setLastOpening(seal ? null : { count, category, useBonus });
         setOpened(count);
         setOpeningPack(selectedPack.id);
         setOpeningAudio(true);
-        setPhase(seal ? "reveal" : "opening");
+        setPhase(awakeningPlan ? "awakening-cinema" : seal ? "reveal" : "opening");
 
-        if (!seal) await new Promise(resolve => setTimeout(resolve, 600));
+        if (!seal && !awakeningPlan) await new Promise(resolve => setTimeout(resolve, 600));
         if (currentUserId.current !== userId) { setPulled([]); setPhase("idle"); return; }
 
         setPulled(drawn);
@@ -857,7 +863,7 @@ export function BoostersPage() {
 
         window.scrollTo({ top: 0, behavior: "smooth" });
 
-        if (!seal) await revealAfterOpening(userId);
+        if (!seal && !awakeningPlan) await revealAfterOpening(userId);
 
         // Keep special receipts recoverable until the complete reveal is finished.
         if (currentUserId.current === userId && !result.ghostCards.length && !mangaCards.length && reward !== "sceau_secret") {
@@ -1215,6 +1221,12 @@ localDraw = sortBoosterCardsByRarity(
     }
   }
 
+  function finishAwakeningCinema() {
+    if (!awakening || mangaOpening?.userId !== userId || phase !== "awakening-cinema") return;
+    if (awakening.ordinaryCards.length || awakening.ordinaryManga.length) setPhase("reveal");
+    else setPhase(ghostOpening ? "ghost" : "awakening-final");
+  }
+
   function finishNormalReveal() {
     if (secretSealReceipt) {
       if (secretSealReceipt.userId !== userId) return;
@@ -1230,6 +1242,7 @@ localDraw = sortBoosterCardsByRarity(
       setPhase("ghost");
       return;
     }
+    if (awakening) { setPhase("awakening-final"); return; }
     if (mangaOpening && mangaOpening.userId === userId) {
       finishMangaOpening();
       return;
@@ -1240,6 +1253,7 @@ localDraw = sortBoosterCardsByRarity(
 
   function finishGhostReveal() {
     if (!ghostOpening || ghostOpening.userId !== userId) return;
+    if (awakening) { setPhase("awakening-final"); return; }
     if (mangaOpening && mangaOpening.userId === userId) {
       finishMangaOpening();
       return;
@@ -1286,8 +1300,10 @@ localDraw = sortBoosterCardsByRarity(
                 transcendanceGuaranteed={
                   sealSummary?.reward === "sceau_transcendance"
                 }
-                cards={normalPulled}
-                mangaCards={mangaOpening?.userId === userId ? mangaOpening?.cards : undefined}
+                cards={awakening ? awakening.ordinaryCards : normalPulled}
+                mangaCards={awakening ? awakening.ordinaryManga : mangaOpening?.userId === userId ? mangaOpening?.cards : undefined}
+                completionLabel={awakening ? "Continuer l’ouverture" : "Voir le récapitulatif"}
+                {...(awakening ? { progressTotal: displayedPulled.length + (mangaOpening?.cards.length ?? 0) } : {})}
                 awakened={awake}
                 onAwaken={onAwaken}
                 secretSealAudio={!!secretChange}
@@ -1298,10 +1314,22 @@ localDraw = sortBoosterCardsByRarity(
     );
   }
 
+  function renderAwakeningFinal() {
+    if (!awakening || !mangaOpening) return null;
+    const total = displayedPulled.length + mangaOpening.cards.length;
+    return <CardReveal key={`awakening-final-${mangaOpening.requestId}`}
+      cards={awakening.finalClassic} mangaCards={awakening.finalManga}
+      awakened={awake} onAwaken={onAwaken} backTheme={{ image: openingCardBack }}
+      lockSkip transcendanceGuaranteed transcendRateNote="MANGA AWAKENING"
+      progressOffset={total - awakening.finalClassic.length - awakening.finalManga.length} progressTotal={total}
+      onDone={finishMangaOpening} />;
+  }
+
   function renderOpeningSummary() {
     return (
           <Summary
             items={displayedPulled} mangaItems={mangaOpening?.userId === userId ? mangaOpening?.cards ?? [] : []}
+            awakening={awakening ?? null}
             opened={opened}
             awake={awake}
             onAwaken={onAwaken}
@@ -1316,8 +1344,9 @@ localDraw = sortBoosterCardsByRarity(
   if (mangaOpening && mangaOpening.userId !== userId) return null;
   return (
     <div data-opening-phase={phase} className="booster-hub mx-auto flex w-full max-w-7xl flex-col items-center px-4 pb-12 pt-6">
+      {awakening && mangaOpening && phase !== "idle" && <MangaAwakeningTheme key={mangaOpening.requestId} recap={phase === "summary"} />}
       {preloadSecretTheme && <audio key={userId} ref={secretThemeRef} src={SECRET_SEAL_THEME} preload="auto" aria-hidden="true" hidden />}
-      {(phase === "reveal" || phase === "ghost" || phase === "summary") && <h1 className="sr-only">Ouverture du booster</h1>}
+      {(phase === "reveal" || phase === "ghost" || phase === "summary" || phase === "awakening-final") && <h1 className="sr-only">Ouverture du booster</h1>}
       {(phase === "idle" || phase === "opening" || phase === "tearing") && (
         <>
           <p className="game-eyebrow"><Sparkles className="size-3.5" /> LE HUB DES COLLECTIONNEURS</p>
@@ -1607,6 +1636,10 @@ localDraw = sortBoosterCardsByRarity(
               {secretChange => phase === "reveal" ? renderCardReveal(secretChange) : renderOpeningSummary()}
             </SecretSealOpening>
           ) : null
+        ) : phase === "awakening-cinema" ? (
+          awakening ? <MangaAwakeningCinema onDone={finishAwakeningCinema} /> : null
+        ) : phase === "awakening-final" ? (
+          renderAwakeningFinal()
         ) : phase === "reveal" ? (
           renderCardReveal()
         ) : phase === "ghost" ? (
@@ -1614,6 +1647,7 @@ localDraw = sortBoosterCardsByRarity(
             <GhostPackOpening
               key={ghostOpening.requestId}
               cards={ghostOpening.cards}
+              awakening={!!awakening}
               onDone={finishGhostReveal}
             />
           ) : null
@@ -1672,10 +1706,11 @@ function boosterZenPrice(pack: string): number {
 }
 
 function Summary({
-  items, mangaItems = [], opened, awake, onAwaken, best, signedIn, onReturnToBoosters, reopenButton,
+  items, mangaItems = [], awakening = null, opened, awake, onAwaken, best, signedIn, onReturnToBoosters, reopenButton,
 }: {
   items: PulledCard[];
   mangaItems?: readonly MangaIssue[];
+  awakening?: MangaAwakeningPresentation | null;
   opened: number;
   awake: Awake;
   onAwaken: (id: string, r: "transcended" | "failed") => void;
@@ -1684,6 +1719,17 @@ function Summary({
   onReturnToBoosters: () => void;
   reopenButton?: import("react").ReactNode;
 }) {
+  const renderManga = ({card,serial,issueId}: MangaIssue, guaranteed = false) => (
+    <div key={issueId} data-awakening-guaranteed={guaranteed ? "manga" : undefined} className="relative flex min-w-0 animate-card-in flex-col items-center gap-2">
+      <MangaCardView card={card} serial={serial} zoomable summary />
+      <span className="pointer-events-none absolute right-0 top-0 z-30"><NewCardBadge inRow /></span>
+      <span className="text-xs font-black text-foreground">MANGA</span>
+    </div>
+  );
+  const renderClassic = (p: PulledCard, i: number, guaranteed = false) => (
+    <SummaryCard key={p.userCardId} item={p} delay={(i % CARDS_PER_BOOSTER) * 90}
+      state={awake[p.userCardId]} onAwaken={onAwaken} guaranteed={guaranteed} />
+  );
   return (
     <div className="relative flex w-full flex-col items-center">
       <h2 className="text-xl font-black sm:text-2xl">{opened === 1 ? "Récapitulatif" : `Récapitulatif — ${items.length + mangaItems.length} cartes`}</h2>
@@ -1693,26 +1739,14 @@ function Summary({
         </p>
       )}
       <div className="mx-auto mt-4 grid w-full max-w-5xl grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5">
-        {mangaItems.map(({card,serial,issueId}) => (
-          <div key={issueId} className="relative flex min-w-0 animate-card-in flex-col items-center gap-2">
-            <MangaCardView card={card} serial={serial} zoomable summary />
-            <span className="pointer-events-none absolute right-0 top-0 z-30"><NewCardBadge inRow /></span>
-            <span className="text-xs font-black text-foreground">MANGA</span>
-          </div>
-        ))}
-        {[...items].sort((a, b) => {
+        {awakening?.summaryManga.map(issue => renderManga(issue, true))}
+        {awakening?.summaryClassic.map((p, i) => renderClassic(p, i, true))}
+        {mangaItems.filter(m => !awakening?.issueIds.has(m.issueId)).map(issue => renderManga(issue))}
+        {[...items].filter(p => !awakening?.copyIds.has(p.userCardId)).sort((a, b) => {
           const aRarity = a.transcended || a.customTranscendance || awake[a.userCardId] === "transcended" ? "transcendance" : a.card.rarity;
           const bRarity = b.transcended || b.customTranscendance || awake[b.userCardId] === "transcended" ? "transcendance" : b.card.rarity;
           return rarityRank(aRarity) - rarityRank(bRarity);
-        }).map((p, i) => (
-          <SummaryCard
-            key={p.userCardId}
-            item={p}
-            delay={(i % CARDS_PER_BOOSTER) * 90}
-            state={awake[p.userCardId]}
-            onAwaken={onAwaken}
-          />
-        ))}
+        }).map((p, i) => renderClassic(p, i))}
       </div>
       <div className="mt-6 w-full">{reopenButton}</div>
       <Button variant="hero" size="lg" className="mt-6 rounded-full" onClick={onReturnToBoosters}>
@@ -1725,10 +1759,10 @@ function Summary({
   );
 }
 
-function SummaryCard({ item, delay, state, onAwaken }: { item: PulledCard; delay: number; state?: "transcended" | "failed" | undefined; onAwaken: (id: string, r: "transcended" | "failed") => void }) {
+function SummaryCard({ item, delay, state, onAwaken, guaranteed = false }: { item: PulledCard; delay: number; state?: "transcended" | "failed" | undefined; onAwaken: (id: string, r: "transcended" | "failed") => void; guaranteed?: boolean }) {
   const card: Card = item.card;
   return (
-    <div className="relative flex min-w-0 animate-card-in flex-col items-center gap-2" style={{ animationDelay: `${delay}ms` }}>
+    <div data-awakening-guaranteed={guaranteed ? (item.customTranscendance ? "transcendance" : "mythique") : undefined} className="relative flex min-w-0 animate-card-in flex-col items-center gap-2" style={{ animationDelay: `${delay}ms` }}>
       <ZoomableCollectionCard card={card} transcended={state === "transcended" || item.transcended === true} customTranscendance={item.customTranscendance === true} allowSecretReplay={false} />
       {item.isNew && <span className="pointer-events-none absolute right-0 top-0 z-30"><NewCardBadge inRow /></span>}
     </div>

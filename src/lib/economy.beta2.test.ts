@@ -100,3 +100,23 @@ describe("Ghost Pack RPC client", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 });
+
+
+describe("Manga Awakening RPC ferme par defaut", () => {
+  beforeEach(() => rpc.mockReset());
+  it("route uniquement sur demande explicite", async () => {
+    const receipt = { cards: [] }; rpc.mockResolvedValue({ data: receipt, error: null });
+    await expect(openBeta2Boosters(args, true, true, true, true)).resolves.toBe(receipt);
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith("open_boosters_manga_awakening_v1", args);
+  });
+  it("ne replie pas le RPC si ferme", async () => {
+    const error = { code: "42501" }; rpc.mockResolvedValue({ data: null, error });
+    await expect(openBeta2Boosters(args, true, true, true, true)).rejects.toBe(error);
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+  it("refuse un pack non eligible", async () => {
+    await expect(openBeta2Boosters({...args,_pack:"shonen"}, true, true, true, true)).rejects.toThrow();
+    expect(rpc).not.toHaveBeenCalled();
+  });
+});

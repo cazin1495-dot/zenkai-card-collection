@@ -1,6 +1,7 @@
 import { getBeta2Client } from "@/integrations/supabase/client.beta2";
 import { openBeta2Boosters } from "./economy.beta2";
 import { parseMangaReceipt } from "./manga.beta2";
+import { parseMangaAwakeningEvents } from "./manga-awakening-receipt";
 import { mangaChaptersEnabled } from "./manga-chapters-gate";
 import { mangaPreviewEnabled } from "./manga-preview";
 import {
@@ -37,6 +38,7 @@ type PendingOpening = {
   mangaReady?: boolean;
   mangaChapters?: boolean;
   mangaSlots?: boolean;
+  mangaAwakening?: boolean;
 };
 
 const running = new Set<string>();
@@ -297,7 +299,8 @@ export function parseBeta2Opening(
   // The reveal page must not sort the bonus together with normal cards.
   const ghostCards = ghostPack ? pulled.slice(normalCount) : [];
   const manga = parseMangaReceipt(result, request, copies);
-  return { pulled, ghostCards, requestId: request.requestId, sealSummary, ...manga };
+  const mangaAwakeningEvents = parseMangaAwakeningEvents(result["manga_awakening_v1"], request, result["cards"], pulled, manga.mangaCards, inSlots);
+  return { pulled, ghostCards, requestId: request.requestId, sealSummary, ...manga, mangaAwakeningEvents };
 }
 
 export async function executeBeta2Opening(
@@ -336,7 +339,7 @@ export async function executeBeta2Opening(
           count,
           reward,
           useBonus,
-          ...(mangaPreviewEnabled && !isRewardSeal(reward) ? { mangaReady: true, ...(mangaChaptersEnabled ? { mangaChapters: true, ...(import.meta.env["VITE_BETA2_MANGA_SLOTS"] === "1" ? { mangaSlots: true } : {}) } : {}) } : {}),
+          ...(mangaPreviewEnabled && !isRewardSeal(reward) ? { mangaReady: true, ...(mangaChaptersEnabled ? { mangaChapters: true, ...(import.meta.env["VITE_BETA2_MANGA_SLOTS"] === "1" ? { mangaSlots: true, ...(import.meta.env["VITE_BETA2_MANGA_AWAKENING"] === "1" && pack === "zenkai" && reward === null && !useBonus ? { mangaAwakening: true } : {}) } : {}) } : {}) } : {}),
         };
 
     if (
@@ -346,6 +349,8 @@ export async function executeBeta2Opening(
       (request.mangaChapters && !request.mangaReady) ||
       (request.mangaSlots !== undefined && typeof request.mangaSlots !== "boolean") ||
       (request.mangaSlots && !request.mangaChapters) ||
+      (request.mangaAwakening !== undefined && typeof request.mangaAwakening !== "boolean") ||
+      (request.mangaAwakening && (!request.mangaSlots || request.pack !== "zenkai" || request.reward !== null || request.useBonus)) ||
       request.pack !== pack ||
       request.count !== count ||
       request.reward !== reward || !!request.useBonus !== useBonus
@@ -385,7 +390,7 @@ export async function executeBeta2Opening(
           ...(reward ? { _reward: reward } : {}),
         };
         // Same endpoint and request id throughout retries, including after a gate change.
-        result = request.mangaSlots ? await openBeta2Boosters(args, true, true, true) : request.mangaChapters ? await openBeta2Boosters(args, true, true) : request.mangaReady ? await openBeta2Boosters(args, true) : await openBeta2Boosters(args);
+        result = request.mangaAwakening ? await openBeta2Boosters(args, true, true, true, true) : request.mangaSlots ? await openBeta2Boosters(args, true, true, true) : request.mangaChapters ? await openBeta2Boosters(args, true, true) : request.mangaReady ? await openBeta2Boosters(args, true) : await openBeta2Boosters(args);
       }
     } catch (reason) {
       const code =
@@ -428,6 +433,6 @@ export function readPendingBeta2Opening(userId:string):PendingOpening|null {
  const raw=localStorage.getItem(storageKey(userId));
  if(!raw)return null;
  const r=JSON.parse(raw) as PendingOpening;
- if(typeof r.requestId!=="string"||typeof r.pack!=="string"||![1,5,10].includes(r.count)||(r.reward!==null&&typeof r.reward!=="string")||(r.useBonus!==undefined&&typeof r.useBonus!=="boolean")||(r.mangaReady!==undefined&&typeof r.mangaReady!=="boolean")||(r.mangaReady&&isRewardSeal(r.reward))||(r.mangaChapters!==undefined&&typeof r.mangaChapters!=="boolean")||(r.mangaChapters&&!r.mangaReady)||(r.mangaSlots!==undefined&&typeof r.mangaSlots!=="boolean")||(r.mangaSlots&&!r.mangaChapters))throw new Error("Demande en attente invalide.");
+ if(typeof r.requestId!=="string"||typeof r.pack!=="string"||![1,5,10].includes(r.count)||(r.reward!==null&&typeof r.reward!=="string")||(r.useBonus!==undefined&&typeof r.useBonus!=="boolean")||(r.mangaReady!==undefined&&typeof r.mangaReady!=="boolean")||(r.mangaReady&&isRewardSeal(r.reward))||(r.mangaChapters!==undefined&&typeof r.mangaChapters!=="boolean")||(r.mangaChapters&&!r.mangaReady)||(r.mangaSlots!==undefined&&typeof r.mangaSlots!=="boolean")||(r.mangaSlots&&!r.mangaChapters)||(r.mangaAwakening!==undefined&&typeof r.mangaAwakening!=="boolean")||(r.mangaAwakening&&(!r.mangaSlots||r.pack!=="zenkai"||r.reward!==null||r.useBonus)))throw new Error("Demande en attente invalide.");
  return r;
 }

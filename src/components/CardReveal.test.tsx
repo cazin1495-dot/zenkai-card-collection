@@ -1354,3 +1354,34 @@ describe("Manga in the normal booster reveal", () => {
     expect(done).toHaveBeenCalledOnce();
   });
 });
+
+
+describe("Manga Awakening manual finale", () => {
+  it("locks skips without Ghost visuals and displays the actual batch positions", () => {
+    const done = vi.fn();
+    const manga: MangaIssue = {card: MANGA_METADATA.find(m=>m.supplyLimit===30)!, serial: 1, boosterIndex: 1, issueId: "aw-final"};
+    render(<CardReveal cards={cards.slice(0,1)} mangaCards={[manga]} onDone={done} lockSkip progressOffset={48} progressTotal={50} />);
+    expect(screen.getByLabelText("Carte 49 sur 50")).toBeVisible();
+    expect(screen.queryByRole("button", {name: "Full Skip"})).toBeNull();
+    expect(document.querySelector(".ghost-deck-layer")).toBeNull();
+    fireEvent.click(screen.getByRole("button", {name: "Retourner la carte"}));
+    fireEvent.click(screen.getByRole("button", {name: /Carte suivante/}));
+    expect(screen.getByLabelText("Carte 50 sur 50")).toBeVisible();
+    expect(done).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", {name: "Retourner la carte"}));
+    expect(screen.getByRole("img", {name: manga.card.name})).toBeVisible();
+    fireEvent.click(screen.getByRole("button", {name: /Voir le récapitulatif/}));
+    expect(done).toHaveBeenCalledOnce();
+  });
+  it("cannot skip the Transcendance cinematic of a guaranteed reward", () => {
+    vi.useFakeTimers();
+    try {
+      render(<CardReveal cards={[{...cards[0]!, customTranscendance: true}]} onDone={vi.fn()} lockSkip transcendanceGuaranteed />);
+      fireEvent.click(screen.getByRole("button", {name: "Retourner la carte"}));
+      expect(screen.getByRole("status", {name: "Révélation Transcendance"})).toBeVisible();
+      expect(screen.queryByRole("button", {name: "Full Skip"})).toBeNull();
+      act(()=>vi.advanceTimersByTime(3000));
+      expect(screen.getByRole("button", {name: /Voir le récapitulatif/})).toBeEnabled();
+    } finally { vi.useRealTimers(); }
+  });
+});

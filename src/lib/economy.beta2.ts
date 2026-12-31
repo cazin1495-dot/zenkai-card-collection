@@ -6,7 +6,10 @@ type Functions = Database["public"]["Functions"];
 export type Beta2OpeningArgs = Functions["open_boosters_ghost_ready"]["Args"];
 export type Beta2RecycleArgs = Functions["recycle_copies"]["Args"];
 
-export async function openBeta2Boosters(args: Beta2OpeningArgs, mangaReady = false, mangaChapters = false, mangaSlots = false) {
+export async function openBeta2Boosters(args: Beta2OpeningArgs, mangaReady = false, mangaChapters = false, mangaSlots = false, mangaAwakening = false) {
+  if (mangaAwakening && (!mangaSlots || !mangaReady || !mangaChapters || args._pack !== "zenkai" || args._reward != null || args._use_bonus)) {
+    throw new Error("Version Manga Awakening invalide.");
+  }
   if (mangaSlots && (!mangaReady || !mangaChapters)) {
     throw new Error("Version Manga invalide.");
   }
@@ -19,7 +22,7 @@ export async function openBeta2Boosters(args: Beta2OpeningArgs, mangaReady = fal
   }
 
   const { data, error } = await getBeta2Client()
-    .rpc(mangaSlots ? "open_boosters_manga_slots_v1" : mangaChapters ? "open_boosters_manga_chapters_v1" : mangaReady ? "open_boosters_manga_ready" : "open_boosters_ghost_ready", args);
+    .rpc(mangaAwakening ? "open_boosters_manga_awakening_v1" : mangaSlots ? "open_boosters_manga_slots_v1" : mangaChapters ? "open_boosters_manga_chapters_v1" : mangaReady ? "open_boosters_manga_ready" : "open_boosters_ghost_ready", args);
 
   if (error) throw error;
   if (data === null) throw new Error("Resultat du tirage indisponible.");

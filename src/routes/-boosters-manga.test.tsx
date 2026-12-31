@@ -54,6 +54,11 @@ vi.mock("@/components/GhostPackOpening", () => ({
   GhostPackOpening: ({ onDone }: {onDone: () => void}) => <button onClick={onDone}>Terminer Ghost Pack</button>,
 }));
 
+vi.mock("@/components/MangaAwakeningMedia", () => ({
+  MangaAwakeningCinema: ({onDone}: {onDone: () => void}) => <button onClick={onDone}>Fin cinématique Awakening</button>,
+  MangaAwakeningTheme: ({recap}: {recap: boolean}) => <span data-testid="awakening-theme" data-recap={recap}>OST Awakening</span>,
+}));
+
 const catalogue: Card[] = [
   { id: "common", name: "Carte classique", rarity: "commune", title: "", description: "", sort_order: 0, category: "shonen" },
 ];
@@ -164,6 +169,59 @@ describe("Beta2 Manga opening receipt and summary", () => {
       expect(within(screen.getByRole("complementary", {name: "Détails du booster"})).queryByText("Manga")).toBeNull();
       expect(mocks.execute).not.toHaveBeenCalled();
     } finally { page.unmount(); }
+  });
+
+  it.each([false,true])("reveals Awakening guarantees last and confirms only once (Ghost=%s)", async ghost => {
+    const count = ghost ? 10 : 1;
+    const normal = Array.from({length: count*5-1},(_,i)=>({userCardId:`aw-${i}`,card:catalogue[0]!}));
+    normal[1] = {userCardId:"aw-1",card:{...catalogue[0]!,id:"aw-myth",name:"Aw Myth",rarity:"mythique"}};
+    const t1 = {...catalogue[0]!,id:"aw-tr1",name:"Aw TR1",rarity:"mythique" as const,transcendance_series_number:"TEST-001-TR"};
+    const t2 = {...t1,id:"aw-tr2",name:"Aw TR2",transcendance_series_number:"TEST-002-TR"};
+    const pulled = normal.map((p,i)=> i===2 ? {...p,card:t1,customTranscendance:true} : i===3 ? {...p,card:t2,customTranscendance:true} : p);
+    const issue = {...manga,card:MANGA_METADATA.find(m=>m.supplyLimit===30)!,issueId:"guaranteed-manga"};
+    const ghostCards = ghost ? Array.from({length:5},(_,i)=>({userCardId:`ghost-aw-${i}`,card:catalogue[0]!})) : [];
+    mocks.execute.mockResolvedValue({requestId,pulled:[...pulled,...ghostCards],ghostCards,mangaCards:[issue],mangaAwakeningEvents:[{boosterIndex:1,classicCopyIds:["aw-1","aw-2","aw-3"],mangaIssueId:issue.issueId}]});
+    const {container,unmount} = showPage();
+    const total = ghost ? 55 : 5;
+    try {
+      await act(async()=>{await vi.advanceTimersByTimeAsync(0);});
+      fireEvent.click(screen.getByRole("button",{name:"Boosters Zen"}));
+      fireEvent.click(screen.getByRole("button",{name:`Acheter x${count}`}));
+      await act(async()=>{await vi.advanceTimersByTimeAsync(0);});
+      const theme = screen.getByTestId("awakening-theme");
+      expect(container.querySelector('[data-opening-phase="awakening-cinema"]')).toBeInTheDocument();
+      expect(mocks.acknowledge).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button",{name:"Fin cinématique Awakening"}));
+      fireEvent.click(screen.getByRole("button",{name:"Full Skip"}));
+      if (ghost) {
+        expect(mocks.acknowledge).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole("button",{name:"Terminer Ghost Pack"}));
+      }
+      expect(screen.getByTestId("awakening-theme")).toBe(theme);
+      expect(screen.getByLabelText(`Carte ${total-3} sur ${total}`)).toBeVisible();
+      expect(screen.queryByRole("button",{name:"Full Skip"})).toBeNull();
+      for (const name of ["Aw Myth","Aw TR1","Aw TR2"]) {
+        fireEvent.click(screen.getByRole("button",{name:"Retourner la carte"}));
+        await act(async()=>{await vi.advanceTimersByTimeAsync(3100);});
+        expect(screen.getByRole("button",{name:new RegExp(name+",")})).toBeVisible();
+        expect(mocks.acknowledge).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole("button",{name:/Carte suivante/}));
+      }
+      expect(screen.getByLabelText(`Carte ${total} sur ${total}`)).toBeVisible();
+      fireEvent.click(screen.getByRole("button",{name:"Retourner la carte"}));
+      expect(screen.getByRole("img",{name:issue.card.name})).toBeVisible();
+      expect(mocks.acknowledge).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button",{name:/Voir le récapitulatif/}));
+      expect(mocks.acknowledge).toHaveBeenCalledExactlyOnceWith("player",requestId);
+      expect(screen.getByTestId("awakening-theme")).toBe(theme);
+      expect(theme).toHaveAttribute("data-recap","true");
+      const guaranteed = [...container.querySelectorAll("[data-awakening-guaranteed]")];
+      expect(guaranteed.map(el=>el.getAttribute("data-awakening-guaranteed"))).toEqual(["manga","transcendance","transcendance","mythique"]);
+      expect(guaranteed[0]?.parentElement?.children).toHaveLength(total);
+      expect(guaranteed[0]?.parentElement?.firstElementChild).toBe(guaranteed[0]);
+      fireEvent.click(screen.getByRole("button",{name:"Retour aux boosters"}));
+      expect(screen.queryByTestId("awakening-theme")).toBeNull();
+    } finally { unmount(); }
   });
 
   it.each([false, true])("confirms only after all cards (Ghost Pack=%s)", async ghost => {

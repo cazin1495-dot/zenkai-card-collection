@@ -48,6 +48,11 @@ type Props = {
   transcendanceGuaranteed?: boolean;
   /** Ghost Pack cards are revealed manually, without rarity or full skip. */
   ghostPack?: boolean;
+  /** Guaranteed final rewards must each be flipped manually. */
+  lockSkip?: boolean;
+  progressOffset?: number;
+  progressTotal?: number;
+  completionLabel?: string;
   onSecretCinematicChange?: ((active: boolean) => void) | undefined;
   /** Explicit opt-in: only the Secret Seal needs this media handoff. */
   secretSealAudio?: boolean;
@@ -65,6 +70,10 @@ export function CardReveal({
   transcendRateNote = "TAUX STANDARD",
   transcendanceGuaranteed = false,
   ghostPack = false,
+  lockSkip = false,
+  progressOffset = 0,
+  progressTotal,
+  completionLabel = "Voir le récapitulatif",
   onSecretCinematicChange,
   secretSealAudio = false,
 }: Props) {
@@ -283,7 +292,7 @@ export function CardReveal({
   const nextRareRarity = nextRare ? getEffectiveRarity(nextRare) : null;
 
   function skipToNextRare() {
-    if (ghostPack) return;
+    if (ghostPack || lockSkip) return;
     if (!revealSequence && rarity === "secrete" && !flipped) { flip(); return; }
     if (!revealSequence && nextRareIndex >= 0) {
       stopZenkaiSounds();
@@ -297,7 +306,7 @@ export function CardReveal({
   }
 
   function fullSkip() {
-    if (ghostPack) return;
+    if (ghostPack || lockSkip) return;
     if (revealSequence && sequenceKind === "secrete") return;
     if ((rarity === "secrete" || manga) && !flipped) { flip(); return; }
     const secretIndex = cards.findIndex((candidate, i) => i > index && getEffectiveRarity(candidate) === "secrete");
@@ -386,7 +395,7 @@ export function CardReveal({
             </div>
           </div>
 
-          {!ghostPack && <Button
+          {!ghostPack && !lockSkip && <Button
             variant="glass"
             size="sm"
             onClick={fullSkip}
@@ -419,7 +428,7 @@ export function CardReveal({
             </div>
           </div>
           <div aria-hidden className="transcendence-blackout-flash pointer-events-none absolute inset-0" />
-          {!ghostPack && <Button variant="glass" size="sm" onClick={fullSkip} className="absolute bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-6 z-10 min-h-11">Full Skip</Button>}
+          {!ghostPack && !lockSkip && <Button variant="glass" size="sm" onClick={fullSkip} className="absolute bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-6 z-10 min-h-11">Full Skip</Button>}
         </div>
         <div aria-hidden className="transcendence-slam-overlay pointer-events-none fixed inset-0 z-[101] overflow-hidden">
           {[0, 1].map((wave) => (
@@ -432,16 +441,16 @@ export function CardReveal({
       )}
       <div
         className="zenkai-reveal-progress mb-4 flex max-w-full flex-wrap items-center justify-center gap-2"
-        aria-label={`Carte ${index + 1} sur ${total}`}
+        aria-label={`Carte ${progressOffset + index + 1} sur ${progressTotal ?? total}`}
       >
-        {Array.from({ length: total }, (_, i) => (
+        {Array.from({ length: progressTotal ?? total }, (_, i) => (
           <span
             key={i}
             className={cn(
               "h-1.5 rounded-full transition-all duration-500",
-              i < index
+              i < progressOffset + index
                 ? "w-6 bg-foreground/60"
-                : i === index
+                : i === progressOffset + index
                   ? "w-10 bg-gradient-primary"
                   : "w-6 bg-muted",
             )}
@@ -571,7 +580,7 @@ export function CardReveal({
             </p>}
             <div className="flex flex-col items-center gap-2">
               <Button variant="hero" size="lg" className="rounded-full" onClick={next} disabled={revealSequence}>
-                {isLast ? "Voir le récapitulatif" : "Carte suivante"}
+                {isLast ? completionLabel : "Carte suivante"}
                 <ChevronRight />
               </Button>
             </div>
@@ -583,7 +592,7 @@ export function CardReveal({
         )}
       </div>
       <div aria-hidden className="card-reveal-skip-spacer" />
-      {!ghostPack && typeof document !== "undefined" && createPortal(
+      {!ghostPack && !lockSkip && typeof document !== "undefined" && createPortal(
       <div className="card-reveal-skip-dock">
         {nextRareRarity && (
           <Button variant="ghost" size="sm" onClick={skipToNextRare} disabled={revealSequence} className={cn(

@@ -79,12 +79,13 @@ function Rift({ active }: { active: boolean }) {
   return <canvas ref={canvas} className="ghost-rift-canvas" aria-hidden="true" />;
 }
 
-export function GhostPackOpening({ cards, onDone, onSecretCinematicChange }: { cards: PulledCard[]; onDone: () => void; onSecretCinematicChange?: ((active: boolean) => void) | undefined }) {
+export function GhostPackOpening({ cards, onDone, onSecretCinematicChange, awakening = false }: { cards: PulledCard[]; onDone: () => void; onSecretCinematicChange?: ((active: boolean) => void) | undefined; awakening?: boolean }) {
   const [phase, setPhase] = useState<"cinema" | "pack" | "cards">("cinema");
   const completed = useRef(false);
   const music = useRef<ReturnType<typeof createGhostMusic> | null>(null);
   const [musicBlocked, setMusicBlocked] = useState(false);
   useEffect(() => {
+    if (awakening) return; // Keep Overtaken as the only pack theme.
     const controller = createGhostMusic(setMusicBlocked);
     music.current = controller;
     controller.prepare();
@@ -98,7 +99,7 @@ export function GhostPackOpening({ cards, onDone, onSecretCinematicChange }: { c
       window.removeEventListener("keydown", retry, true);
       controller.dispose(); music.current = null;
     };
-  }, []);
+  }, [awakening]);
   useEffect(() => {
     if (phase !== "cinema") music.current?.begin();
   }, [phase]);
@@ -128,7 +129,7 @@ export function GhostPackOpening({ cards, onDone, onSecretCinematicChange }: { c
     <div className="ghost-card-stage">
       {retryMusic}
       <header className="ghost-reveal-heading"><strong>GHOST PACK</strong><small>CORRUPTED EDITION</small></header>
-      <CardReveal cards={cards} onDone={finish} ghostPack transcendanceGuaranteed onSecretCinematicChange={secretChange}
+      <CardReveal cards={cards} onDone={finish} ghostPack completionLabel={awakening ? "Continuer l’ouverture" : "Voir le récapitulatif"} transcendanceGuaranteed onSecretCinematicChange={secretChange}
         transcendRateNote="GHOST PACK" backTheme={{ image: BACK }} />
     </div>
   );
@@ -139,7 +140,7 @@ export function GhostPackOpening({ cards, onDone, onSecretCinematicChange }: { c
         <Rift active={phase === "cinema"} />
         {retryMusic}
         {phase === "cinema" ? <>
-          <div className="ghost-v5-recap" aria-hidden="true"><small>ZENKAI — 10 / 10</small><h2>50 cartes obtenues</h2><p>Ouverture terminée.</p></div>
+          <div className="ghost-v5-recap" aria-hidden="true"><small>ZENKAI — 10 / 10</small><h2>{awakening ? "Révélations restantes" : "50 cartes obtenues"}</h2><p>{awakening ? "L’ouverture continue." : "Ouverture terminée."}</p></div>
           <div className="ghost-v5-signal" aria-hidden="true">11 / 10<small>SIGNAL INCONNU DÉTECTÉ</small></div>
           <div className="ghost-v5-whisper" aria-hidden="true"><span lang="ja">まだ終わっていない。</span><p>L'ouverture n'est pas terminée.</p></div>
           <img className="ghost-v5-materialize" src={ART} alt="" />
