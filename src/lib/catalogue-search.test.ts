@@ -162,3 +162,11 @@ describe("Recherche apres apostrophe", () => {
     expect(matches("Dragon Ball", "Son Goku")).toBe(true);
   });
 });
+
+describe("Kingdom Hearts", () => {
+  it.each(["KH", "kh", "Kingdom Hearts"])("finds only the Kingdom Hearts series with %s", query => {
+    const matches = createCatalogueSearch(query, ["Kingdom Hearts", "The Fragrant Flower Blooms with Dignity"]);
+    expect(matches("Kingdom Hearts", "Sora")).toBe(true);
+    expect(matches("The Fragrant Flower Blooms with Dignity", "KH-Sora")).toBe(false);
+  });
+});
