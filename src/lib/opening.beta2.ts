@@ -75,6 +75,22 @@ export function parseBeta2Opening(
     throw new Error("Recu Ghost Pack incoherent.");
   }
 
+  // Explicit version marker: unmarked historical receipts keep their original count.
+  const inSlots = result["manga_in_slots_v1"] === true;
+  if ((result["manga_in_slots_v1"] !== undefined && !inSlots) ||
+      (inSlots && (seal || !request.mangaReady || !request.mangaChapters ||
+        ![1, 5, 10].includes(request.count)))) {
+    throw new Error("Version du recu Manga incoherente.");
+  }
+  const slotManga = inSlots ? parseMangaReceipt(result, request) : null;
+  const normalCount = request.count * 5 - (slotManga?.mangaCards.length ?? 0);
+  const mangaByBooster = new Map<number, number>();
+  for (const issue of slotManga?.mangaCards ?? []) {
+    mangaByBooster.set(issue.boosterIndex, (mangaByBooster.get(issue.boosterIndex) ?? 0) + 1);
+  }
+  const classicByBooster = new Map<number, number>();
+  let lastNormalPosition = 0;
+
   const historicalMythic =
     request.reward === "sceau_mythique" &&
     Array.isArray(result["cards"]) &&
@@ -114,7 +130,7 @@ export function parseBeta2Opening(
         result["opened"] !== request.count) ||
     !Array.isArray(result["cards"]) ||
     result["cards"].length !== (
-      seal ? expectedRarities.length : request.count * 5 + (ghostPack ? 5 : 0)
+      seal ? expectedRarities.length : normalCount + (ghostPack ? 5 : 0)
     )
   ) {
     throw new Error("Resultat du booster incoherent.");
@@ -157,17 +173,30 @@ export function parseBeta2Opening(
       duoSecretSeen = true;
     }
 
+    if (inSlots && index < normalCount) {
+      const b = row["booster_index"], c = row["card_index"];
+      if (typeof b !== "number" || !Number.isInteger(b) || b < 1 || b > request.count ||
+          typeof c !== "number" || !Number.isInteger(c) || c < 1 || c > 5 ||
+          (b - 1) * 5 + c <= lastNormalPosition) {
+        throw new Error("Position du booster Manga incoherente.");
+      }
+      lastNormalPosition = (b - 1) * 5 + c;
+      classicByBooster.set(b, (classicByBooster.get(b) ?? 0) + 1);
+    }
+
     if (ghostPack) {
-      // The audited server emits every position in exact booster/slot order.
-      // Reject missing, repeated or moved positions instead of guessing.
-      if (row["booster_index"] !== Math.floor(index / 5) + 1 ||
-          row["card_index"] !== index % 5 + 1) {
+      // Historical receipts have five classic slots per booster. New receipts
+      // can have holes in normal positions, but the bonus always has five slots.
+      if ((!inSlots && (row["booster_index"] !== Math.floor(index / 5) + 1 ||
+                        row["card_index"] !== index % 5 + 1)) ||
+          (inSlots && index >= normalCount && (row["booster_index"] !== 11 ||
+                                             row["card_index"] !== index - normalCount + 1))) {
         throw new Error("Position Ghost Pack incoherente.");
       }
-      if (index < 50) {
+      if (index < normalCount) {
         if (card.rarity === "secrete") normalSecretIds.add(card.id);
       } else {
-        const slot = index - 50;
+        const slot = index - normalCount;
         const isTranscendance = row["custom_transcendance"] === true &&
           isTranscendanceCatalogCard(card);
         const ordinary = row["custom_transcendance"] === false &&
@@ -229,6 +258,14 @@ export function parseBeta2Opening(
     };
   });
 
+  if (inSlots) {
+    for (let b = 1; b <= request.count; b++) {
+      if ((classicByBooster.get(b) ?? 0) + (mangaByBooster.get(b) ?? 0) !== 5) {
+        throw new Error("Nombre de cartes par booster Manga incoherent.");
+      }
+    }
+  }
+
   let sealSummary: SealOpeningSummary | null = null;
 
   if (isRewardSeal(request.reward)) {
@@ -257,7 +294,7 @@ export function parseBeta2Opening(
 
   // Keep the entire receipt for the summary, and expose the bonus separately.
   // The reveal page must not sort the bonus together with normal cards.
-  const ghostCards = ghostPack ? pulled.slice(50) : [];
+  const ghostCards = ghostPack ? pulled.slice(normalCount) : [];
   const manga = parseMangaReceipt(result, request, copies);
   return { pulled, ghostCards, requestId: request.requestId, sealSummary, ...manga };
 }
