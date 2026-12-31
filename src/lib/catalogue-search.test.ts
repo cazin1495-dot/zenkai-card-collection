@@ -178,3 +178,11 @@ describe("Black Butler", () => {
     expect(matches("Naruto", "Haku")).toBe(false);
   });
 });
+
+describe("Touken Ranbu", () => {
+  it.each(["Touken Ranbu", "Tōken Ranbu", "Touken Ranbu Online", "刀剣乱舞"])("finds only Touken Ranbu with %s", query => {
+    const matches = createCatalogueSearch(query, ["Touken Ranbu", "Naruto"]);
+    expect(matches("Touken Ranbu", "Mikazuki Munechika")).toBe(true);
+    expect(matches("Naruto", "Touken Ranbu")).toBe(false);
+  });
+});
