@@ -534,7 +534,7 @@ export function AnimeCard({ preloadImages = false, card, backTheme, flipped = tr
   if (card.id === "event-bonne-annee-2027" && flipped && !locked) {
     return (
       <div className={cn("relative aspect-[2.5/3.5] w-full bg-transparent", className)}>
-        <img src="/zenkai-bonne-annee-2027.webp" alt={card.name} className="size-full object-contain" draggable={false} loading={priority ? "eager" : "lazy"} />
+        <img src="/zenkai-bonne-annee-2027-v2.webp" alt={card.name} className="size-full object-contain" draggable={false} loading={priority ? "eager" : "lazy"} />
       </div>
     );
   }
