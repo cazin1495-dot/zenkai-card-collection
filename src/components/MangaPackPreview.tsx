@@ -13,6 +13,7 @@ export function MangaPackPreview(props: Props) {
   const eveil = props.data?.eveil;
   return <>
     <ChapterPreview {...props} />
+    {props.data.eternite && props.data.eternite.rank >= 4 && <ChapterPreview {...props} data={{...props.data.eternite, rank: props.data.eternite.rank - 3}} eveilRank={props.data.eternite.rank} eternite />}
     {props.data.apotheose && props.data.apotheose.rank >= 3 && <ChapterPreview {...props} data={{...props.data.apotheose, rank: props.data.apotheose.rank - 2}} eveilRank={props.data.apotheose.rank} apotheose />}
     {eveil && eveil.rank >= 2 && <ChapterPreview {...props} data={{...eveil, rank: eveil.rank - 1}} eveilRank={eveil.rank} />}
   </>;
@@ -25,7 +26,8 @@ function ChapterPreview({
   ownership,
   eveilRank,
   apotheose,
-}: Props & { eveilRank?: number; apotheose?: boolean }) {
+  eternite,
+}: Props & { eveilRank?: number; apotheose?: boolean; eternite?: boolean }) {
   if (!data || !data.enabled || data.rank < 1 || data.rank > 5 || !["shonen","seinen","shojo","sport","protagoniste","antagoniste","zenkai"].includes(pack)) {
     return null;
   }
@@ -61,12 +63,12 @@ function ChapterPreview({
 
   return (
     <section
-      aria-label={apotheose ? "Cartes Apothéose du booster" : eveilRank ? "Cartes Éveil du booster" : "Cartes Manga du booster"}
+      aria-label={eternite ? "Cartes Éternité du booster" : apotheose ? "Cartes Apothéose du booster" : eveilRank ? "Cartes Éveil du booster" : "Cartes Manga du booster"}
       className="space-y-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-display text-lg font-black text-violet-200">
-          {apotheose ? "Apothéose Manga" : eveilRank ? "Éveil Manga" : "Ascension Manga"}
+          {eternite ? "Éternité Manga" : apotheose ? "Apothéose Manga" : eveilRank ? "Éveil Manga" : "Ascension Manga"}
         </h3>
 
         <span className="rounded-full border border-violet-400/40 bg-violet-950 px-3 py-1 text-xs font-bold text-violet-200">

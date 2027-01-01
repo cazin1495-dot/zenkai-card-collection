@@ -1,4 +1,5 @@
-import { mangaApotheoseEnabled } from "@/lib/manga-chapters-gate";
+import { mangaApotheoseEnabled, mangaEterniteEnabled } from "@/lib/manga-chapters-gate";
+import { MangaEternitePreview } from "@/components/MangaEternitePreview";
 import { MangaApotheosePreview } from "@/components/MangaApotheosePreview";
 import { MangaCollectionPanel } from "@/components/MangaCards";
 import { useState, useRef } from "react";
@@ -179,7 +180,7 @@ export function RenaissancePage() {
         </section>
       </div>
 
-      {selected === 2 ? (mangaApotheoseEnabled && userId ? <MangaCollectionPanel userId={userId} chapter="apotheose" /> : <MangaApotheosePreview />) : <section className="relative isolate overflow-hidden rounded-2xl border border-violet-500/40 bg-[#151022] p-4 sm:p-6">
+      {selected === 3 ? (mangaEterniteEnabled && userId ? <MangaCollectionPanel userId={userId} chapter="eternite" /> : <MangaEternitePreview />) : selected === 2 ? (mangaApotheoseEnabled && userId ? <MangaCollectionPanel userId={userId} chapter="apotheose" /> : <MangaApotheosePreview />) : <section className="relative isolate overflow-hidden rounded-2xl border border-violet-500/40 bg-[#151022] p-4 sm:p-6">
         <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_right,#7c3aed30,transparent_70%)]" />
         <div className="flex items-center gap-3"><div className="grid size-12 shrink-0 place-items-center rounded-xl border border-violet-400/40 bg-violet-950/50"><Layers className="size-6 text-violet-200" /></div><div><h2 className="font-display text-lg font-black text-violet-100 sm:text-xl">{eveilSelected ? "Éveil Manga" : "Ascension Manga"}</h2><p className="text-xs text-violet-300">{eveilSelected ? "Volume II" : "Volume I"} · 20 illustrations sélectionnées</p></div></div>
         <p className="mt-4 text-sm leading-relaxed text-muted-foreground">Éditions limitées mondialement, numéros de série uniques et aucun doublon personnel. Obtention naturelle dans les boosters compatibles après la {eveilSelected ? "deuxième" : "première"} Renaissance.</p>

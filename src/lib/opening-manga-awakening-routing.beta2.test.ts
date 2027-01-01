@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({ session: vi.fn(), rpc: vi.fn(), open: vi.fn(),
 vi.mock("@/integrations/supabase/client.beta2", () => ({ getBeta2Client: () => ({ auth: { getSession: mocks.session }, rpc: mocks.rpc }) }));
 vi.mock("./economy.beta2", () => ({ openBeta2Boosters: mocks.open }));
 vi.mock("./manga-preview", () => ({ get mangaPreviewEnabled() { return mocks.preview; } }));
-vi.mock("./manga-chapters-gate", () => ({ get mangaChaptersEnabled() { return mocks.chapters; }, get mangaApotheoseEnabled() { return import.meta.env["VITE_BETA2_MANGA_APOTHEOSE"] === "1"; } }));
+vi.mock("./manga-chapters-gate", () => ({ get mangaChaptersEnabled() { return mocks.chapters; }, get mangaEterniteEnabled() { return import.meta.env["VITE_BETA2_MANGA_APOTHEOSE"] === "1" && import.meta.env["VITE_BETA2_MANGA_ETERNITE"] === "1"; }, get mangaApotheoseEnabled() { return import.meta.env["VITE_BETA2_MANGA_APOTHEOSE"] === "1"; } }));
 const userId = "awakening-routing-player";
 const key = `zenkai:beta2:pending-opening:${userId}`;
 const card: Card = { id: "route-card", name: "Route", title: "Test", description: "", rarity: "rare", sort_order: 1 };
@@ -89,5 +89,25 @@ describe('Apotheose - routage V2', () => {
     await expect(open()).rejects.toEqual(error);
     expect(readPendingBeta2Opening(userId)?.mangaApotheose).toBe(true);
     expect(mocks.open).toHaveBeenCalledTimes(1); expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("Eternite - routage V3", () => {
+  beforeEach(() => {
+    vi.resetAllMocks(); localStorage.removeItem(key); mocks.preview=true; mocks.chapters=true;
+    for (const flag of ["SLOTS", "AWAKENING", "APOTHEOSE", "ETERNITE"]) vi.stubEnv("VITE_BETA2_MANGA_"+flag,"1");
+    mocks.session.mockResolvedValue({data:{session:{user:{id:userId}}},error:null}); mocks.open.mockRejectedValue(network); mocks.rpc.mockRejectedValue(network);
+  });
+  afterEach(() => { localStorage.removeItem(key); vi.unstubAllEnvs(); });
+  it.each(["zenkai","shonen"])("persiste V3 pour %s", async pack => {
+    await expect(open(pack)).rejects.toThrow("network lost");
+    const saved=readPendingBeta2Opening(userId)!;
+    expect(saved.mangaEternite).toBe(true);
+    const args={_pack:pack,_count:1,_request_id:saved.requestId,_use_bonus:false};
+    expect(mocks.open).toHaveBeenNthCalledWith(1,args,true,true,true,pack==="zenkai",true,true);
+    vi.stubEnv("VITE_BETA2_MANGA_ETERNITE","0");
+    await expect(open(pack)).rejects.toThrow("network lost");
+    expect(mocks.open).toHaveBeenNthCalledWith(2,args,true,true,true,pack==="zenkai",true,true);
+    expect(readPendingBeta2Opening(userId)).toEqual(saved);
   });
 });

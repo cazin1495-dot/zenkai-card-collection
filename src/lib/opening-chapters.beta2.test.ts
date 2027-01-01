@@ -5,7 +5,7 @@ const mocks=vi.hoisted(()=>({getSession:vi.fn(),rpc:vi.fn(),opening:vi.fn(),chap
 vi.mock("@/integrations/supabase/client.beta2",()=>({getBeta2Client:()=>({auth:{getSession:mocks.getSession},rpc:mocks.rpc})}));
 vi.mock("./economy.beta2",()=>({openBeta2Boosters:mocks.opening}));
 vi.mock("./manga-preview",()=>({mangaPreviewEnabled:true}));
-vi.mock("./manga-chapters-gate",()=>({mangaApotheoseEnabled: false, get mangaChaptersEnabled(){return mocks.chapters;}}));
+vi.mock("./manga-chapters-gate",()=>({mangaApotheoseEnabled: false, mangaEterniteEnabled: false, get mangaChaptersEnabled(){return mocks.chapters;}}));
 const userId="manga-chapters-player";
 const key=`zenkai:beta2:pending-opening:${userId}`;
 const card:Card={id:"test-card",name:"Test",title:"Test",description:"",rarity:"rare",sort_order:1};

@@ -334,8 +334,9 @@ export const MANGA_EVEIL_METADATA: readonly MangaMetadata[] = [
 ];
 export const isEveilManga = (id: string) => id.startsWith("manga-eveil-");
 export const isApotheoseManga = (id: string) => id.startsWith("manga-apotheose-");
-export const mangaChapterOf = (id: string) => isApotheoseManga(id) ? "apotheose" : isEveilManga(id) ? "eveil" : "ascension";
-export const mangaMetadata = (id: string) => (isApotheoseManga(id) ? MANGA_APOTHEOSE_METADATA : isEveilManga(id) ? MANGA_EVEIL_METADATA : MANGA_METADATA).find(card => card.id === id);
+export const isEterniteManga = (id: string) => id.startsWith("manga-eternite-");
+export const mangaChapterOf = (id: string) => isEterniteManga(id) ? "eternite" : isApotheoseManga(id) ? "apotheose" : isEveilManga(id) ? "eveil" : "ascension";
+export const mangaMetadata = (id: string) => (isEterniteManga(id) ? MANGA_ETERNITE_METADATA : isApotheoseManga(id) ? MANGA_APOTHEOSE_METADATA : isEveilManga(id) ? MANGA_EVEIL_METADATA : MANGA_METADATA).find(card => card.id === id);
 export const MANGA_APOTHEOSE_METADATA: readonly MangaMetadata[] = [
   {
     "id": "manga-apotheose-01-ferid",
@@ -498,4 +499,166 @@ export const MANGA_APOTHEOSE_METADATA: readonly MangaMetadata[] = [
     "supplyLimit": 30
   }
 ];
-export const mangaImage = (id: string) => `/manga/${id.startsWith("manga-apotheose-") ? "apotheose" : isEveilManga(id) ? "eveil" : "ascension"}/${id}.webp`;
+export const MANGA_ETERNITE_METADATA: readonly MangaMetadata[] = [
+  {
+    "id": "manga-eternite-01-denji-beam",
+    "position": 1,
+    "name": "Denji & Beam",
+    "series": "Chainsaw Man",
+    "subtitle": "La Frénésie du Chaos",
+    "supplyLimit": 50
+  },
+  {
+    "id": "manga-eternite-02-tsunayoshi",
+    "position": 2,
+    "name": "Tsunayoshi Sawada",
+    "series": "Reborn!",
+    "subtitle": "La Flamme de la Volonté",
+    "supplyLimit": 50
+  },
+  {
+    "id": "manga-eternite-03-schmelman",
+    "position": 3,
+    "name": "Schmelman Bach",
+    "series": "Plunderer",
+    "subtitle": "Le Souverain de la Justice",
+    "supplyLimit": 50
+  },
+  {
+    "id": "manga-eternite-04-yatora",
+    "position": 4,
+    "name": "Yatora Yaguchi",
+    "series": "Blue Period",
+    "subtitle": "Les Larmes de l’Artiste",
+    "supplyLimit": 100
+  },
+  {
+    "id": "manga-eternite-05-gintoki",
+    "position": 5,
+    "name": "Gintoki Sakata",
+    "series": "Gintama",
+    "subtitle": "L’Âme du Samouraï",
+    "supplyLimit": 30
+  },
+  {
+    "id": "manga-eternite-06-kogami",
+    "position": 6,
+    "name": "Shinya Kōgami",
+    "series": "Psycho-Pass",
+    "subtitle": "L’Instinct du Chasseur",
+    "supplyLimit": 50
+  },
+  {
+    "id": "manga-eternite-07-yamamoto",
+    "position": 7,
+    "name": "Genryūsai Yamamoto",
+    "series": "Bleach",
+    "subtitle": "Les Flammes de l’Enfer",
+    "supplyLimit": 30
+  },
+  {
+    "id": "manga-eternite-08-rem-subaru",
+    "position": 8,
+    "name": "Rem & Subaru",
+    "series": "Re:Zero",
+    "subtitle": "La Cruauté du Destin",
+    "supplyLimit": 50
+  },
+  {
+    "id": "manga-eternite-09-sora-shiro",
+    "position": 9,
+    "name": "Sora & Shiro",
+    "series": "No Game No Life",
+    "subtitle": "Les Maîtres du Jeu",
+    "supplyLimit": 50
+  },
+  {
+    "id": "manga-eternite-10-kaoruko-rintaro",
+    "position": 10,
+    "name": "Kaoruko & Rintarō",
+    "series": "The Fragrant Flower Blooms with Dignity",
+    "subtitle": "Les Couleurs de l’Amour",
+    "supplyLimit": 100
+  },
+  {
+    "id": "manga-eternite-11-hisagi",
+    "position": 11,
+    "name": "Shūhei Hisagi",
+    "series": "Bleach",
+    "subtitle": "Les Chaînes de la Mort",
+    "supplyLimit": 50
+  },
+  {
+    "id": "manga-eternite-12-mash",
+    "position": 12,
+    "name": "Mash Burnedead",
+    "series": "Mashle",
+    "subtitle": "La Force au-delà de la Magie",
+    "supplyLimit": 30
+  },
+  {
+    "id": "manga-eternite-13-rin",
+    "position": 13,
+    "name": "Rin Okumura",
+    "series": "Blue Exorcist",
+    "subtitle": "L’Héritier des Flammes Bleues",
+    "supplyLimit": 50
+  },
+  {
+    "id": "manga-eternite-14-qin",
+    "position": 14,
+    "name": "Qin Shi Huang",
+    "series": "Valkyrie Apocalypse",
+    "subtitle": "Le Roi des Rois",
+    "supplyLimit": 30
+  },
+  {
+    "id": "manga-eternite-15-escanor",
+    "position": 15,
+    "name": "Escanor",
+    "series": "Seven Deadly Sins",
+    "subtitle": "L’Orgueil du Soleil",
+    "supplyLimit": 10
+  },
+  {
+    "id": "manga-eternite-16-gilbert-raven",
+    "position": 16,
+    "name": "Gilbert Nightray & Raven",
+    "series": "Pandora Hearts",
+    "subtitle": "Le Corbeau des Abysses",
+    "supplyLimit": 100
+  },
+  {
+    "id": "manga-eternite-17-tokoyami-dark-shadow",
+    "position": 17,
+    "name": "Fumikage Tokoyami & Dark Shadow",
+    "series": "My Hero Academia",
+    "subtitle": "Les Ténèbres Absolues",
+    "supplyLimit": 30
+  },
+  {
+    "id": "manga-eternite-18-nagumo",
+    "position": 18,
+    "name": "Nagumo",
+    "series": "Sakamoto Days",
+    "subtitle": "La Danse de l’Assassin",
+    "supplyLimit": 50
+  },
+  {
+    "id": "manga-eternite-19-bakugo",
+    "position": 19,
+    "name": "Katsuki Bakugo",
+    "series": "My Hero Academia",
+    "subtitle": "L’Explosion Ultime",
+    "supplyLimit": 30
+  },
+  {
+    "id": "manga-eternite-20-ryuk",
+    "position": 20,
+    "name": "Ryuk",
+    "series": "Death Note",
+    "subtitle": "Le Dieu de la Mort",
+    "supplyLimit": 100
+  }
+];
+export const mangaImage = (id: string) => `/manga/${mangaChapterOf(id)}/${id}.webp`;

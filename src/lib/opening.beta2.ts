@@ -2,7 +2,7 @@ import { getBeta2Client } from "@/integrations/supabase/client.beta2";
 import { openBeta2Boosters } from "./economy.beta2";
 import { parseMangaReceipt } from "./manga.beta2";
 import { parseMangaAwakeningEvents } from "./manga-awakening-receipt";
-import { mangaChaptersEnabled, mangaApotheoseEnabled } from "./manga-chapters-gate";
+import { mangaChaptersEnabled, mangaApotheoseEnabled, mangaEterniteEnabled } from "./manga-chapters-gate";
 import { mangaPreviewEnabled } from "./manga-preview";
 import {
   isTranscendanceCatalogCard,
@@ -39,6 +39,7 @@ type PendingOpening = {
   mangaChapters?: boolean;
   mangaSlots?: boolean;
   mangaApotheose?: boolean;
+  mangaEternite?: boolean;
   mangaAwakening?: boolean;
 };
 
@@ -340,7 +341,7 @@ export async function executeBeta2Opening(
           count,
           reward,
           useBonus,
-          ...(mangaPreviewEnabled && !isRewardSeal(reward) ? { mangaReady: true, ...(mangaChaptersEnabled ? { mangaChapters: true, ...(import.meta.env["VITE_BETA2_MANGA_SLOTS"] === "1" ? { mangaSlots: true, ...(mangaApotheoseEnabled ? { mangaApotheose: true } : {}), ...(import.meta.env["VITE_BETA2_MANGA_AWAKENING"] === "1" && pack === "zenkai" && reward === null && !useBonus ? { mangaAwakening: true } : {}) } : {}) } : {}) } : {}),
+          ...(mangaPreviewEnabled && !isRewardSeal(reward) ? { mangaReady: true, ...(mangaChaptersEnabled ? { mangaChapters: true, ...(import.meta.env["VITE_BETA2_MANGA_SLOTS"] === "1" ? { mangaSlots: true, ...(mangaApotheoseEnabled ? { mangaApotheose: true, ...(mangaEterniteEnabled ? { mangaEternite: true } : {}) } : {}), ...(import.meta.env["VITE_BETA2_MANGA_AWAKENING"] === "1" && pack === "zenkai" && reward === null && !useBonus ? { mangaAwakening: true } : {}) } : {}) } : {}) } : {}),
         };
 
     if (
@@ -348,6 +349,8 @@ export async function executeBeta2Opening(
       (request.mangaReady && isRewardSeal(reward)) ||
       (request.mangaChapters !== undefined && typeof request.mangaChapters !== "boolean") ||
       (request.mangaChapters && !request.mangaReady) ||
+      (request.mangaEternite !== undefined && typeof request.mangaEternite !== "boolean") ||
+      (request.mangaEternite && !request.mangaApotheose) ||
       (request.mangaApotheose !== undefined && typeof request.mangaApotheose !== "boolean") ||
       (request.mangaApotheose && !request.mangaSlots) ||
       (request.mangaSlots !== undefined && typeof request.mangaSlots !== "boolean") ||
@@ -393,7 +396,7 @@ export async function executeBeta2Opening(
           ...(reward ? { _reward: reward } : {}),
         };
         // Same endpoint and request id throughout retries, including after a gate change.
-        result = request.mangaApotheose ? await openBeta2Boosters(args, true, true, true, !!request.mangaAwakening, true) : request.mangaAwakening ? await openBeta2Boosters(args, true, true, true, true) : request.mangaSlots ? await openBeta2Boosters(args, true, true, true) : request.mangaChapters ? await openBeta2Boosters(args, true, true) : request.mangaReady ? await openBeta2Boosters(args, true) : await openBeta2Boosters(args);
+        result = request.mangaEternite ? await openBeta2Boosters(args, true, true, true, !!request.mangaAwakening, true, true) : request.mangaApotheose ? await openBeta2Boosters(args, true, true, true, !!request.mangaAwakening, true) : request.mangaAwakening ? await openBeta2Boosters(args, true, true, true, true) : request.mangaSlots ? await openBeta2Boosters(args, true, true, true) : request.mangaChapters ? await openBeta2Boosters(args, true, true) : request.mangaReady ? await openBeta2Boosters(args, true) : await openBeta2Boosters(args);
       }
     } catch (reason) {
       const code =
@@ -436,6 +439,6 @@ export function readPendingBeta2Opening(userId:string):PendingOpening|null {
  const raw=localStorage.getItem(storageKey(userId));
  if(!raw)return null;
  const r=JSON.parse(raw) as PendingOpening;
- if(typeof r.requestId!=="string"||typeof r.pack!=="string"||![1,5,10].includes(r.count)||(r.reward!==null&&typeof r.reward!=="string")||(r.useBonus!==undefined&&typeof r.useBonus!=="boolean")||(r.mangaReady!==undefined&&typeof r.mangaReady!=="boolean")||(r.mangaReady&&isRewardSeal(r.reward))||(r.mangaChapters!==undefined&&typeof r.mangaChapters!=="boolean")||(r.mangaChapters&&!r.mangaReady)||(r.mangaApotheose!==undefined&&typeof r.mangaApotheose!=="boolean")||(r.mangaApotheose&&!r.mangaSlots)||(r.mangaSlots!==undefined&&typeof r.mangaSlots!=="boolean")||(r.mangaSlots&&!r.mangaChapters)||(r.mangaAwakening!==undefined&&typeof r.mangaAwakening!=="boolean")||(r.mangaAwakening&&(!r.mangaSlots||r.pack!=="zenkai"||r.reward!==null||r.useBonus)))throw new Error("Demande en attente invalide.");
+ if(typeof r.requestId!=="string"||typeof r.pack!=="string"||![1,5,10].includes(r.count)||(r.reward!==null&&typeof r.reward!=="string")||(r.useBonus!==undefined&&typeof r.useBonus!=="boolean")||(r.mangaReady!==undefined&&typeof r.mangaReady!=="boolean")||(r.mangaReady&&isRewardSeal(r.reward))||(r.mangaChapters!==undefined&&typeof r.mangaChapters!=="boolean")||(r.mangaChapters&&!r.mangaReady)||(r.mangaEternite!==undefined&&typeof r.mangaEternite!=="boolean")||(r.mangaEternite&&!r.mangaApotheose)||(r.mangaApotheose!==undefined&&typeof r.mangaApotheose!=="boolean")||(r.mangaApotheose&&!r.mangaSlots)||(r.mangaSlots!==undefined&&typeof r.mangaSlots!=="boolean")||(r.mangaSlots&&!r.mangaChapters)||(r.mangaAwakening!==undefined&&typeof r.mangaAwakening!=="boolean")||(r.mangaAwakening&&(!r.mangaSlots||r.pack!=="zenkai"||r.reward!==null||r.useBonus)))throw new Error("Demande en attente invalide.");
  return r;
 }

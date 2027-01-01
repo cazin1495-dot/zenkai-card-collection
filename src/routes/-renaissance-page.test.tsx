@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RenaissancePage } from "./-renaissance-page";
-import { MANGA_METADATA, MANGA_EVEIL_METADATA, MANGA_APOTHEOSE_METADATA } from "@/lib/manga-metadata";
+import { MANGA_METADATA, MANGA_EVEIL_METADATA, MANGA_APOTHEOSE_METADATA, MANGA_ETERNITE_METADATA } from "@/lib/manga-metadata";
 import type { MangaCatalogue } from "@/lib/manga.beta2";
 
 const state = vi.hoisted(() => ({
@@ -110,7 +110,7 @@ describe("Renaissance : aperçu sans transaction", () => {
     ["I", [25,20,15,10,5,2], 2000, 50000, 10, "0,01", "0,02"],
     ["II", [30,25,20,15,8,4], 3000, 100000, 20, "0,01", "0,02"],
     ["III", [40,35,25,20,12,6], 4000, 150000, 30, "0,01", "0,02"],
-    ["IV", [50,45,35,30,18,10], 5000, 250000, 40, "0,04", "0,08"],
+    ["IV", [50,45,35,30,18,10], 5000, 250000, 40, "0,01", "0,02"],
     ["V", [60,55,45,40,25,15], 7500, 500000, 50, "0,05", "0,10"],
   ] as const)("affiche les paramètres prévus du rang %s", async (roman, thresholds, boosters, zen, bonus, free, paid) => {
     mount();
@@ -141,10 +141,10 @@ describe("Renaissance : aperçu sans transaction", () => {
     expect(within(conditions).getByText((17209).toLocaleString("fr-FR"), { normalizer: value => value })).toBeVisible();
     expect(within(rewards).getByText(zen.toLocaleString("fr-FR"), { normalizer: (value) => value })).toBeVisible();
     expect(within(rewards).getByText(String(bonus))).toBeVisible();
-    if (roman === "III") {
-      const panel = screen.getByRole("region", { name: /Manga III/ });
-      expect(within(panel).getByText(/0,01 % par booster classique compatible/)).toBeVisible();
-      expect(within(panel).getByText(/0,02 % par booster Zenkai/)).toBeVisible();
+    if (roman === "III" || roman === "IV") {
+      const panel = screen.getByRole("region", { name: roman === "III" ? /Manga III/ : /Manga IV/ });
+      expect(within(panel).getByText(`${free} % par booster classique compatible`, { exact: false })).toBeVisible();
+      expect(within(panel).getByText(`${paid} % par booster Zenkai`, { exact: false })).toBeVisible();
       expect(within(panel).getByText(/Obtention d.sactiv.e/)).toBeVisible();
     } else {
       expect(screen.getByText(free + " %")).toBeVisible();
@@ -192,7 +192,13 @@ describe("Renaissance : aperçu sans transaction", () => {
     expect(screen.queryByText(e.name)).toBeNull();
     expect(MANGA_APOTHEOSE_METADATA.reduce((sum, card) => sum + card.supplyLimit, 0)).toBe(1040);
 
-    for (const roman of ["IV", "V"]) {
+    select("IV");
+    const eternite = screen.getByRole("region", { name: /Manga IV/ });
+    expect(within(eternite).getAllByRole("article")).toHaveLength(20);
+    for (const card of MANGA_ETERNITE_METADATA) expect(within(eternite).getByRole("img", { name: card.name })).toBeVisible();
+    expect(screen.queryByText(a.name)).toBeNull();
+    expect(screen.queryByText(e.name)).toBeNull();
+    for (const roman of ["V"]) {
       select(roman);
       expect(screen.getByText(a.name)).toBeVisible();
       expect(screen.getByText(e.name)).toBeVisible();

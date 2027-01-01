@@ -1,5 +1,5 @@
 import { getBeta2Client } from "@/integrations/supabase/client.beta2";
-import { mangaChaptersEnabled, mangaApotheoseEnabled } from "./manga-chapters-gate";
+import { mangaChaptersEnabled, mangaApotheoseEnabled, mangaEterniteEnabled } from "./manga-chapters-gate";
 import { mangaChapterOf, mangaImage, mangaMetadata, type MangaMetadata } from "./manga-metadata";
 
 export const MANGA_XP = 15_000;
@@ -14,8 +14,8 @@ export type MangaIssue = {
 };
 export type MangaCatalogueCard = { card: MangaMetadata; issued: number; serial: number | null; packs: string[] };
 export type MangaChapter = { enabled: boolean; rank: number; cards: MangaCatalogueCard[] };
-export type MangaCatalogue = MangaChapter & { eveil?: MangaChapter; apotheose?: MangaChapter };
-type MangaRequest = { pack: string; count: number; reward: string | null; useBonus?: boolean; mangaReady?: boolean; mangaChapters?: boolean; mangaApotheose?: boolean };
+export type MangaCatalogue = MangaChapter & { eveil?: MangaChapter; apotheose?: MangaChapter; eternite?: MangaChapter };
+type MangaRequest = { pack: string; count: number; reward: string | null; useBonus?: boolean; mangaReady?: boolean; mangaChapters?: boolean; mangaApotheose?: boolean; mangaEternite?: boolean };
 
 function invalid(): never { throw new Error("Recu ou catalogue Ascension Manga invalide."); }
 function object(v: unknown): Record<string, unknown> {
@@ -54,10 +54,10 @@ export function mangaEveilPackRate(data: MangaCatalogue | undefined, pack: strin
   return mangaPackRate({...chapter, rank: Math.max(0, chapter.rank - 1)}, pack);
 }
 export function allMangaCards(data: MangaCatalogue | undefined): MangaCatalogueCard[] {
-  return data ? [...data.cards, ...(data.eveil?.cards ?? []), ...(data.apotheose?.cards ?? [])] : [];
+  return data ? [...data.cards, ...(data.eveil?.cards ?? []), ...(data.apotheose?.cards ?? []), ...(data.eternite?.cards ?? [])] : [];
 }
 
-function parseChapterReceipt(rows: unknown, xp: unknown, request: MangaRequest, classicIds: ReadonlySet<string>, chapter: "ascension" | "eveil" | "apotheose") {
+function parseChapterReceipt(rows: unknown, xp: unknown, request: MangaRequest, classicIds: ReadonlySet<string>, chapter: "ascension" | "eveil" | "apotheose" | "eternite") {
   if (!Array.isArray(rows) || rows.length > request.count || xp !== rows.length * MANGA_XP ||
       (rows.length > 0 && !eligibleMangaRequest(request))) return invalid();
   const seenCards = new Set<string>();
@@ -85,6 +85,9 @@ export function parseMangaReceipt(value: unknown, request: MangaRequest, classic
   const rows = result["manga_cards"], xp = result["manga_discovery_xp"];
   const eveilRows = result["manga_eveil_cards"], eveilXp = result["manga_eveil_discovery_xp"];
   const apRows = result["manga_apotheose_cards"], apXp = result["manga_apotheose_discovery_xp"];
+  const etRows = result["manga_eternite_cards"], etXp = result["manga_eternite_discovery_xp"];
+  if (!request.mangaEternite && (etRows !== undefined || etXp !== undefined)) return invalid();
+  if (request.mangaEternite && !request.mangaApotheose) return invalid();
   if (!request.mangaApotheose && (apRows !== undefined || apXp !== undefined)) return invalid();
   if (request.mangaApotheose && !request.mangaChapters) return invalid();
   if (request.mangaChapters && !request.mangaReady) return invalid();
@@ -98,10 +101,11 @@ export function parseMangaReceipt(value: unknown, request: MangaRequest, classic
   const seen = new Set([...classicIds, ...ascension.mangaCards.map(c => c.issueId)]);
   const eveil = parseChapterReceipt(eveilRows, eveilXp, request, seen, "eveil");
   const ap = request.mangaApotheose ? parseChapterReceipt(apRows, apXp, request, new Set([...seen, ...eveil.mangaCards.map(c => c.issueId)]), "apotheose") : { mangaCards: [], mangaDiscoveryXp: 0 };
-  return { mangaCards: [...ascension.mangaCards, ...eveil.mangaCards, ...ap.mangaCards], mangaDiscoveryXp: ascension.mangaDiscoveryXp + eveil.mangaDiscoveryXp + ap.mangaDiscoveryXp };
+  const et = request.mangaEternite ? parseChapterReceipt(etRows, etXp, request, new Set([...seen, ...eveil.mangaCards.map(c => c.issueId), ...ap.mangaCards.map(c => c.issueId)]), "eternite") : { mangaCards: [], mangaDiscoveryXp: 0 };
+  return { mangaCards: [...ascension.mangaCards, ...eveil.mangaCards, ...ap.mangaCards, ...et.mangaCards], mangaDiscoveryXp: ascension.mangaDiscoveryXp + eveil.mangaDiscoveryXp + ap.mangaDiscoveryXp + et.mangaDiscoveryXp };
 }
 
-function parseChapterCatalogue(value: unknown, chapter: "ascension" | "eveil" | "apotheose"): MangaChapter {
+function parseChapterCatalogue(value: unknown, chapter: "ascension" | "eveil" | "apotheose" | "eternite"): MangaChapter {
   const result = object(value);
   const enabled = result["enabled"];
   const rank = integer(result["rank"], 0, 5);
@@ -117,7 +121,7 @@ function parseChapterCatalogue(value: unknown, chapter: "ascension" | "eveil" | 
     const packs = row["packs"];
     if (row["position"] !== card.position || card.position <= lastPosition ||
       row["name"] !== card.name || row["series"] !== card.series || row["subtitle"] !== card.subtitle ||
-      row["image_path"] !== mangaImage(card.id) || (serial !== null && rank < (chapter === "apotheose" ? 3 : chapter === "eveil" ? 2 : 1)) ||
+      row["image_path"] !== mangaImage(card.id) || (serial !== null && rank < (chapter === "eternite" ? 4 : chapter === "apotheose" ? 3 : chapter === "eveil" ? 2 : 1)) ||
       !Array.isArray(packs) || packs.length === 0 || packs.length > ordinaryPacks.length ||
       packs.some(p => typeof p !== "string" || !ordinaryPacks.includes(p)) || new Set(packs).size !== packs.length) return invalid();
     lastPosition = card.position;
@@ -125,9 +129,11 @@ function parseChapterCatalogue(value: unknown, chapter: "ascension" | "eveil" | 
   });
   return { enabled, rank, cards };
 }
-export function parseMangaCatalogue(value: unknown, chapters = false, apotheoseEnabled = false): MangaCatalogue {
+export function parseMangaCatalogue(value: unknown, chapters = false, apotheoseEnabled = false, eterniteEnabled = false): MangaCatalogue {
   const result = object(value);
   const ascension = parseChapterCatalogue(result, "ascension");
+  if (!eterniteEnabled && result["eternite"] !== undefined) return invalid();
+  if (eterniteEnabled && !apotheoseEnabled) return invalid();
   if (!apotheoseEnabled && result["apotheose"] !== undefined) return invalid();
   if (apotheoseEnabled && !chapters) return invalid();
   if (!chapters) {
@@ -139,7 +145,10 @@ export function parseMangaCatalogue(value: unknown, chapters = false, apotheoseE
   if (!apotheoseEnabled) return {...ascension, eveil};
   const apotheose = parseChapterCatalogue(result["apotheose"], "apotheose");
   if (apotheose.rank !== ascension.rank) return invalid();
-  return {...ascension, eveil, apotheose};
+  if (!eterniteEnabled) return {...ascension, eveil, apotheose};
+  const eternite = parseChapterCatalogue(result["eternite"], "eternite");
+  if (eternite.rank !== ascension.rank) return invalid();
+  return {...ascension, eveil, apotheose, eternite};
 }
 export const mangaCatalogueKey = (userId: string) => ["beta2-manga", userId] as const;
 export async function readMangaCatalogue(userId: string) {
@@ -149,8 +158,8 @@ export async function readMangaCatalogue(userId: string) {
     if (error || data.session?.user.id !== userId) throw new Error("Session Manga indisponible.");
   }
   await checkSession();
-  const { data, error } = await client.rpc(mangaApotheoseEnabled ? "manga_catalogue_chapters_v2" : mangaChaptersEnabled ? "manga_catalogue_chapters_v1" : "manga_catalogue_v6");
+  const { data, error } = await client.rpc(mangaEterniteEnabled ? "manga_catalogue_chapters_v3" : mangaApotheoseEnabled ? "manga_catalogue_chapters_v2" : mangaChaptersEnabled ? "manga_catalogue_chapters_v1" : "manga_catalogue_v6");
   if (error) throw error;
   await checkSession();
-  return parseMangaCatalogue(data, mangaChaptersEnabled, mangaApotheoseEnabled);
+  return parseMangaCatalogue(data, mangaChaptersEnabled, mangaApotheoseEnabled, mangaEterniteEnabled);
 }
