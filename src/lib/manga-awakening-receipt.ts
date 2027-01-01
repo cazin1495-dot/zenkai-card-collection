@@ -1,5 +1,5 @@
 import { isTranscendanceCatalogCard, type PulledCard } from "./cards";
-import { isEveilManga } from "./manga-metadata";
+import { mangaChapterOf } from "./manga-metadata";
 import type { MangaIssue } from "./manga.beta2";
 
 export type MangaAwakeningEvent = {
@@ -56,7 +56,7 @@ export function parseMangaAwakeningEvents(value: unknown, request: Request, rawC
     const issue = issues.get(row["issue_id"]);
     if (!issue || issue.boosterIndex !== b || issue.card.id !== row["card_id"] || issue.serial !== row["serial"] ||
         issue.card.supplyLimit !== row["supply_limit"] || ![10,30].includes(issue.card.supplyLimit) ||
-        row["chapter"] !== (isEveilManga(issue.card.id) ? "eveil" : "ascension")) return invalid();
+        row["chapter"] !== mangaChapterOf(issue.card.id)) return invalid();
     return { boosterIndex: b, classicCopyIds: [m.userCardId, t1.userCardId, t2.userCardId], mangaIssueId: issue.issueId };
   });
 }

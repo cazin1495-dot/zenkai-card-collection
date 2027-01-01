@@ -333,5 +333,169 @@ export const MANGA_EVEIL_METADATA: readonly MangaMetadata[] = [
   }
 ];
 export const isEveilManga = (id: string) => id.startsWith("manga-eveil-");
-export const mangaMetadata = (id: string) => (isEveilManga(id) ? MANGA_EVEIL_METADATA : MANGA_METADATA).find(card => card.id === id);
-export const mangaImage = (id: string) => `/manga/${isEveilManga(id) ? "eveil" : "ascension"}/${id}.webp`;
+export const isApotheoseManga = (id: string) => id.startsWith("manga-apotheose-");
+export const mangaChapterOf = (id: string) => isApotheoseManga(id) ? "apotheose" : isEveilManga(id) ? "eveil" : "ascension";
+export const mangaMetadata = (id: string) => (isApotheoseManga(id) ? MANGA_APOTHEOSE_METADATA : isEveilManga(id) ? MANGA_EVEIL_METADATA : MANGA_METADATA).find(card => card.id === id);
+export const MANGA_APOTHEOSE_METADATA: readonly MangaMetadata[] = [
+  {
+    "id": "manga-apotheose-01-ferid",
+    "position": 1,
+    "name": "Ferid Bathory",
+    "series": "Seraph of the End",
+    "subtitle": "Le Sourire Écarlate",
+    "supplyLimit": 50
+  },
+  {
+    "id": "manga-apotheose-02-vanitas",
+    "position": 2,
+    "name": "Vanitas",
+    "series": "Les Mémoires de Vanitas",
+    "subtitle": "La Malédiction de la Lune Bleue",
+    "supplyLimit": 50
+  },
+  {
+    "id": "manga-apotheose-03-gabimaru-sagiri",
+    "position": 3,
+    "name": "Gabimaru & Sagiri",
+    "series": "Hell’s Paradise",
+    "subtitle": "La Volonté de Vivre",
+    "supplyLimit": 50
+  },
+  {
+    "id": "manga-apotheose-04-nene",
+    "position": 4,
+    "name": "Nene Yashiro",
+    "series": "Toilet-Bound Hanako-kun",
+    "subtitle": "L’Émerveillement des Neiges",
+    "supplyLimit": 100
+  },
+  {
+    "id": "manga-apotheose-05-hanako",
+    "position": 5,
+    "name": "Hanako",
+    "series": "Toilet-Bound Hanako-kun",
+    "subtitle": "Les Larmes de l’Au-Delà",
+    "supplyLimit": 50
+  },
+  {
+    "id": "manga-apotheose-06-deku-bakugo",
+    "position": 6,
+    "name": "Deku & Bakugo",
+    "series": "My Hero Academia",
+    "subtitle": "L’Union des Héritiers",
+    "supplyLimit": 30
+  },
+  {
+    "id": "manga-apotheose-07-lucia-seira",
+    "position": 7,
+    "name": "Lucia & Seira",
+    "series": "Mermaid Melody",
+    "subtitle": "L’Harmonie des Océans",
+    "supplyLimit": 100
+  },
+  {
+    "id": "manga-apotheose-08-kirari",
+    "position": 8,
+    "name": "Kirari Tsukishima",
+    "series": "Kilari",
+    "subtitle": "L’Étoile des Rêves",
+    "supplyLimit": 100
+  },
+  {
+    "id": "manga-apotheose-09-mark",
+    "position": 9,
+    "name": "Mark Evans",
+    "series": "Inazuma Eleven",
+    "subtitle": "Les Larmes du Capitaine",
+    "supplyLimit": 50
+  },
+  {
+    "id": "manga-apotheose-10-hori-miyamura",
+    "position": 10,
+    "name": "Hori & Miyamura",
+    "series": "Horimiya",
+    "subtitle": "La Chaleur d’un Regard",
+    "supplyLimit": 100
+  },
+  {
+    "id": "manga-apotheose-11-luffy",
+    "position": 11,
+    "name": "Luffy Gear 5",
+    "series": "One Piece",
+    "subtitle": "La Colère du Dieu Soleil",
+    "supplyLimit": 10
+  },
+  {
+    "id": "manga-apotheose-12-obanai",
+    "position": 12,
+    "name": "Obanai Iguro",
+    "series": "Demon Slayer",
+    "subtitle": "La Danse du Serpent",
+    "supplyLimit": 50
+  },
+  {
+    "id": "manga-apotheose-13-yamato",
+    "position": 13,
+    "name": "Yamato Endō",
+    "series": "Wind Breaker",
+    "subtitle": "Le Chaos Incarné",
+    "supplyLimit": 50
+  },
+  {
+    "id": "manga-apotheose-14-suo",
+    "position": 14,
+    "name": "Hayato Suo",
+    "series": "Wind Breaker",
+    "subtitle": "Le Calme dans le Chaos",
+    "supplyLimit": 50
+  },
+  {
+    "id": "manga-apotheose-15-rimuru",
+    "position": 15,
+    "name": "Rimuru Tempest",
+    "series": "Tensura",
+    "subtitle": "L’Avènement du Roi Démon",
+    "supplyLimit": 30
+  },
+  {
+    "id": "manga-apotheose-16-saitama-garou",
+    "position": 16,
+    "name": "Saitama & Garou",
+    "series": "One Punch Man",
+    "subtitle": "Le Choc des Absolus",
+    "supplyLimit": 30
+  },
+  {
+    "id": "manga-apotheose-17-ko-futaba",
+    "position": 17,
+    "name": "Kō & Futaba",
+    "series": "Blue Spring Ride",
+    "subtitle": "La Promesse Éternelle",
+    "supplyLimit": 50
+  },
+  {
+    "id": "manga-apotheose-18-seth",
+    "position": 18,
+    "name": "Seth",
+    "series": "Radiant",
+    "subtitle": "Le Fantasia Indomptable",
+    "supplyLimit": 30
+  },
+  {
+    "id": "manga-apotheose-19-asta-liebe",
+    "position": 19,
+    "name": "Asta & Liebe",
+    "series": "Black Clover",
+    "subtitle": "Le Pacte des Âmes",
+    "supplyLimit": 30
+  },
+  {
+    "id": "manga-apotheose-20-gohan",
+    "position": 20,
+    "name": "Gohan Beast",
+    "series": "Dragon Ball Super",
+    "subtitle": "L’Instinct de la Bête",
+    "supplyLimit": 30
+  }
+];
+export const mangaImage = (id: string) => `/manga/${id.startsWith("manga-apotheose-") ? "apotheose" : isEveilManga(id) ? "eveil" : "ascension"}/${id}.webp`;

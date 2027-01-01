@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({ session: vi.fn(), rpc: vi.fn(), open: vi.fn(),
 vi.mock("@/integrations/supabase/client.beta2", () => ({ getBeta2Client: () => ({ auth: { getSession: mocks.session }, rpc: mocks.rpc }) }));
 vi.mock("./economy.beta2", () => ({ openBeta2Boosters: mocks.open }));
 vi.mock("./manga-preview", () => ({ get mangaPreviewEnabled() { return mocks.preview; } }));
-vi.mock("./manga-chapters-gate", () => ({ get mangaChaptersEnabled() { return mocks.chapters; } }));
+vi.mock("./manga-chapters-gate", () => ({ get mangaChaptersEnabled() { return mocks.chapters; }, get mangaApotheoseEnabled() { return import.meta.env["VITE_BETA2_MANGA_APOTHEOSE"] === "1"; } }));
 const userId = "awakening-routing-player";
 const key = `zenkai:beta2:pending-opening:${userId}`;
 const card: Card = { id: "route-card", name: "Route", title: "Test", description: "", rarity: "rare", sort_order: 1 };
@@ -57,5 +57,37 @@ describe("Manga Awakening - activation explicite et routage persistant", () => {
   it("conserve une demande Awakening si le RPC est ferme, sans fallback", async () => {
     const error = { code: "42501", message: "permission denied" }; mocks.open.mockRejectedValueOnce(error);
     await expect(open()).rejects.toEqual(error); expect(readPendingBeta2Opening(userId)?.mangaAwakening).toBe(true); expect(mocks.open).toHaveBeenCalledTimes(1); expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe('Apotheose - routage V2', () => {
+  beforeEach(() => {
+    vi.resetAllMocks(); localStorage.removeItem(key); mocks.preview=true; mocks.chapters=true;
+    vi.stubEnv('VITE_BETA2_MANGA_SLOTS','1'); vi.stubEnv('VITE_BETA2_MANGA_AWAKENING','1'); vi.stubEnv('VITE_BETA2_MANGA_APOTHEOSE','1');
+    mocks.session.mockResolvedValue({data:{session:{user:{id:userId}}},error:null}); mocks.open.mockRejectedValue(network); mocks.rpc.mockRejectedValue(network);
+  });
+  afterEach(() => { localStorage.removeItem(key); vi.unstubAllEnvs(); });
+  it.each(['zenkai','shonen'])('persiste V2 pour %s', async pack => {
+    await expect(open(pack)).rejects.toThrow('network lost');
+    const saved=readPendingBeta2Opening(userId)!;
+    expect(saved.mangaApotheose).toBe(true);
+    const args={_pack:pack,_count:1,_request_id:saved.requestId,_use_bonus:false};
+    expect(mocks.open).toHaveBeenNthCalledWith(1,args,true,true,true,pack==='zenkai',true);
+    vi.stubEnv('VITE_BETA2_MANGA_APOTHEOSE','0');
+    await expect(open(pack)).rejects.toThrow('network lost');
+    expect(mocks.open).toHaveBeenNthCalledWith(2,args,true,true,true,pack==='zenkai',true);
+    expect(readPendingBeta2Opening(userId)).toEqual(saved);
+  });
+  it('conserve une ancienne demande Slots',async()=>{
+    const saved={requestId:'old-slots',pack:'zenkai',count:1,reward:null,useBonus:false,mangaReady:true,mangaChapters:true,mangaSlots:true};
+    localStorage.setItem(key,JSON.stringify(saved));
+    await expect(open()).rejects.toThrow('network lost');
+    expect(mocks.open).toHaveBeenCalledWith({_pack:'zenkai',_count:1,_request_id:saved.requestId,_use_bonus:false},true,true,true);
+  });
+  it('ne bascule pas vers un ancien RPC si V2 est ferme',async()=>{
+    const error={code:'42501',message:'permission denied'}; mocks.open.mockRejectedValueOnce(error);
+    await expect(open()).rejects.toEqual(error);
+    expect(readPendingBeta2Opening(userId)?.mangaApotheose).toBe(true);
+    expect(mocks.open).toHaveBeenCalledTimes(1); expect(mocks.rpc).not.toHaveBeenCalled();
   });
 });

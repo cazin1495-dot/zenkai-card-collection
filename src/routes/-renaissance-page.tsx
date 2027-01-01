@@ -1,3 +1,5 @@
+import { mangaApotheoseEnabled } from "@/lib/manga-chapters-gate";
+import { MangaApotheosePreview } from "@/components/MangaApotheosePreview";
 import { MangaCollectionPanel } from "@/components/MangaCards";
 import { useState, useRef } from "react";
 import { RenaissanceCinematic, type RenaissanceReceipt } from "@/components/RenaissanceCinematic";
@@ -177,14 +179,14 @@ export function RenaissancePage() {
         </section>
       </div>
 
-      <section className="relative isolate overflow-hidden rounded-2xl border border-violet-500/40 bg-[#151022] p-4 sm:p-6">
+      {selected === 2 ? (mangaApotheoseEnabled && userId ? <MangaCollectionPanel userId={userId} chapter="apotheose" /> : <MangaApotheosePreview />) : <section className="relative isolate overflow-hidden rounded-2xl border border-violet-500/40 bg-[#151022] p-4 sm:p-6">
         <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_right,#7c3aed30,transparent_70%)]" />
         <div className="flex items-center gap-3"><div className="grid size-12 shrink-0 place-items-center rounded-xl border border-violet-400/40 bg-violet-950/50"><Layers className="size-6 text-violet-200" /></div><div><h2 className="font-display text-lg font-black text-violet-100 sm:text-xl">{eveilSelected ? "Éveil Manga" : "Ascension Manga"}</h2><p className="text-xs text-violet-300">{eveilSelected ? "Volume II" : "Volume I"} · 20 illustrations sélectionnées</p></div></div>
         <p className="mt-4 text-sm leading-relaxed text-muted-foreground">Éditions limitées mondialement, numéros de série uniques et aucun doublon personnel. Obtention naturelle dans les boosters compatibles après la {eveilSelected ? "deuxième" : "première"} Renaissance.</p>
         <div className="mt-4 grid grid-cols-2 gap-3"><div className="rounded-xl border border-violet-400/20 bg-black/20 p-3"><p className="text-xs text-muted-foreground">Packs gratuits · rang {rank.roman}</p><p className="mt-1 text-2xl font-black text-violet-200">{eveilSelected ? "0,01" : rank.free} %</p></div><div className="rounded-xl border border-violet-400/20 bg-black/20 p-3"><p className="text-xs text-muted-foreground">Pack Zenkai · rang {rank.roman}</p><p className="mt-1 text-2xl font-black text-violet-200">{eveilSelected ? "0,02" : rank.zenkai} %</p></div></div>
         <p className="mt-3 text-xs text-muted-foreground">Taux globaux prévus par booster éligible. Aucun tirage Manga au rang 0. Pas de garantie ni de pity Manga.</p>
         {userId && <MangaCollectionPanel userId={userId} chapter={mangaChapter} />}
-      </section>
+      </section>}
 
       <section className="rounded-2xl border border-amber-400/20 bg-amber-950/10 p-4 sm:p-5">
         <h2 className="flex items-center gap-2 font-bold text-amber-200"><ShieldCheck className="size-5" /> Le sacrifice de la Renaissance</h2>

@@ -365,6 +365,8 @@ get_friend_wishlist: { Args: { _friend_id: string }; Returns: Json };
 "open_boosters_ghost_ready": Database["public"]["Functions"]["open_boosters"];
 "open_boosters_manga_ready": Database["public"]["Functions"]["open_boosters"];
 "manga_catalogue_v6": { Args: Record<PropertyKey, never>; Returns: Json };
+"manga_catalogue_chapters_v2": { Args: Record<PropertyKey, never>; Returns: Json };
+"open_boosters_manga_awakening_v2": Database["public"]["Functions"]["open_boosters"];
 "manga_catalogue_chapters_v1": { Args: Record<PropertyKey, never>; Returns: Json };
 "open_boosters_manga_chapters_v1": Database["public"]["Functions"]["open_boosters"];
 "open_boosters_manga_slots_v1": Database["public"]["Functions"]["open_boosters"];
