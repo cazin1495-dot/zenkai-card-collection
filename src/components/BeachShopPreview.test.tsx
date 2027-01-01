@@ -49,6 +49,17 @@ describe("Boutique Plage — preview only", () => {
     expect(mocks.readEvent).not.toHaveBeenCalled();
     expect(mocks.buy).not.toHaveBeenCalled();
   });
+  it("applies the full-page theme to the account header, balance, tabs and navigation", async () => {
+    const { container } = renderShop();
+    const shell = container.querySelector('[data-beach-theme="v2"]');
+    expect(shell).not.toBeNull();
+    expect(shell).toContainElement(screen.getByRole("heading", { name: "Boutique", level: 1 }));
+    expect(shell).toContainElement(await screen.findByText(/12\s345 Zen/));
+    expect(shell).toContainElement(screen.getByRole("navigation", { name: "Rubriques de la boutique" }));
+    expect(shell).toContainElement(screen.getByRole("link", { name: "Ma collection" }));
+    expect(screen.getByRole("link", { name: "Retour aux boosters" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("button", { name: "Boutique" })).toHaveAttribute("aria-pressed", "true");
+  });
   it("keeps the original pending purchase replay including the same request ID", async () => {
     const order: ShopOrder = { kind: "christmas", cardId: "noel-001", total: 5000, requestId: "12345678-1234-4234-8234-123456789abc" };
     mocks.pending.mockReturnValue(order);
@@ -67,7 +78,8 @@ describe("Boutique Plage — preview only", () => {
     expect(screen.getByRole("heading", { name: "ÉDITION PLAGE" })).toBeVisible();
   });
   it("replaces the old guest purchase screen while keeping collection navigation", () => {
-    render(<ChristmasShopPage />);
+    const { container } = render(<ChristmasShopPage />);
+    expect(container.querySelector('[data-beach-theme="v2"]')).toContainElement(screen.getByRole("heading", { name: "Boutique", level: 1 }));
     expect(screen.getByRole("heading", { name: "ÉDITION PLAGE" })).toBeVisible();
     expect(screen.getByRole("link", { name: "Ma collection" })).toHaveAttribute("href", "/collection");
     expect(screen.queryByRole("button", { name: /Acheter/i })).toBeNull();
