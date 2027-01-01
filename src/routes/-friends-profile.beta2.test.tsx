@@ -420,7 +420,7 @@ describe("Consultation des profils amis Beta 2", () => {
     mocks.rpc.mockImplementation(async (name: string) => {
       if (name === "get_friend_profile_v6") return { data: {
         ...profile, level: 1, effective_level: 350,
-        equipped_cosmetics: { frame: "cadre_ultime", banner: "banniere_zenkai_ultime" },
+        equipped_cosmetics: { frame: "cadre_ultime", aura: "aura_ultime", banner: "banniere_zenkai_ultime" },
       }, error: null };
       if (name === "get_friend_wishlist") return { data: [], error: null };
       throw new Error(`RPC inattendue : ${name}`);
@@ -436,6 +436,10 @@ describe("Consultation des profils amis Beta 2", () => {
     expect(dialog.getByText("1", { exact: true })).toBeVisible();
     expect(dialog.getAllByText("Emplacement libre")).toHaveLength(11);
     expect(panel.querySelector(".profile-frame-cadre_ultime")).not.toBeNull();
+    const auraWrapper = panel.querySelector(".profile-progression-avatar--aura");
+    expect(auraWrapper?.querySelector(".profile-aura-aura_ultime .profile-aura-rim")).toBeTruthy();
+    expect(auraWrapper?.querySelector(".profile-frame-cadre_ultime .profile-frame-image")).toBeTruthy();
+    expect(button.querySelector(".profile-progression-aura")).toBeNull();
     expect(panel.querySelector(".profile-banner-banniere_zenkai_ultime")).not.toBeNull();
   });
 

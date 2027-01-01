@@ -1,3 +1,4 @@
+import { ProfileAvatarAura } from "@/components/ProfileAvatarAura";
 import { daiBannerStateQuery } from "@/lib/dai-banners.beta2";
 import { adventStateQuery } from "@/lib/advent.beta2";
 import { ADVENT_PROFILE_COSMETICS, adventProfileCosmetic, ownsAdventProfileCosmetic } from "@/lib/advent-profile";
@@ -791,13 +792,8 @@ function ProfileContent({ onSaved }: { onSaved: () => void }) {
         )}
 
         <div className="flex flex-col items-start gap-4 max-sm:flex-row max-sm:flex-wrap max-sm:items-center max-sm:gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-5">
-          <div className="profile-progression-avatar">
-            {progressionAura && (
-              <div
-                aria-hidden="true"
-                className={`profile-progression-aura profile-aura-${progressionAura.id}`}
-              />
-            )}
+          <div className={`profile-progression-avatar${progressionAura ? " profile-progression-avatar--aura" : ""}`}>
+            {progressionAura && <ProfileAvatarAura auraId={progressionAura.id} />}
 
             {progressionCrown && (
               <Crown

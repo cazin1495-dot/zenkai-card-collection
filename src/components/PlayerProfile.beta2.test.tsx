@@ -356,6 +356,27 @@ describe("Wishlist dans le profil personnel Beta 2", () => {
     expect(mocks.saveProfile).not.toHaveBeenCalled();
   });
 
+  it("previsualise les cinq auras autour du cadre et sauvegarde uniquement le choix", async () => {
+    mocks.appearanceLevel = 350;
+    mount();
+    await openProfile();
+    const select = screen.getByRole("combobox", { name: "Aura" });
+    expect(document.querySelector(".profile-progression-aura")).toBeNull();
+    for (const id of ["aura_profil", "aura_cosmique", "aura_astrale", "aura_divine", "aura_ultime"]) {
+      fireEvent.change(select, { target: { value: id } });
+      const wrapper = document.querySelector(".profile-progression-avatar--aura");
+      expect(wrapper?.querySelector(`.profile-aura-${id} .profile-aura-rim`)).toBeTruthy();
+      expect(wrapper?.querySelector(".profile-frame-steel .profile-frame-image")).toBeTruthy();
+    }
+    fireEvent.change(select, { target: { value: "" } });
+    expect(document.querySelector(".profile-progression-avatar--aura")).toBeNull();
+    expect(document.querySelector(".profile-progression-aura")).toBeNull();
+    fireEvent.change(select, { target: { value: "aura_cosmique" } });
+    expect(mocks.saveProfile).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer le profil" }));
+    await waitFor(() => expect(mocks.saveProfile).toHaveBeenCalledWith(USER, expect.objectContaining({ equippedCosmetics: { aura: "aura_cosmique" }, avatarFrame: "steel" })));
+  });
+
   it("ne propose pas d'enregistrement lorsque le niveau d'apparence est indisponible", async () => {
     mocks.appearanceError = true;
     mount();

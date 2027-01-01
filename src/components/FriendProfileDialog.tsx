@@ -1,3 +1,4 @@
+import { ProfileAvatarAura } from "@/components/ProfileAvatarAura";
 import { adventProfileCosmetic } from "@/lib/advent-profile";
 import {
   useState,
@@ -110,13 +111,8 @@ function FriendProfileHeader({
       )}
 
       <div className="flex flex-wrap items-center gap-4 max-sm:gap-3 sm:gap-5">
-        <div className="profile-progression-avatar">
-          {progressionAura && (
-            <div
-              aria-hidden
-              className={`profile-progression-aura profile-aura-${progressionAura.id}`}
-            />
-          )}
+        <div className={`profile-progression-avatar${progressionAura ? " profile-progression-avatar--aura" : ""}`}>
+          {progressionAura && <ProfileAvatarAura auraId={progressionAura.id} />}
 
           {progressionCrown && (
             <Crown

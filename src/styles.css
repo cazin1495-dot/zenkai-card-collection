@@ -3479,7 +3479,7 @@ svg[data-duo-frame="true"] {
   animation: profile-frame-shimmer 3s linear infinite;
 }
 
-/* AURAS */
+/* AURAS - ZENKAI V2 : halo extérieur, cadre et portrait inchangés. */
 
 .profile-progression-avatar {
   position: relative;
@@ -3487,55 +3487,72 @@ svg[data-duo-frame="true"] {
   flex: none;
 }
 
+/* Space is part of the layout, not negative overflow into a clipped banner. */
+.profile-progression-avatar--aura {
+  --profile-aura-space: 18px;
+  padding: var(--profile-aura-space);
+}
+/* Advent frames extend by 12% beyond the original 88px portrait. */
+.profile-progression-avatar--aura:has(> .profile-frame[class*="profile-frame-noel_2026_"]) {
+  --profile-aura-space: 26px;
+}
+.profile-progression-avatar--aura > .profile-frame {
+  z-index: 1;
+}
+.profile-progression-avatar--aura > .profile-progression-crown {
+  top: calc(var(--profile-aura-space) - 1.15rem);
+}
+.profile-progression-avatar--aura > .profile-crown-couronne_ultime {
+  top: calc(var(--profile-aura-space) - 1.4rem);
+}
 .profile-progression-aura {
   position: absolute;
-  inset: -14px;
-  z-index: -1;
-  border-radius: 50%;
+  inset: 0;
+  z-index: 0;
   pointer-events: none;
-  background: radial-gradient(circle,
-    var(--profile-aura-color) 0%,
-    transparent 73%);
-  opacity: .7;
-  animation: profile-aura-pulse 4s ease-in-out infinite;
+  user-select: none;
 }
-
-.profile-aura-aura_profil {
-  --profile-aura-color: #a78bfa;
+.profile-aura-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
 }
-
-.profile-aura-aura_cosmique {
-  --profile-aura-color: #c084fc;
-  inset: -18px;
+.profile-aura-art > g,
+.profile-aura-mist {
+  transform-origin: 50% 50%;
+  transform-box: view-box;
 }
+.profile-aura-mist { animation: profile-aura-v2-breathe 3.8s ease-in-out infinite alternate; }
+.profile-aura-rim { animation: profile-aura-v2-rim 3.2s ease-in-out infinite alternate; }
+.profile-aura-orbit { animation: profile-aura-v2-turn 12s linear infinite; }
+.profile-aura-stars { animation: profile-aura-v2-stars 17s linear infinite reverse; }
+.profile-aura-aura_cosmique .profile-aura-mist { animation-duration: 4.8s; }
+.profile-aura-astral { animation: profile-aura-v2-turn 9s linear infinite reverse; }
+.profile-aura-rays { animation: profile-aura-v2-rays 5s ease-in-out infinite alternate; }
+.profile-aura-aura_ultime .profile-aura-orbit { animation-duration: 7s; }
+.profile-aura-lightning { animation: profile-aura-v2-lightning 4.5s ease-in-out infinite; }
 
-.profile-aura-aura_astrale {
-  --profile-aura-color: #818cf8;
-  inset: -21px;
+@keyframes profile-aura-v2-breathe {
+  from { opacity: .6; transform: scale(.98); }
+  to { opacity: 1; transform: scale(1.015); }
 }
-
-.profile-aura-aura_divine {
-  --profile-aura-color: #fde68a;
-  inset: -24px;
+@keyframes profile-aura-v2-rim { from { opacity: .78; } to { opacity: 1; } }
+@keyframes profile-aura-v2-turn { to { transform: rotate(360deg); } }
+@keyframes profile-aura-v2-stars { to { transform: rotate(360deg); } }
+@keyframes profile-aura-v2-rays { from { opacity: .55; } to { opacity: 1; } }
+@keyframes profile-aura-v2-lightning {
+  0%, 100% { opacity: .65; transform: rotate(0deg); }
+  50% { opacity: 1; transform: rotate(45deg); }
 }
-
-.profile-aura-aura_ultime {
-  --profile-aura-color: #f0abfc;
-  inset: -27px;
-  background: conic-gradient(
-    #fbbf2480, #e879f990,
-    #67e8f980, #fbbf2480);
-  filter: blur(12px);
+@media (max-width: 639px) {
+  .profile-progression-avatar--aura { --profile-aura-space: 16px; }
 }
-
-@keyframes profile-aura-pulse {
-  0%, 100% {
-    opacity: .45;
-    transform: scale(.95);
-  }
-  50% {
-    opacity: .9;
-    transform: scale(1.08);
+@media (prefers-reduced-motion: reduce) {
+  .profile-aura-art > g, .profile-aura-mist {
+    animation: none !important;
+    transform: none;
+    opacity: 1;
   }
 }
 
