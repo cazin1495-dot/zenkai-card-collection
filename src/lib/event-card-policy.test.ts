@@ -437,3 +437,20 @@ describe("Exclusivites evenementielles Zenkai", () => {
     expect(getGuestBalance()).toBe(balance);
   });
 });
+
+
+describe("Exclusivite Bonne Annee 2027", () => {
+  const card: Card = { ...mythic, id: "event-bonne-annee-2027", name: "Bonne Année 2027" };
+  it("exclut la carte des boosters et de la Bourse", () => {
+    expect(isEventExclusiveCardId(card.id)).toBe(true);
+    expect(isDrawableCard(card)).toBe(false);
+    expect(getMarketReferencePrice(card)).toBeNull();
+    for (const pack of PACKS) expect(inPack(card, pack.id)).toBe(false);
+  });
+  it("conserve la rarete et les protections existantes", () => {
+    expect(displayRarity(card, true, true)).toBe("mythique");
+    expect(isEventExclusiveCardId(christmas.id)).toBe(true);
+    expect(isEventExclusiveCardId(normal.id)).toBe(false);
+    expect(isEventExclusiveCardId(card.id + "-other")).toBe(false);
+  });
+});

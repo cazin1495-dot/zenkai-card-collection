@@ -7,7 +7,7 @@ const EVENT_EXCLUSIVE_PREFIXES = [
 ] as const;
 
 export function isEventExclusiveCardId(id: string): boolean {
-  return EVENT_EXCLUSIVE_PREFIXES.some(
+  return id === "event-bonne-annee-2027" || EVENT_EXCLUSIVE_PREFIXES.some(
     prefix => id.startsWith(prefix)
   );
 }

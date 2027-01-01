@@ -531,6 +531,13 @@ export function AnimeCard({ preloadImages = false, card, backTheme, flipped = tr
     target.style.setProperty("--tilt-y", "0deg");
     target.dataset["active"] = "false";
   }
+  if (card.id === "event-bonne-annee-2027" && flipped && !locked) {
+    return (
+      <div className={cn("relative aspect-[2.5/3.5] w-full bg-transparent", className)}>
+        <img src="/zenkai-bonne-annee-2027.webp" alt={card.name} className="size-full object-contain" draggable={false} loading={priority ? "eager" : "lazy"} />
+      </div>
+    );
+  }
   return (
     <div onPointerMove={tilt} onPointerDown={tilt} onPointerLeave={resetTilt} onPointerUp={resetTilt} onPointerCancel={resetTilt}
       className={cn("flip-scene relative aspect-[2.5/3.5] w-full bg-transparent", interactive && "holo-interactive", className)}>

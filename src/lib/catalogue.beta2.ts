@@ -72,6 +72,7 @@ export function mapBeta2Card(row: Beta2CatalogueRow): Card {
   const eligible =
     row.active &&
     !row.id.toLowerCase().startsWith("noel-") &&
+    row.id !== "event-bonne-annee-2027" &&
     (
       row.is_custom_transcendance ||
       (
