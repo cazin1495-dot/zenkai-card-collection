@@ -1,6 +1,7 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ProfileAvatarAura } from "./ProfileAvatarAura";
+import { CHARACTER_PROFILE_AURAS } from "@/lib/profile-character-auras";
 
 // IDs, distinct effects, static ring and accessible decoration.
 afterEach(cleanup);
@@ -18,6 +19,16 @@ describe("ProfileAvatarAura", () => {
     expect(container.querySelector("svg")).toHaveAttribute("focusable", "false");
     if (layer) expect(container.querySelector(`[data-aura-layer="${layer}"]`)).toBeTruthy();
     else expect(container.querySelector("[data-aura-layer]")).toBeNull();
+  });
+  it.each(CHARACTER_PROFILE_AURAS)("renders $id as decorative animated artwork with static fallback", item => {
+    const { container } = render(<ProfileAvatarAura auraId={item.id} />);
+    const aura = container.querySelector(`.profile-aura-${item.id}`);
+    expect(aura).toHaveAttribute("aria-hidden", "true");
+    expect(aura?.querySelector("img")).toHaveAttribute("src", item.asset);
+    expect(aura?.querySelector("img")).toHaveAttribute("alt", "");
+    expect(aura?.querySelector("source")).toHaveAttribute("media", "(prefers-reduced-motion: reduce)");
+    expect(aura?.querySelector("source")).toHaveAttribute("srcset", item.staticAsset);
+    expect(aura?.querySelector("svg")).toBeNull();
   });
   it("does not render a missing or invalid aura", () => {
     const { container, rerender } = render(<ProfileAvatarAura auraId="" />);

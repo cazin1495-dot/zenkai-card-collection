@@ -1,5 +1,5 @@
 import { EXCLUSIVE_BANNERS } from "./dai-banners";
-import { PROFILE_COSMETICS, ADVENT_EQUIPMENT, type CosmeticCategory } from "./profile-cosmetics";
+import { PROFILE_COSMETICS, ADVENT_EQUIPMENT, FREE_CHARACTER_AURA_EQUIPMENT, type CosmeticCategory } from "./profile-cosmetics";
 import { DEFAULT_CUSTOM_BANNER, customBannerGradient, type CustomBanner } from "./profile-banner";
 import { PROFILE_BANNERS } from "./subscription-profile";
 
@@ -8,7 +8,8 @@ export function savedProfileCosmetic(category: CosmeticCategory, id: string | un
   return PROFILE_COSMETICS.find(item =>
     item.id === id && item.category === category && item.level <= level
   ) ?? ADVENT_EQUIPMENT.find(item => item.id === id && item.category === category) ??
-    EXCLUSIVE_BANNERS.find(item => item.id === id && item.category === category);
+    EXCLUSIVE_BANNERS.find(item => item.id === id && item.category === category) ??
+    FREE_CHARACTER_AURA_EQUIPMENT.find(item => item.id === id && item.category === category && item.level <= level);
 }
 
 export function savedProfileFrame(frame: string, equipped: string | undefined, level: number) {

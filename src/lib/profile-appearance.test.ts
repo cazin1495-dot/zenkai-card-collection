@@ -38,3 +38,10 @@ describe("Saved profile appearance", () => {
     }
   });
 });
+
+describe("Saved character auras", () => {
+  it.each(["aura_goku_ultra_instinct", "aura_sukuna_energie_maudite", "aura_ichigo_bankai", "aura_naruto_kyubi", "aura_sasuke_susanoo", "aura_shoto_phosphore", "aura_izuku_one_for_all", "aura_katsuki_explosion"])("renders %s at level 1 only as an aura", id => {
+    expect(savedProfileCosmetic("aura", id, 1)?.id).toBe(id);
+    expect(savedProfileCosmetic("frame", id, 350)).toBeUndefined();
+  });
+});

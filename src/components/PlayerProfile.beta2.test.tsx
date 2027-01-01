@@ -377,6 +377,26 @@ describe("Wishlist dans le profil personnel Beta 2", () => {
     await waitFor(() => expect(mocks.saveProfile).toHaveBeenCalledWith(USER, expect.objectContaining({ equippedCosmetics: { aura: "aura_cosmique" }, avatarFrame: "steel" })));
   });
 
+  it("propose les huit auras gratuites au niveau 1 et sauvegarde le choix", async () => {
+    mount();
+    await openProfile();
+    const select = screen.getByRole("combobox", { name: "Aura" });
+    const free = select.querySelectorAll('optgroup[label="Auras personnages · Gratuites"] option');
+    expect(free).toHaveLength(8);
+    for (const option of free) {
+      expect(option).toBeEnabled();
+      const id = (option as HTMLOptionElement).value;
+      fireEvent.change(select, { target: { value: id } });
+      expect(select).toHaveValue(id);
+      expect(document.querySelector(`.profile-aura-${id}`)).toBeTruthy();
+      expect(document.querySelector(".profile-frame-steel .profile-frame-image")).toBeTruthy();
+    }
+    expect(within(select).getByRole("option", { name: /Aura Cosmique/ })).toBeDisabled();
+    expect(mocks.saveProfile).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer le profil" }));
+    await waitFor(() => expect(mocks.saveProfile).toHaveBeenCalledWith(USER, expect.objectContaining({ equippedCosmetics: { aura: "aura_katsuki_explosion" }, avatarFrame: "steel" })));
+  });
+
   it("ne propose pas d'enregistrement lorsque le niveau d'apparence est indisponible", async () => {
     mocks.appearanceError = true;
     mount();

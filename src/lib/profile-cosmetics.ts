@@ -1,4 +1,5 @@
 import { EXCLUSIVE_BANNERS } from "./dai-banners";
+import { CHARACTER_PROFILE_AURAS } from "./profile-character-auras";
 import { ADVENT_PROFILE_COSMETICS } from "./advent-profile";
 
 export type CosmeticCategory =
@@ -47,16 +48,23 @@ export const ADVENT_EQUIPMENT = ADVENT_PROFILE_COSMETICS
     level: 0, color: item.color, eventDay: item.day,
   }));
 
+// Free character auras are not progression rewards.
+export const FREE_CHARACTER_AURA_EQUIPMENT = CHARACTER_PROFILE_AURAS.map(item => ({
+  ...item, level: 1, color: "#a78bfa",
+}));
+
 export type CosmeticId =
   (typeof PROFILE_COSMETICS)[number]["id"] |
-  (typeof ADVENT_EQUIPMENT)[number]["id"] | (typeof EXCLUSIVE_BANNERS)[number]["id"];
+  (typeof ADVENT_EQUIPMENT)[number]["id"] | (typeof EXCLUSIVE_BANNERS)[number]["id"] |
+  (typeof FREE_CHARACTER_AURA_EQUIPMENT)[number]["id"];
 
 export type EquippedCosmetics =
   Partial<Record<CosmeticCategory, CosmeticId | undefined>>;
 
 export function getProfileCosmetic(id: string) {
   return PROFILE_COSMETICS.find(item => item.id === id) ??
-    ADVENT_EQUIPMENT.find(item => item.id === id) ?? EXCLUSIVE_BANNERS.find(item => item.id === id);
+    ADVENT_EQUIPMENT.find(item => item.id === id) ?? EXCLUSIVE_BANNERS.find(item => item.id === id) ??
+    FREE_CHARACTER_AURA_EQUIPMENT.find(item => item.id === id);
 }
 
 export function canEquipCosmetic(
@@ -68,7 +76,7 @@ export function canEquipCosmetic(
 
   return item !== undefined
     && item.category === category
-    && unlocked.includes(id);
+    && (unlocked.includes(id) || FREE_CHARACTER_AURA_EQUIPMENT.some(aura => aura.id === id));
 }
 
 export function getShowcaseCapacity(extraSlots = 0): number {

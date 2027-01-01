@@ -4,6 +4,7 @@ import { Crown, Frame, Image, Lock, Sparkles } from "lucide-react";
 import {
   PROFILE_COSMETICS,
   ADVENT_EQUIPMENT,
+  FREE_CHARACTER_AURA_EQUIPMENT,
   getProfileCosmetic,
   canEquipCosmetic,
   type CosmeticCategory,
@@ -75,11 +76,12 @@ export function ProfileCosmeticSelector({
         : `Niveau ${item.level} requis`,
     }));
     const base = (classic?.options ?? []).map(item => ({ ...item, id: `classic:${item.id}` }));
+    const free = FREE_CHARACTER_AURA_EQUIPMENT.filter(item => item.category === category.id);
     const current = equipped[category.id];
-    const selected = special.some(item => item.id === current && item.unlocked)
+    const selected = (special.some(item => item.id === current && item.unlocked) || free.some(item => item.id === current))
       ? current ?? ""
       : classic ? `classic:${classic.value}` : "";
-    return { ...category, classic, base, special, selected, locked: [...base, ...special].filter(item => !item.unlocked) };
+    return { ...category, classic, base, special, free, selected, locked: [...base, ...special].filter(item => !item.unlocked) };
   });
   const lockedCount = groups.reduce((count, group) => count + group.locked.length, 0);
 
@@ -104,6 +106,11 @@ export function ProfileCosmeticSelector({
                 {group.base.length > 0 && (
                   <optgroup label="Classiques">
                     {group.base.map(item => <option key={item.id} value={item.id} disabled={!item.unlocked}>{item.name}{!item.unlocked ? ` · ${item.requirement}` : ""}</option>)}
+                  </optgroup>
+                )}
+                {group.free.length > 0 && (
+                  <optgroup label="Auras personnages · Gratuites">
+                    {group.free.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                   </optgroup>
                 )}
                 {group.special.length > 0 && (

@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { characterProfileAura } from "@/lib/profile-character-auras";
 
 // Decorative only: the caller remains responsible for unlock and saved equipment.
 const AURAS = {
@@ -16,6 +17,17 @@ const STARS = [
 
 export function ProfileAvatarAura({ auraId }: { auraId: string }) {
   const uid = useId();
+  const character = characterProfileAura(auraId);
+  if (character) {
+    return (
+      <div aria-hidden="true" className={`profile-progression-aura profile-character-aura profile-aura-${auraId}`}>
+        <picture className="profile-character-aura-art">
+          <source media="(prefers-reduced-motion: reduce)" srcSet={character.staticAsset} />
+          <img src={character.asset} alt="" draggable={false} decoding="async" />
+        </picture>
+      </div>
+    );
+  }
   if (!Object.prototype.hasOwnProperty.call(AURAS, auraId)) return null;
   const { primary, secondary, light, tier } = AURAS[auraId as keyof typeof AURAS];
   const ringId = `${uid}-ring`;

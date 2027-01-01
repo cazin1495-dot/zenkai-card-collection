@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   PROFILE_COSMETICS,
+  FREE_CHARACTER_AURA_EQUIPMENT,
   canEquipCosmetic,
   getProfileCosmetic,
   getShowcaseCapacity,
@@ -94,5 +95,21 @@ describe("Progression profile cosmetics", () => {
     [Infinity, 8],
   ])("converts %s extra slots into %s slots", (extra, total) => {
     expect(getShowcaseCapacity(extra)).toBe(total);
+  });
+});
+
+describe("Free character auras", () => {
+  it("keeps eight unique free auras outside the 18 progression rewards", () => {
+    expect(FREE_CHARACTER_AURA_EQUIPMENT).toHaveLength(8);
+    expect(new Set(FREE_CHARACTER_AURA_EQUIPMENT.map(item => item.id)).size).toBe(8);
+    for (const item of FREE_CHARACTER_AURA_EQUIPMENT) {
+      expect(item.level).toBe(1);
+      expect(getProfileCosmetic(item.id)).toEqual(item);
+      expect(PROFILE_COSMETICS.some(old => String(old.id) === item.id)).toBe(false);
+      expect(canEquipCosmetic(item.id, "aura", [])).toBe(true);
+      for (const category of ["frame", "crown", "banner"] as const) {
+        expect(canEquipCosmetic(item.id, category, [item.id])).toBe(false);
+      }
+    }
   });
 });

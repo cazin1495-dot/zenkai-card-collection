@@ -18,6 +18,9 @@ describe("Manga Awakening - activation explicite et routage persistant", () => {
   beforeEach(() => {
     vi.resetAllMocks(); localStorage.removeItem(key); mocks.preview = true; mocks.chapters = true;
     vi.stubEnv("VITE_BETA2_MANGA_SLOTS", "1"); vi.stubEnv("VITE_BETA2_MANGA_AWAKENING", "1");
+    // Isolate V1 from the production V2/V3 environment.
+    vi.stubEnv("VITE_BETA2_MANGA_APOTHEOSE", "0");
+    vi.stubEnv("VITE_BETA2_MANGA_ETERNITE", "0");
     mocks.session.mockResolvedValue({ data: { session: { user: { id: userId } } }, error: null });
     mocks.open.mockRejectedValue(network); mocks.rpc.mockRejectedValue(network);
   });
@@ -26,6 +29,8 @@ describe("Manga Awakening - activation explicite et routage persistant", () => {
     await expect(open("zenkai", count)).rejects.toThrow("network lost");
     const saved = readPendingBeta2Opening(userId)!;
     expect(saved).toMatchObject({ mangaReady: true, mangaChapters: true, mangaSlots: true, mangaAwakening: true });
+    expect(saved.mangaApotheose).toBeUndefined();
+    expect(saved.mangaEternite).toBeUndefined();
     const args = { _pack: "zenkai", _count: count, _request_id: saved.requestId, _use_bonus: false };
     vi.stubEnv("VITE_BETA2_MANGA_AWAKENING", "0"); vi.stubEnv("VITE_BETA2_MANGA_SLOTS", "0"); mocks.preview = false; mocks.chapters = false;
     mocks.open.mockImplementation(async a => receipt(a));
@@ -38,7 +43,10 @@ describe("Manga Awakening - activation explicite et routage persistant", () => {
   it.each([undefined, "0", "true"])("reste sur Slots sans activation exacte %s", async flag => {
     vi.stubEnv("VITE_BETA2_MANGA_AWAKENING", flag);
     await expect(open()).rejects.toThrow("network lost"); const saved = readPendingBeta2Opening(userId)!;
-    expect(saved.mangaAwakening).toBeUndefined(); expect(mocks.open).toHaveBeenCalledWith({ _pack: "zenkai", _count: 1, _request_id: saved.requestId, _use_bonus: false }, true, true, true);
+    expect(saved.mangaAwakening).toBeUndefined();
+    expect(saved.mangaApotheose).toBeUndefined();
+    expect(saved.mangaEternite).toBeUndefined();
+    expect(mocks.open).toHaveBeenCalledWith({ _pack: "zenkai", _count: 1, _request_id: saved.requestId, _use_bonus: false }, true, true, true);
   });
   it.each(["slots", "chapters", "preview"])("respecte la dependance %s", async dependency => {
     if (dependency === "slots") vi.stubEnv("VITE_BETA2_MANGA_SLOTS", "0");
@@ -64,6 +72,8 @@ describe('Apotheose - routage V2', () => {
   beforeEach(() => {
     vi.resetAllMocks(); localStorage.removeItem(key); mocks.preview=true; mocks.chapters=true;
     vi.stubEnv('VITE_BETA2_MANGA_SLOTS','1'); vi.stubEnv('VITE_BETA2_MANGA_AWAKENING','1'); vi.stubEnv('VITE_BETA2_MANGA_APOTHEOSE','1');
+    // V2 must remain independent of the V3 production flag.
+    vi.stubEnv('VITE_BETA2_MANGA_ETERNITE','0');
     mocks.session.mockResolvedValue({data:{session:{user:{id:userId}}},error:null}); mocks.open.mockRejectedValue(network); mocks.rpc.mockRejectedValue(network);
   });
   afterEach(() => { localStorage.removeItem(key); vi.unstubAllEnvs(); });
@@ -71,6 +81,7 @@ describe('Apotheose - routage V2', () => {
     await expect(open(pack)).rejects.toThrow('network lost');
     const saved=readPendingBeta2Opening(userId)!;
     expect(saved.mangaApotheose).toBe(true);
+    expect(saved.mangaEternite).toBeUndefined();
     const args={_pack:pack,_count:1,_request_id:saved.requestId,_use_bonus:false};
     expect(mocks.open).toHaveBeenNthCalledWith(1,args,true,true,true,pack==='zenkai',true);
     vi.stubEnv('VITE_BETA2_MANGA_APOTHEOSE','0');
