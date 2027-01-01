@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   saveProfile: vi.fn(),
   appearanceLevel: 1,
   appearanceError: false,
+  mangaOwned: false,
   cards: [
     {
       id: "test-naruto",
@@ -23,6 +24,14 @@ const mocks = vi.hoisted(() => ({
     },
   ],
 }));
+
+vi.mock("@/lib/manga-chapters-gate", () => ({ mangaChaptersEnabled: true, mangaApotheoseEnabled: true, mangaEterniteEnabled: true }));
+vi.mock("@/lib/manga.beta2", async importOriginal => {
+  const original = await importOriginal<typeof import("@/lib/manga.beta2")>();
+  const { MANGA_METADATA, MANGA_EVEIL_METADATA, MANGA_APOTHEOSE_METADATA, MANGA_ETERNITE_METADATA } = await import("@/lib/manga-metadata");
+  const chapter = (card: (typeof MANGA_METADATA)[number]) => ({ enabled: true, rank: 4, cards: [{ card, issued: 1, serial: mocks.mangaOwned ? 1 : null, packs: ["shonen"] }] });
+  return { ...original, readMangaCatalogue: async () => ({ ...chapter(MANGA_METADATA[0]!), eveil: chapter(MANGA_EVEIL_METADATA[0]!), apotheose: chapter(MANGA_APOTHEOSE_METADATA[0]!), eternite: { ...chapter(MANGA_ETERNITE_METADATA[0]!), cards: [...chapter(MANGA_ETERNITE_METADATA[0]!).cards, { card: MANGA_ETERNITE_METADATA[1]!, issued: 0, serial: null, packs: ["shonen"] }] } }) };
+});
 
 vi.mock("@/hooks/use-auth", () => ({
   useAuth: () => ({
@@ -76,6 +85,7 @@ vi.mock("@/lib/profile-settings.beta2", () => ({
 vi.mock("@/hooks/use-player-profile-username", () => ({
   usePlayerProfileUsername: () => ({
     username: "Alice",
+    serverUsername: "Alice",
     isLoading: false,
     isError: false,
   }),
@@ -160,6 +170,8 @@ beforeEach(() => {
   mocks.userId = USER;
   mocks.appearanceLevel = 1;
   mocks.appearanceError = false;
+  mocks.mangaOwned = false;
+  mocks.saveProfile.mockImplementation(async (_id, settings) => settings);
   stored = new Set();
 
   mocks.getSession.mockImplementation(async () => ({
@@ -351,6 +363,23 @@ describe("Wishlist dans le profil personnel Beta 2", () => {
     expect(await screen.findByText("Collection ou progression serveur indisponible. Vérifie ta connexion.")).toBeVisible();
     expect(screen.queryByText("12 / 12 emplacements disponibles")).toBeNull();
     expect(mocks.saveProfile).not.toHaveBeenCalled();
+  });
+
+  it("expose les Manga possédées des quatre chapitres, sans les proposer comme avatars", async () => {
+    mocks.mangaOwned = true;
+    mount();
+    await openProfile();
+    fireEvent.click(screen.getByRole("button", { name: "Modifier emplacement 1" }));
+    const selector = within(await screen.findByRole("dialog", { name: "Choisir une carte pour la vitrine" }));
+    const { MANGA_METADATA, MANGA_EVEIL_METADATA, MANGA_APOTHEOSE_METADATA, MANGA_ETERNITE_METADATA } = await import("@/lib/manga-metadata");
+    for (const card of [MANGA_METADATA[0]!, MANGA_EVEIL_METADATA[0]!, MANGA_APOTHEOSE_METADATA[0]!, MANGA_ETERNITE_METADATA[0]!]) {
+      expect(await selector.findByRole("button", { name: new RegExp(card.name) })).toBeVisible();
+    }
+    expect(selector.queryByRole("button", { name: new RegExp(MANGA_ETERNITE_METADATA[1]!.name) })).toBeNull();
+    fireEvent.click(selector.getByRole("button", { name: new RegExp(MANGA_ETERNITE_METADATA[0]!.name) }));
+    expect(await screen.findByRole("button", { name: `Agrandir ${MANGA_ETERNITE_METADATA[0]!.name}` })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer le profil" }));
+    await waitFor(() => expect(mocks.saveProfile).toHaveBeenCalledWith(USER, expect.objectContaining({ showcaseCardIds: [MANGA_ETERNITE_METADATA[0]!.id, ...Array(7).fill(null)], avatarCardId: null })));
   });
 
   it("ne charge aucune Wishlist sans compte connecté", async () => {

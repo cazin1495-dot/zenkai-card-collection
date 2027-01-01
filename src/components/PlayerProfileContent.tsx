@@ -33,6 +33,11 @@ import { toast } from "sonner";
 import { notifyGameSuccess } from "@/lib/game-notify";
 import { notificationScope } from "@/lib/notifications";
 import { AnimeCard } from "@/components/AnimeCard";
+import { MangaCardView } from "@/components/MangaCards";
+import { mangaSerialLabel } from "@/components/MangaCardArtwork";
+import { allMangaCards, mangaCatalogueKey, readMangaCatalogue } from "@/lib/manga.beta2";
+import { mangaChaptersEnabled } from "@/lib/manga-chapters-gate";
+import { mangaChapterOf, mangaImage, mangaMetadata } from "@/lib/manga-metadata";
 import { LocalLevel } from "@/components/LocalLevel";
 import { Button } from "@/components/ui/button";
 import {
@@ -182,6 +187,19 @@ function ProfileContent({ onSaved }: { onSaved: () => void }) {
   const settings = useProfileSettings(
     userId ?? "", ready
   );
+
+  const mangaEnabled = beta2 && mangaChaptersEnabled && ready && !!userId;
+  const manga = useQuery({
+    queryKey: mangaCatalogueKey(userId ?? ""),
+    queryFn: () => readMangaCatalogue(userId ?? ""),
+    enabled: mangaEnabled,
+    staleTime: 0,
+    retry: false,
+  });
+  const ownedManga = useMemo(() => mangaEnabled && !manga.isError
+    ? allMangaCards(manga.data).filter(item => item.serial !== null)
+    : [], [mangaEnabled, manga.data, manga.isError]);
+  const mangaById = useMemo(() => new Map(ownedManga.map(item => [item.card.id, item])), [ownedManga]);
 
   const copies: readonly ProfileCopy[] | undefined =
     beta2 ? online.data : local.data;
@@ -564,7 +582,7 @@ function ProfileContent({ onSaved }: { onSaved: () => void }) {
       }
 
       const allowed = {
-        ownedIds,
+        ownedIds: new Set([...ownedIds, ...mangaById.keys()]),
         avatarIds,
         frames: frameOptions,
         titles: allowedTitles,
@@ -717,7 +735,8 @@ function ProfileContent({ onSaved }: { onSaved: () => void }) {
 
 
   const missingAvatar = selectedAvatarId !== null && !avatarById.has(selectedAvatarId);
-  const missingSlots = draft.showcaseCardIds.some((id) => id !== null && !byId.has(id));
+  const missingSlots = draft.showcaseCardIds.some((id) => id !== null && !byId.has(id) && !mangaById.has(id)
+    && !(mangaEnabled && (manga.isPending || manga.isError) && mangaMetadata(id)));
   const missingCards = [...ownedIds].some((id) => !byId.has(id));
   const mythic = copies.filter((copy) => {
     const item = byId.get(copy.card_id);
@@ -742,6 +761,11 @@ function ProfileContent({ onSaved }: { onSaved: () => void }) {
       .toLocaleLowerCase("fr")
       .includes(search.trim().toLocaleLowerCase("fr")),
   );
+  const filteredManga = typeof selector === "number" ? ownedManga.filter(({ card }) =>
+    `Manga ${card.name} ${card.series} ${card.subtitle} ${mangaChapterOf(card.id)}`
+      .normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("fr")
+      .includes(search.trim().normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("fr"))
+  ) : [];
   const selectedBanner = BANNERS.find(item => item.id === draft.banner);
   const visibleBanner = selectedBanner && hasProfileTier(subscriptionTier, selectedBanner.tier)
     ? selectedBanner
@@ -1021,6 +1045,10 @@ function ProfileContent({ onSaved }: { onSaved: () => void }) {
             Extensions aux niveaux 45, 90, 210 et 315.
           </p>
         </div>
+        {mangaEnabled && manga.isError && (
+          <p role="alert" className="text-xs text-amber-300">Planches Manga indisponibles. <button type="button" className="underline" onClick={() => void manga.refetch()}>Réessayer les Manga</button></p>
+        )}
+        {mangaEnabled && manga.isPending && <p role="status" className="text-xs text-muted-foreground">Chargement des planches Manga…</p>}
         {missingSlots && (
           <p role="alert" className="text-xs text-amber-300">
             Certaines cartes ne sont plus disponibles. Retire-les ou remplace-les avant
@@ -1036,9 +1064,12 @@ function ProfileContent({ onSaved }: { onSaved: () => void }) {
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           {showcaseSlots.map((id, index) => {
             const item = id ? byId.get(id) : undefined;
+            const mangaItem = id ? mangaById.get(id) : undefined;
             return (
               <div key={index} className="min-w-0 space-y-2">
-                {item ? (
+                {mangaItem ? (
+                  <MangaCardView card={mangaItem.card} serial={mangaItem.serial} zoomable collectionGrid />
+                ) : item ? (
                   <AnimeCard
                     card={item.card}
                     transcended={item.copy.transcended}
@@ -1188,6 +1219,17 @@ function ProfileContent({ onSaved }: { onSaved: () => void }) {
             </p>
           )}
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {filteredManga.map(({ card, serial }) => (
+              <button key={card.id} type="button" onClick={() => choose(card.id)}
+                className="flex min-w-0 items-center gap-2 rounded-lg border border-violet-400/40 bg-violet-950/30 p-2 text-left hover:border-amber-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400">
+                <img loading="lazy" decoding="async" src={mangaImage(card.id)} alt="" className="h-14 w-10 shrink-0 rounded object-contain" />
+                <span className="min-w-0">
+                  <span className="block text-xs font-semibold break-words">{card.name}</span>
+                  <span className="block text-[10px] text-violet-300">Manga · {card.series}</span>
+                  <span className="block text-[10px] text-muted-foreground">{serial !== null && mangaSerialLabel(serial, card.supplyLimit)}</span>
+                </span>
+              </button>
+            ))}
             {filtered.map((item) => {
               const image = profilePortrait(item);
               return (
@@ -1255,7 +1297,7 @@ function ProfileContent({ onSaved }: { onSaved: () => void }) {
                   );
                 })}
           </div>
-          {!filtered.length && (
+          {!filtered.length && !filteredManga.length && (
             <p className="text-sm text-muted-foreground">
               {owned.length
                 ? "Aucune carte ne correspond à la recherche."

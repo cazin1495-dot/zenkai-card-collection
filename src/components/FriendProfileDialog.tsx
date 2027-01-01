@@ -17,6 +17,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { FriendWishlist } from "@/components/FriendWishlist";
 import { AnimeCard } from "@/components/AnimeCard";
+import { MangaCardView } from "@/components/MangaCards";
+import { mangaMetadata } from "@/lib/manga-metadata";
 import { cardsQuery } from "@/lib/queries";
 import { cardArt } from "@/lib/cards";
 import { PROFILE_FRAMES } from "@/lib/player-profile";
@@ -286,9 +288,12 @@ function FriendProfileContent({
                 ? byId.get(slot.card_id)
                 : undefined;
 
+              const mangaCard = slot?.manga ? mangaMetadata(slot.card_id) : undefined;
               return (
                 <div key={index} className="min-w-0">
-                  {card && slot ? (
+                  {mangaCard && slot?.manga ? (
+                    <MangaCardView card={mangaCard} serial={slot.manga.serial} zoomable collectionGrid />
+                  ) : card && slot ? (
                     <AnimeCard
                       card={card}
                       transcended={slot.transcended}

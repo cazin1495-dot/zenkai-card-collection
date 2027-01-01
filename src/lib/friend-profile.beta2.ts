@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getBeta2Client } from "@/integrations/supabase/client.beta2";
 import type { Database } from "@/integrations/supabase/types.beta2";
 import { customBannerSchema } from "./profile-banner";
+import { mangaMetadata } from "./manga-metadata";
 
 type Json = Database["public"]["Functions"]["game_state"]["Returns"];
 
@@ -14,7 +15,7 @@ type FriendProfileDatabase = Database & {
         Args: { _friend_id: string };
         Returns: Json;
       };
-      get_friend_profile_v5: {
+      get_friend_profile_v6: {
         Args: { _friend_id: string };
         Returns: Json;
       };
@@ -47,7 +48,15 @@ export const friendProfileSchema = z.object({
     z.object({
       card_id: z.string(),
       transcended: z.boolean(),
-    }).strict().nullable()
+      manga: z.object({
+        serial: z.number().int().positive(),
+        supply_limit: z.number().int().positive(),
+      }).strict().optional(),
+    }).strict().refine(slot => {
+      if (!slot.manga) return !mangaMetadata(slot.card_id);
+      const card = mangaMetadata(slot.card_id);
+      return !!card && !slot.transcended && slot.manga.supply_limit === card.supplyLimit && slot.manga.serial <= card.supplyLimit;
+    }, { message: "Planche de vitrine invalide." }).nullable()
   ).max(12),
   collection_count: z.number().int().nonnegative(),
 }).strict().refine(profile => profile.effective_level === profile.level || profile.effective_level === 350, {
@@ -83,7 +92,7 @@ export const friendProfileQuery = (
     }
 
     const { data, error } = await client.rpc(
-      "get_friend_profile_v5",
+      "get_friend_profile_v6",
       { _friend_id: z.string().uuid().parse(friendId) }
     );
 

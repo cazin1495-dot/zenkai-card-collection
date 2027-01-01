@@ -174,7 +174,7 @@ beforeEach(() => {
   });
 
   mocks.rpc.mockImplementation(async (name: string) => {
-    if (name === "get_friend_profile_v5") {
+    if (name === "get_friend_profile_v6") {
       return {
         data: profile,
         error: null,
@@ -300,7 +300,7 @@ describe("Consultation des profils amis Beta 2", () => {
 
     await waitFor(() => {
       expect(mocks.rpc).toHaveBeenCalledWith(
-        'get_friend_profile_v5',
+        'get_friend_profile_v6',
         { _friend_id: mocks.friend }
       );
     });
@@ -308,7 +308,7 @@ describe("Consultation des profils amis Beta 2", () => {
     expect(mocks.rpc).toHaveBeenCalledTimes(1);
 
     expect(mocks.rpc).not.toHaveBeenCalledWith(
-      'get_friend_profile_v5',
+      'get_friend_profile_v6',
       { _friend_id: mocks.pending }
     );
 
@@ -329,7 +329,7 @@ describe("Consultation des profils amis Beta 2", () => {
       .toBeVisible();
 
     expect(mocks.rpc).toHaveBeenCalledWith(
-      "get_friend_profile_v5",
+      "get_friend_profile_v6",
       { _friend_id: mocks.friend },
     );
   });
@@ -396,9 +396,29 @@ describe("Consultation des profils amis Beta 2", () => {
     })).toBeNull();
   });
 
+  it("affiche une vitrine mixte avec le numéro de série Manga réel", async () => {
+    mocks.rpc.mockImplementation(async (name: string) => {
+      if (name === "get_friend_profile_v6") return { data: { ...profile, showcase: [profile.showcase[0], { card_id: "manga-01-tengen", transcended: false, manga: { serial: 7, supply_limit: 100 } }, ...Array(6).fill(null)] }, error: null };
+      if (name === "get_friend_wishlist") return { data: [], error: null };
+      throw new Error(`RPC inattendue : ${name}`);
+    });
+    showPage();
+    const dialog = within(await openProfile());
+    expect(await dialog.findByTestId("showcase-card")).toHaveTextContent("Goku Transcendance");
+    expect(await dialog.findByRole("button", { name: "Agrandir Tengen Uzui" })).toBeVisible();
+    expect(dialog.getByText("007 / 100")).toBeVisible();
+    expect(dialog.getAllByText("Emplacement libre")).toHaveLength(6);
+  });
+
+  it("refuse les numéros de série Manga incohérents", async () => {
+    const { friendProfileSchema } = await import("@/lib/friend-profile.beta2");
+    expect(friendProfileSchema.safeParse({ ...profile, showcase: [{ card_id: "manga-01-tengen", transcended: false, manga: { serial: 101, supply_limit: 100 } }] }).success).toBe(false);
+    expect(friendProfileSchema.safeParse({ ...profile, showcase: [{ card_id: "manga-01-tengen", transcended: false, manga: { serial: 1, supply_limit: 30 } }] }).success).toBe(false);
+  });
+
   it("conserve la vitrine et les cosmétiques d'un ami après Renaissance", async () => {
     mocks.rpc.mockImplementation(async (name: string) => {
-      if (name === "get_friend_profile_v5") return { data: {
+      if (name === "get_friend_profile_v6") return { data: {
         ...profile, level: 1, effective_level: 350,
         equipped_cosmetics: { frame: "cadre_ultime", banner: "banniere_zenkai_ultime" },
       }, error: null };
