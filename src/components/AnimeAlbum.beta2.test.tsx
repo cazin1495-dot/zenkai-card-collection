@@ -94,4 +94,28 @@ describe("Beta2 album reward indicators", () => {
     expect(claimedLabel()).toBeTruthy();
     expect(mocks.rpc).toHaveBeenCalledWith("claim_album", { _series: "Album A" });
   });
+  it("claims all server albums regardless of search and refreshes the count", async () => {
+    let claimed = false;
+    mocks.getSession.mockResolvedValue({ data: { session: { user: { id: "player" } } }, error: null });
+    mocks.rpc.mockImplementation(async (name: string) => {
+      if (name === "album_state") return { data: [row(true, claimed), {...row(true, claimed), series: "Album B"}], error: null };
+      if (name === "claim_all_albums") { claimed = true; return { data: {claimed_count: 2, zen: 1000, xp: 2000}, error: null }; }
+      throw new Error("Unexpected RPC: " + name);
+    });
+    await mount();
+    const button = await screen.findByRole("button", {name: "Tout réclamer (2)"});
+    fireEvent.change(screen.getByRole("searchbox"), {target: {value: "introuvable"}});
+    fireEvent.click(button);
+    await waitFor(() => expect(screen.getByRole("button", {name: "Tout réclamer (0)"})).toBeDisabled());
+    expect(mocks.rpc.mock.calls.filter(call => call[0] === "claim_all_albums")).toHaveLength(1);
+  });
+  it("does not claim all with a mismatched session", async () => {
+    mocks.rpc.mockResolvedValue({data: [row(true, false)], error: null});
+    mocks.getSession.mockResolvedValue({data: {session: {user: {id: "other"}}}, error: null});
+    await mount();
+    fireEvent.click(await screen.findByRole("button", {name: "Tout réclamer (1)"}));
+    await waitFor(() => expect(screen.getByRole("button", {name: "Tout réclamer (1)"})).toBeEnabled());
+    expect(mocks.rpc.mock.calls.some(call => call[0] === "claim_all_albums")).toBe(false);
+  });
+
 });

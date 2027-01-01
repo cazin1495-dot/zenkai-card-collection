@@ -33,10 +33,29 @@ function useOnlineAlbum(userId: string | null) {
       lock.current = false; setBusy(false);
     }
   }
-  return { online, busy, claimOnline };
+  const availableCount = online.isError ? 0 : (online.data?.filter(item => item.completed && !item.claimed && item.total_cards > 0).length ?? 0);
+  async function claimAllOnline() {
+    if (!userId || lock.current || !availableCount) return;
+    lock.current = true; setBusy(true);
+    try {
+      const current = await getBeta2Client().auth.getSession();
+      if (current.error || current.data.session?.user.id !== userId) throw new Error("Session indisponible");
+      const result = await getBeta2Client().rpc("claim_all_albums");
+      if (result.error) throw result.error;
+      const reward = z.object({claimed_count: z.number().int().nonnegative(), zen: z.number().int().nonnegative(), xp: z.number().int().nonnegative()}).parse(result.data);
+      toast.success(reward.claimed_count ? `${reward.claimed_count} albums réclamés · +${reward.zen.toLocaleString("fr-FR")} Zen · +${reward.xp.toLocaleString("fr-FR")} XP (hors bonus de niveaux)` : "Aucune récompense restante.");
+      if (reward.claimed_count) playZenkaiSound("coin");
+    } catch { toast.error("Réclamation groupée non confirmée. Vérifie les albums après actualisation."); }
+    finally {
+      try {
+        await Promise.all(["beta2-albums", "game", "profile", "beta2-missions", "beta2-notifications"].map(key => qc.invalidateQueries({queryKey:[key]})));
+      } finally { lock.current = false; setBusy(false); }
+    }
+  }
+  return { online, busy, claimOnline, availableCount, claimAllOnline };
 }
-const useAlbumRemote = beta2 ? useOnlineAlbum : (_id: string | null) => ({online: {data: undefined, isError: false}, busy: false, claimOnline: async (_series: string) => {}});
-import { Lock } from "lucide-react";
+const useAlbumRemote = beta2 ? useOnlineAlbum : (_id: string | null) => ({online: {data: undefined, isError: false}, busy: false, availableCount: 0, claimAllOnline: async () => {}, claimOnline: async (_series: string) => {}});
+import { Gift, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { notificationScope } from "@/lib/notifications";
@@ -64,7 +83,7 @@ export function AnimeAlbum({
   const { session, guest } = useAuth();
   const notificationsScope = notificationScope(session?.user.id ?? null, guest);
   const { state, error } = useAlbumQuests(userId);
-  const { online, busy, claimOnline } = useAlbumRemote(userId);
+  const { online, busy, claimOnline, availableCount, claimAllOnline } = useAlbumRemote(userId);
   const [selectedSeries, setSelectedSeries] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const albumListRef = useRef<HTMLDivElement>(null);
@@ -138,6 +157,12 @@ export function AnimeAlbum({
       )}
       {!selectedGroup && (
         <>
+          {beta2 && userId && (
+            <Button type="button" variant="hero" className="w-full sm:w-auto" disabled={busy || !availableCount} onClick={() => void claimAllOnline()}>
+              <Gift aria-hidden className="mr-2 size-4" />
+              {busy ? "Réclamation en cours…" : `Tout réclamer (${availableCount})`}
+            </Button>
+          )}
           <Input
             type="search"
             aria-label="Rechercher un anime"

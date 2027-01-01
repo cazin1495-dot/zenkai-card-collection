@@ -273,6 +273,9 @@ isOneToOne: false
 "claim_album":
 { Args: { "_series": string }; Returns: Json
                            },
+"claim_all_albums":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "claim_all_missions":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
