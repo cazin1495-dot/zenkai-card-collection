@@ -82,7 +82,11 @@ function useOnlineFavoriteCards() {
       const { error } = await client.rpc("set_card_favorite", { _card_id: cardId, _favorite: added });
       if (error) throw error;
       qc.setQueryData<string[]>(key, previous => added ? [...new Set([...(previous ?? []), cardId])] : (previous ?? []).filter(id => id !== cardId));
-      await qc.invalidateQueries({ queryKey: key });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: key }),
+        qc.invalidateQueries({ queryKey: ["beta2-renaissance-quote-v4", userId] }),
+        qc.invalidateQueries({ queryKey: ["beta2-renaissance-quote-v5", userId] }),
+      ]);
       return added;
     } finally { lock.current = false; }
   }

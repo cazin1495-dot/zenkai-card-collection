@@ -37,6 +37,9 @@ export function RenaissancePage() {
     && quote.data.rang_actuel === data.rang_actuel && quote.data.rang_suivant === data.rang_suivant
     && (!quote.data.conditions_remplies || (data.conditions_remplies && quote.data.copies_verrouillees === 0))
     ? quote.data : undefined;
+  const protectedFavorites = q?.groupes.reduce(
+    (total, group) => total + (group.category === "favorite" ? group.copies : 0), 0
+  ) ?? 0;
   const queryClient = useQueryClient();
   const busy = useRef(false);
   const [executing, setExecuting] = useState(false);
@@ -196,6 +199,12 @@ export function RenaissancePage() {
           {q ? <>
             <p className="text-lg font-bold text-amber-200">Compensation estimée : {fmt(q.zen_total)} Zen</p>
             <p className="text-sm">{fmt(q.copies_sacrifiables)} copies sacrifiables · {fmt(q.copies_protegees)} copies conservées</p>
+            <div className="rounded-lg border border-amber-400/20 bg-amber-950/15 p-3 text-sm">
+              <p className="flex items-center justify-between gap-2 font-semibold text-amber-200"><span>Favoris protégés</span><span>{fmt(protectedFavorites)}</span></p>
+              <p className="mt-1 text-xs text-muted-foreground">{protectedFavorites > 0
+                ? "Un exemplaire par carte favorite protégée, en priorité sa forme transcendée. Les doublons suivent les règles habituelles. Aucun Zen de sacrifice pour les exemplaires conservés."
+                : "Aucune protection supplémentaire liée aux favoris dans ce devis serveur."}</p>
+            </div>
             <dl className="grid gap-2 rounded-lg border border-amber-400/20 bg-background/30 p-3 text-sm">
               <div className="flex justify-between gap-2"><dt>Zen de prestige</dt><dd className="font-semibold">{fmt(q.zen_prestige)} Zen</dd></div>
               <div className="flex justify-between gap-2"><dt>Boosters bonus de prestige</dt><dd className="font-semibold">{fmt(q.bonus_boosters)}</dd></div>
@@ -205,7 +214,7 @@ export function RenaissancePage() {
             </dl>
             {data?.conditions_remplies && !q.conditions_remplies && <p role="status" className="text-xs text-amber-200">Le devis serveur indique une condition supplémentaire non remplie.</p>}
             <p className="text-xs">Copies verrouillées : {fmt(q.copies_verrouillees)}. {q.copies_verrouillees > 0 ? "Transactions bloquantes : montant théorique uniquement." : "Montant théorique, sans bonus VIP ni XP."}</p>
-            <dl className="divide-y divide-white/10">{q.groupes.map(g => <div key={g.category+g.rarity} className="flex justify-between gap-2 py-2 text-xs"><dt>{({classic:"Classique",duo:"Duo",exclusive:"Transcendance",awakened:"Éveillée",event:"Événement",secret:"Secrète",inactive:"Inactive",outside_packs:"Hors booster"} as Record<string,string>)[g.category]} · {g.rarity} · {fmt(g.copies)} copies</dt><dd>{fmt(g.zen)} Zen</dd></div>)}</dl>
+            <dl className="divide-y divide-white/10">{q.groupes.map(g => <div key={g.category+g.rarity} className="flex justify-between gap-2 py-2 text-xs"><dt>{({classic:"Classique",duo:"Duo",exclusive:"Transcendance",awakened:"Éveillée",event:"Événement",secret:"Secrète",inactive:"Inactive",outside_packs:"Hors booster",favorite:"Favori protégé"} as Record<string,string>)[g.category]} · {g.rarity} · {fmt(g.copies)} copies</dt><dd>{fmt(g.zen)} Zen</dd></div>)}</dl>
           </> : <p role="status" className="text-xs text-amber-200">{quote.isFetching || state.isFetching ? "Chargement du devis…" : "Devis indisponible ou incohérent."}</p>}
           <button type="button" disabled={quote.isFetching || state.isFetching} onClick={() => void quote.refetch()} className="rounded-lg border border-amber-400/20 px-3 py-1.5 text-xs">Actualiser mon devis</button>
         </div>}

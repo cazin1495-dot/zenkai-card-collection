@@ -3,7 +3,7 @@ import { getBeta2Client } from "@/integrations/supabase/client.beta2";
 const classic = ["commune", "non_commune", "rare", "epique", "legendaire", "mythique"];
 const rarities = [...classic, "duo", "transcendance", "secrete"];
 const eligible = ["classic", "duo", "exclusive", "awakened"];
-const protectedCategories = ["event", "secret", "inactive", "outside_packs"];
+const protectedCategories = ["event", "secret", "inactive", "outside_packs", "favorite"];
 function invalid(): never { throw new Error("Devis Renaissance invalide."); }
 function object(v: unknown): Record<string, unknown> {
   if (!v || typeof v !== "object" || Array.isArray(v)) return invalid();

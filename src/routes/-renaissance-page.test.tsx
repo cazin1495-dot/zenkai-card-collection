@@ -295,6 +295,27 @@ describe("Renaissance : aperçu sans transaction", () => {
     expect(within(screen.getByText("Zen différés (total)").parentElement!).getByText((20000).toLocaleString("fr-FR"), { normalizer: value => value })).toBeVisible();
     expect(screen.getByRole("button", { name: "Accomplir ma Renaissance" })).toBeDisabled();
   });
+  it("affiche les favoris protégés du devis et leurs zéro Zen", async () => {
+    state.quote.mockResolvedValue({
+      ...quoteSample(),
+      groupes: [
+        { category: "favorite", rarity: "mythique", copies: 1, locked_copies: 0, zen: 0 },
+        { category: "classic", rarity: "commune", copies: 1, locked_copies: 0, zen: 4 },
+      ],
+    });
+    mount();
+    const label = await screen.findByText("Favoris protégés");
+    expect(label.parentElement).toHaveTextContent("1");
+    expect(screen.getByText(/Un exemplaire par carte favorite protégée/)).toBeVisible();
+    const row = screen.getByText("Favori protégé · mythique · 1 copies").parentElement!;
+    expect(within(row).getByText("0 Zen")).toBeVisible();
+  });
+  it("ne promet aucune protection favorite absente du devis", async () => {
+    mount();
+    const label = await screen.findByText("Favoris protégés");
+    expect(label.parentElement).toHaveTextContent("0");
+    expect(screen.getByText("Aucune protection supplémentaire liée aux favoris dans ce devis serveur.")).toBeVisible();
+  });
   it("ne montre pas un devis provenant d'un autre rang", async () => {
     state.quote.mockResolvedValue({ ...quoteSample(), rang_actuel: 1, rang_suivant: 2 });
     mount();

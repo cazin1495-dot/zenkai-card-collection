@@ -77,6 +77,15 @@ describe("Devis Renaissance V5 verrouillé", () => {
     delete v4["rang_actuel"];
     expect(() => parseRenaissanceQuoteV5(v4)).toThrow();
   });
+  it("conserve un favori sans compensation, avec le prestige V5 inchangé", () => {
+    const f = fixture();
+    f.groupes[1] = { ...f.groupes[1]!, category: "favorite" };
+    expect(parseRenaissanceQuoteV5(f)).toMatchObject({
+      copies_protegees: 1, copies_sacrifiables: 1, zen_total: 4, zen_prestige: 50000, zen_total_v5: 50004,
+    });
+    f.groupes[1].zen = 1;
+    expect(() => parseRenaissanceQuoteV5(f)).toThrow();
+  });
   it("rejette une rémunération de carte Noël", () => {
     const f = fixture();
     f.groupes[1]!.zen = 1;
