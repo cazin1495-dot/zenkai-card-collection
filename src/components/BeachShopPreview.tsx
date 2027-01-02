@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
+import { BeachShopMusic } from "./BeachShopMusic";
 import { ArrowLeft, CalendarDays, LibraryBig, LockKeyhole, ShoppingBag, Sparkles, Sun, Waves } from "lucide-react";
 
 /** Full-width theme for the boutique route only; the global site header is untouched. */
@@ -12,6 +13,7 @@ export function BeachShopShell({ children, balance }: { children: ReactNode; bal
           <div>
             <p className="zenkai-beach-page-kicker"><ShoppingBag className="size-4" aria-hidden /> BOUTIQUE ZENKAI</p>
             <h1>Boutique</h1>
+            <BeachShopMusic />
           </div>
           {balance != null && <div className="zenkai-beach-wallet">{balance}</div>}
         </header>

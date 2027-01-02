@@ -10,6 +10,7 @@ import type { ShopOrder } from "@/lib/shop.beta2";
 const mocks = vi.hoisted(() => ({
   pending: vi.fn(), buy: vi.fn(), readEvent: vi.fn(), readBeach: vi.fn(),
 }));
+vi.mock("./BeachShopMusic", () => ({ BeachShopMusic: () => <button type="button">Musique Plage</button> }));
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ session: { user: { id: "beach-test-user" } } }) }));
 vi.mock("@/lib/game", () => ({ gameQuery: (id: string) => ({ queryKey: ["game", id], queryFn: async () => ({ coins: 12345 }) }) }));
 vi.mock("@/lib/shop.beta2", () => ({ pendingShopOrder: mocks.pending, buyShopOrder: mocks.buy, readEventShop: mocks.readEvent, readBeachShop: mocks.readBeach }));
@@ -64,6 +65,7 @@ describe("Boutique Plage — vitrine et achats", () => {
     const shell = container.querySelector('[data-beach-theme="v2"]');
     expect(shell).not.toBeNull();
     expect(shell).toContainElement(screen.getByRole("heading", { name: "Boutique", level: 1 }));
+    expect(shell).toContainElement(screen.getByRole("button", { name: "Musique Plage" }));
     expect(shell).toContainElement(await screen.findByText(/12\s345 Zen/));
     expect(shell).toContainElement(screen.getByRole("navigation", { name: "Rubriques de la boutique" }));
     expect(shell).toContainElement(screen.getByRole("link", { name: "Ma collection" }));
