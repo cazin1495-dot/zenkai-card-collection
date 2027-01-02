@@ -504,6 +504,7 @@ export function AnimeCard({ preloadImages = false, card, backTheme, flipped = tr
   const rarity = displayRarity(card, transcended, customTranscendance);
   const r = RARITY[rarity];
   const christmas = card.id.startsWith("noel-");
+  const beach = card.id.startsWith("plage-");
    const art = card.id === "izuku-katsuki-duo-secret" && (!flipped || locked) ? "" : resolveCardIllustration(
     card, transcended, customTranscendance,
   );
@@ -539,7 +540,7 @@ export function AnimeCard({ preloadImages = false, card, backTheme, flipped = tr
         data-transcendence-id={rarity === "transcendance" ? card.id : undefined}
         className={cn("relative size-full bg-transparent", interactive && "holo-tilt")}
       >
-      {!christmas && !staticEffects && !locked && flipped && rarity === "mythique" && <div aria-hidden className="flame-aura" />}
+      {!christmas && !beach && !staticEffects && !locked && flipped && rarity === "mythique" && <div aria-hidden className="flame-aura" />}
       {!staticEffects && !locked && flipped && rarity === "transcendance" && <div aria-hidden className="premium-awakened-aura pointer-events-none absolute inset-0 z-0 rounded-2xl" />}
       {card.id === "vegetto-secret" && rarity === "secrete" && flipped && !locked && !staticEffects && <VegettoAura outside />}
       <div className={cn("flip-inner size-full bg-transparent", flipped && "flipped")}>
@@ -561,7 +562,7 @@ export function AnimeCard({ preloadImages = false, card, backTheme, flipped = tr
         <div
           data-compact={compact ? "true" : "false"}
           data-transcendence-id={rarity === "transcendance" ? card.id : undefined}
-          className={cn("flip-face flip-front overflow-hidden rounded-2xl bg-transparent", locked ? "border border-border" : christmas ? "zenkai-christmas-front" : rarity === "transcendance" ? "reverse-card zenkai-transcendance-card" : r.glow)}
+          className={cn("flip-face flip-front overflow-hidden rounded-2xl bg-transparent", locked ? "border border-border" : christmas ? "zenkai-christmas-front" : beach ? "zenkai-plage-card-front" : rarity === "transcendance" ? "reverse-card zenkai-transcendance-card" : r.glow)}
           style={{ backgroundColor: card.image_scale ? "#0a0a0a" : undefined }}
         >
           {card.id === "sukuna-secret" && !locked && (
@@ -658,8 +659,9 @@ export function AnimeCard({ preloadImages = false, card, backTheme, flipped = tr
               )}
             />
           ) : null}
+          {beach && !locked && flipped && <div aria-hidden className="zenkai-plage-card-frame" />}
           {!staticEffects && rarity === "transcendance" && !locked && <TranscendanceSparklesOverlay />}
-          {!christmas && !staticEffects && (rarity === "legendaire" || rarity === "mythique") && !locked && (
+          {!christmas && !beach && !staticEffects && (rarity === "legendaire" || rarity === "mythique") && !locked && (
             <div className="holo-sheen pointer-events-none absolute inset-0 animate-sheen" />
           )}
           {rarity === "transcendance" && !locked && <TranscendFrame />}
@@ -668,6 +670,7 @@ export function AnimeCard({ preloadImages = false, card, backTheme, flipped = tr
           <div className={cn(
             "absolute inset-x-0 top-0 flex items-start justify-between gap-1",
             christmas && "christmas-card-header",
+            beach && !locked && "zenkai-plage-card-header",
             rarity === "transcendance" && !locked ? "z-30 transcendance-card-header" : rarity === "duo" && !locked ? "z-30 duo-card-header" : "z-10",
             compact ? rarity === "transcendance" && !locked ? "p-[7px]" : "p-1" : "p-2.5",
           )}>
@@ -736,6 +739,7 @@ export function AnimeCard({ preloadImages = false, card, backTheme, flipped = tr
               ? "duo-card-label absolute bottom-[12%] inset-x-[6%] z-20 text-center bg-gradient-to-t from-black/85 via-black/55 to-transparent rounded-md [&_.truncate]:whitespace-normal [&_.truncate]:break-words [&_.truncate]:overflow-visible [&_.truncate]:text-clip"
               : "premium-glass-label absolute inset-x-0 bottom-0",
             christmas && "christmas-card-label",
+            beach && !locked && "zenkai-plage-card-label",
             rarity === "transcendance" && !locked ? "z-30" : rarity === "duo" && !locked ? "z-20" : "z-10",
             rarity === "duo" && !locked
               ? compact ? "px-1 py-1" : "px-2 py-2"
@@ -752,8 +756,8 @@ export function AnimeCard({ preloadImages = false, card, backTheme, flipped = tr
             )}>
               {locked ? "???" : identity.name}
             </p>
-            {(!compact || christmas) && (
-              <p className={cn("font-medium", rarity === "transcendance" ? "text-[9px] leading-tight" : "text-[11px]", locked ? "text-muted-foreground" : christmas ? "text-amber-200" : r.text)}>
+            {(!compact || christmas || beach) && (
+              <p className={cn("font-medium", rarity === "transcendance" ? "text-[9px] leading-tight" : "text-[11px]", locked ? "text-muted-foreground" : christmas ? "text-amber-200" : beach ? "text-teal-100" : r.text)}>
                 {locked ? card.series ?? "Non obtenue" : identity.title}
               </p>
             )}

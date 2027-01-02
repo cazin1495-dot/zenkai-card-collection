@@ -31,7 +31,7 @@ export function BeachShopLinks() {
 }
 
 /** A visual preview only: no offers, price, balance mutation or shop RPC. */
-export function BeachShopPreview() {
+export function BeachShopPreview({ offers }: { offers?: ReactNode } = {}) {
   return (
     <div className="zenkai-beach-shop">
       <section className="zenkai-beach-hero" aria-labelledby="zenkai-beach-title">
@@ -41,8 +41,8 @@ export function BeachShopPreview() {
           <span className="zenkai-beach-kicker"><Sun className="size-4" aria-hidden /> ÉVÉNEMENT ESTIVAL</span>
           <p className="zenkai-beach-brand">Z E N K A I</p>
           <h2 id="zenkai-beach-title" className="zenkai-beach-title">ÉDITION PLAGE</h2>
-          <p className="zenkai-beach-intro">Soleil, océan et personnages inédits : une nouvelle collection se prépare sur les rivages de Zenkai.</p>
-          <div className="zenkai-beach-launch"><CalendarDays className="size-5 shrink-0" aria-hidden /> Arrivée le 2 janvier 2027</div>
+          <p className="zenkai-beach-intro">{offers ? "Soleil, océan et personnages inédits : découvre la collection exclusive sur les rivages de Zenkai." : "Soleil, océan et personnages inédits : une nouvelle collection se prépare sur les rivages de Zenkai."}</p>
+          <div className="zenkai-beach-launch"><CalendarDays className="size-5 shrink-0" aria-hidden /> {offers ? "Collection 2027" : "Arrivée le 2 janvier 2027"}</div>
         </div>
         <div className="zenkai-beach-hero-decoration" aria-hidden="true">
           <span className="zenkai-beach-sun-disc"><Sun /></span>
@@ -51,7 +51,7 @@ export function BeachShopPreview() {
         </div>
         <div className="zenkai-beach-shore" aria-hidden="true" />
       </section>
-      <section className="zenkai-beach-collection" aria-labelledby="zenkai-beach-collection-title">
+      {offers ?? <section className="zenkai-beach-collection" aria-labelledby="zenkai-beach-collection-title">
         <div className="zenkai-beach-collection-copy">
           <div className="zenkai-beach-section-head">
             <span className="zenkai-beach-emblem"><Waves className="size-6" aria-hidden /></span>
@@ -70,7 +70,7 @@ export function BeachShopPreview() {
             </div>
           ))}
         </div>
-      </section>
+      </section>}
       <div className="zenkai-beach-endnote"><Waves className="size-4" aria-hidden /> Rendez-vous sur les rivages de Zenkai.</div>
     </div>
   );

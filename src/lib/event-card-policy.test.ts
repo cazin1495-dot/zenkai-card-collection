@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { BEACH_OFFERS } from "./beach-cards";
 import { CHRISTMAS_OFFERS } from "./christmas-cards";
 import { displayRarity, resolveCardIllustration } from "@/components/AnimeCard";
 import { InspectableCard } from "@/components/Transcendance";
@@ -452,5 +453,20 @@ describe("Exclusivite Bonne Annee 2027", () => {
     expect(isEventExclusiveCardId(christmas.id)).toBe(true);
     expect(isEventExclusiveCardId(normal.id)).toBe(false);
     expect(isEventExclusiveCardId(card.id + "-other")).toBe(false);
+  });
+});
+
+describe("Exclusivites Plage 2027", () => {
+  it.each(BEACH_OFFERS)("protege $card.id", ({ card }) => {
+    expect(isEventExclusiveCardId(card.id)).toBe(true);
+    expect(isDrawableCard(card)).toBe(false);
+    expect(getMarketReferencePrice(card)).toBeNull();
+    expect(displayRarity(card,true,true)).toBe("mythique");
+    expect(resolveCardIllustration(card,true,true)).toBe(card.image_url);
+    for (const pack of PACKS) expect(inPack(card,pack.id)).toBe(false);
+  });
+  it("contient huit references distinctes et les prix valides", () => {
+    expect(new Set(BEACH_OFFERS.map(offer => offer.card.id)).size).toBe(8);
+    expect(BEACH_OFFERS.reduce((sum,offer)=>sum+offer.priceZen,0)).toBe(50500);
   });
 });

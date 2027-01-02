@@ -23,6 +23,7 @@ import { notificationScope } from "@/lib/notifications";
 import { Gift, Heart, Recycle } from "lucide-react";
 import { cardsQuery } from "@/lib/queries";
 import { loadDisplayCatalogue } from "@/lib/catalogue-display-cache";
+import { isBeachCardId } from "@/lib/beach-cards";
 import { CHRISTMAS_OFFERS, isChristmasCardId } from "@/lib/christmas-cards";
 import { cardIdentity, getCardMarketPrice, getCardPopularityFactor, getCardRecycleValue, inPack, RARITY, RARITY_ORDER, type Card, type CatalogRarity, type PackId, type Rarity } from "@/lib/cards";
 import { collectionEntries, filterCollectionOwnership, sortCollectionEntries, type CollectionEntry, type CollectionSort } from "@/lib/collection-view";
@@ -42,7 +43,7 @@ import { isTranscendanceCatalogCard } from "@/lib/cards";
 
 
 
-type Filter = "all" | PackId | "christmas";
+type Filter = "all" | PackId | "christmas" | "plage";
 const FILTERS: { id: Filter; label: string }[] = [
   { id: "all", label: "Toutes" },
   { id: "shonen", label: "Shonen" },
@@ -52,6 +53,7 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: "protagoniste", label: "Protagonistes" },
   { id: "antagoniste", label: "Antagonistes" },
   { id: "christmas", label: "Noël 2026" },
+  { id: "plage", label: "Plage 2027" },
 ];
 const RECYCLABLE_RARITIES = ["commune", "non_commune", "rare", "epique", "legendaire", "mythique"] as const satisfies readonly CatalogRarity[];
 const DEFAULT_RECYCLE_RARITIES: readonly CatalogRarity[] = ["commune", "non_commune", "rare", "epique"];
@@ -188,7 +190,7 @@ export function CollectionPage() {
     setFilter(next);
     setVisibleCount(60);
 
-    if (next === "christmas" && filter !== "christmas") {
+    if ((next === "christmas" || next === "plage") && filter !== next) {
       setRarityFilter("all");
       setAnimeSearch("");
       setFavoritesOnly(false);
@@ -233,6 +235,7 @@ export function CollectionPage() {
     if (filter === "christmas") {
       return isChristmasCardId(entry.card.id);
     }
+    if (filter === "plage") return isBeachCardId(entry.card.id);
 
     return filter === "shonen"
       ? entry.card.category === "shonen"
@@ -240,6 +243,7 @@ export function CollectionPage() {
   }), [entries, filter]);
 
   const christmasView = !albumView && filter === "christmas";
+  const beachView = !albumView && filter === "plage";
 
   const christmasIds = new Set(
     CHRISTMAS_OFFERS.map(offer => offer.card.id)
@@ -266,7 +270,7 @@ export function CollectionPage() {
       ...packEntries.map(entry => entry.card.series ?? ""),
     ]
   ), [termeRecherche, cards.data, displayCatalogue, packEntries]);
-  const mangaEntries = mangaAvailable && !mangaQuery.isError && !mangaQuery.isPlaceholderData ? allMangaCards(mangaQuery.data).filter(entry => filter === "all" || entry.packs.includes(filter)) : [];
+  const mangaEntries = mangaAvailable && !mangaQuery.isError && !mangaQuery.isPlaceholderData ? allMangaCards(mangaQuery.data).filter(entry => filter === "all" || (filter !== "plage" && entry.packs.includes(filter))) : [];
   const mangaOwned = mangaEntries.filter(entry => entry.serial !== null).length;
   const mangaFiltered = mangaEntries.filter(entry => (rarityFilter === "all" || rarityFilter === "manga") && !duplicatesOnly && (!favoritesOnly || favoriteIds.has(entry.card.id)) && matchesSearch(entry.card.series, entry.card.name));
   const mangaList = mangaFiltered.filter(entry => showUnowned || entry.serial !== null);
@@ -281,10 +285,10 @@ export function CollectionPage() {
   const list = useMemo(() => sortCollectionEntries(
     filterCollectionOwnership(
       filtered,
-      christmasView || showUnowned
+      christmasView || beachView || showUnowned
     ),
     sort
-  ), [filtered, christmasView, showUnowned, sort]);
+  ), [filtered, christmasView, beachView, showUnowned, sort]);
   const combinedList = [...mangaList.map(entry => ({ kind: "manga" as const, entry })), ...list.map(entry => ({ kind: "classic" as const, entry }))].sort((a,b) => {
     if (a.kind === b.kind) return 0;
     const manga = a.kind === "manga" ? a.entry : b.kind === "manga" ? b.entry : null;
@@ -436,7 +440,7 @@ export function CollectionPage() {
             }}
             className="min-h-11 w-full min-w-0 rounded-lg border border-border bg-surface px-2 text-base"
           >
-            {FILTERS.map(f => (
+            {FILTERS.filter(f => beta2 || f.id !== "plage").map(f => (
               <option key={f.id} value={f.id}>{f.label}</option>
             ))}
           </select>
@@ -457,14 +461,16 @@ export function CollectionPage() {
         </label>
       </div>
       <div aria-label="Filtrer par pack" className="mt-6 hidden max-w-full gap-2 overflow-x-auto pb-2 sm:flex sm:flex-wrap sm:overflow-visible">
-        {FILTERS.map((f) => (
+        {FILTERS.filter(f => beta2 || f.id !== "plage").map((f) => (
           <Button variant="ghost"
             key={f.id}
             onClick={() => selectCategory(f.id)}
             aria-pressed={filter === f.id}
             className={cn(
               "h-auto min-h-11 shrink-0 rounded-md border border-border px-3 py-2 text-xs font-semibold transition-colors",
-              f.id === "christmas"
+              f.id === "plage"
+                ? filter === f.id ? "border-teal-300 bg-teal-950 text-teal-100" : "border-teal-400/40 text-teal-300"
+                : f.id === "christmas"
                 ? filter === f.id
                   ? "border-amber-400 bg-emerald-950 text-amber-200 shadow-[0_0_12px_rgba(212,175,55,0.25)]"
                   : "border-amber-400/40 text-amber-300 hover:bg-emerald-950/60"
@@ -505,7 +511,7 @@ export function CollectionPage() {
       </div>
       <p className="mt-2 text-xs text-muted-foreground">Compteurs : formes différentes possédées, après filtre de catégorie.</p>
 
-      {!christmasView && (
+      {!christmasView && !beachView && (
         <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
           <input
             type="checkbox"
@@ -581,7 +587,9 @@ export function CollectionPage() {
         </section>
       )}
 
-      {christmasView && cards.data && list.length === 0 && mangaList.length === 0 && (
+      {beachView && <section className="mt-6 rounded-2xl border border-teal-400/40 bg-gradient-to-br from-teal-950 to-slate-950 p-4 text-teal-100"><h2 className="font-display text-xl font-black">Collection Plage 2027</h2><p className="mt-2">{packEntries.filter(entry => entry.count > 0).length} / {packEntries.length} cartes obtenues</p><Button variant="glass" className="mt-3" asChild><Link to="/boutique">Voir la boutique</Link></Button></section>}
+
+       {christmasView && cards.data && list.length === 0 && mangaList.length === 0 && (
         <p className="mt-5 text-center text-sm text-muted-foreground">
           Aucune carte Noël ne correspond aux filtres sélectionnés.
         </p>
@@ -618,7 +626,8 @@ export function CollectionPage() {
               <MemoCollectionCard card={card} count={displayCount(entry)} locked={!count} transcended={entry.transcended} customTranscendance={entry.customTranscendance} />
               {favoriteIds.has(card.id) && <span role="img" aria-label="Carte favorite" className="pointer-events-none absolute right-2 top-2 z-40 rounded-full bg-background/80 p-1.5"><Heart aria-hidden className="size-4 fill-amber-400 text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.7)]" /></span>}
             </CollectionArtwork>
-            {isChristmasCardId(card.id) && (
+            {isBeachCardId(card.id) && <span className="rounded-full border border-teal-400/40 bg-teal-950/60 px-2 py-1 text-[10px] font-bold text-teal-200">{count > 0 ? "Plage · Obtenue" : "Plage · Non obtenue"}</span>}
+             {isChristmasCardId(card.id) && (
               <span className={cn(
                 "rounded-full border px-2 py-1 text-center text-[10px] font-bold",
                 count > 0

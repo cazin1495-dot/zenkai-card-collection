@@ -4,6 +4,7 @@
  */
 const EVENT_EXCLUSIVE_PREFIXES = [
   "noel-",
+  "plage-",
 ] as const;
 
 export function isEventExclusiveCardId(id: string): boolean {

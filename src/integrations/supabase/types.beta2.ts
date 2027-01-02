@@ -312,6 +312,8 @@ isOneToOne: false
 "event_shop_state":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"beach_shop_state_v1": { Args: Record<PropertyKey, never>; Returns: Json },
+"beach_shop_buy_card_v1": { Args: { "_card_id": string, "_expected_price": number, "_request_id": string }; Returns: Json },
 "find_friend_player":
 { Args: { "_username": string }; Returns: {
               "id": string,"username": string
